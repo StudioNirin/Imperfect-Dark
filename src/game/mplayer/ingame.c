@@ -607,24 +607,29 @@ static const char *const s_ExtStatNames[] = {
 	"Cloak time\n",
 };
 
-// The character to show: whatever the stats dropdown selects, falling back to
-// the first player in the match. Sim slots have no playerstats of their own.
+// The character to show: whatever the stats dropdown selects, or -1 when the
+// selection names nobody in the match. Simulant slots are now returned as
+// what they are: they have no playerstats of their own, and used to be
+// answered with the first live player instead - which made every sim row in
+// this panel repeat the host's accuracy, damage and distance, on both
+// machines (reported online, 2026-11-28).
 static s32 mpExtendedStatsChr(void)
 {
 	s32 chrslot = g_MpSelectedPlayersForStats[g_MpPlayerNum];
-	s32 i;
 
-	if (chrslot >= 0 && chrslot < MAX_PLAYERS && g_Vars.players[chrslot]) {
+	if (chrslot >= 0 && chrslot < MAX_MPCHRS && mpIsChrSlotOn(chrslot)) {
 		return chrslot;
 	}
 
-	for (i = 0; i < MAX_PLAYERS; i++) {
-		if (g_Vars.players[i]) {
-			return i;
-		}
-	}
-
 	return -1;
+}
+
+// Whether the shown chr has a player behind it, and so a stats record. A
+// simulant's slot has only the replicated kill table, which is enough for a
+// K/D but for nothing else.
+static bool mpExtendedStatsHasPlayer(s32 chrslot)
+{
+	return chrslot >= 0 && chrslot < MAX_PLAYERS && g_Vars.players[chrslot] != NULL;
 }
 
 char *mpMenuTextExtendedStatName(struct menuitem *item)
@@ -652,11 +657,6 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 		return text;
 	}
 
-	// every read below goes through the current player, including the shot
-	// region counts, so the switch stays on the selected chr until the end
-	setCurrentPlayerNum(chrslot);
-	stats = g_Vars.currentplayerstats;
-
 	// every chr's kills on this one, its own included (the stock panel lists
 	// that diagonal separately as suicides)
 	for (i = 0; i < MAX_MPCHRS; i++) {
@@ -664,6 +664,35 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 			deaths += MPCHR(i)->killcounts[chrslot];
 		}
 	}
+
+	// A simulant is in the replicated kill table and nowhere else: the host
+	// does not count a sim's shots, hits or distance either (they are not
+	// players), so its own K/D is the most that can be honestly shown and
+	// every playerstats-backed row is a dash - the alternative was wearing
+	// the host's numbers.
+	if (!mpExtendedStatsHasPlayer(chrslot)) {
+		if (item->param == 1) {
+			s32 kills = 0;
+
+			for (i = 0; i < MAX_MPCHRS; i++) {
+				if (mpIsChrSlotOn(i) && i != chrslot) {
+					kills += MPCHR(chrslot)->killcounts[i];
+				}
+			}
+
+			snprintf(text, sizeof(text), "%.2f\n", deaths > 0
+					? (f32) kills / deaths : (f32) kills);
+		} else {
+			snprintf(text, sizeof(text), "-\n");
+		}
+
+		return text;
+	}
+
+	// every read below goes through the current player, including the shot
+	// region counts, so the switch stays on the selected chr until the end
+	setCurrentPlayerNum(chrslot);
+	stats = g_Vars.currentplayerstats;
 
 	hits = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
 		+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY)
