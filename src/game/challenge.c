@@ -1379,7 +1379,7 @@ const char *challengeBonusName(u8 requirement)
 	case CHALBONUS_KD_RATIO:     return "K/D Ratio";
 	case CHALBONUS_FASTEST_2KILLS: return "Fastest 2 Kills";
 	case CHALBONUS_LONGEST_LIFE: return "Longest Life";
-	case CHALBONUS_MAX_SIMUL_KILLS: return "Max Multi-Kills";
+	case CHALBONUS_MAX_SIMUL_KILLS: return "Best Multi-Kill"; // the panel row's name too (ingame.c): a streak of one is no multi-kill
 	case CHALBONUS_MULTIKILLS:   return "Multi-Kills";
 	case CHALBONUS_LONGEST_SPREE: return "Longest Spree";
 	case CHALBONUS_TOKEN_HELD_TIME: return "Objective Time";

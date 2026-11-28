@@ -595,16 +595,20 @@ static const char *const s_ExtStatNames[] = {
 	"K/D Ratio\n",
 	"Headshots\n",
 	"Back shots\n",
-	"Longest life\n",
-	"Fastest 2 kills\n",
+	// The four time rows carry their unit in the name: the value font's
+	// lowercase s is a Handel Gothic glyph that reads as a chunky capital
+	// S after the digits, so the plain-number values stay clean and the
+	// (s) sits in the label like the panel's other parentheses (2026-11-28).
+	"Longest life (s)\n",
+	"Fastest 2 kills (s)\n",
 	"Multi-kills\n",
-	"Max multi-kills\n",
+	"Best multi-kill\n",
 	"Longest spree\n",
 	"Distance\n",
 	"Damage taken\n",
 	"Damage dealt\n",
-	"Objective time\n",
-	"Cloak time\n",
+	"Objective time (s)\n",
+	"Cloak time (s)\n",
 };
 
 // The character to show: whatever the stats dropdown selects, or -1 when the
@@ -716,21 +720,29 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	case 3:
 		snprintf(text, sizeof(text), "%d\n", stats->backshotcount);
 		break;
-	case 4:
-		snprintf(text, sizeof(text), "%ds\n", stats->longestlife / 60);
+	case 4: // the unit is in the row's name - see s_ExtStatNames
+		snprintf(text, sizeof(text), "%d\n", stats->longestlife / 60);
 		break;
 	case 5: // stays at its initial S32_MAX until two kills come in a row
 		if (stats->fastest2kills >= S32_MAX) {
 			snprintf(text, sizeof(text), "-\n");
 		} else {
-			snprintf(text, sizeof(text), "%ds\n", stats->fastest2kills / 60);
+			snprintf(text, sizeof(text), "%d\n", stats->fastest2kills / 60);
 		}
 		break;
 	case 6: // kills that extended a streak, over the whole match
 		snprintf(text, sizeof(text), "%d\n", stats->multikillcount);
 		break;
-	case 7: // the largest single streak, which cannot pass 4
-		snprintf(text, sizeof(text), "%d\n", stats->maxsimulkills);
+	case 7: // the largest single streak, which cannot pass 4. Under 2 it is
+		// not a multi-kill at all - every lone kill records a best of 1, so
+		// a "best" of 1 gets a dash. The raw field keeps its 1s: challenge
+		// grading and the awards' tie logic read it, and this row is only
+		// ever allowed to change what's shown.
+		if (stats->maxsimulkills < 2) {
+			snprintf(text, sizeof(text), "-\n");
+		} else {
+			snprintf(text, sizeof(text), "%d\n", stats->maxsimulkills);
+		}
 		break;
 	case 8: // most kills in one life, from spawn to respawn
 		snprintf(text, sizeof(text), "%d\n", stats->maxkills);
@@ -744,11 +756,11 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	case 11:
 		snprintf(text, sizeof(text), "%d\n", (s32) stats->damtransmitted);
 		break;
-	case 12:
-		snprintf(text, sizeof(text), "%ds\n", stats->tokenheldtime / 240);
+	case 12: // the unit is in the row's name - see s_ExtStatNames
+		snprintf(text, sizeof(text), "%d\n", stats->tokenheldtime / 240);
 		break;
 	case 13:
-		snprintf(text, sizeof(text), "%ds\n", stats->cloaktime / 60);
+		snprintf(text, sizeof(text), "%d\n", stats->cloaktime / 60);
 		break;
 	default:
 		text[0] = 0;
@@ -785,15 +797,12 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	EXTSTAT_ROW(4),
 	EXTSTAT_ROW(5),
 	EXTSTAT_ROW(6),
-	// two columns of seven, which is what the end screen has height for
-	{
-		MENUITEMTYPE_LABEL,
-		7,
-		MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_NEWCOLUMN,
-		(uintptr_t) &mpMenuTextExtendedStatName,
-		(uintptr_t) &mpMenuTextExtendedStatValue,
-		NULL,
-	},
+	// one long scrollable column, as asked for on 2026-11-28 - the split
+	// used to be a MENUITEMFLAG_NEWCOLUMN here (two columns of seven, for
+	// the end screen's height). The dialog is a plain MENUDIALOGTYPE_DEFAULT
+	// with no scroll-disable flag, so the same engine that scrolls the
+	// 24-row ranking panel scrolls these fifteen rows.
+	EXTSTAT_ROW(7),
 	EXTSTAT_ROW(8),
 	EXTSTAT_ROW(9),
 	EXTSTAT_ROW(10),
