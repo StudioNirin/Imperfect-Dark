@@ -87,8 +87,8 @@ grep -q 'damage = 1000.0f' "$SRC/game/chraction.c" || fail 'zombie punch not let
 # for survivors, players and sims alike. The infected get fists (below).
 grep -q 'invGiveSingleWeapon(weapon1)' "$SRC/game/player.c" || fail 'player loadout gun one not spawned'
 grep -q 'invGiveSingleWeapon(weapon2)' "$SRC/game/player.c" || fail 'player loadout gun two not spawned'
-grep -q 'bgunGetAmmoCapacityForWeapon(weapon1, FUNC_PRIMARY) / 2' "$SRC/game/player.c" || fail 'player gun one ammo not half'
-grep -q 'bgunGetAmmoCapacityForWeapon(weapon2, FUNC_PRIMARY) / 2' "$SRC/game/player.c" || fail 'player gun two ammo not half'
+grep -q 'playerSpawnGiveGunAmmo(weapon1, 0.5f)' "$SRC/game/player.c" || fail 'player gun one ammo not half'
+grep -q 'playerSpawnGiveGunAmmo(weapon2, 0.5f)' "$SRC/game/player.c" || fail 'player gun two ammo not half'
 grep -q 'spawnweaponnums\[HAND_LEFT\] = WEAPON_NONE' "$SRC/game/player.c" || fail 'player left hand not empty (forced akimbo?)'
 grep -q 'botinvGiveSingleWeapon(chr, weapon1)' "$SRC/game/bot.c" || fail 'bot loadout gun one not spawned'
 grep -q 'botinvGiveSingleWeapon(chr, weapon2)' "$SRC/game/bot.c" || fail 'bot loadout gun two not spawned'
@@ -231,6 +231,31 @@ grep -q 'ZOM_TIME + 2 <= NETSCEN_SIZE' "$NS" || fail 'NETSCEN fit assert not ext
 grep -q 'NETZOM_PHASE_FIGHT ? d->roundtime60 : d->phasetime60' "$NS" || fail 'countdown clock not published'
 grep -q 'g_ZombiesNetRound != oldround' "$NS" || fail 'client seats not respawned at a round turn'
 pass 'NETSCEN overlay'
+
+# --- role/body sync and the trace -------------------------------------------
+grep -q 'g_ZombiesTrace' "$INC" || fail 'no --zombies-trace switch in the mode'
+grep -q 'zombies: rebuild idx' "$INC" || fail 'no rebuild trace line'
+grep -q 'zombies: roll round' "$INC" || fail 'no round roll trace line'
+grep -q 'zombies: convert victim' "$INC" || fail 'no conversion trace line'
+grep -qF 'sysArgCheck("--zombies-trace")' "$PORT/src/pdmain.c" || fail '--zombies-trace not read at boot'
+# The block-seen marker has to be set before the loop that reads the roles.
+awk '/const bool firstblock = !g_ZombiesNetBlockSeen;/ { z=1; start=NR } z && /g_ZombiesNetBlockSeen = true;/ && !flag { flag=NR } z && /for \(i = 0; i < g_MpNumChrs; i\+\+\)/ && !loop { loop=NR } END { exit !(flag && loop && flag < loop && flag > start) }' "$NS" \
+	|| fail 'block-seen flag set after the role loop'
+grep -q 'netScenIndexOf(slot)' "$NS" || fail 'sim roles not resolved by config slot'
+! grep -q 'i - PLAYERCOUNT()' "$NS" || fail 'sim roles still applied by array arithmetic'
+grep -q '!chrIsDead(bot)' "$NS" || fail 'dead sims lose the body they died in'
+grep -q 'zombiesPrepareBotSpawn(bot);' "$NS" || fail 'client sim bodies not reconciled'
+# The stage reset is the only mode reset a net match gets.
+awk '/void zombiesStageReset\(void\)/,/^}/' "$INC" | grep -q 'g_ZombiesNetBlockSeen = false' || fail 'net role mirror outlives the stage'
+# The body mark is twelve seats wide; the wake banner is four.
+grep -q 'victimindex < ARRAYCOUNT(data->bodystale)' "$INC" || fail 'conversion body mark still capped at four seats'
+grep -q 'victimindex < ARRAYCOUNT(sZombiesConvertPending)' "$INC" || fail 'wake banner no longer four wide'
+# One role reader for fists and for bodies.
+awk '/^s32 zombiesBodyNumForChr\(/,/^}/' "$INC" | grep -q 'normmplayerisrunning' && fail 'body decision has a second gate'
+# Null check before role lookup; a failed allocation cannot crash botSpawn.
+awk '/^void zombiesPrepareBotSpawn\(/,/if \(bodynum < 0/' "$INC" | grep -q 'if (!chr || !chr->prop || !chr->model)' || fail 'role read before null check'
+grep -A8 'zombiesPrepareBotSpawn() has to free' "$SRC/game/bot.c" | grep -q 'if (chr->model)' || fail 'botSpawn dereferences a missing model'
+pass 'role/body sync and trace'
 
 # --- headless ---------------------------------------------------------------
 rm -rf "$OUT"

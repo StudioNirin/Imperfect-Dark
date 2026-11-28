@@ -9,6 +9,7 @@
 #include "bss.h"
 #include "data.h"
 #include "system.h"
+#include "game/chraction.h"
 #include "game/dlights.h"
 #include "game/inv.h"
 #include "game/lang.h"
@@ -1267,32 +1268,48 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		break;
 	}
 	case MPSCENARIO_ZOMBIES: {
+		const bool firstblock = !g_ZombiesNetBlockSeen;
+
+		// The loop below rebuilds sim bodies, and zombiesIsInfected() on a
+		// client only trusts the published roles once a block has been seen.
+		// Marking it after the loop used to make the first block's converts
+		// read as survivors - and the role byte was already stored, so the
+		// flip never came round again and a client never respawns its sims.
+		g_ZombiesNetBlockSeen = true;
+
 		for (i = 0; i < g_MpNumChrs; i++) {
 			const s32 slot = netScenSlotOf(i);
 
 			if (slot >= 0) {
-				u8 newrole = b[ZOM_ROLE + slot];
+				const u8 newrole = b[ZOM_ROLE + slot];
+				const bool changed = newrole != g_ZombiesNetRole[i];
 
-				if (newrole != g_ZombiesNetRole[i]) {
-					// the role goes first: the rebuild reads it back
-					g_ZombiesNetRole[i] = newrole;
+				g_ZombiesNetRole[i] = newrole;
 
-					if (i < PLAYERCOUNT() && i < ARRAYCOUNT(g_ScenarioData.zombies.bodystale)) {
-						// A player seat wears the new body. The normal player
-						// tick (or, on a client, the puppet tick) takes this
-						// mark and rebuilds a body that is already standing;
-						// the array is MAX_PLAYERS wide so every seat fits.
+				if (slot < MAX_PLAYERS && i < ARRAYCOUNT(g_ScenarioData.zombies.bodystale)) {
+					// A player seat wears the new body. The normal player
+					// tick (or, on a client, the puppet tick) takes this
+					// mark and rebuilds a body that is already standing.
+					// The array is MAX_PLAYERS wide so every seat fits.
+					if (changed) {
 						g_ScenarioData.zombies.bodystale[i] = true;
-					} else {
-						// a simulant wears the new body too: it is the client's own
-						// chr, so its rebuild is the same call the host makes at a
-						// round turn
-						const s32 botindex = i - PLAYERCOUNT();
-						struct chrdata *bot = botindex >= 0 && botindex < g_BotCount && g_MpBotChrPtrs[botindex] ? g_MpBotChrPtrs[botindex] : NULL;
+					}
+				} else {
+					// Resolve the simulant by the config slot the host
+					// published, the way NETDESC_SIM does: subtracting
+					// PLAYERCOUNT() from the local index is only right while
+					// sims start exactly at PLAYERCOUNT().
+					const s32 idx = netScenIndexOf(slot);
+					struct chrdata *bot = idx >= 0 && idx < g_MpNumChrs ? g_MpAllChrPtrs[idx] : NULL;
 
-						if (bot) {
-							zombiesPrepareBotSpawn(bot);
-						}
+					// Level-triggered: a client never respawns its own
+					// simulants, so one missed edge would leave an infected
+					// chr in a human body for ever. The rebuild returns at
+					// once when the body already matches, and a dead puppet
+					// keeps the body it died in until it lives again, the
+					// same rule the seat path applies.
+					if (bot && bot->aibot && bot->prop && !chrIsDead(bot)) {
+						zombiesPrepareBotSpawn(bot);
 					}
 				}
 
@@ -1302,12 +1319,10 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 
 		{
 			const u8 oldround = g_ZombiesNetRound;
-			const bool firstblock = !g_ZombiesNetBlockSeen;
 
 			g_ZombiesNetRound = b[ZOM_ROUND];
 			g_ZombiesNetPhase = b[ZOM_PHASE];
 			g_ZombiesNetTime60 = get16(b + ZOM_TIME);
-			g_ZombiesNetBlockSeen = true;
 
 			// A new round: the host has started new lives for its own seats;
 			// a client asks the engine for the same for its own. The first

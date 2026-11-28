@@ -67,6 +67,7 @@ u8 g_ZombiesNetRound;
 u8 g_ZombiesNetPhase;
 u16 g_ZombiesNetTime60;
 bool g_ZombiesNetBlockSeen = false;
+bool g_ZombiesTrace = false; // --zombies-trace, set with the other debug flags at boot
 #endif
 
 // A seat that the zombies caught wakes to a banner saying so. The pending
@@ -432,12 +433,34 @@ void zombiesNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool
  */
 s32 zombiesBodyNumForChr(struct chrdata *chr)
 {
-	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
-		return -1;
-	}
-
+	// One rule for the role. botSpawn() asks zombiesIsInfected() to decide
+	// fists or kit and asks here to decide the body, forty-five lines apart
+	// in the same call; a second gate here let the two answers disagree in
+	// any window where the match or scenario flag had not been set yet.
 	return zombiesIsInfected(chr) ? BODY_SKEDAR : -1;
 }
+
+/**
+ * --zombies-trace: one line per rebuild attempt, whatever branch it took.
+ * Every exit reports itself, so a role with no body change is visible from
+ * either machine's log without attaching to the process.
+ */
+#ifndef PLATFORM_N64
+static const char *zombiesBodyName(s32 bodynum)
+{
+	return bodynum == BODY_SKEDAR ? "skedar" : "human";
+}
+
+static void zombiesTraceRebuild(s32 idx, s32 chrnum, s32 role, s32 want, s32 worn, const char *result)
+{
+	if (g_ZombiesTrace) {
+		sysLogPrintf(LOG_NOTE, "zombies: rebuild idx %d chrnum %d role %d want %s worn %s %s",
+				idx, chrnum, role, zombiesBodyName(want), zombiesBodyName(worn), result);
+	}
+}
+#else
+#define zombiesTraceRebuild(idx, chrnum, role, want, worn, result) ((void)0)
+#endif
 
 /**
  * Prepare a simulant for a new life. botSpawn() calls this before resetting
@@ -449,20 +472,28 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 	struct model *oldmodel;
 	struct prop *prop;
 	f32 angle;
-	s32 bodynum = zombiesBodyNumForChr(chr);
+	s32 bodynum;
 	s32 headnum = -1; // the Skedar carries its own head
-	s32 idx = zombiesChrIndex(chr);
+	s32 idx;
 
-	if (!chr || !chr->prop) {
+	// These two calls used to run before the null test, which asked the
+	// role array about a chr that had no prop to rebuild.
+	if (!chr || !chr->prop || !chr->model) {
 		return;
 	}
 
+	bodynum = zombiesBodyNumForChr(chr);
+	idx = zombiesChrIndex(chr);
+	zombiesTraceRebuild(idx, chr->chrnum, bodynum >= 0 ? 1 : 0, bodynum, chr->bodynum, "asked");
+
 	if (bodynum < 0 && chr->bodynum != BODY_SKEDAR) {
 		// A survivor in a survivor's body: every ordinary spawn.
+		zombiesTraceRebuild(idx, chr->chrnum, 0, bodynum, chr->bodynum, "survivor");
 		return;
 	}
 
 	if (bodynum >= 0 && chr->bodynum == bodynum) {
+		zombiesTraceRebuild(idx, chr->chrnum, 1, bodynum, chr->bodynum, "already");
 		return;
 	}
 
@@ -494,10 +525,12 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 
 			gebeanOwnRigPair(&bodynum, &headnum);
 		} else {
+			zombiesTraceRebuild(idx, chr->chrnum, 0, bodynum, chr->bodynum, "nohome");
 			return;
 		}
 
 		if (chr->bodynum == bodynum) {
+			zombiesTraceRebuild(idx, chr->chrnum, 0, bodynum, chr->bodynum, "home");
 			return;
 		}
 	}
@@ -514,6 +547,9 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 	newmodel = bodyAllocateModel(bodynum, headnum, SPAWNFLAG_FIXEDHEIGHT);
 
 	if (!newmodel) {
+		// The chr is left without a model; bot.c guards its own use of it,
+		// and the client's next NETSCEN block calls this again.
+		zombiesTraceRebuild(idx, chr->chrnum, bodynum >= 0 ? 1 : 0, bodynum, chr->bodynum, "allocfail");
 		return;
 	}
 
@@ -524,6 +560,7 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 	chr->race = bodyGetRace(bodynum);
 	// bodyAllocateModel() sets each body's own scale (0.1 for Skedar); the
 	// stock 1.0 reset here made an infected simulant ten players tall.
+	zombiesTraceRebuild(idx, chr->chrnum, bodynum == BODY_SKEDAR ? 1 : 0, bodynum, chr->bodynum, "done");
 }
 
 /**
@@ -551,6 +588,17 @@ void zombiesStageReset(void)
 	sZombiesLastNetRound = -1;
 	sZombiesLastLoggedUninfected = -1;
 	sZombiesLastLoggedRound = -1;
+
+#ifndef PLATFORM_N64
+	// A net match never runs zombiesInit(): RULES write the scenario field
+	// straight and this is the only mode reset the stage path calls. Without
+	// this, the next match in the same process starts holding last match's
+	// roles while every simulant is freshly built in its config body.
+	// zombiesInit() clears them too; doing it here covers that net path.
+	memset(g_ZombiesNetRole, 0, sizeof(g_ZombiesNetRole));
+	memset(g_ZombiesNetScore, 0, sizeof(g_ZombiesNetScore));
+	g_ZombiesNetBlockSeen = false;
+#endif
 }
 
 /**
@@ -680,6 +728,31 @@ static void zombiesStartRound(s32 round)
 	for (i = 0; i < g_BotCount; i++) {
 		botSpawn(g_MpBotChrPtrs[i], true);
 	}
+
+#ifndef PLATFORM_N64
+	if (g_ZombiesTrace) {
+		for (i = 0; i < g_MpNumChrs; i++) {
+			struct chrdata *chr = g_MpAllChrPtrs[i];
+			s32 botindex = -1;
+			s32 j;
+
+			for (j = 0; j < g_BotCount && j < MAX_BOTS; j++) {
+				if (g_MpBotChrPtrs[j] == chr) {
+					botindex = j;
+					break;
+				}
+			}
+
+			sysLogPrintf(LOG_NOTE, "zombies: roll round %d idx %d chrnum %d role %d body %s bot %d",
+					round, i, chr && chr->model ? chr->chrnum : -1,
+					g_ScenarioData.zombies.infected[i],
+					zombiesBodyName(chr && chr->model ? chr->bodynum : -1), botindex);
+		}
+
+		sysLogPrintf(LOG_NOTE, "zombies: roll counts botcount %d numchrs %d playercount %d",
+				g_BotCount, g_MpNumChrs, PLAYERCOUNT());
+	}
+#endif
 
 	sprintf(text, "ROUND %d\n", round);
 	hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
@@ -900,13 +973,25 @@ void zombiesHandleDeath(s32 attackerindex, s32 victimindex)
 
 	data->infected[victimindex] = 1;
 
+#ifndef PLATFORM_N64
+	if (g_ZombiesTrace) {
+		sysLogPrintf(LOG_NOTE, "zombies: convert victim %d old 0 new 1 %s attacker %d",
+				victimindex, victimindex < PLAYERCOUNT() ? "seat" : "sim", attackerindex);
+	}
+#endif
+
 	// A converted player has to rebuild their body as Skedar when they come
 	// back. The body is only rebuilt when the staleness flag is set; the
 	// round start sets it for everyone, but a mid-round death and respawn
 	// needs it set here or the seat comes back wearing its old human body.
-	// The pending mark drives the banner they wake to.
-	if (victimindex < PLAYERCOUNT() && victimindex < ARRAYCOUNT(sZombiesConvertPending)) {
+	// The pending mark drives the banner they wake to, and is only four wide:
+	// keeping it as the bound on the twelve-wide body mark left seats 4-11
+	// in a human body all the way to the next round.
+	if (victimindex < PLAYERCOUNT() && victimindex < ARRAYCOUNT(data->bodystale)) {
 		data->bodystale[victimindex] = true;
+	}
+
+	if (victimindex < PLAYERCOUNT() && victimindex < ARRAYCOUNT(sZombiesConvertPending)) {
 		sZombiesConvertPending[victimindex] = true;
 	}
 

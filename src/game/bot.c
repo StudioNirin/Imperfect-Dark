@@ -510,10 +510,16 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		thing = scenarioChooseSpawnLocation(chr->radius, &pos, rooms, chr->prop);
 		chr->hidden |= CHRHFLAG_WARPONSCREEN;
 		chrMoveToPos(chr, &pos, rooms, thing, true);
-		chr->aibot->roty = modelGetChrRotY(chr->model);
+		// zombiesPrepareBotSpawn() has to free the old model before asking
+		// for the new one, so a failed allocation leaves this chr with no
+		// model at all. Keep its old angle rather than dereferencing NULL
+		// here; the client's next NETSCEN block asks for the rebuild again.
+		if (chr->model) {
+			chr->aibot->roty = modelGetChrRotY(chr->model);
+			chr->aibot->lookangle = modelGetChrRotY(chr->model);
+		}
 		chr->aibot->angleoffset = 0;
 		chr->aibot->speedtheta = 0;
-		chr->aibot->lookangle = modelGetChrRotY(chr->model);
 		chr->aibot->moveratex = 0;
 		chr->aibot->moveratey = 0;
 		func0f02e9a0(chr, 0);

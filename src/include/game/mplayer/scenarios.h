@@ -52,6 +52,7 @@ extern u8 g_ZombiesNetRound;
 extern u8 g_ZombiesNetPhase;
 extern u16 g_ZombiesNetTime60;
 extern bool g_ZombiesNetBlockSeen;
+extern bool g_ZombiesTrace; // --zombies-trace: role, body and conversion log lines
 #endif
 
 // Zombies: rounds, roles, scoring and the body rebuild request.
