@@ -3980,8 +3980,19 @@ s32 func0f06cd00(struct defaultobj *obj, struct coord *pos, struct coord *arg2, 
 #ifndef PLATFORM_N64
 					if (g_BoltTrace && (obj->hidden & OBJHFLAG_PROJECTILE) && obj->type == OBJTYPE_WEAPON
 							&& ((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
-						sysLogPrintf(LOG_NOTE, "BOLT reject frame %d normalvalid %d approach %.2f",
-								g_Vars.lvframenum, normalvalid ? 1 : 0, approach);
+						// The model scan already found a prop this step - the
+						// reject throws it away with the surface, so this line
+						// says whether the thrown-away contact was a wall or a
+						// chr: an embprop of N with a chr type is a swallowed hit.
+						struct prop *emb = g_EmbedProp;
+
+						while (emb && emb->parent) {
+							emb = emb->parent;
+						}
+
+						sysLogPrintf(LOG_NOTE, "BOLT reject frame %d normalvalid %d approach %.2f embtype %d embchr %d",
+								g_Vars.lvframenum, normalvalid ? 1 : 0, approach,
+								emb ? emb->type : -1, (emb && emb->chr) ? emb->chr->chrnum : -1);
 					}
 #endif
 					cdresult = CDRESULT_NOCOLLISION;
