@@ -271,6 +271,24 @@ static struct {
 	s32 time60[MAX_PLAYERS];        // protocol 16: each player's own numbers
 	s32 killcount[MAX_PLAYERS];
 	s32 shotcount[MAX_PLAYERS][7];
+	// protocol 40: the graded counters behind the end-game stats panel. The
+	// host simulates every seat's hits, damage and movement, so these only
+	// ever move there; a client drew its own zeros for all of them until the
+	// whole table began riding along with the end message.
+	s32 extvalid;
+	s32 backshotcount[MAX_PLAYERS];
+	s32 fastest2kills[MAX_PLAYERS];     // S32_MAX: never two in a row
+	s32 slowest2kills[MAX_PLAYERS];
+	s32 longestlife[MAX_PLAYERS];
+	s32 shortestlife[MAX_PLAYERS];      // S32_MAX: never died
+	s32 maxkills[MAX_PLAYERS];
+	s32 maxsimulkills[MAX_PLAYERS];
+	s32 multikillcount[MAX_PLAYERS];
+	s32 tokenheldtime[MAX_PLAYERS];
+	s32 cloaktime[MAX_PLAYERS];
+	f32 distance[MAX_PLAYERS];
+	f32 damreceived[MAX_PLAYERS];
+	f32 damtransmitted[MAX_PLAYERS];
 	u8 medals[MAX_PLAYERS];
 	u8 title[MAX_PLAYERS];
 	s8 placement[MAX_MPCHRS];
@@ -3010,6 +3028,31 @@ void netHostMatchEnded(void)
 	// the last tick's events (its deaths) on the same channel, first
 	netEventsHostMatchEnded();
 
+	// The longest-life record wants the life still running when the clock
+	// stopped (protocol 40). The death handler closes the finished ones -
+	// and stamps lifestarttime60 at the moment of death - so a corpse's
+	// open span is waiting-to-respawn time, not a life: close only the
+	// living. max(), so nothing a finished life already set can shrink.
+	{
+		s32 prevplayernum = g_Vars.currentplayernum;
+
+		for (i = 0; i < PLAYERCOUNT(); i++) {
+			s32 life60;
+
+			setCurrentPlayerNum(i);
+
+			if (!g_Vars.players[i]->isdead) {
+				life60 = playerGetMissionTime() - g_Vars.currentplayer->lifestarttime60;
+
+				if (life60 > g_Vars.playerstats[i].longestlife) {
+					g_Vars.playerstats[i].longestlife = life60;
+				}
+			}
+		}
+
+		setCurrentPlayerNum(prevplayernum);
+	}
+
 	netBufInitWrite(&b, s_Buf, sizeof(s_Buf));
 	netBufWriteU8(&b, NETMSG_MATCH_END);
 	netBufWriteU32(&b, s_MatchIdCur);
@@ -3085,6 +3128,45 @@ void netHostMatchEnded(void)
 	// sims are players, so PLAYERCOUNT() would give clients a higher tier
 	netBufWriteU8(&b, (u8) (s_MatchHumans < 1 ? 1 : s_MatchHumans));
 	netBufWriteU8(&b, (u8) g_ChallengeMode); // protocol 39: which record set to mark
+
+	// The graded counters behind the end-game stats panel (protocol 40).
+	// These are written by whichever machine simulates the hits, and that is
+	// the host for every seat - which is why a live client's own accuracy,
+	// damage and distance read 0% while the host saw the truth. The host's
+	// whole table crosses once, at the end, and every machine then shows
+	// the same numbers. killcount and the per-victim counts are deliberately
+	// not here: a client replays the replicated death events and already
+	// agrees on those (which is why its K/D always looked right).
+	netBufWriteU8(&b, (u8) PLAYERCOUNT());
+
+	for (i = 0; i < PLAYERCOUNT(); i++) {
+		struct playerstats *ps = &g_Vars.playerstats[i];
+
+		netBufWriteS32(&b, ps->backshotcount);
+		netBufWriteS32(&b, ps->fastest2kills);
+		netBufWriteS32(&b, ps->slowest2kills);
+		netBufWriteS32(&b, ps->longestlife);
+		netBufWriteS32(&b, ps->shortestlife);
+		netBufWriteS32(&b, ps->maxkills);
+		netBufWriteS32(&b, ps->maxsimulkills);
+		netBufWriteS32(&b, ps->multikillcount);
+		netBufWriteS32(&b, ps->tokenheldtime);
+		netBufWriteS32(&b, ps->cloaktime);
+		netBufWriteF32(&b, ps->distance);
+		netBufWriteF32(&b, ps->damreceived);
+		netBufWriteF32(&b, ps->damtransmitted);
+
+		// the per-slot snapshot netstats.sh diffs against the client's copy
+		sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
+				i, ps->shotcount[SHOTREGION_TOTAL],
+				ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
+					+ ps->shotcount[SHOTREGION_LIMB] + ps->shotcount[SHOTREGION_GUN]
+					+ ps->shotcount[SHOTREGION_HAT] + ps->shotcount[SHOTREGION_OBJECT],
+				ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
+				ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
+				ps->maxkills, (s32) ps->distance, (s32) ps->damtransmitted,
+				(s32) ps->damreceived, ps->tokenheldtime, ps->cloaktime);
+	}
 
 	for (i = 0; i < NET_MAXPEERS; i++) {
 		// a client still loading too: it would otherwise wait at the barrier
@@ -3882,6 +3964,35 @@ static void netClientOnMatchEnd(struct netbuf *b)
 	s_End.challengehumans = netBufReadU8(b);
 	s_End.challengemode = netBufReadU8(b);
 
+	// the extended stats table (protocol 40). An old host's message simply
+	// ends here - that is not an error, the panel just keeps its old
+	// behavior - and a block that stops half way is treated as absent too.
+	s_End.extvalid = 0;
+
+	if (netBufRemaining(b) > 0) {
+		s32 extn = netBufReadU8(b);
+
+		if (extn >= 0 && extn <= s_End.numplayers) {
+			for (j = 0; j < extn && netBufOk(b); j++) {
+				s_End.backshotcount[j] = netBufReadS32(b);
+				s_End.fastest2kills[j] = netBufReadS32(b);
+				s_End.slowest2kills[j] = netBufReadS32(b);
+				s_End.longestlife[j] = netBufReadS32(b);
+				s_End.shortestlife[j] = netBufReadS32(b);
+				s_End.maxkills[j] = netBufReadS32(b);
+				s_End.maxsimulkills[j] = netBufReadS32(b);
+				s_End.multikillcount[j] = netBufReadS32(b);
+				s_End.tokenheldtime[j] = netBufReadS32(b);
+				s_End.cloaktime[j] = netBufReadS32(b);
+				s_End.distance[j] = netBufReadF32(b);
+				s_End.damreceived[j] = netBufReadF32(b);
+				s_End.damtransmitted[j] = netBufReadF32(b);
+			}
+
+			s_End.extvalid = netBufOk(b) ? 1 : 0;
+		}
+	}
+
 	// the match this machine was still fetching a folder for is over: the
 	// STAGE_LOAD kept for it is dropped (loaded after the download it was a
 	// finished match the host had stopped waiting for), and LOBBY says this
@@ -3938,15 +4049,52 @@ void netClientApplyMatchEnd(void)
 		g_Vars.players[i]->award1 = s_End.award1[i] < 17 ? langGet(g_AwardNames[s_End.award1[i]]) : NULL;
 		g_Vars.players[i]->award2 = s_End.award2[i] < 17 ? langGet(g_AwardNames[s_End.award2[i]]) : NULL;
 
+		// the shot regions the end-game panel reads: a client never
+		// simulates a hit, so these arrive with the end message in every
+		// mode. The copy used to sit inside the co-op guard only, which is
+		// why a live deathmatch client's own accuracy read 0%.
+		for (j = 0; j < 7; j++) {
+			g_Vars.playerstats[i].shotcount[j] = s_End.shotcount[i][j];
+		}
+
 		// a mission's: the guards are puppets here, whose deaths and hits
 		// are counted on the host alone (a match's tables follow below)
 		if (netRulesCoopOn()) {
 			g_Vars.players[i]->bondviewlevtime60 = s_End.time60[i];
 			g_Vars.playerstats[i].killcount = s_End.killcount[i];
+		}
 
-			for (j = 0; j < 7; j++) {
-				g_Vars.playerstats[i].shotcount[j] = s_End.shotcount[i][j];
-			}
+		// the graded counters (protocol 40). killcount and the per-victim
+		// counts stay as this machine built them from the death events it
+		// replays - those already agreed
+		if (s_End.extvalid) {
+			struct playerstats *ps = &g_Vars.playerstats[i];
+
+			ps->backshotcount = s_End.backshotcount[i];
+			ps->fastest2kills = s_End.fastest2kills[i];
+			ps->slowest2kills = s_End.slowest2kills[i];
+			ps->longestlife = s_End.longestlife[i];
+			ps->shortestlife = s_End.shortestlife[i];
+			ps->maxkills = s_End.maxkills[i];
+			ps->maxsimulkills = s_End.maxsimulkills[i];
+			ps->multikillcount = s_End.multikillcount[i];
+			ps->tokenheldtime = s_End.tokenheldtime[i];
+			ps->cloaktime = s_End.cloaktime[i];
+			ps->distance = s_End.distance[i];
+			ps->damreceived = s_End.damreceived[i];
+			ps->damtransmitted = s_End.damtransmitted[i];
+
+			// the host's own snapshot line, rebuilt from the applied values:
+			// netstats.sh diffs the two logs to prove the table crossed true
+			sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
+					i, ps->shotcount[SHOTREGION_TOTAL],
+					ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
+						+ ps->shotcount[SHOTREGION_LIMB] + ps->shotcount[SHOTREGION_GUN]
+						+ ps->shotcount[SHOTREGION_HAT] + ps->shotcount[SHOTREGION_OBJECT],
+					ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
+					ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
+					ps->maxkills, (s32) ps->distance, (s32) ps->damtransmitted,
+					(s32) ps->damreceived, ps->tokenheldtime, ps->cloaktime);
 		}
 	}
 
