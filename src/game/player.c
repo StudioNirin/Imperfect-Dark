@@ -8251,8 +8251,23 @@ void playerDieByShooter(u32 shooter, bool force)
 		}
 #endif
 
-		if (playerGetMissionTime() - g_Vars.currentplayer->lifestarttime60 < g_Vars.currentplayerstats->shortestlife) {
-			g_Vars.currentplayerstats->shortestlife = playerGetMissionTime() - g_Vars.currentplayer->lifestarttime60;
+		// The life that just ended, into both records. Shortest life is the
+		// stock writer; longest life's is this fork's - the field existed
+		// with nobody ever computing it, so the end-game panel read 0s for
+		// every player on every machine (reported online, 2026-11-28). The
+		// life still running when the match clock stops is closed where
+		// that clock is read (netHostMatchEnded), so a player never
+		// respawned still gets the whole of it counted.
+		{
+			s32 life60 = playerGetMissionTime() - g_Vars.currentplayer->lifestarttime60;
+
+			if (life60 < g_Vars.currentplayerstats->shortestlife) {
+				g_Vars.currentplayerstats->shortestlife = life60;
+			}
+
+			if (life60 > g_Vars.currentplayerstats->longestlife) {
+				g_Vars.currentplayerstats->longestlife = life60;
+			}
 		}
 
 		g_Vars.currentplayer->lifestarttime60 = playerGetMissionTime();
