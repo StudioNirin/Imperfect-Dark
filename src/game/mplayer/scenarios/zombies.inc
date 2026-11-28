@@ -441,9 +441,10 @@ s32 zombiesBodyNumForChr(struct chrdata *chr)
 }
 
 /**
- * --zombies-trace: one line per rebuild attempt, whatever branch it took.
- * Every exit reports itself, so a role with no body change is visible from
- * either machine's log without attaching to the process.
+ * --zombies-trace: one line per rebuild that changes anything or goes wrong.
+ * A body already wearing what its role asks for is silence, not a line: a
+ * client asks for every live sim on every published block, so the no-change
+ * answer must not drown the roll, convert and rebuild lines that matter.
  */
 #ifndef PLATFORM_N64
 static const char *zombiesBodyName(s32 bodynum)
@@ -484,18 +485,21 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 
 	bodynum = zombiesBodyNumForChr(chr);
 	idx = zombiesChrIndex(chr);
-	zombiesTraceRebuild(idx, chr->chrnum, bodynum >= 0 ? 1 : 0, bodynum, chr->bodynum, "asked");
 
 	if (bodynum < 0 && chr->bodynum != BODY_SKEDAR) {
 		// A survivor in a survivor's body: every ordinary spawn.
-		zombiesTraceRebuild(idx, chr->chrnum, 0, bodynum, chr->bodynum, "survivor");
 		return;
 	}
 
 	if (bodynum >= 0 && chr->bodynum == bodynum) {
-		zombiesTraceRebuild(idx, chr->chrnum, 1, bodynum, chr->bodynum, "already");
+		// An infected chr already wearing Skedar. A client asks for every
+		// live sim on every published block, so a line for the no-change
+		// case is thousands of lines that teach nothing and hide the ones
+		// that do. Silence means the body already matches the role.
 		return;
 	}
+
+	zombiesTraceRebuild(idx, chr->chrnum, bodynum >= 0 ? 1 : 0, bodynum, chr->bodynum, "asked");
 
 	if (bodynum >= 0) {
 		// Into the Skedar body - but first, once and only once, keep the

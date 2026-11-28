@@ -1170,6 +1170,13 @@ static void netScenLocalInventory(const u8 *b)
 	setCurrentPlayerNum(prev);
 }
 
+// --zombies-trace bookkeeping for the client's sim reconcile below. The call
+// is level-triggered, so a refusal (a dead puppet, a slot that maps to
+// nothing) must be logged as a state edge, never per block, or the log fills
+// with lines that all say the same thing.
+static const char *const s_ZombiesNetSkipNames[] = {"", "nomap", "noaibot", "noprop", "dead"};
+static u8 s_ZombiesNetSkip[MAX_MPCHRS];
+
 static void netScenApply(const u8 *b, u32 tick, const char *tag)
 {
 	static u8 prev[NETSCEN_SIZE];
@@ -1310,6 +1317,18 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 					// same rule the seat path applies.
 					if (bot && bot->aibot && bot->prop && !chrIsDead(bot)) {
 						zombiesPrepareBotSpawn(bot);
+						s_ZombiesNetSkip[i] = 0;
+					} else if (g_ZombiesTrace && i < (s32) ARRAYCOUNT(s_ZombiesNetSkip)) {
+						// The one refusal the rebuild helper's own log cannot
+						// see: the call never happens. Say which guard held it
+						// off, once per change of state.
+						const s32 reason = !bot ? 1 : !bot->aibot ? 2 : !bot->prop ? 3 : 4;
+
+						if (s_ZombiesNetSkip[i] != reason) {
+							s_ZombiesNetSkip[i] = reason;
+							sysLogPrintf(LOG_NOTE, "zombies: skip idx %d slot %d chrnum %d role %d reason %s",
+									i, slot, bot ? bot->chrnum : -1, newrole, s_ZombiesNetSkipNames[reason]);
+						}
 					}
 				}
 

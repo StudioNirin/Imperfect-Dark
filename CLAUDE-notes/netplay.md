@@ -4964,5 +4964,16 @@ Coverage: host runs playerTick() for every seat (pdmain.c:812-820) so the gate
 fix covers the host's view of other humans and the client's local player;
 remote humans on a client use the puppet take; sims the direct rebuild.
 
+The trace has to stay readable at block rate, so a sim body rebuild answers
+with silence when the body already matches the role - the client asks for
+every live sim on every published block, and the no-change answer was
+17000-odd identical lines in a two-minute netzombietest run. What does log:
+an actual change (`zombies: rebuild ... asked` then the result), and - since
+the client's level-triggered ask can be *refused* before the helper runs, on
+a dead or missing puppet - one edge line per change of refusal
+(`zombies: skip idx ... role 1 reason dead`), never one per block. The
+role-with-a-refusal is exactly the hole a real report needed, so the refusal
+is now the loud case and the steady state is quiet.
+
 tools/ci/zombies.sh pins the tick gate, the isdead guard, the per-player take,
 the widened array and the header declaration.

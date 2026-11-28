@@ -978,9 +978,11 @@ also gives shot statistics the gun rather than the empty identity row.
 Netplay is not the cause: the projectile ticks and damage are host-only. A
 client's bolt is not beam-only: it instantiates the borrowed mesh too, as the
 follow-up below found. `--bolt-trace` logs every chr hit (identity damage,
-firing damage, bounce count and hit prop), every bounce and every contact the
-collision probe drops; that last line is how to tell a rebound hit from a
-surface contact in a real game.
+firing damage, bounce count and hit prop), every bounce, every contact the
+collision probe drops and every bolt whose lifetime ran out without a hit;
+the drop line is how to tell a rebound hit from a surface contact in a real
+game, and the four together account for every bolt the trace ever saw, so
+"it hit and did nothing" can be split from "it never hit".
 
 ## Bowcaster follow-up: an invisible glow and a grenade in its core (2026-11-28)
 
@@ -1023,3 +1025,20 @@ the beam pool and for the puppet code, but this renderer no longer draws it.
 `raillaser.sh` pins both the damage source and the half-size glow; the
 `--test-raillaser` self-test reads the two weapon rows directly (not through
 `gsetGetDamage()`, which needs a current player and crashes at boot).
+
+For the retest: what the numbers say the weapon should do. A sim's body pool
+is 4 points at every difficulty (the difficulty table holds shoot delay, aim
+and dizziness only; nothing scales sim health), and nothing multiplayer
+raises it, so an unshielded sim dies to two torso bolts - a hit is 1 damage
+doubled by the torso part. A player's bar is 8 points, so four torso bolts
+or two headshots; a single bolt from full health is only lethal with the
+arena's one hit kills option on (`chraction.c:5665`/`:5922`), or from a
+different weapon. Weapon hits never knock a chr back at all - only flinch,
+and explosion yeet - so "no knockback" only proves no flinch, and the flinch
+sits behind the `damage > 0` gate with the sound. The expiry line closes the
+last accounting hole: every fired bolt now ends as `BOLT hit` (with its
+`BOLT after` showing hitpart, shield and the victim's running body damage -
+a hit whose bodydamage does not move was zeroed by the hit-part table),
+`BOLT expire` (it flew out untouched - the shot missed), or it is still
+bouncing; plus `BOLT reject` for probe-dropped contacts. In a headless bot
+match one run tallied 344 hits, 77 expiries and 2 rejects.

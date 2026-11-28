@@ -313,6 +313,8 @@ grep -qF 'cannot wait on the movement gate' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail "a client bolt's glow can sit at the last beam's position"
 grep -qF 'BOLT after frame' "$ROOT/src/game/propobj.c" \
 	|| fail "a hit's shield and body pool are not traced"
+grep -qF 'BOLT expire frame' "$ROOT/src/game/propobj.c" \
+	|| fail "a bolt that flew out without a hit leaves no line, so misses cannot be counted"
 # The damage number lives on the firing function, not the bolt's identity row.
 grep -qF 'firegset.weaponnum = WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
 	|| fail "a chr hit does not ask the Bowcaster for its damage"

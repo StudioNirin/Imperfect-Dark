@@ -5524,6 +5524,17 @@ void weaponTick(struct prop *prop)
 			weapon->timer240 -= g_Vars.lvupdate240;
 
 			if (weapon->timer240 < 0) {
+#ifndef PLATFORM_N64
+				if (g_BoltTrace) {
+					// The bolt lived its whole life without a chr hit: the
+					// shot missed. Together with the hit, bounce and reject
+					// lines this accounts for every bolt the trace has seen,
+					// so "it hit and did nothing" can be told from "it never
+					// hit" in a real game.
+					sysLogPrintf(LOG_NOTE, "BOLT expire frame %d bounces %d",
+							g_Vars.lvframenum, projectile ? projectile->bouncecount : -1);
+				}
+#endif
 				obj->hidden |= OBJHFLAG_DELETING;
 			}
 		}

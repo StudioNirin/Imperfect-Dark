@@ -123,8 +123,9 @@ rb = [m for m in (rebuild.search(l) for l in C) if m]
 if not rb:
     st |= bad("client has no rebuild trace lines")
 else:
-    # last line per chr is the body it is wearing now; 'asked' and 'survivor'
-    # are also last lines for a chr that never needed a change
+    # last line per chr is the body it is wearing now; a no-change state is
+    # silence, so a chr with any line at all was last seen changing (or
+    # failing to change), which is exactly what this checks
     final = {}
     for m in rb:
         final[int(m.group(1))] = m

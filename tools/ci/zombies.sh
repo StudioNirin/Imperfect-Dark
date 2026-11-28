@@ -243,6 +243,7 @@ awk '/const bool firstblock = !g_ZombiesNetBlockSeen;/ { z=1; start=NR } z && /g
 	|| fail 'block-seen flag set after the role loop'
 grep -q 'netScenIndexOf(slot)' "$NS" || fail 'sim roles not resolved by config slot'
 ! grep -q 'i - PLAYERCOUNT()' "$NS" || fail 'sim roles still applied by array arithmetic'
+grep -q 'zombies: skip idx' "$NS" || fail 'a refused sim body rebuild on a client is not traced'
 grep -q '!chrIsDead(bot)' "$NS" || fail 'dead sims lose the body they died in'
 grep -q 'zombiesPrepareBotSpawn(bot);' "$NS" || fail 'client sim bodies not reconciled'
 # The stage reset is the only mode reset a net match gets.
