@@ -1040,5 +1040,12 @@ last accounting hole: every fired bolt now ends as `BOLT hit` (with its
 `BOLT after` showing hitpart, shield and the victim's running body damage -
 a hit whose bodydamage does not move was zeroed by the hit-part table),
 `BOLT expire` (it flew out untouched - the shot missed), or it is still
-bouncing; plus `BOLT reject` for probe-dropped contacts. In a headless bot
-match one run tallied 344 hits, 77 expiries and 2 rejects.
+bouncing; plus `BOLT reject` for probe-dropped contacts. Both lines name the
+firing chr as `owner`, and the expiry only logs for a bolt that still owns
+its projectile struct - one a landing or a match event already freed has
+ended elsewhere and a second line would double-count it. A real lobby log
+looked exactly like the design: every landed bolt's `BOLT after` moved the
+body pool (pelvis 1, torso 2, death on the third hit), the extra hits behind
+it were on the corpse, and ~90 percent of bolts never arrived at all -
+bolts ricochet to the end of their life (thirteen bounces logged, speed
+bleeding 33 to 10), while every hit that did land had bounce 0.

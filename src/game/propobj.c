@@ -5525,14 +5525,16 @@ void weaponTick(struct prop *prop)
 
 			if (weapon->timer240 < 0) {
 #ifndef PLATFORM_N64
-				if (g_BoltTrace) {
-					// The bolt lived its whole life without a chr hit: the
-					// shot missed. Together with the hit, bounce and reject
-					// lines this accounts for every bolt the trace has seen,
-					// so "it hit and did nothing" can be told from "it never
-					// hit" in a real game.
-					sysLogPrintf(LOG_NOTE, "BOLT expire frame %d bounces %d",
-							g_Vars.lvframenum, projectile ? projectile->bouncecount : -1);
+				// Only a bolt that still owns its projectile struct died of
+				// old age here: one whose struct a landing or a match event
+				// already freed has logged its ending elsewhere, and a second
+				// line would double-count it.
+				if (g_BoltTrace && projectile) {
+					const struct prop *ownerprop = projectile->ownerprop;
+
+					sysLogPrintf(LOG_NOTE, "BOLT expire frame %d bounces %d owner %d",
+							g_Vars.lvframenum, projectile->bouncecount,
+							(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1);
 				}
 #endif
 				obj->hidden |= OBJHFLAG_DELETING;
@@ -8248,9 +8250,13 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 										if (g_BoltTrace) {
 											struct gset identitygset = weapon->gset;
 
-											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d",
+											// The owner tells a shot of the player's
+											// own from a simulant's when both fire the
+											// same gun at the same chr.
+											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d owner %d",
 													g_Vars.lvframenum, projectile->bouncecount, weapon->weaponnum,
-													weapon->gunfunc, gsetGetDamage(&identitygset), gsetGetDamage(&firegset), hitprop->type);
+													weapon->gunfunc, gsetGetDamage(&identitygset), gsetGetDamage(&firegset), hitprop->type,
+													(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1);
 										}
 #endif
 										func0f0341dc(hitchr, gsetGetDamage(&firegset), &var8009ce78, &firegset, ownerprop,
