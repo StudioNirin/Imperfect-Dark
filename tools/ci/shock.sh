@@ -288,8 +288,10 @@ grep -qF 'mtx4TransformVec(camGetWorldToScreenMtxf(), &prop->pos, &centre);' "$R
 	|| fail "the orb's hit sphere is still placed by the camera-to-world matrix"
 grep -qF 'dist2 <= 45.0f * 45.0f' "$ROOT/src/game/propobj.c" \
 	|| fail "a beam can no longer hit the orb's light reliably"
-grep -qF 'static Gfx *orbGlowRender' "$ROOT/src/game/gunfx.c" \
-	|| fail "the orb has no glow sprite of its own"
+grep -qF 'static Gfx *orbGlowRender(Gfx *gdl, struct coord *pos, f32 radius, u32 colour)' "$ROOT/src/game/gunfx.c" \
+	|| fail "the orb glow does not take its radius and colour from its caller"
+grep -qF 'orbGlowRender(gdl, &g_BoltBeams[i].tailpos, radius, 0xb0e0ffff)' "$ROOT/src/game/gunfx.c" \
+	|| fail "the orb's glow is not the round sprite in its own blue"
 grep -qF 'beamRenderGeneric(gdl, g_TexGroup03Configs' "$ROOT/src/game/gunfx.c" \
 	|| fail "the orb is not drawn as the engine's round glow sprite through the tracer renderer"
 # The lesson of the first two attempts, in a gate. Both hand-wrote a
@@ -307,7 +309,7 @@ awk '/^static Gfx \*orbGlowRender/,/^}/' "$ROOT/src/game/gunfx.c" | grep -q 'gDP
 grep -qF 'texSelect(&gdl, texconfig, 4, 1, 2, true, NULL)' "$ROOT/src/game/gunfx.c" \
 	|| fail "beamRenderGeneric lost its depth-tested glow blend, so the orb would draw over scenery"
 # What you aim at is what the beam detonates: one radius, two users.
-ORBGLOW=$(awk '/^static Gfx \*orbGlowRender/,/^}/' "$ROOT/src/game/gunfx.c" \
+ORBGLOW=$(awk '/g_BoltBeams\[i\].unk04 == 2/,/orbGlowRender\(/' "$ROOT/src/game/gunfx.c" \
 		| sed -n 's/.*const f32 radius = \([0-9.]*\)f;.*/\1/p')
 ORBSPHERE=$(sed -n 's/.*dist2 <= \([0-9.]*\)f \* \([0-9.]*\)f.*/\1/p' "$ROOT/src/game/propobj.c" | head -1)
 [ -n "$ORBGLOW" ] && [ "$ORBGLOW" = "$ORBSPHERE" ] \

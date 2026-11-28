@@ -1040,9 +1040,11 @@ void boltbeamSetAutomatic(s32 beamnum, f32 speed)
 }
 
 /**
- * The Shock Rifle's orb: a ball of light, drawn as the engine's own round glow
- * sprite (asset 0x000a, the Laser's halo: a white core with a soft blue rim and
- * a round alpha mask) on one camera-facing quad centred on the shot.
+ * A ball of light, drawn as the engine's own round glow sprite (asset 0x000a,
+ * the Laser's halo: a white core with a soft blue rim and a round alpha mask)
+ * on one camera-facing quad centred on the shot. The Shock Rifle's orb and the
+ * Bowcaster's plasma bolt both use it: the same picture at different sizes and
+ * colours, so the orb's look is one helper rather than two renderers.
  *
  * It goes through beamRenderGeneric() rather than a display list of its own.
  * That function's state is what every tracer in the game uses, so the depth
@@ -1055,15 +1057,14 @@ void boltbeamSetAutomatic(s32 beamnum, f32 speed)
  * second cycle floors alpha at the primitive alpha, so it drew the whole quad
  * opaque and read as a cube whichever texture it was given.
  *
- * The radius is the same 45 units objTestHit() spheres, so the ball aimed at
- * and the ball the beam detonates are one and the same object.
+ * The Shock orb passes the same 45 units objTestHit() spheres, so the ball
+ * aimed at and the ball the beam detonates are one and the same object. The
+ * bolt passes half that and keeps its own white.
  */
-static Gfx *orbGlowRender(Gfx *gdl, struct coord *pos)
+static Gfx *orbGlowRender(Gfx *gdl, struct coord *pos, f32 radius, u32 colour)
 {
 	Mtxf *cameramtx = camGetProjectionMtxF();
 	struct coord rim[2];
-	const f32 radius = 45.0f;
-	const u32 colour = 0xb0e0ffff;
 	s32 i;
 
 	for (i = 0; i < 2; i++) {
@@ -1103,13 +1104,16 @@ Gfx *boltbeamsRender(Gfx *gdl)
 				// The Shock Rifle's orb is the round sprite itself, not a
 				// streak along the shot's path. Both ends of its beam are kept
 				// at the projectile's position, which is the sprite's centre.
-				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos);
+				// This radius is also objTestHit()'s sphere; the two must stay
+				// together or players shoot at a light of the wrong size.
+				const f32 radius = 45.0f;
+
+				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos, radius, 0xb0e0ffff);
 			} else if (g_BoltBeams[i].unk04) {
-				// The Bowcaster's plasma bolt: head (behind) fully transparent,
-				// tail (at the shot) solid, so the alpha gradient fades the
-				// trailing end into a bright point rather than a solid line.
-				gdl = beamRenderGeneric(gdl, g_TexLaserConfigs, 1, &g_BoltBeams[i].headpos,
-						0xffffff00, 7, &g_BoltBeams[i].tailpos, 0xffffffff);
+				// The Bowcaster's plasma bolt: the same round glow as the orb,
+				// half its radius, and the bolt's own white. The 180-unit head
+				// trail is still driven for the beam pool but is not drawn.
+				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffff00);
 			} else {
 				gdl = beamRenderGeneric(gdl, g_TexLaserConfigs, 1, &g_BoltBeams[i].headpos, 0xafafff00, 2, &g_BoltBeams[i].tailpos, 0xafafff7f);
 			}

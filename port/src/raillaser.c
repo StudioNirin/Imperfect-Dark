@@ -672,6 +672,24 @@ void raillaserSelfTest(void)
 	RAILLASER_CHECK(weaponHasFlag2(WEAPON_LASER, WEAPONFLAG2_BOTLIMITLESS),
 			"and the Moonraker's does not, which is what that flag is for");
 
+	// The Bowcaster's bolt is an identity row with no firing function. A hit
+	// that asks that row for damage answers zero; the number is on the gun that
+	// fired it. Both answers are pinned here so a future change to either row
+	// cannot make the hit site's choice look harmless. Read the rows directly:
+	// gsetGetDamage() also asks whether both hands are firing, and there is no
+	// current player while this boot-time self test runs.
+	{
+		const struct weapon *boltrow = g_Weapons[WEAPON_BOWCASTERBOLT];
+		const struct weapon *gunrow = g_Weapons[WEAPON_BOWCASTER];
+		const struct weaponfunc_shoot *firefunc = gunrow && gunrow->functions[FUNC_PRIMARY]
+			? (const struct weaponfunc_shoot *) gunrow->functions[FUNC_PRIMARY] : NULL;
+
+		RAILLASER_CHECK(boltrow && boltrow->functions[FUNC_PRIMARY] == NULL,
+			"the bolt's identity row has no damage of its own");
+		RAILLASER_CHECK(firefunc && firefunc->damage == 1,
+			"the firing function carries the bolt's one point of damage");
+	}
+
 	if (failed) {
 		sysLogPrintf(LOG_NOTE, "raillaser test: %d of %d checks failed", failed, checks);
 	} else {

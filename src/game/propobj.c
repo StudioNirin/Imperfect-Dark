@@ -92,6 +92,8 @@
 #include "xblamesh.h"
 #include "langpack.h"
 
+extern s32 g_BoltTrace; // --bolt-trace, read at boot in port/src/main.c
+
 /**
  * A pickup message in Japanese word order - "<name><picked up>", no article,
  * no plural and no full stop - which is the ROM's own JPN branch, taken for a
@@ -3975,6 +3977,13 @@ s32 func0f06cd00(struct defaultobj *obj, struct coord *pos, struct coord *arg2, 
 				const f32 approach = arg3->x * vx + arg3->y * vy + arg3->z * vz;
 
 				if (!normalvalid || approach >= 0.0f) {
+#ifndef PLATFORM_N64
+					if (g_BoltTrace && (obj->hidden & OBJHFLAG_PROJECTILE) && obj->type == OBJTYPE_WEAPON
+							&& ((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
+						sysLogPrintf(LOG_NOTE, "BOLT reject frame %d normalvalid %d approach %.2f",
+								g_Vars.lvframenum, normalvalid ? 1 : 0, approach);
+					}
+#endif
 					cdresult = CDRESULT_NOCOLLISION;
 				}
 			}
@@ -8214,11 +8223,31 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 									// path does (var8009ce78). sp5f4 is the hit part's
 									// surface normal - right for the sparks below, but
 									// backwards for knockback and backshot detection.
-									func0f0341dc(hitchr, gsetGetDamage(&weapon->gset), &var8009ce78, &weapon->gset, ownerprop,
-											g_EmbedHitPart, g_EmbedProp, g_EmbedNode, g_EmbedModel, g_EmbedSide, var8006993c);
+									// The bolt's own row is an identity with no
+									// firing function, so gsetGetDamage() on it
+									// answers zero and the target only gets the
+									// knockback. The damage belongs to the gun
+									// that fired; its function is still named
+									// by the projectile's gunfunc.
+									{
+										struct gset firegset = weapon->gset;
 
-									chrEmitSparks(hitchr, g_EmbedProp, g_EmbedHitPart, &sp5e8, &sp5f4, ownerprop ? ownerprop->chr : NULL);
-									handled = true;
+										firegset.weaponnum = WEAPON_BOWCASTER;
+#ifndef PLATFORM_N64
+										if (g_BoltTrace) {
+											struct gset identitygset = weapon->gset;
+
+											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d",
+													g_Vars.lvframenum, projectile->bouncecount, weapon->weaponnum,
+													weapon->gunfunc, gsetGetDamage(&identitygset), gsetGetDamage(&firegset), hitprop->type);
+										}
+#endif
+										func0f0341dc(hitchr, gsetGetDamage(&firegset), &var8009ce78, &firegset, ownerprop,
+												g_EmbedHitPart, g_EmbedProp, g_EmbedNode, g_EmbedModel, g_EmbedSide, var8006993c);
+
+										chrEmitSparks(hitchr, g_EmbedProp, g_EmbedHitPart, &sp5e8, &sp5f4, ownerprop ? ownerprop->chr : NULL);
+										handled = true;
+									}
 								}
 							} else if (weaponHasFlag2(weapon->weaponnum, WEAPONFLAG2_BLADEHIT)) {
 								if (hitprop->type == PROPTYPE_CHR || (hitprop->type == PROPTYPE_PLAYER && hitprop->chr)) {
@@ -8606,6 +8635,14 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 
 						projectile->bouncecount++;
 						projectile->bounceframe = g_Vars.lvframe60;
+#ifndef PLATFORM_N64
+						if (g_BoltTrace && obj->type == OBJTYPE_WEAPON
+								&& ((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
+							sysLogPrintf(LOG_NOTE, "BOLT bounce frame %d count %d speed %.1f %.1f %.1f",
+									g_Vars.lvframenum, projectile->bouncecount,
+									projectile->speed.x, projectile->speed.y, projectile->speed.z);
+						}
+#endif
 
 						if ((obj->hidden & OBJHFLAG_00010000) == 0) {
 							obj->hidden |= OBJHFLAG_DAMAGEFORBOUNCE;

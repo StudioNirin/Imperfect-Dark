@@ -860,7 +860,7 @@ alongside source pins for the camera threading and launch grace.
   is a held item: its POSITION rest offset is applied only to the mesh, so the
   ball drew beside the blue glow and seemed to arrive later. The mesh is now
   hidden at 0.01 scale (the trick the Bowcaster bolt already uses) and the
-  blue glow is the visible orb: a 10-unit blob, drawn wide by
+  blue glow is the visible orb: a 45-unit round sprite, drawn by
   `boltbeamSetBlue()`, driven each tick and replicated for clients.
   `objTestHit()` special-cases `WEAPON_SHOCKORB` with a 45-unit sphere at the
   projectile's own position, so a beam aimed at the light lands reliably.
@@ -958,3 +958,35 @@ stale normal cannot be reused. Bounces off real walls, floors and bridge
 decks still use their own normals. `tools/ci/boltvoid.sh` fires over G5's
 chasm and asserts the bolt keeps its horizontal speed, with source pins for
 all three changes.
+
+## Bowcaster damage and the shared round glow (2026-11-28)
+
+A bowcaster bolt knocked a target back but did no damage, offline and online.
+The knockback and the damage come from different places in `chrDamage()`:
+`chraction.c:5727-5728` (players) and `:5845-5846` (sims) apply the shove from
+the hit direction whether or not `damage > 0`, while the health change is
+inside that gate. The damage itself was zero because the new chr-hit branch in
+`propobj.c:8217` asked `gsetGetDamage()` of the projectile object. A launched
+bolt is `WEAPON_BOWCASTERBOLT`, an identity row with `{ NULL, NULL }` functions
+(`invitems.c:4613`), so `gsetGetWeaponFunction()` has nothing to read and
+damage starts at zero; the 1 is on the firing functions
+(`invitems.c:4507` and `:4547`). The hit now copies the projectile's `gset`,
+renames it to `WEAPON_BOWCASTER` (keeping the bolt's `gunfunc`, so the burst
+row is read correctly) and asks that. Passing the firing gset to `chrDamage()`
+also gives shot statistics the gun rather than the empty identity row.
+Netplay is not the cause: the projectile ticks and damage are host-only, and
+the client's bolt is a beam-only puppet. `--bolt-trace` logs every chr hit
+(identity damage, firing damage, bounce count and hit prop), every bounce and
+every contact the collision probe drops; that last line is how to tell a
+rebound hit from a surface contact in a real game.
+
+The bolt's white dash streak is gone. `orbGlowRender()` in `gunfx.c` now takes
+a radius and a colour, so the bolt draws the Shock orb's round halo sprite at
+22.5 units (half the orb's 45) in the bolt's white, centred on the projectile
+like the orb. The Shock call still passes 45 units, and `shock.sh` still pins
+that figure to `objTestHit()`'s 45-unit sphere: the light aimed at and the
+light hit are one object. The bolt's 180-unit head trail is still driven for
+the beam pool and for the puppet code, but this renderer no longer draws it.
+`raillaser.sh` pins both the damage source and the half-size glow; the
+`--test-raillaser` self-test reads the two weapon rows directly (not through
+`gsetGetDamage()`, which needs a current player and crashes at boot).

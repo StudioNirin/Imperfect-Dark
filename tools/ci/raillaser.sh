@@ -292,6 +292,24 @@ grep -qF 'MODEL_CHRFLASHBANG' "$ROOT/src/game/invitems.c" || fail "the plasma bo
 grep -qF 'boltbeamSetHeadPos(beamnum, &head)' "$ROOT/src/game/propobj.c" || fail "the plasma bolt's trail does not follow it - the boltbeam ends are never updated in flight"
 grep -qF 'boltbeamSetGlow(beamnum)' "$ROOT/src/game/bondgun.c" || fail "the Bowcaster's beam is not rendered bright and wide"
 grep -qF '#define NUM_BOLTBEAMS 256' "$ROOT/src/include/bss.h" || fail "the boltbeam pool is not large enough for a full room firing continuously"
+# The bolt now draws the Shock orb's round glow sprite at half the radius,
+# keeping the bolt's white. The orb's own 45-unit call stays in shock.sh.
+grep -qF 'orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffff00)' "$ROOT/src/game/gunfx.c" \
+	|| fail "the Bowcaster bolt does not use the orb glow at half size in its own white"
+# The damage number lives on the firing function, not the bolt's identity row.
+grep -qF 'firegset.weaponnum = WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
+	|| fail "a chr hit does not ask the Bowcaster for its damage"
+grep -qF 'gsetGetDamage(&firegset)' "$ROOT/src/game/propobj.c" \
+	|| fail "the chr-hit damage still comes from the bolt's empty function row"
+grep -qF 'struct gset firegset = weapon->gset;' "$ROOT/src/game/propobj.c" \
+	|| fail "the hit does not carry the bolt's firing mode into the gun's row"
+# The trace is what tells a rebound hit from a contact the collision probe
+# dropped, and what damage a player actually saw.
+grep -qF 'sysArgCheck("--bolt-trace")' "$ROOT/port/src/main.c" \
+	|| fail '--bolt-trace is not read at boot'
+grep -qF 'BOLT hit frame' "$ROOT/src/game/propobj.c" || fail "no Bowcaster chr-hit trace line"
+grep -qF 'BOLT bounce frame' "$ROOT/src/game/propobj.c" || fail "no Bowcaster bounce trace line"
+grep -qF 'BOLT reject frame' "$ROOT/src/game/propobj.c" || fail "no trace when the collision probe drops a bowcaster contact"
 grep -qF '180, // timer60: three seconds' "$ROOT/src/game/invitems.c" || fail "the plasma bolt's lifetime is not three seconds"
 grep -qF 'backwards for knockback and backshot detection' "$ROOT/src/game/propobj.c" || fail "the plasma bolt's knockback uses the hit normal instead of the travel direction"
 grep -qF 's32 boltweapon = hand->gset.weaponnum == WEAPON_BOWCASTER' "$ROOT/src/game/bondgun.c" || fail "the crossbow host branch does not pick the plasma bolt itself - branch order is load-bearing again"
