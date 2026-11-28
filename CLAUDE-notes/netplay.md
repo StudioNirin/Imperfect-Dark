@@ -4977,3 +4977,60 @@ is now the loud case and the steady state is quiet.
 
 tools/ci/zombies.sh pins the tick gate, the isdead guard, the per-player take,
 the widened array and the header declaration.
+
+## End-game stats screen online: the host's table goes to every machine (2026-11-28, protocol 40)
+
+The report: as client, one's own accuracy read 0% (the host saw the truth,
+63%); damage taken and dealt and distance read 0; longest life read 0 for
+everyone including the host; and every simulant's row repeated the host's
+numbers. The split the report carries is the diagnosis by itself: the
+stats that survived - K/D, fastest 2 kills, longest spree - come from kill
+events, which a client already replays (NETEV_DEATH into its own
+mpstats); the stats that did not come from the per-tick counters - shot
+regions, damage, distance, lives - which only the machine simulating the
+hits moves, and for every seat that machine is the host. Nothing ever
+sent those counters anywhere. The awards were safe all along: the stars
+are judged on the host where the data is and only their ids cross.
+
+Three fixes ride together, and tools/ci/netstats.sh gates them:
+
+- The end-of-match message already carried each seat's shotcounts and
+  netClientApplyMatchEnd copied them for co-op only - a deathmatch client
+  parsed the numbers and dropped them. They now copy in every mode, and
+  the message carries the rest of the table appended behind it (protocol
+  40): back shots, the two-kill spans, the two life records, the streak
+  counters, the objective and cloak times, both damage totals and the
+  distance, f32s and all. The kill-derived counts are deliberately not in
+  the block - a client's own already agree, built from the death events it
+  replays. Both machines log one "netstats <slot> ..." line per human seat
+  (the host when it sends, the client after it applies) and the gate diffs
+  the two logs slot for slot, requiring the shooting client's own seat to
+  hold shots, hits, a crossed float distance and a closed life.
+- Longest life never had a writer at all: the stock game computes only
+  shortest life at death (playerDieByShooter). player.c now mirrors that
+  min as a max. A life still running when the clock stops is closed where
+  the clock is read (netHostMatchEnded, living seats only - the death
+  handler stamps lifestarttime60 at the death, so a corpse's open span
+  measures waiting to respawn, not a life), max() so nothing a finished
+  life set can shrink.
+- A simulant's row used to wear the first live player's numbers:
+  mpExtendedStatsChr could find no playerstats for a sim slot (there are
+  none - the host tracks no sim shots either) and fell back to player 0,
+  which on a host means itself, which is why every sim row repeated the
+  host on both machines. The panel keeps the sim's own slot now: its K/D
+  comes from the replicated kill table as the stock panel's kills do, and
+  every playerstats-backed row reads a dash - an honest absence instead
+  of a borrowed number.
+
+And the find the gate itself made: HANDATTACKTYPE_SHOOTPROJECTILE - the
+case every projectile gun fires through (the Bowcaster's bolt, the Shock
+orb, rockets and grenades) - never incremented the shot total; only the
+hitscan case above it does. The hit path counts a bolt's hit into the
+region stats like any other hit, so on the host a projectile gun moved
+accuracy's numerator but never its denominator: a player carrying only
+those guns read 0% however many hits they landed, and mixed with a
+hitscan gun the ratio read inflated. prop.c counts the shot where the
+projectile is made (and that path is the only one a remote player's shot
+ever reaches - a client makes no projectiles, C11 - so online the panel's
+shot column was structurally empty for them before). The gate's client
+row showing shots 0 through its first run was this bug, not the wire.
