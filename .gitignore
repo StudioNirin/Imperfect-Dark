@@ -44,3 +44,8 @@ lang/_source/
 # local compose config, per machine
 .env
 .directory
+# Nextcloud's sync bookkeeping lands here when this checkout is a sync root
+.nextcloudsync.log
+.sync_*.db
+.sync_*.db-wal
+.sync_*.db-journal
