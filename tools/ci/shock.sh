@@ -314,8 +314,10 @@ ORBGLOW=$(awk '/g_BoltBeams\[i\].unk04 == 2/,/orbGlowRender\(/' "$ROOT/src/game/
 ORBSPHERE=$(sed -n 's/.*dist2 <= \([0-9.]*\)f \* \([0-9.]*\)f.*/\1/p' "$ROOT/src/game/propobj.c" | head -1)
 [ -n "$ORBGLOW" ] && [ "$ORBGLOW" = "$ORBSPHERE" ] \
 	|| fail "the orb's glow is $ORBGLOW units but its hit sphere is $ORBSPHERE - players shoot at the light"
-grep -qF 'if (orbglow && beamnum >= 0) {' "$ROOT/port/src/net/netpuppets.c" \
+grep -qF 'cannot wait on the movement gate' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail "a client's orb is not centred on its puppet every frame, so its glow can sit where the last beam was"
+grep -qF 'if (orbglow) {' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client's orb no longer keeps both beam ends at the shot"
 grep -qF 'g_BoltBeams[i].unk04 == 2' "$ROOT/src/game/gunfx.c" \
 	|| fail "the blue orb is not routed to its round renderer"
 # The blast: a rocket's, played fast. Same radii and damage as row 13, with the

@@ -1432,18 +1432,19 @@ static void netPupObj(struct netpup *u, struct prop *prop, const struct netentst
 			const bool orbglow = prop->weapon->weaponnum == WEAPON_SHOCKORB;
 			const s32 beamnum = boltbeamFindByProp(prop);
 
-			if (orbglow && beamnum >= 0) {
-				// The orb is a round glow sprite centred on the shot, not a
-				// streak along its path, so both ends go wherever the puppet
-				// is whether or not it moved this frame - as on the host.
-				// boltbeamCreate() leaves the ends holding the previous beam's
-				// positions, so this cannot wait on the movement gate below.
-				boltbeamSetHeadPos(beamnum, &prop->pos);
+			if (beamnum >= 0) {
+				// Both glows are round sprites centred on the shot and the
+				// renderer reads only tailpos. boltbeamCreate() leaves the
+				// ends holding the previous beam's positions, so the centre
+				// cannot wait on the movement gate below: a newly made
+				// puppet would draw the last bolt's light.
 				boltbeamSetTailPos(beamnum, &prop->pos);
-			}
 
-			if (blen2 > 0.01f) {
-				if (!orbglow && beamnum >= 0) {
+				if (orbglow) {
+					boltbeamSetHeadPos(beamnum, &prop->pos);
+				} else if (blen2 > 0.01f) {
+					// The head is no longer drawn for the bolt's glow, but
+					// the beam's retract timer still uses its distance.
 					s_BoltBeams++;
 
 					const f32 scale = 180.0f / sqrtf(blen2);
@@ -1453,9 +1454,10 @@ static void netPupObj(struct netpup *u, struct prop *prop, const struct netentst
 					head.y = prop->pos.y - by * scale;
 					head.z = prop->pos.z - bz * scale;
 					boltbeamSetHeadPos(beamnum, &head);
-					boltbeamSetTailPos(beamnum, &prop->pos);
 				}
+			}
 
+			if (blen2 > 0.01f) {
 				u->beampose[0] = s->pos[0];
 				u->beampose[1] = s->pos[1];
 				u->beampose[2] = s->pos[2];
@@ -1720,7 +1722,11 @@ static struct prop *netPupMakeWeapon(const struct netdesc *d, const struct neten
 	propEnable(prop);
 
 	// A plasma bolt draws the same trail it does on the host: the beam is
-	// the whole glow, so a puppet's bolt is invisible without one
+	// the whole glow, so a puppet's bolt is invisible without one. The DYNWEAPON
+	// descriptor carries no scale, so the borrowed flashbang would be placed
+	// at its model state's 0.1 instead of the firing row's hidden 0.01.
+	weaponProjectileHideGlowMesh(weapon);
+
 	if (weapon->weaponnum == WEAPON_BOWCASTERBOLT || weapon->weaponnum == WEAPON_SHOCKORB) {
 		const s32 beamnum = boltbeamCreate(prop);
 

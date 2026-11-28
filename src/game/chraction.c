@@ -12614,6 +12614,11 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 						if (projectileobj) {
 							f32 spcc;
 
+							// The player's launch scales the borrowed mesh
+							// under the glow; a simulant's must too, or the
+							// flashbang shows as a ball inside the light.
+							weaponProjectileHideGlowMesh(projectileobj);
+
 							sp168 = func->speed * (1.0f / 0.6f) / 60.0f;
 							spcc = func->traveldist * (1.0f / 0.6f);
 

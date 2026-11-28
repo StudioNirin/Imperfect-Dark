@@ -8245,6 +8245,19 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 										func0f0341dc(hitchr, gsetGetDamage(&firegset), &var8009ce78, &firegset, ownerprop,
 												g_EmbedHitPart, g_EmbedProp, g_EmbedNode, g_EmbedModel, g_EmbedSide, var8006993c);
 
+#ifndef PLATFORM_N64
+										if (g_BoltTrace) {
+											// Shield hits zero their damage by design
+											// (chraction.c's shield branch). This line
+											// says whether a later hit actually reached
+											// the body pool, and which part it hit; a
+											// gun or hat hit is zeroed there too.
+											sysLogPrintf(LOG_NOTE, "BOLT after frame %d chr %d hitpart %d shield %.2f bodydamage %.2f",
+													g_Vars.lvframenum, hitchr->chrnum, g_EmbedHitPart,
+													chrGetShield(hitchr), hitchr->damage);
+										}
+#endif
+
 										chrEmitSparks(hitchr, g_EmbedProp, g_EmbedHitPart, &sp5e8, &sp5f4, ownerprop ? ownerprop->chr : NULL);
 										handled = true;
 									}
@@ -22284,6 +22297,44 @@ struct weaponobj *weaponCreateProjectileFromWeaponNum(s32 modelnum, s32 weaponnu
 	gset.weaponnum = weaponnum;
 
 	return weaponCreateProjectileFromGset(modelnum, &gset, chr);
+}
+
+/**
+ * Hide the borrowed flashbang mesh under the Bowcaster bolt's and Shock
+ * orb's glow. The firing function's scale says 0.01, but the player's launch
+ * (bgunCreateFiredProjectile()) is the only path that applies it: a
+ * simulant's launch and a client's projectile puppet both create the shot
+ * from the identity weapon number and would otherwise draw the flashbang at
+ * its model state's 0.1 scale, a grenade sitting in the middle of the light.
+ * Only these two identities are touched; a crossbow bolt's 2.1 and every
+ * other projectile's own scale are left to their existing paths.
+ */
+void weaponProjectileHideGlowMesh(struct weaponobj *weapon)
+{
+	struct weaponfunc *func;
+	s32 firingweapon;
+
+	if (!weapon || !weapon->base.model) {
+		return;
+	}
+
+	if (weapon->weaponnum == WEAPON_BOWCASTERBOLT) {
+		firingweapon = WEAPON_BOWCASTER;
+	} else if (weapon->weaponnum == WEAPON_SHOCKORB) {
+		firingweapon = WEAPON_SHOCKRIFLE;
+	} else {
+		return;
+	}
+
+	func = weaponGetFunctionById(firingweapon, weapon->gunfunc);
+
+	if (func && (func->type & 0xff) == INVENTORYFUNCTYPE_SHOOT_PROJECTILE) {
+		const f32 scale = ((struct weaponfunc_shootprojectile *) func)->scale;
+
+		if (scale > 0.0f && scale != 1.0f) {
+			weapon->base.model->scale *= scale;
+		}
+	}
 }
 
 void weaponDeleteFromChr(struct chrdata *chr, s32 hand)

@@ -294,8 +294,25 @@ grep -qF 'boltbeamSetGlow(beamnum)' "$ROOT/src/game/bondgun.c" || fail "the Bowc
 grep -qF '#define NUM_BOLTBEAMS 256' "$ROOT/src/include/bss.h" || fail "the boltbeam pool is not large enough for a full room firing continuously"
 # The bolt now draws the Shock orb's round glow sprite at half the radius,
 # keeping the bolt's white. The orb's own 45-unit call stays in shock.sh.
-grep -qF 'orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffff00)' "$ROOT/src/game/gunfx.c" \
-	|| fail "the Bowcaster bolt does not use the orb glow at half size in its own white"
+grep -qF 'orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffffff)' "$ROOT/src/game/gunfx.c" \
+	|| fail "the Bowcaster bolt glow is missing, half-sized wrong, or transparent again"
+# Col's low byte is alpha: 0xffffff00 draws nothing, which is how the first
+# swap looked online. Pin that the bolt's glow byte is opaque.
+! grep -qF 'orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffff00)' "$ROOT/src/game/gunfx.c" \
+	|| fail "the Bowcaster glow colour is fully transparent"
+# The borrowed flashbang has to be hidden on every creation path, not just
+# the player's launch: simulants and client puppets used to draw a grenade
+# core at the model state's 0.1 scale.
+grep -qF 'void weaponProjectileHideGlowMesh(struct weaponobj *weapon)' "$ROOT/src/game/propobj.c" \
+	|| fail "there is no shared hiding helper for the glow projectiles"
+grep -qF 'weaponProjectileHideGlowMesh(projectileobj);' "$ROOT/src/game/chraction.c" \
+	|| fail "a simulant's bolt or orb still shows its borrowed mesh"
+grep -qF 'weaponProjectileHideGlowMesh(weapon);' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client's bolt or orb still shows its borrowed mesh"
+grep -qF 'cannot wait on the movement gate' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client bolt's glow can sit at the last beam's position"
+grep -qF 'BOLT after frame' "$ROOT/src/game/propobj.c" \
+	|| fail "a hit's shield and body pool are not traced"
 # The damage number lives on the firing function, not the bolt's identity row.
 grep -qF 'firegset.weaponnum = WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
 	|| fail "a chr hit does not ask the Bowcaster for its damage"

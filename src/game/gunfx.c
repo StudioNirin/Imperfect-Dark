@@ -1111,9 +1111,12 @@ Gfx *boltbeamsRender(Gfx *gdl)
 				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos, radius, 0xb0e0ffff);
 			} else if (g_BoltBeams[i].unk04) {
 				// The Bowcaster's plasma bolt: the same round glow as the orb,
-				// half its radius, and the bolt's own white. The 180-unit head
-				// trail is still driven for the beam pool but is not drawn.
-				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffff00);
+				// half its radius, and the bolt's own white. The colour's low
+				// byte is alpha: 0xffffff00 would draw a fully transparent
+				// quad, which is why the first version had no glow at all.
+				// The 180-unit head trail is still driven for the beam pool
+				// but is not drawn.
+				gdl = orbGlowRender(gdl, &g_BoltBeams[i].tailpos, 22.5f, 0xffffffff);
 			} else {
 				gdl = beamRenderGeneric(gdl, g_TexLaserConfigs, 1, &g_BoltBeams[i].headpos, 0xafafff00, 2, &g_BoltBeams[i].tailpos, 0xafafff7f);
 			}

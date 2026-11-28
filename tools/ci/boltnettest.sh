@@ -94,7 +94,9 @@ grep -qF '(g_Vars.lvframenum - obj->projectile->unk0d8) > 0' "$ROOT/src/game/pro
 	|| fail 'a bolt can bounce off a passage frame on its first tick'
 grep -qF 'const f32 scale = 180.0f / sqrtf(blen2);' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail 'the client bolt no longer matches the host trail'
-grep -qF 'if (orbglow && beamnum >= 0) {' "$ROOT/port/src/net/netpuppets.c" \
+grep -qF 'cannot wait on the movement gate' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail 'a client orb no longer sits centred on its puppet every frame'
+grep -qF 'weaponProjectileHideGlowMesh(weapon);' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client bolt's or orb's borrowed grenade mesh is no longer hidden"
 
 exit $status

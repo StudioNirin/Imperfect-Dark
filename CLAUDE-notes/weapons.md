@@ -700,10 +700,11 @@ so saved data and the DB-Shotgun's numbering do not move. `invGiveDoubleWeapon()
 also refuses fork numbers, so Akimbo's global DUALWIELD override cannot turn a
 second rifle into a pair that the wheel and the hands disagree about.
 
-The orb's own `scale` is 1.2 and `objTestHit()` hit-tests that scaled box, so it
-is the knob for how easy a beam is to land on it; the detonation that makes a
-near miss tolerable is stage 3 and is not in yet. It travels about 130 units a
-second, bounces at 0.9 restitution, and frees itself after five seconds.
+The orb's row `scale` is 0.01, which hides its borrowed flashbang mesh; it is
+not a hitbox knob. `objTestHit()` special-cases the orb with a 45-unit sphere,
+so the round light aimed at and the light hit are one figure. It travels about
+130 units a second, bounces at 0.9 restitution, and frees itself after five
+seconds.
 
 Two things that look like bugs in a self-test and are not. The ROM's language
 banks are not loaded at `--test-*` time, so `ammotypeGetDeterminer()` and
@@ -974,11 +975,43 @@ damage starts at zero; the 1 is on the firing functions
 renames it to `WEAPON_BOWCASTER` (keeping the bolt's `gunfunc`, so the burst
 row is read correctly) and asks that. Passing the firing gset to `chrDamage()`
 also gives shot statistics the gun rather than the empty identity row.
-Netplay is not the cause: the projectile ticks and damage are host-only, and
-the client's bolt is a beam-only puppet. `--bolt-trace` logs every chr hit
-(identity damage, firing damage, bounce count and hit prop), every bounce and
-every contact the collision probe drops; that last line is how to tell a
-rebound hit from a surface contact in a real game.
+Netplay is not the cause: the projectile ticks and damage are host-only. A
+client's bolt is not beam-only: it instantiates the borrowed mesh too, as the
+follow-up below found. `--bolt-trace` logs every chr hit (identity damage,
+firing damage, bounce count and hit prop), every bounce and every contact the
+collision probe drops; that last line is how to tell a rebound hit from a
+surface contact in a real game.
+
+## Bowcaster follow-up: an invisible glow and a grenade in its core (2026-11-28)
+
+The first swap passed white as `0xffffff00`. `beamRenderGeneric()` stores that
+in `Col`, whose low byte is alpha, so the bolt's round sprite blended to
+nothing while the Shock orb's `0xb0e0ffff` still drew. It now passes
+`0xffffffff`. On a client the bolt's beam tail was also only written when the
+puppet had moved that frame, while the new renderer reads only `tailpos`;
+`boltbeamCreate()` does not clear the ends, so a fresh bolt could draw at the
+last beam's position. The tail is now written every frame; the head's 180-unit
+trail stays behind the movement gate for the retract timer.
+
+The visible grenade core had a separate cause. The firing function's 0.01
+scale is applied in `bgunCreateFiredProjectile()` alone. A simulant's launch
+(`chraction.c`) and a client's `DYNWEAPON` puppet (`netpuppets.c`) create the
+same projectile from the identity weapon number and put the borrowed
+flashbang at its model state's 409/4096 scale, about ten times too big. The
+wire has no scale field for a dynamic weapon, and `netents.c` deliberately
+normalises the host's scale out of the rotation. `weaponProjectileHideGlowMesh()`
+now derives the firing row from `WEAPON_BOWCASTERBOLT` or `WEAPON_SHOCKORB`
+and applies that row's scale on both paths, so the mesh is hidden under the
+light no matter who fired it. Crossbow bolts and grenades keep their own
+scales; the rule touches only these two identities.
+
+`--bolt-trace` now also logs each hit's part, shield and body damage after the
+call. A headless bowcaster bot match showed an unshielded target's
+`bodydamage` climbing 2, 4, 6, 8 on torso hits, so the host does apply body
+damage. A network client is not shown that pool: `chrDamage()` is host-only,
+`CHRDAMAGE` carries no damage amount, and the CHR state carries `cshield` but
+not `chr->damage`. Shield depletion is therefore visible and health is not,
+which is what the lobby report described.
 
 The bolt's white dash streak is gone. `orbGlowRender()` in `gunfx.c` now takes
 a radius and a colour, so the bolt draws the Shock orb's round halo sprite at
