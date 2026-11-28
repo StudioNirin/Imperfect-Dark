@@ -2125,6 +2125,18 @@ void handTickAttack(s32 handnum)
 			bgunRevertBoost();
 			break;
 		case HANDATTACKTYPE_SHOOTPROJECTILE:
+			// Projectiles count as shots too. This case never incremented
+			// the shot total - only the hitscan case above does - while the
+			// hit path counts a bolt's or orb's hit into the region stats
+			// like any other: on the host a Bowcaster shot raised
+			// accuracy's numerator but never its denominator, and a
+			// player carrying only the fork's two projectile guns read a
+			// meaningless accuracy wherever they looked. The spawn below
+			// is also the only one a remote player's shot reaches (a
+			// client never makes projectiles - C11), so without this the
+			// end-game panel's shot column is structurally empty for
+			// every projectile gun online.
+			mpstatsIncrementPlayerShotCount2(&gset, 0);
 			bgunCreateFiredProjectile(handnum);
 			break;
 		case HANDATTACKTYPE_CROUCH:
