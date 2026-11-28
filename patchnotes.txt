@@ -40,6 +40,11 @@
 #
 # mod-base 69
 
+notes 125 2026-11-28
+Multiplayer: the end-of-match stats panel is one long scrollable list now, and its time rows put the (s) in the label instead of after the number.
+Multiplayer: the Best multi-kill row (was Max multi-kills) shows a dash when nobody managed more than one kill at a time - one lone kill used to show up as the best. The challenge bonus that grades on it is renamed to match.
+Multiplayer: the Cloak time row finally counts - it always read 0, even for a whole match spent cloaked.
+
 notes 124 2026-11-28
 Shock Rifle: online, the orb's blast now bursts on every machine - it went off and hurt people on the host's screen while everyone else saw nothing.
 Shock Rifle: an orb that touches an enemy now hurts them and is spent, with blood and sparks; before it passed straight through bodies without effect.

@@ -162,7 +162,7 @@ grep -q 'case CHALBONUS_LONGEST_SPREE' "$CHAL" || fail 'longest spree not gradab
 grep -qF '"MULTIKILLS"' "$IMPORTER" || fail 'MULTIKILLS tag not in the importer registry'
 grep -qF '"LONGEST_SPREE"' "$IMPORTER" || fail 'LONGEST_SPREE tag not in the importer registry'
 grep -qF '"Multi-kills\n"' "$INGAME" || fail 'multi-kills row missing from the stats panel'
-grep -qF '"Max multi-kills\n"' "$INGAME" || fail 'best-streak row missing from the stats panel'
+grep -qF '"Best multi-kill\n"' "$INGAME" || fail 'best-streak row missing from the stats panel'
 grep -qF '"Longest spree\n"' "$INGAME" || fail 'longest spree row missing from the stats panel'
 grep -qF 'stats->multikillcount' "$INGAME" || fail 'multi-kills row does not read the stat'
 grep -qF 'stats->maxkills' "$INGAME" || fail 'longest spree row does not read the stat'

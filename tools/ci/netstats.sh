@@ -139,5 +139,16 @@ grep -qF 'if (!mpExtendedStatsHasPlayer(chrslot))' "$ROOT/src/game/mplayer/ingam
 grep -B1 'bgunCreateFiredProjectile(handnum);' "$ROOT/src/game/prop.c" \
 	| grep -q 'mpstatsIncrementPlayerShotCount2' \
 	|| fail "projectile shots are back to counting nothing"
+# The 2026-11-28 panel polish: (s) units in the labels, the best-multi-kill
+# row's dash for streaks of one, one scrollable column, and a writer behind
+# the cloak row - which, like longestlife, the stock game only ever read.
+grep -qF '"Longest life (s)\n"' "$ROOT/src/game/mplayer/ingame.c" \
+	|| fail "a time row lost its (s) label"
+grep -qF 'if (stats->maxsimulkills < 2)' "$ROOT/src/game/mplayer/ingame.c" \
+	|| fail "a lone kill can be shown as a best multi-kill again"
+grep -E 'MENUITEMFLAG_SMALLFONT \|[[:space:]]*MENUITEMFLAG_NEWCOLUMN|MENUITEMFLAG_NEWCOLUMN[[:space:]]*\|' "$ROOT/src/game/mplayer/ingame.c" \
+	&& fail "the stats panel is back to two columns"
+grep -qF 'cloaktime += g_Vars.lvupdate60' "$ROOT/src/game/lv.c" \
+	|| fail "cloak time has no writer again"
 
 exit $status
