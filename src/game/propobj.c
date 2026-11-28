@@ -5543,8 +5543,8 @@ void weaponTick(struct prop *prop)
 				if (g_BoltTrace && projectile) {
 					const struct prop *ownerprop = projectile->ownerprop;
 
-					sysLogPrintf(LOG_NOTE, "BOLT expire frame %d bounces %d owner %d",
-							g_Vars.lvframenum, projectile->bouncecount,
+					sysLogPrintf(LOG_NOTE, "BOLT expire frame %d bolt %d bounces %d owner %d",
+							g_Vars.lvframenum, (int) (prop - g_Vars.props), projectile->bouncecount,
 							(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1);
 				}
 #endif
@@ -8264,8 +8264,8 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 											// The owner tells a shot of the player's
 											// own from a simulant's when both fire the
 											// same gun at the same chr.
-											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d owner %d",
-													g_Vars.lvframenum, projectile->bouncecount, weapon->weaponnum,
+											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bolt %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d owner %d",
+													g_Vars.lvframenum, (int) (prop - g_Vars.props), projectile->bouncecount, weapon->weaponnum,
 													weapon->gunfunc, gsetGetDamage(&identitygset), gsetGetDamage(&firegset), hitprop->type,
 													(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1);
 										}
@@ -8280,8 +8280,8 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 											// says whether a later hit actually reached
 											// the body pool, and which part it hit; a
 											// gun or hat hit is zeroed there too.
-											sysLogPrintf(LOG_NOTE, "BOLT after frame %d chr %d hitpart %d shield %.2f bodydamage %.2f",
-													g_Vars.lvframenum, hitchr->chrnum, g_EmbedHitPart,
+											sysLogPrintf(LOG_NOTE, "BOLT after frame %d bolt %d chr %d hitpart %d shield %.2f bodydamage %.2f",
+													g_Vars.lvframenum, (int) (prop - g_Vars.props), hitchr->chrnum, g_EmbedHitPart,
 													chrGetShield(hitchr), hitchr->damage);
 										}
 #endif
@@ -8679,8 +8679,8 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 #ifndef PLATFORM_N64
 						if (g_BoltTrace && obj->type == OBJTYPE_WEAPON
 								&& ((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
-							sysLogPrintf(LOG_NOTE, "BOLT bounce frame %d count %d speed %.1f %.1f %.1f",
-									g_Vars.lvframenum, projectile->bouncecount,
+							sysLogPrintf(LOG_NOTE, "BOLT bounce frame %d bolt %d count %d speed %.1f %.1f %.1f",
+									g_Vars.lvframenum, (int) (prop - g_Vars.props), projectile->bouncecount,
 									projectile->speed.x, projectile->speed.y, projectile->speed.z);
 						}
 #endif
