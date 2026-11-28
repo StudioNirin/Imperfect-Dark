@@ -8287,6 +8287,17 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 #endif
 
 										chrEmitSparks(hitchr, g_EmbedProp, g_EmbedHitPart, &sp5e8, &sp5f4, ownerprop ? ownerprop->chr : NULL);
+
+										// A bolt that touched a body is spent by that touch. The
+										// generic landing below sits behind `!handled && stick`,
+										// which a bolt never enters - it is not sticky - so
+										// without landing here it lodged: frozen in the victim,
+										// dealing its damage again every tick, still drawn the
+										// whole time. Stop and land it the way a stick does;
+										// objLand's fizzle branch then gives it the same ending
+										// a wall-free expiry would, releasing its glow beam.
+										func0f069c70(obj, true, true);
+										objLand(prop, &sp5e8, &sp5f4, embedded);
 										handled = true;
 									}
 								}
@@ -8483,8 +8494,10 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 							// Only a sticky projectile lands on contact. A plasma bolt
 							// passes through this block for the chr-aware collision and
 							// its damage, but a surface it meets is one it ricochets off;
-							// only the chr hit (handled) spends it.
-							if ((projectile->flags & PROJECTILEFLAG_STICKY) || handled) {
+							// the chr hit spends the bolt in its own branch. (`|| handled`
+							// used to sit on that condition and was dead code: the block
+							// is entered only when !handled.)
+							if (projectile->flags & PROJECTILEFLAG_STICKY) {
 								objLand(prop, &sp5e8, &sp5f4, embedded);
 							}
 						}

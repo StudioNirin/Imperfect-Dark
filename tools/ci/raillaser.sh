@@ -343,7 +343,13 @@ awk '/void bgun0f09ebcc/,/^}/' "$ROOT/src/game/bondgun.c" | grep -q 'projectileS
 # Four uses now: the two collision selections, the damage block, and the
 # no-floor snap-back that excludes both kinds of shot.
 grep -cF 'projectile->flags & (PROJECTILEFLAG_STICKY | PROJECTILEFLAG_PROPHIT)' "$ROOT/src/game/propobj.c" | grep -qx 4 || fail "the prop-aware collision and damage block are not shared by sticky and prop-hit"
-grep -qF 'if ((projectile->flags & PROJECTILEFLAG_STICKY) || handled)' "$ROOT/src/game/propobj.c" || fail "a surface contact still lands the plasma bolt"
+grep -qF 'if (projectile->flags & PROJECTILEFLAG_STICKY) {' "$ROOT/src/game/propobj.c" || fail "a surface contact can still land the plasma bolt"
+grep -qF '(projectile->flags & PROJECTILEFLAG_STICKY) || handled' "$ROOT/src/game/propobj.c" && fail "the landing condition carries the dead-code handled test again - the block is entered only when !handled"
+# And the chr hit spends it where it lands: objLand after that hit's sparks,
+# inside the bolt's own branch. Without it the bolt lodged - frozen in the
+# victim, damaging every tick, still drawn - and one bolt logged 383 hits.
+awk '/chrEmitSparks\(hitchr, g_EmbedProp/ {c=1; next} c && /objLand\(prop, &sp5e8, &sp5f4, embedded\);/ {f=1; exit} c && /else if \(weaponHasFlag2/ {exit} END {exit !f}' "$ROOT/src/game/propobj.c" \
+	|| fail "a bolt that hits a body is not spent by the hit - it would lodge and re-damage every tick"
 grep -qF 'w->weaponnum != WEAPON_BOWCASTERBOLT' "$ROOT/src/game/propobj.c" && fail "the old objLand bolt special case is still in the flight loop"
 
 # Its ammunition has to be named in each of the pickup message's switches, and in

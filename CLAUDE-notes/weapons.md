@@ -1043,9 +1043,49 @@ a hit whose bodydamage does not move was zeroed by the hit-part table),
 bouncing; plus `BOLT reject` for probe-dropped contacts. Both lines name the
 firing chr as `owner`, and the expiry only logs for a bolt that still owns
 its projectile struct - one a landing or a match event already freed has
-ended elsewhere and a second line would double-count it. A real lobby log
-looked exactly like the design: every landed bolt's `BOLT after` moved the
-body pool (pelvis 1, torso 2, death on the third hit), the extra hits behind
-it were on the corpse, and ~90 percent of bolts never arrived at all -
-bolts ricochet to the end of their life (thirteen bounces logged, speed
-bleeding 33 to 10), while every hit that did land had bounce 0.
+ended elsewhere and a second line would double-count it. A first reading of
+a real lobby log claimed this accounting showed the design working; that
+reading was wrong in one important way - the trace could not say *which*
+bolt a line belonged to, and what looked like a victim absorbing several
+bolts was one bolt hitting it over and over. See the lodging section below.
+
+## A plasma bolt lodged in its victim (fixed 2026-11-28)
+
+Reported as "bolts don't disappear when they hit an enemy, and no blood
+splatter". They were true, and worse than they looked. The chr-hit branch
+set `handled = true` and relied on the generic `objLand()` below for the
+spend - but that call sits inside `if (!handled && stick)`, which a bolt can
+never enter (it is not sticky, and `handled` was just set), and the
+`|| handled` added to its inner condition was dead code in a block reached
+only when `!handled`. Nothing spent the bolt. It froze inside the victim,
+kept drawing its glow, and re-ran its collision every tick: the same bolt,
+the same victim, damage again every frame until the three-second timer freed
+it. The bolt's own launch comment and the landing comment both promised "the
+chr hit spends it" - the intent was documented in two places and executed in
+neither. A headless match with the new per-bolt trace id settled it: twelve
+bolts that ever hit logged 1217 hit lines (one bolt 383 of them), and every
+one of the twelve later logged an expiry - hit bolts had never ended at the
+hit at all. It also means the earlier lobby-log kill reading ("died on the
+third hit") was one bolt's second and third ticks, not three bolts.
+
+The fix is two calls where the hit's sparks already are: `func0f069c70(obj,
+true, true)` (the stop every lander does) and `objLand(prop, &sp5e8,
+&sp5f4, embedded)`, which runs the bolt's existing fizzle - so a body hit
+and a timeout now end the bolt the same way, releasing the glow beam within
+a couple of frames. The dead `|| handled` is gone, and the raillaser gate
+pins both halves: the landing condition tests only STICKY (surfaces still
+ricochet), and the bolt branch must call objLand between its hit sparks and
+the BLADEHIT branch. Verified headless: no bolt logs a hit and then lives
+out its timer, no tick-cadence hit chains remain, and a 4-point sim now dies
+to two separate torso bolts (bodydamage 2 then 4, different bolt ids)
+exactly as the part table says. Blood followed the fix for free: the hit
+branch already called `chrEmitSparks`, which for an unshielded human or
+Skedar in a body part emits the blood and flesh puffs - a lodged bolt
+sprayed them for three seconds at once point, and a spent one sprays them
+once, which is what "no splatter" really measured.
+
+The Shock orb half of the same report is not a bug: the orb bounces off a
+chr the way vanilla's does (`func0f034080` is a shield spark only; the orb's
+damage is its blast, from the rifle's beam or its five-second timer), so an
+orb that touches an enemy and keeps flying is the designed weapon working -
+confusing next to a hitscan-looking glow, but designed.
