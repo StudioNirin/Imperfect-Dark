@@ -1121,3 +1121,10 @@ directly trades the bigger hit for the sure one, a torso hit folding a
 4-point sim in one orb, which is what "above the Callisto's 2.4" was
 reaching for. A shielded target eats it into the shield with white sparks,
 mirroring the bolt.
+
+The re-fire gap is the third live tuning call: the orb row carried the
+Bowcaster's 15-tick wait, which on a five-second live area weapon reads as
+unlimited spam. It is a 48-tick (about 0.8 s) Shotgun-rhythm wait now
+(unk24 20 + unk25 28 + recovery 0), and unk27 is negative so a fresh press
+cannot jump that queue either - tap and held both wait the full gap, the
+same rule the beam was given. shock.sh pins the row's shape.

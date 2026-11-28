@@ -265,6 +265,12 @@ awk '/^struct weaponfunc_shootsingle invfunc_shockrifle_beam = {/,/^};/' "$ROOT/
 awk '/^struct weaponfunc_shootprojectile invfunc_shockrifle_ball = {/,/^};/' "$ROOT/src/game/invitems.c" \
 		| grep -qF 'MODEL_CHRFLASHBANG' \
 	|| fail "the orb is back to a grenade-shaped projectile"
+# The re-fire gap, live-tuned (2026-11-28): unk24 + unk25 + recoverytime60 is
+# the wait, so 20 + 28 + 0 = 48 ticks like the Shotgun; unk27 negative keeps a
+# fresh press from jumping that queue, as decided for the beam.
+awk '/^struct weaponfunc_shootprojectile invfunc_shockrifle_ball = {/,/^};/' "$ROOT/src/game/invitems.c" \
+		| grep -qF '20, 28, 15, -1,' \
+	|| fail "the orb's re-fire is no longer the 48-tick gap with no queue-jump"
 grep -qF 'weaponHost(beam->weaponnum) == WEAPON_SHOCKRIFLE' "$ROOT/src/game/gunfx.c" \
 	|| fail "the Shock Rifle's beam has no wider lance of its own"
 grep -qF 'pos.x = newpos->x;' "$ROOT/src/game/bondgun.c" \

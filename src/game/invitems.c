@@ -4771,7 +4771,12 @@ struct weaponfunc_shootprojectile invfunc_shockrifle_ball = {
 	2.5, // damage: on a direct hit, applied by the orb's own chr-hit branch
 		// (stage 2). Above the Callisto's high-impact 2.4: a slow, aimable shot
 	0, // spread
-	3, 12, 15, 0,
+	// unk24 + unk25 + recoverytime60 is the wait between shots, so this is
+	// 48 ticks like the Shotgun's rhythm (was the Bowcaster's 15 - live play
+	// called the spam indefensible for a five-second area weapon). unk27 is
+	// negative so a fresh press cannot jump that queue either, as decided
+	// for the beam: tap and held both wait the full gap.
+	20, 28, 15, -1,
 	3,
 	2,
 	0,
