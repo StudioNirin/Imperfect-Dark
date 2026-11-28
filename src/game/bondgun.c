@@ -5840,10 +5840,13 @@ void bgun0f09ebcc(struct defaultobj *obj, struct coord *coord, RoomNum *rooms, M
 			obj->projectile->flags |= PROJECTILEFLAG_AIRBORNE;
 			obj->projectile->ownerprop = prop;
 
-			// A plasma bolt hits chrs and surfaces through the prop-aware
-			// collision, but it is not sticky: the bounce path handles surfaces
-			// and the chr hit alone spends it.
-			if (((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
+			// A plasma bolt or shock orb hits chrs and surfaces through the
+			// prop-aware collision, but neither is sticky: the bounce path
+			// handles surfaces and the chr hit alone spends it. The orb needs
+			// this flag too once its own hits hurt: the plain collision cannot
+			// name a hit part, and chrEmitSparks and chrDamage both need one.
+			if (((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT
+					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB) {
 				obj->projectile->flags |= PROJECTILEFLAG_PROPHIT;
 			} else {
 				projectileSetSticky(objprop);

@@ -333,6 +333,26 @@ FLASHSPEED=$(awk -F',' '/^[[:space:]]*\/\*26\*\// { v = $10; gsub(/[^0-9.]/, "",
 	"$ROOT/src/game/explosions.c")
 [ "${FLASHDUR:-none}" = "$((15 * ${FLASHSPEED:-0}))" ] \
 	|| fail "the blast lasts ${FLASHDUR:-no} steps at flarespeed ${FLASHSPEED:-no}: 15 flame frames need duration = 15 * flarespeed"
+# A live online game (2026-11-28) found the blast never reaching clients: the
+# net sender's upper bound was EXPLOSIONTYPE_HUGE25, written when that was the
+# highest type, so the fork's own type 26 was dropped and recorded nothing -
+# the host's burst hurt everyone on screen and drew nothing on any client.
+# The sender's bound must stay the table's own size, as on the receiver.
+grep -qF 'type >= NUM_EXPLOSIONTYPES || !netEvHostRecording()' "$ROOT/port/src/net/netevents.c" \
+	|| fail "the net sender bounds explosions by a stale maximum, so a Shockflash burst never reaches clients"
+# And the orb must hurt what it touches. Its row carries 2.5 direct-hit damage
+# from the start, but the chr-hit branch it described ("stage 2") was never
+# written: orbs passed through bodies and spent nothing. The orb now launches
+# with the prop-aware flag - the plain collision cannot name a hit part, and
+# damage and blood both need one - and shares the plasma branch that spends
+# the bolt's hit.
+grep -B2 'flags |= PROJECTILEFLAG_PROPHIT' "$ROOT/src/game/bondgun.c" \
+	| grep -q 'WEAPON_SHOCKORB' \
+	|| fail "an orb is launched through the plain collision again - its hits cannot name a hit part"
+grep -qF '|| weapon->weaponnum == WEAPON_SHOCKORB) {' "$ROOT/src/game/propobj.c" \
+	|| fail "the orb has no chr-hit branch: it would pass through bodies with its 2.5 damage unapplied"
+grep -qF '? WEAPON_SHOCKRIFLE : WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
+	|| fail "a plasma hit does not ask the right gun for its damage"
 grep -q 'exp->type == EXPLOSIONTYPE_SHOCKFLASH' "$ROOT/src/game/explosions.c" \
 	&& fail "the orb's blast has a renderer of its own again, which is how it came to draw invisible"
 grep -qF 'propExplode(prop, EXPLOSIONTYPE_SHOCKFLASH)' "$ROOT/src/game/propobj.c" \

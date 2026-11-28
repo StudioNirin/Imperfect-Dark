@@ -316,8 +316,10 @@ grep -qF 'BOLT after frame' "$ROOT/src/game/propobj.c" \
 grep -qF 'BOLT expire frame' "$ROOT/src/game/propobj.c" \
 	|| fail "a bolt that flew out without a hit leaves no line, so misses cannot be counted"
 # The damage number lives on the firing function, not the bolt's identity row.
-grep -qF 'firegset.weaponnum = WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
-	|| fail "a chr hit does not ask the Bowcaster for its damage"
+grep -qF 'firegset.weaponnum = weapon->weaponnum == WEAPON_SHOCKORB' "$ROOT/src/game/propobj.c" \
+	|| fail "a chr hit does not ask the firing gun for its damage"
+grep -qF '? WEAPON_SHOCKRIFLE : WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
+	|| fail "a chr hit does not pick the Bowcaster or the Shock Rifle's damage"
 grep -qF 'gsetGetDamage(&firegset)' "$ROOT/src/game/propobj.c" \
 	|| fail "the chr-hit damage still comes from the bolt's empty function row"
 grep -qF 'struct gset firegset = weapon->gset;' "$ROOT/src/game/propobj.c" \

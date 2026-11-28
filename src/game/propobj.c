@@ -8231,14 +8231,20 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 						if (!handled && g_EmbedProp && obj->type == OBJTYPE_WEAPON) {
 							struct weaponobj *weapon = (struct weaponobj *) obj;
 
-							if (weapon->weaponnum == WEAPON_BOWCASTERBOLT) {
-								// The plasma bolt has no BLADEHIT so it does not
-								// stick or get collected, but it still has to hurt
-								// whatever it hits - otherwise it only makes a
-								// shield spark and bounces off as if it were a wall.
-								// Apply the firing function's damage straight to
-								// the character, then mark handled so the generic
-								// spark-only branch below is skipped.
+							if (weapon->weaponnum == WEAPON_BOWCASTERBOLT
+								|| weapon->weaponnum == WEAPON_SHOCKORB) {
+								// Neither plasma shot has BLADEHIT so neither
+								// sticks or gets collected, but both have to
+								// hurt whatever they hit - otherwise they only
+								// make a spark and bounce off as if they were
+								// walls. Apply the firing function's damage
+								// straight to the character, then mark handled
+								// so the generic spark-only branch is skipped,
+								// and spend the shot (below): the orb used to
+								// sail straight through bodies with its row's
+								// 2.5 damage never applied, its hit branch
+								// having been planned ("stage 2") and never
+								// written.
 								if (hitprop->type == PROPTYPE_CHR || (hitprop->type == PROPTYPE_PLAYER && hitprop->chr)) {
 									struct chrdata *hitchr = hitprop->chr;
 									struct prop *ownerprop = obj->projectile ? obj->projectile->ownerprop : NULL;
@@ -8256,7 +8262,8 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 									{
 										struct gset firegset = weapon->gset;
 
-										firegset.weaponnum = WEAPON_BOWCASTER;
+										firegset.weaponnum = weapon->weaponnum == WEAPON_SHOCKORB
+																					? WEAPON_SHOCKRIFLE : WEAPON_BOWCASTER;
 #ifndef PLATFORM_N64
 										if (g_BoltTrace) {
 											struct gset identitygset = weapon->gset;

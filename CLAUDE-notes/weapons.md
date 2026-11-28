@@ -1088,4 +1088,36 @@ The Shock orb half of the same report is not a bug: the orb bounces off a
 chr the way vanilla's does (`func0f034080` is a shield spark only; the orb's
 damage is its blast, from the rifle's beam or its five-second timer), so an
 orb that touches an enemy and keeps flying is the designed weapon working -
-confusing next to a hitscan-looking glow, but designed.
+confusing next to a hitscan-looking glow, but designed. That verdict did not
+survive the same evening's online game; see below.
+
+## Shock Rifle online: an invisible blast, and the orb's unwritten stage 2 (2026-11-28)
+
+Three more live reports, all real.
+
+**The blast never went online.** `netEvExplosion()` refuses to record types
+outside the table, and its upper bound was a literal `EXPLOSIONTYPE_HUGE25`
+(25) - true when written, stale the day the fork added SHOCKFLASH (26). The
+orb's burst therefore ran on the host, damaged everyone on it, and drew
+nothing on any client. The sender's bound is now `NUM_EXPLOSIONTYPES`, the
+same range the receiver and `explosionCreate()` already accepted; the
+shock.sh gate pins the form so the bound cannot go stale again.
+
+**Orb hits did nothing because the code doing them never existed.** The
+orb's row has carried `2.5 damage: ... applied by the orb's own chr-hit
+branch (stage 2)` since its first commit - and stage 2 was never written.
+The orb has no PROPHIT or BLADEHIT, so the collision chain's chr-aware
+block skipped it entirely: it touched a body, took the plain-bounce path,
+and sailed on with zero damage, zero sparks, zero blood - the "passes
+through and never vanishes" exactly as reported. It now launches through
+`bgun0f09ebcc`'s PROPHIT arm like the bolt (the plain collision cannot name
+a hit part, and `chrDamage` and `chrEmitSparks` both need one), and shares
+the plasma chr-hit branch: the row's 2.5 asked of the rifle (the orb's own
+row is a functionless identity, so the ternary picks `WEAPON_SHOCKRIFLE`
+for its gset), blood and sparks as any body hit, and the hit spends the
+orb through the same landing the bolt's does. No blast on a direct hit:
+direct is 2.5 single-target, the blast stays 4 area - hitting a body
+directly trades the bigger hit for the sure one, a torso hit folding a
+4-point sim in one orb, which is what "above the Callisto's 2.4" was
+reaching for. A shielded target eats it into the shield with white sparks,
+mirroring the bolt.

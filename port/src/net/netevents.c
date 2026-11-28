@@ -729,7 +729,15 @@ void netEvExplosion(struct prop *source, struct coord *pos, RoomNum *rooms, s32 
 	s32 i;
 
 	// a bullet hole's flame is made by distance from each viewer's camera
-	if (type == EXPLOSIONTYPE_BULLETHOLE || type <= EXPLOSIONTYPE_NONE || type > EXPLOSIONTYPE_HUGE25 || !netEvHostRecording()) {
+	//
+	// The upper bound is the explosion table's own size, the same range the
+	// receiver and explosionCreate() accept. It used to be
+	// EXPLOSIONTYPE_HUGE25, which was the highest type when this gate was
+	// written - so the fork's own EXPLOSIONTYPE_SHOCKFLASH (26) was dropped
+	// here and never recorded: a Shock Rifle orb's blast burst on the host,
+	// hurt everyone on it, and drew nothing on any client (reported online,
+	// invisible in every other player's game).
+	if (type == EXPLOSIONTYPE_BULLETHOLE || type <= EXPLOSIONTYPE_NONE || type >= NUM_EXPLOSIONTYPES || !netEvHostRecording()) {
 		return;
 	}
 
