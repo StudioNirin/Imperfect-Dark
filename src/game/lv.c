@@ -3483,6 +3483,18 @@ void lvTickPlayer(void)
 	zdiff = g_Vars.currentplayer->prop->pos.z - g_Vars.currentplayer->bondprevpos.z;
 
 	g_Vars.currentplayerstats->distance += sqrtf(xdiff * xdiff + zdiff * zdiff);
+
+	// Time cloaked. Like longestlife, cloaktime is a stock field the panel
+	// read and nobody ever wrote (audited 2026-11-28). The Cloak Device is
+	// a held gun, so held is cloaked; the RCP-120's own cloak rides
+	// devicesactive. This pass runs once per player per tick, the host for
+	// every seat, and protocol 40 carries the total to the clients like
+	// the other counters.
+	if (bgunGetWeaponNum(HAND_RIGHT) == WEAPON_CLOAKINGDEVICE
+			|| bgunGetWeaponNum(HAND_LEFT) == WEAPON_CLOAKINGDEVICE
+			|| (g_Vars.currentplayer->devicesactive & DEVICE_CLOAKRCP120) != 0) {
+		g_Vars.currentplayerstats->cloaktime += g_Vars.lvupdate60;
+	}
 }
 
 void lvStop(void)
