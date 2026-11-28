@@ -3438,6 +3438,20 @@ static MenuItemHandlerResult handlerSetupArena(s32 operation, struct menuitem *i
 
 static MenuItemHandlerResult handlerSetupWeapons(s32 operation, struct menuitem *item, union handlerdata *data)
 {
+	// Instagib and Plasma Tag dictate the guns. The offline setup dialogs
+	// grey their Weapons row via mpUpdateSetupWeaponLocks(), but these lobby
+	// rows come from NETLOBBY_SETUP_ITEMS and never saw that flag. Answer
+	// CHECKDISABLED so the row greys and leaves the navigation, and refuse SET
+	// too: a row still focused when the scenario changed would otherwise open
+	// the page, and these modes rely on its settings being out of reach.
+	if (operation == MENUOP_CHECKDISABLED) {
+		return mpScenarioHasFixedLoadout(g_MpSetup.scenario);
+	}
+
+	if (operation == MENUOP_SET && mpScenarioHasFixedLoadout(g_MpSetup.scenario)) {
+		return 0;
+	}
+
 	return handlerSetupPage(operation, item, &g_MpWeaponsMenuDialog);
 }
 
