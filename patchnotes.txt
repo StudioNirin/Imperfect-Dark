@@ -40,6 +40,16 @@
 #
 # mod-base 69
 
+notes 124 2026-11-28
+Shock Rifle: online, the orb's blast now bursts on every machine - it went off and hurt people on the host's screen while everyone else saw nothing.
+Shock Rifle: an orb that touches an enemy now hurts them and is spent, with blood and sparks; before it passed straight through bodies without effect.
+Shock Rifle: the orb re-fires at a shotgun's rhythm now, a clear beat between throws, instead of near-instantly.
+Bowcaster: a bolt that hits an enemy is gone with the hit; it used to lodge in the body and keep hurting it every frame.
+Multiplayer: the end-of-match stats screen now shows every player the same true numbers - accuracy, headshots, damage dealt and taken and distance used to read 0% on everyone but the host.
+Multiplayer: the Longest life stat works now; it always read 0s, and it counts the life a player was on when the match ended too.
+Multiplayer: Bowcaster bolts and Shock orbs finally count as shots for accuracy, which they never had anywhere - only the hits counted, so their accuracy could not be right even on the host.
+Multiplayer: sim rows on the stats screen no longer repeat the host's numbers; what a sim is not tracked on shows as a dash, and their K/D ratio works as elsewhere.
+
 notes 123 2026-11-28
 Challenges+: the online lobby's Challenge picker now has the same player-count tabs and full description panel as the offline list.
 
