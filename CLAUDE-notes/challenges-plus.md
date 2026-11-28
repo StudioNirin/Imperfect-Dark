@@ -27,8 +27,12 @@ description that follows the highlighted row, and select a challenge on a
 single click - there is no confirm popup; Back (B/Escape) leaves without
 changing the selection. The offline lists share `g_MpChallengesMenuItems`
 and `mpChallengesEntryListHandler` (setup.c); the online picker has the
-equivalent in netlobbymenu.c. The offline Plus handler must set mode 1 AFTER
-calling the stock OPEN handler, which resets mode to 0.
+equivalent in netlobbymenu.c. Both use `challengeTierTabsMenuHandler()` from
+challenge.c, and the lobby's focus and open handlers call
+`challengeSetPreviewIndex()` (the offline path gets it from
+`challengeLoadBySlot()`), so the tier description follows the highlighted row.
+The offline Plus handler must set mode 1 AFTER calling the stock OPEN handler,
+which resets mode to 0.
 
 ## Save format
 

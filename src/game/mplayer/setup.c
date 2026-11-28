@@ -7953,39 +7953,6 @@ static MenuItemHandlerResult mpChallengesEntryListHandler(s32 operation, struct 
 	return mpChallengesListMenuHandler(operation, item, data);
 }
 
-#ifndef PLATFORM_N64
-/**
- * Four tabs, one per player-count star tier. The highlighted tab selects
- * which tier's bonus requirement the description panel shows. Up and Down
- * stay with the challenge list; shoulders and Left/Right turn the tabs.
- */
-static MenuItemHandlerResult mpChallengesTierTabsMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data)
-{
-	static const char *const names[4] = { "1p", "2p", "3p", "4p+" };
-
-	switch (operation) {
-	case MENUOP_CHECKHIDDEN:
-		return 0;
-	case MENUOP_GETOPTIONCOUNT:
-		data->list.value = 4;
-		break;
-	case MENUOP_GETOPTIONTEXT:
-		if (data->list.value < 4) {
-			return (uintptr_t) names[data->list.value];
-		}
-		return (uintptr_t) "";
-	case MENUOP_GETSELECTEDINDEX:
-		data->list.value = challengeGetPreviewTier();
-		break;
-	case MENUOP_SET:
-		challengeSetPreviewTier(data->list.value);
-		break;
-	}
-
-	return 0;
-}
-#endif
-
 struct menuitem g_MpChallengesMenuItems[] = {
 	{
 		MENUITEMTYPE_LIST,
@@ -8003,7 +7970,7 @@ struct menuitem g_MpChallengesMenuItems[] = {
 		MENUITEMFLAG_NEWCOLUMN,
 		0x000000a0,
 		0x000000f0,
-		mpChallengesTierTabsMenuHandler,
+		challengeTierTabsMenuHandler,
 	},
 #endif
 	{

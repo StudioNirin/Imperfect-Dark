@@ -3339,6 +3339,10 @@ static MenuItemHandlerResult handlerChallengeList(s32 operation, struct menuitem
 		s32 index = netChallengeIndexFromSlot(data->list.value);
 
 		if (index >= 0) {
+			// challengeLoad() does not set this; challengeLoadBySlot(), which
+			// the offline list uses, does. Without it the tier description
+			// would be whichever challenge was last highlighted offline.
+			challengeSetPreviewIndex(index);
 			g_Menus[g_MpPlayerNum].training.mpconfig = challengeLoad(index, s_NetChallengePickCfg, sizeof(s_NetChallengePickCfg));
 		} else {
 			g_Menus[g_MpPlayerNum].training.mpconfig = NULL;
@@ -3371,16 +3375,26 @@ static struct menuitem s_NetChallengePickItems[] = {
 		1,
 		MENUITEMFLAG_LIST_CUSTOMRENDER,
 		0x00000078,
-		0x0000004d,
+		0x00000068,
 		handlerChallengeList,
 	},
 	{
-		// right column: the highlighted challenge's own description
+		// the same four player-count tiers as the offline challenge list
+		MENUITEMTYPE_TABS,
+		0,
+		MENUITEMFLAG_NEWCOLUMN,
+		0x000000a0,
+		0x000000f0,
+		challengeTierTabsMenuHandler,
+	},
+	{
+		// right column: the highlighted challenge's own description, tall
+		// enough for every bonus line as in the offline list
 		MENUITEMTYPE_SCROLLABLE,
 		DESCRIPTION_MPCONFIG,
-		MENUITEMFLAG_NEWCOLUMN,
+		0,
 		0x0000007c,
-		PAL ? 0x41 : 0x37,
+		PAL ? 0x78 : 0x68,
 		NULL,
 	},
 	{ MENUITEMTYPE_END },
@@ -3392,6 +3406,7 @@ static MenuDialogHandlerResult netChallengePick(s32 operation, struct menudialog
 	// open with the challenge the picker was opened on
 	if (operation == MENUOP_OPEN) {
 		if (g_NetChallengeSetup.on && g_NetChallengeSetup.index < (s32) ARRAYCOUNT(g_MpChallenges)) {
+			challengeSetPreviewIndex(g_NetChallengeSetup.index);
 			g_Menus[g_MpPlayerNum].training.mpconfig = challengeLoad(g_NetChallengeSetup.index, s_NetChallengePickCfg,
 					sizeof(s_NetChallengePickCfg));
 		} else {

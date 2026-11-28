@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 123 2026-11-28
+Challenges+: the online lobby's Challenge picker now has the same player-count tabs and full description panel as the offline list.
+
 notes 122 2026-11-28
 Challenges+: a challenge record now always uses the human player count for its tier, and rooms with more than four humans no longer lose the mark entirely.
 

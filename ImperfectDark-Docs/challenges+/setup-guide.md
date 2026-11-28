@@ -172,5 +172,9 @@ per agent so two players using different agent saves on one computer do not
 share progress. A missing file starts blank. On an N64 build there is no side
 file and Plus stars do not survive a reload.
 
+The online lobby's Challenge picker uses the same layout as the offline list:
+four player-count tabs above a description panel tall enough for every bonus
+line, with the highlighted row setting which challenge the panel describes.
+
 `tools/ci/challengesplusmedals.sh` verifies all 30 templates parse, the
 generated C matches them, and the runtime wiring is intact.

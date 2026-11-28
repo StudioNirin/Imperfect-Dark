@@ -62,6 +62,10 @@ extern char g_MpPlusTierDescriptions[30][4][320];
 void challengeSetPreviewIndex(s32 index);
 void challengeSetPreviewTier(s32 tier);
 s32 challengeGetPreviewTier(void);
+#ifndef PLATFORM_N64
+// Shared by the offline challenge list and the online lobby's picker.
+MenuItemHandlerResult challengeTierTabsMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data);
+#endif
 char *challengeGetTierDescription(s32 index, s32 tier);
 extern struct challengebonus g_MpChallengeBonusPlus[30];
 // ROM configs only hold eight sims. Plus challenges may configure up to 16;

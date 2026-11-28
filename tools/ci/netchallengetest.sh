@@ -267,14 +267,17 @@ else
 fi
 
 # The picker UI (no screenshot here): selecting a row sets the challenge and
-# leaves the picker (no confirm popup), and the list's focus loads the
-# highlighted description into the NEWCOLUMN scrollable. The two offline entry
-# lists use the same shape. Pin it in source.
+# leaves the picker (no confirm popup). The list's focus sets the preview index
+# and loads the highlighted description into the right column, which has the
+# same player-count tabs and panel height as the offline list. Pin it in source.
 NL=$ROOT/port/src/netlobbymenu.c
 SU=$ROOT/src/game/mplayer/setup.c
 if grep -q 'g_NetChallengeSetup.index = index;' "$NL" \
 		&& grep -q 'MENUOP_LISTITEMFOCUS' "$NL" \
 		&& grep -q 'challengeLoad(index, s_NetChallengePickCfg' "$NL" \
+		&& grep -q 'challengeSetPreviewIndex(index);' "$NL" \
+		&& grep -q 'challengeTierTabsMenuHandler' "$NL" \
+		&& grep -qF 'PAL ? 0x78 : 0x68' "$NL" \
 		&& grep -q 'MENUITEMFLAG_NEWCOLUMN' "$NL" \
 		&& grep -q 'DESCRIPTION_MPCONFIG' "$NL" \
 		&& ! grep -q 's_NetChallengeConfirmMenuDialog' "$NL"; then

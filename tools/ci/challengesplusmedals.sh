@@ -45,8 +45,12 @@ grep -qF 'Perfect - ' "$CFG" || fail 'perfect tier not described in the panel'
 # The description scrollables are unscrollable, so they must be tall enough to
 # show every bonus line without clipping.
 [ "$(count "$SETUP" 'PAL ? 0x78 : 0x68')" -eq 4 ] || fail 'challenge description panels not tall enough'
-grep -q 'mpChallengesTierTabsMenuHandler' "$SETUP" || fail 'tier tabs handler missing'
-pass 'full descriptions with every bonus tier, shown per player count'
+grep -q 'challengeTierTabsMenuHandler' "$SETUP" || fail 'offline tier tabs handler missing'
+NETLOBBY=$ROOT/port/src/netlobbymenu.c
+grep -q 'challengeTierTabsMenuHandler' "$NETLOBBY" || fail 'online lobby tier tabs missing'
+grep -qF 'challengeSetPreviewIndex(index);' "$NETLOBBY" || fail 'lobby description shows a stale challenge'
+grep -qF 'PAL ? 0x78 : 0x68' "$NETLOBBY" || fail 'lobby description panel too short for bonus lines'
+pass 'full descriptions with every bonus tier, offline and in the online lobby'
 
 # --- requirement registry and generated arrays -------------------------------
 grep -q 'enum challengebonusrequirement' "$HDR" || fail 'no requirement registry'
