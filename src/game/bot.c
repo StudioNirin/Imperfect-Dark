@@ -45,6 +45,9 @@
 #include "raillaser.h"
 #include "shock.h"
 #include "dbshotgun.h"
+#include "system.h"
+
+bool g_BotWeaponTrace = false; // --bot-weapon-trace, read with the other debug flags at boot
 #endif
 
 #define PICKUPCRITERIA_DEFAULT  0
@@ -595,22 +598,44 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		// Instagib: every player spawns with the Moonrailer. The weapon slots
 		// are empty in this mode so mpGetSpawnWeapon() cannot name it; the
 		// player's own spawn (playerSpawnWeapons) has a scenario branch for
-		// it, and simulants need the same one here. Unlimited ammunition is
-		// ticked per player in bgunTick, so the sim gets it too.
+		// it, and simulants need the same one here. The player's bottomless
+		// magazine is ticked in bgunTickGameplay(), which is the human's own
+		// tick and never runs for a simulant: the bot's own flag is the one
+		// that keeps its reload coming. Give first, set the flag second -
+		// botactTryRemoveAmmoFromReserve() refuses a reload when the reserve
+		// is empty even with the flag, and botactGiveAmmoByType() is a no-op
+		// once it is set.
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_INSTAGIB) {
 			botinvGiveSingleWeapon(chr, WEAPON_RAILLASER);
 			botactGiveAmmoByType(aibot, AMMOTYPE_RAIL,
 					bgunGetAmmoCapacityForWeapon(WEAPON_RAILLASER, FUNC_PRIMARY));
 			botinvSwitchToWeapon(chr, WEAPON_RAILLASER, FUNC_PRIMARY);
+			aibot->flags |= BOTFLAG_UNLIMITEDAMMO;
+#ifndef PLATFORM_N64
+			if (g_BotWeaponTrace) {
+				sysLogPrintf(LOG_NOTE, "bot: kit scenario %d chrnum %d weapon %d ammo %d reserve %d flags %x",
+						g_MpSetup.scenario, chr->chrnum, WEAPON_RAILLASER, AMMOTYPE_RAIL,
+						botactGetAmmoQuantityByType(aibot, AMMOTYPE_RAIL, false), (u32) aibot->flags);
+			}
+#endif
 		}
 
-		// Plasma Tag: same story - the slots are empty and the player's spawn
-		// hands out the Bowcaster by scenario, so do the same for simulants.
+		// Plasma Tag: same story - the slots are empty, the player's spawn
+		// hands out the Bowcaster by scenario, and the same bot flag keeps
+		// its hundred bolts from running out (give first, flag second).
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
 			botinvGiveSingleWeapon(chr, WEAPON_BOWCASTER);
 			botactGiveAmmoByType(aibot, AMMOTYPE_BOWCASTER,
 					bgunGetAmmoCapacityForWeapon(WEAPON_BOWCASTER, FUNC_PRIMARY));
 			botinvSwitchToWeapon(chr, WEAPON_BOWCASTER, FUNC_PRIMARY);
+			aibot->flags |= BOTFLAG_UNLIMITEDAMMO;
+#ifndef PLATFORM_N64
+			if (g_BotWeaponTrace) {
+				sysLogPrintf(LOG_NOTE, "bot: kit scenario %d chrnum %d weapon %d ammo %d reserve %d flags %x",
+						g_MpSetup.scenario, chr->chrnum, WEAPON_BOWCASTER, AMMOTYPE_BOWCASTER,
+						botactGetAmmoQuantityByType(aibot, AMMOTYPE_BOWCASTER, false), (u32) aibot->flags);
+			}
+#endif
 		}
 
 		const s32 spawnweapon = modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1;
@@ -3342,8 +3367,21 @@ void botTickUnpaused(struct chrdata *chr)
 						chrGiveWeapon(chr, modelnum, aibot->weaponnum, OBJFLAG_WEAPON_LEFTHANDED);
 						botactReload(chr, HAND_LEFT, false);
 					}
+#ifndef PLATFORM_N64
+					if (g_BotWeaponTrace) {
+						sysLogPrintf(LOG_NOTE, "bot: equip chrnum %d weapon %d model %d given ammo %d",
+								chr->chrnum, aibot->weaponnum, modelnum,
+								botactGetAmmoQuantityByWeapon(aibot, aibot->weaponnum, aibot->gunfunc, true));
+					}
+#endif
 				} else {
 					// Bot doesn't have the weapon it was told to switch to
+#ifndef PLATFORM_N64
+					if (g_BotWeaponTrace) {
+						sysLogPrintf(LOG_NOTE, "bot: equip chrnum %d weapon %d model %d forced-unarmed",
+								chr->chrnum, aibot->weaponnum, modelnum);
+					}
+#endif
 					chr->aibot->weaponnum = WEAPON_UNARMED;
 					chr->aibot->gunfunc = FUNC_PRIMARY;
 					chr->aibot->ismeleeweapon = true;

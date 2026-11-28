@@ -399,6 +399,22 @@ void mainLoop(void)
 		// forever and the lunge prints where it started and where it landed.
 		// Off without the flag; see bondmove.c and prop.c.
 		g_ModFalconDebug = sysArgGetInt("--falcon-debug", 0) != 0;
+
+		// --zombies-trace: one line per role roll, body rebuild and mid-round
+		// conversion on each machine. A net match never runs zombiesInit(), so
+		// the flag is read here rather than there.
+		{
+			extern bool g_ZombiesTrace;
+			g_ZombiesTrace = sysArgCheck("--zombies-trace") != 0;
+		}
+
+		// --bot-weapon-trace: the simulant's kit, the delayed equip in its
+		// tick, and every weapon its inventory chooses. Read here so the same
+		// binary can log on a host and a client.
+		{
+			extern bool g_BotWeaponTrace;
+			g_BotWeaponTrace = sysArgCheck("--bot-weapon-trace") != 0;
+		}
 	}
 
 	// Outer loop - this is infinite because ending is never changed

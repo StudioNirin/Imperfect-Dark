@@ -20,6 +20,8 @@
 #include "types.h"
 
 #ifndef PLATFORM_N64
+#include "system.h"
+
 struct aibotweaponpreference g_GeAibotWeaponPreferences[NUM_GE_WEAPONS];
 #endif
 
@@ -1152,6 +1154,13 @@ void botinvTick(struct chrdata *chr)
 			}
 		}
 
+#ifndef PLATFORM_N64
+		if (g_BotWeaponTrace && newweaponnum != aibot->weaponnum) {
+			sysLogPrintf(LOG_NOTE, "bot: switch chrnum %d from %d to %d func %d ammo %d",
+					chr->chrnum, aibot->weaponnum, newweaponnum, newfuncnum,
+					botactGetAmmoQuantityByWeapon(aibot, newweaponnum, newfuncnum, true));
+		}
+#endif
 		botinvSwitchToWeapon(chr, newweaponnum, newfuncnum);
 	}
 }

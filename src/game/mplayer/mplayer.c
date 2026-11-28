@@ -1783,8 +1783,14 @@ s32 mpGetSpawnWeapon(void)
 	s32 count = 0;
 	s32 i;
 
-	// Zombies is fists only: no spawn gun for players or simulants.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
+	// Zombies is fists only. Instagib and Plasma Tag hand out their one gun
+	// in playerSpawnWeapons()/botSpawn() after clearing the weapon slots. A
+	// Random draw here would give a simulant a second gun none of these modes
+	// gives the player, so none of the three draws from Start Armed at all.
+	if (g_Vars.normmplayerisrunning
+			&& (g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+				|| g_MpSetup.scenario == MPSCENARIO_INSTAGIB
+				|| g_MpSetup.scenario == MPSCENARIO_PLASMATEST)) {
 		return -1;
 	}
 
