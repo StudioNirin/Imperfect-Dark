@@ -99,12 +99,18 @@ if [ "$between" -lt 2 ]; then
 fi
 grep -qF '#define MPSETUP_VERSION_GESHOTGUN 10' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the DB-Shotgun's bit"
-grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_GESHOTGUN' "$ROOT/src/include/constants.h" \
+grep -qF '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' "$ROOT/src/include/constants.h" \
+	|| fail "there is no saved-setup version for the four-bit difficulty field"
+grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_WIDEDIFFICULTY' "$ROOT/src/include/constants.h" \
 	|| fail "a saved setup is not written at the width that holds the DB-Shotgun's row"
 grep -qF '#define NUM_MPWEAPONS             (MPWEAPON_GESHOTGUN + 1)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 45' "$ROOT/port/include/net/netproto.h" \
-	|| fail "the net protocol was not bumped for the widened local-player ammo block"
+between=$(grep -cF 'version >= MPSETUP_VERSION_WIDEDIFFICULTY ? 4 : 3' "$ROOT/src/game/mplayer/mplayer.c")
+if [ "$between" -lt 2 ]; then
+	fail "only $between of the 2 difficulty widths weigh the new version, so a saved set is read shifted"
+fi
+grep -qF '#define NET_PROTOCOL_VERSION 46' "$ROOT/port/include/net/netproto.h" \
+	|| fail "the net protocol was not bumped for the new difficulty tiers"
 
 # ---------------------------------------------------------------------------
 # The alias, the model state and the two rows that carry them.

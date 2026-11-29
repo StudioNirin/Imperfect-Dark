@@ -196,8 +196,10 @@ grep -q "#define NUM_AMMOTYPES         (AMMOTYPE_SHOCKORB + 1)" "$ROOT/src/inclu
 	|| fail "NUM_AMMOTYPES is not derived from the newest ammunition type"
 grep -q "#define NUM_MPWEAPONS             (MPWEAPON_GESHOTGUN + 1)" "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -q "#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_GESHOTGUN" "$ROOT/src/include/constants.h" \
+grep -q "#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_WIDEDIFFICULTY" "$ROOT/src/include/constants.h" \
 	|| fail "a saved setup does not write the curated list at the width that holds this row"
+grep -qF '#define NET_PROTOCOL_VERSION 46' "$ROOT/port/include/net/netproto.h" \
+	|| fail "the net protocol was not bumped for the new difficulty tiers"
 
 # Both sides of that list, load and save, have to weigh the new version: one of the
 # two is enough to write a file the other misreads by one bit, and everything after

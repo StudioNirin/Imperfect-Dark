@@ -23,10 +23,22 @@ pin() {
 }
 
 # The parts a new BOTTYPE does not get for free.
+pin '#define NUM_BOTDIFFS          10' src/include/constants.h
+pin '#define BOTDIFF_CASUAL' src/include/constants.h
+pin '#define BOTDIFF_NOVICE' src/include/constants.h
+pin '#define BOTDIFF_INTERMEDIATE' src/include/constants.h
+pin '#define BOTDIFF_ELITE' src/include/constants.h
+pin '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' src/include/constants.h
+pin '#define NET_PROTOCOL_VERSION 46' port/include/net/netproto.h
+pin 'mpNeedsWideDifficulty' port/src/mpsetups.c
+[ "$(grep -c 'botBehaviorDifficulty(' "$ROOT/src/game/bot.c")" -ge 10 ] \
+	|| fail 'new difficulty tiers not mapped onto stock behaviour'
+[ "$(grep -c 'botBehaviorDifficulty(' "$ROOT/src/game/botinv.c")" -ge 10 ] \
+	|| fail 'new difficulty tiers not mapped in the weapon AI'
 pin '#define BOTTYPE_BOOMSTICK' src/include/constants.h
 pin '#define BOTTYPE_VULTURE' src/include/constants.h
 pin '#define BOTTYPE_SURGE' src/include/constants.h
-pin 'g_BotProfiles\[21\]' src/include/data.h
+pin 'g_BotProfiles\[25\]' src/include/data.h
 pin 'BOTTYPE_BOOMSTICK.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_VULTURE.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_SURGE.*MPBODY' src/game/mplayer/mplayer.c
@@ -59,6 +71,9 @@ log=$OUT/customsims.log
 
 grep -q 'CUSTOMSIM types 13 14 15' "$log" || fail "types not patched (see $log)"
 grep -q 'CUSTOMSIM text .*ptrs=1,1,1' "$log" || fail "new simulant names do not resolve (see $log)"
+grep -q 'CUSTOMSIM tiers=75,45,23,8/1 label=Casual' "$log" \
+	|| fail "new difficulty tiers are not wired (see $log)"
+grep -q 'version=11' "$log" || fail "a new tier did not lift the setup version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"
