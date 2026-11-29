@@ -735,3 +735,30 @@ the skill reads return the difficulty table's own value. Prove it with
 is pinned in `tools/ci/customsims.sh`: it checks the profile fields are `u16`
 and that all six names and blurbs resolve through `langGet()` in a booted
 game.
+
+
+## Casual, Novice, Intermediate and Elite: four appended difficulty ranks (2026-11-29)
+
+The four tiers are midpoints of the stock rows. Their enum values are appended
+after Dark (6-9, Disabled moves to 10) rather than inserted: setups and RULES
+packets carry the raw number, so renumbering Easy through Dark would make old
+files and rooms name a different difficulty. Two consequences cost real time:
+
+- **Menu order is not enum order.** `mpGetDifficultyOrderIndex()` /
+  `mpGetDifficultyFromOrderIndex()` in mplayer.c hold the interleaved display
+  order, and `botBehaviorDifficulty()` maps the new ranks onto the stock rank
+  they sit beside for the ~25 old behaviour comparisons in bot.c, botinv.c and
+  botcmd.c. Ordered checks that must really rank them (Perfect's zero-error aim
+  treatment) use the order index instead. The speed switch keeps using the raw
+  value and gained four cases.
+- **An encoded value changed meaning.** The ROM and challenge records use 6 for
+  "simulant switched off"; that is Casual now. `challengeDecodeRomConfig()`
+  remaps raw 6+ to `BOTDIFF_DISABLED`, the setup file grows difficulty to four
+  bits at `MPSETUP_VERSION_WIDEDIFFICULTY 11` with an old-code 6<->10 remap in
+  both directions, and the net protocol moved to 46 because an older peer
+  would reject 6-9 as out of range.
+
+`botmgr.c`'s follow-chance switch also needed four new cases; without them the
+new ranks silently took the Normal default. `tools/ci/customsims.sh` pins the
+width ternaries, the version and protocol constants, the behaviour mapping and
+the four rows, and boots a match that checks the tiers and the setup version.

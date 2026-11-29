@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 135 2026-11-29
+Combat Simulator: four new difficulty tiers - Casual, Novice, Intermediate and Elite - sit between the stock ranks.
+
 notes 134 2026-11-29
 Moved Save Set to directly under the six weapon slots on the Weapons page, in both the Combat Simulator and the online Room Setup.
 

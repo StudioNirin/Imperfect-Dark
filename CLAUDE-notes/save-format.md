@@ -10,11 +10,14 @@ the long form.
 
 `mpsetupfileSaveWad()`/`LoadWad()` take a version. The port's file has a version byte
 and per-version block sizes (`MPSETUP_BLOCKSIZE_V1`, `_V2`, and `MPSETUP_BLOCKSIZE`
-for version 3). Files stay in the base format unless a setup actually needs >8
-simulants (version 2) or has a simulant stat slider moved (version 3, the sliders
-appended after everything version 2 writes), so unmodified builds can still read
-them; changing version re-encodes every block. `mpsetupLiveVersion()` in
-mpsetups.c is where a new reason for a newer version goes.
+for version 5 onward). Files stay in the base format unless a setup actually
+needs >8 simulants (version 2), has a simulant stat slider moved (version 3), or
+names one of the four difficulty tiers appended after Dark (version 11, where
+difficulty grows from three bits to four and the old raw 6 for "disabled" becomes
+10), so unmodified builds can still read ordinary files; changing version
+re-encodes every block. Versions 4-10 added the curated weapon list, slot groups,
+extra weapons, scenarios and so on; the block grew with each. `mpsetupLiveVersion()`
+in mpsetups.c is where a new reason for a newer version goes.
 
 Saved **weapon sets** are a file of the same neighbourhood, `mpweaponsets.bin`: a
 version byte, a count, and per set a name the width of a setup's plus its six gun

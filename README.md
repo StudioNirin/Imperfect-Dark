@@ -145,6 +145,14 @@ difficulty setting; its ramp follows the time limit, or five minutes in an
 untimed match, and Zombies restarts it each round. All three save and host
 normally, but an older client will refuse a room whose rules name one.
 
+Four extra difficulty tiers fill the gaps between the stock six: **Casual**
+between Meat and Easy, **Novice** between Easy and Normal, **Intermediate**
+between Normal and Hard, and **Elite** between Hard and Perfect. Each is a
+straight midpoint of its neighbours' shooting, aim, movement and blur-drug
+resistance. Setups using one of them are written in a newer format that older
+builds of this fork cannot read, and older clients will refuse a hosted match
+that names one.
+
 ### Bodies
 
 Bodies stay where they fell instead of vanishing. **Bodies** caps how many are
