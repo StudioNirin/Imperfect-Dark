@@ -1415,15 +1415,21 @@ void mpFormatDamageValue(char *dst, f32 damage)
 #endif
 }
 
+// Both totals are kept in tenths of a health bar - ten per whole life - and
+// the lifetime records on the profile page displayed those tenths as bars,
+// three kills reading "3.0". The in-match panel shows weapon-damage units
+// (the engine's scale, eight to a bar), so these rows convert the same way:
+// a tenth of a bar is 0.8 of a weapon-damage unit. The saved field is
+// untouched - this is the same number in the friendlier unit.
 char *mpMenuTextPainReceived(struct menuitem *item)
 {
-	mpFormatDamageValue(g_StringPointer, g_PlayerConfigsArray[g_MpPlayerNum].painreceived / 10.0f);
+	mpFormatDamageValue(g_StringPointer, g_PlayerConfigsArray[g_MpPlayerNum].painreceived * 0.8f);
 	return g_StringPointer;
 }
 
 char *mpMenuTextDamageDealt(struct menuitem *item)
 {
-	mpFormatDamageValue(g_StringPointer, g_PlayerConfigsArray[g_MpPlayerNum].damagedealt / 10.0f);
+	mpFormatDamageValue(g_StringPointer, g_PlayerConfigsArray[g_MpPlayerNum].damagedealt * 0.8f);
 	return g_StringPointer;
 }
 

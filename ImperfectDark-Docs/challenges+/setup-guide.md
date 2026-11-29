@@ -67,7 +67,7 @@ the loosest limit and perfect the tightest.
 | `TOKEN_HELD_TIME` | objective hold time | higher |
 | `BACKSHOTS` | `backshotcount` | higher |
 | `DISTANCE` | `distance / 10000` summed | higher |
-| `DAM_RECEIVED` | `damreceived` | lower |
+| `DAM_RECEIVED` | `damreceived` x 8, weapon-damage units (a full life bar = 8) | lower |
 | `ITEM_USE` | `cloaktime` | higher |
 | `FINISH_TIME` | match mission time | lower |
 

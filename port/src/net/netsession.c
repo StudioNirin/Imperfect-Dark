@@ -3156,7 +3156,9 @@ void netHostMatchEnded(void)
 		netBufWriteF32(&b, ps->damreceived);
 		netBufWriteF32(&b, ps->damtransmitted);
 
-		// the per-slot snapshot netstats.sh diffs against the client's copy
+		// the per-slot snapshot netstats.sh diffs against the client's copy;
+		// dout/din print weapon-damage units (eight to a bar), the unit the
+		// panels show - the wire above keeps the raw bar fractions
 		sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
 				i, ps->shotcount[SHOTREGION_TOTAL],
 				ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
@@ -3164,8 +3166,8 @@ void netHostMatchEnded(void)
 					+ ps->shotcount[SHOTREGION_HAT] + ps->shotcount[SHOTREGION_OBJECT],
 				ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
 				ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
-				ps->maxkills, (s32) ps->distance, (s32) ps->damtransmitted,
-				(s32) ps->damreceived, ps->tokenheldtime, ps->cloaktime);
+				ps->maxkills, (s32) ps->distance, (s32)(ps->damtransmitted * 8.0f + 0.5f),
+				(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime);
 	}
 
 	for (i = 0; i < NET_MAXPEERS; i++) {
@@ -4086,6 +4088,7 @@ void netClientApplyMatchEnd(void)
 
 			// the host's own snapshot line, rebuilt from the applied values:
 			// netstats.sh diffs the two logs to prove the table crossed true
+			// (dout/din in weapon-damage units, as the host's own line prints)
 			sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
 					i, ps->shotcount[SHOTREGION_TOTAL],
 					ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
@@ -4093,8 +4096,8 @@ void netClientApplyMatchEnd(void)
 						+ ps->shotcount[SHOTREGION_HAT] + ps->shotcount[SHOTREGION_OBJECT],
 					ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
 					ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
-					ps->maxkills, (s32) ps->distance, (s32) ps->damtransmitted,
-					(s32) ps->damreceived, ps->tokenheldtime, ps->cloaktime);
+					ps->maxkills, (s32) ps->distance, (s32)(ps->damtransmitted * 8.0f + 0.5f),
+					(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime);
 		}
 	}
 

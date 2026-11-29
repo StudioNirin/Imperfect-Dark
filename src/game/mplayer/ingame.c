@@ -750,11 +750,19 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	case 9:
 		snprintf(text, sizeof(text), "%d\n", (s32) (stats->distance / 10000.0f));
 		break;
+	// The damage counters accumulate the engine's applied damage after its
+	// conversion to bar fractions (chrDamage's `* 0.125f`), so what they
+	// hold as 1.0 is one player's whole life - a strange scale for a row
+	// called damage, and a truncated 0 until a whole bar is gone. Show
+	// weapon-damage units instead: the engine's own scale, eight to a full
+	// bar, the number a weapon's damage value already carries. One decimal,
+	// so a gun whose hit is 2.5 stays a 2.5. (2026-11-29, from a report
+	// that the rows read like whole lives - they were.)
 	case 10:
-		snprintf(text, sizeof(text), "%d\n", (s32) stats->damreceived);
+		snprintf(text, sizeof(text), "%.1f\n", stats->damreceived * 8.0f);
 		break;
 	case 11:
-		snprintf(text, sizeof(text), "%d\n", (s32) stats->damtransmitted);
+		snprintf(text, sizeof(text), "%.1f\n", stats->damtransmitted * 8.0f);
 		break;
 	case 12: // the unit is in the row's name - see s_ExtStatNames
 		snprintf(text, sizeof(text), "%d\n", stats->tokenheldtime / 240);

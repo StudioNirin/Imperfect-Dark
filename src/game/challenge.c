@@ -1439,7 +1439,7 @@ struct challengemetrics {
 	s32 backshots;
 	s32 tokentime;
 	s32 distance;
-	s32 damreceived;
+	f32 damreceived; // bar fractions as playerstats holds them; graded in weapon-damage units
 	s32 cloaktime;
 	s32 fastest2kills;
 	s32 longestlife;
@@ -1485,7 +1485,7 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		m->backshots += g_Vars.currentplayerstats->backshotcount;
 		m->tokentime += g_Vars.currentplayerstats->tokenheldtime;
 		m->distance += (s32)(g_Vars.currentplayerstats->distance / 10000.0f);
-		m->damreceived += (s32)g_Vars.currentplayerstats->damreceived;
+		m->damreceived += g_Vars.currentplayerstats->damreceived;
 		m->cloaktime += g_Vars.currentplayerstats->cloaktime;
 
 		v = g_Vars.currentplayerstats->fastest2kills;
@@ -1585,7 +1585,13 @@ void challengeEvaluateBonus(s32 numplayers)
 		value = m.distance;
 		break;
 	case CHALBONUS_DAM_RECEIVED:
-		value = m.damreceived;
+		// Requirement values are authored in weapon-damage units - the
+		// engine's scale, eight to a full bar - so convert the accumulated
+		// bar fractions once, rounded: the old (s32) per chr per attempt
+		// hid every partial life's damage entirely (0.4 of a life taken
+		// graded as zero), which made this lower-is-better bonus a count of
+		// whole deaths rather than of damage.
+		value = (s32)(m.damreceived * 8.0f + 0.5f);
 		lowerisbetter = true;
 		break;
 	case CHALBONUS_ITEM_USE:
