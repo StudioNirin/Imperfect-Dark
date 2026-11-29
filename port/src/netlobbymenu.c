@@ -2899,6 +2899,15 @@ static MenuItemHandlerResult handlerCreateGo(s32 operation, struct menuitem *ite
 		return netLobbyBusy();
 	}
 
+	// With the game's settings moved to the Room Setup page that opens on
+	// creation, this page is only the room's identity: name, password and
+	// size. The expected move is to accept those and carry on, so open on
+	// Create rather than the name row (the same prefocus hook Name Entry
+	// uses). A busy lobby leaves the cursor where it can still be edited.
+	if (operation == MENUOP_CHECKPREFOCUSED) {
+		return !netLobbyBusy();
+	}
+
 	if (operation == MENUOP_SET) {
 		snprintf(s_Create.password, sizeof(s_Create.password), "%s", s_RoomPassword);
 		s_WaitingForRoom = 1;
@@ -2947,7 +2956,15 @@ static MenuDialogHandlerResult dialogCreate(s32 operation, struct menudialogdef 
 
 		if (s_WaitingForRoom && netLobbyInRoom()) {
 			s_WaitingForRoom = 0;
-			func0f0f3704(&g_NetRoomMenuDialog); // the room in place of this page
+
+			// The room is up: straight to its game settings, with the Game
+			// Lobby underneath so Apply/Back lands in the room rather than
+			// back at the Briefing Room this page was opened from. Host
+			// only, as the Game Lobby's Settings button is.
+			menuCloseDialog();
+			netLobbyMenuPushRoom();
+			menuPushDialog(&g_NetRoomSettingsMenuDialog);
+			sysLogPrintf(LOG_NOTE, "lobby: create opened Room Setup");
 		} else if (s_WaitingForRoom && !netLobbyBusy()) {
 			s_WaitingForRoom = 0;
 		}
@@ -3683,9 +3700,12 @@ static MenuItemHandlerResult handlerSetupRules(s32 operation, struct menuitem *i
 	{ MENUITEMTYPE_CHECKBOX, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Friendly Fire", 0, handlerCoopFriendlyFire }, \
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Room Rules\n", 0, handlerSetupRules }
 
-// The room's setup: the dialog, the whole of the left column (its preview
-// and what the lobby says are windows: lobbyCreatePanels). Create and Back
-// centred as Name Entry's Next and Back are, and no rule over them: the big
+// The room's identity: name, password and size, then Create and Back. The
+// game's own settings are on Room Setup, which opens with the room (the
+// NETLOBBY_SETUP_ITEMS block this page used to carry) - no preview of them
+// here, a press before they can be changed. The Port row stays for Direct
+// Connect (hidden online). Create and Back are centred as Name Entry's
+// Next and Back are, and no rule over them: the big
 // font's Create stood 45 units in from the left (menuitemSelectableRender()
 // never centres it) and with the rule took 13 units more than the column has
 // at the windows' text size, so the page scrolled with Create half off its
@@ -3695,8 +3715,6 @@ static struct menuitem s_CreateItems[] = {
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, (uintptr_t)&textCreatePassword, 0, handlerCreatePassword },
 	{ MENUITEMTYPE_DROPDOWN, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Max Players", 0, handlerMaxPlayers },
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, (uintptr_t)&textCreatePort, 0, handlerCreatePort },
-	{ MENUITEMTYPE_SEPARATOR, 0, 0, 0, 0, NULL },
-	NETLOBBY_SETUP_ITEMS,
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SELECTABLE_CENTRE, (uintptr_t)"Create\n", 0, handlerCreateGo },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SELECTABLE_CENTRE | MENUITEMFLAG_SELECTABLE_CLOSESDIALOG, (uintptr_t)"Back\n", 0, NULL },
 	{ MENUITEMTYPE_END },
@@ -5870,6 +5888,62 @@ static Gfx *lobbyPreviewStatusWindow(Gfx *gdl, struct menudialog *dialog, s32 x1
 	return gdl;
 }
 
+// Create Room is only the room's identity now, so it is its own height and
+// the lobby's answer goes under it - no preview of the settings page that
+// opens the moment the room does.
+static void lobbyCreatePlace(struct menudialog *dialog, const struct lobbylayout *l)
+{
+	dialog->dstx = l->lx1;
+	dialog->dsty = l->top;
+	dialog->dstwidth = l->lx2 - l->lx1;
+	dialog->dstheight = dialog->contentheight;
+}
+
+static Gfx *lobbyCreatePanels(Gfx *gdl, const struct lobbydraw *d, const struct lobbylayout *l)
+{
+	struct menudialog *dialog = d->dialog;
+	const u32 alpha = (MIXCOLOUR(dialog, item_unfocused)) & 0xff;
+	const char *text = previewStatusText()[0] ? previewStatusText() : previewHint(dialog);
+	char in[320];
+	char out[400];
+	char *p = out;
+	s32 y = dialog->y + dialog->height + 6;
+	s32 n = 0;
+
+	if (!d->withtext) {
+		return gdl;
+	}
+
+	gdl = lobbyAlignRestore(gdl);
+	gdl = text0f153628(gdl);
+	snprintf(in, sizeof(in), "%s\n", text);
+	textWrapN(dialog->width - 12, in, out, sizeof(out), g_CharsHandelGothicXs, g_FontHandelGothicXs);
+
+	while (*p && n < 4) {
+		char *end = strchr(p, '\n');
+		s32 w;
+
+		if (end) {
+			*end = '\0';
+		}
+
+		w = lobbyTextWidth(p, LOBBYFONT_XS);
+		gdl = lobbyText(gdl, (SCREEN_WIDTH_LO - w) / 2, y, p, LOBBYFONT_XS, lobbyAlpha(0xffffff00, alpha), 0);
+		y += LOBBY_XSROW;
+		n++;
+
+		if (!end) {
+			break;
+		}
+
+		p = end + 1;
+	}
+
+	gdl = text0f153780(gdl);
+
+	return gdl;
+}
+
 // The setup's rows: the whole of the left column (more than fit scroll)
 static void lobbyPreviewPlace(struct menudialog *dialog, const struct lobbylayout *l)
 {
@@ -6269,8 +6343,9 @@ static Gfx *lobbyOnlinePanels(Gfx *gdl, const struct lobbydraw *d, const struct 
  * --net-test-mode-pages: the online pages in LAN and Direct Connect, each
  * screenshotted (the pages' check, and the owner's look at them): Online,
  * Name Entry, the Briefing Room in LAN (a LAN host elsewhere fills it), then
- * in Direct Connect with --net-test-mode-address asked, Create Room, and the
- * Game Lobby of a room made there. Then it quits.
+ * in Direct Connect with --net-test-mode-address asked, Create Room, then
+ * the Room Setup page its Create button opens over the Game Lobby. Then it
+ * quits.
  */
 static void modePagesTestTick(void)
 {
@@ -6278,7 +6353,6 @@ static void modePagesTestTick(void)
 	static u64 due = 0;
 	const u64 now = sysGetMicroseconds() / 1000;
 	union handlerdata data;
-	struct netlobbycreate c;
 
 	if (step < 0) {
 		step = sysArgCheck("--net-test-mode-pages") ? 0 : 99;
@@ -6338,11 +6412,10 @@ static void modePagesTestTick(void)
 		menuPushDialog(&g_NetCreateMenuDialog);
 		break;
 	case 11:
-		memset(&c, 0, sizeof(c));
-		snprintf(c.name, sizeof(c.name), "%s", "Direct Room");
-		c.maxhumans = 4;
-		netLobbyCreate(&c);
-		netLobbyMenuPushRoom();
+		// press the page's own Create button, not netLobbyCreate: the
+		// handoff to Room Setup lives in dialogCreate's tick, so this is
+		// the path the gate asserts (createroomtest.sh)
+		handlerCreateGo(MENUOP_SET, NULL, &data);
 		break;
 	default:
 		sysLogPrintf(LOG_NOTE, "lobby test: the mode pages are done");
@@ -7038,7 +7111,7 @@ static const struct lobbypage s_LobbyPages[] = {
 		"A / Enter: Select     B / Esc: Back", briefingLocalTitle },
 	{ &g_NetPlayersOnlineMenuDialog, 0, lobbyOnlinePlace, lobbyOnlinePanels, "PLAYERS ONLINE", lobbyInfoOnline,
 		"Select / P: Close     B / Esc: Back" },
-	{ &g_NetCreateMenuDialog, G_ASPECT_LEFT_EXT, lobbyPreviewPlace, lobbyPreviewPanels, "CREATE ROOM", lobbyInfoAccount, LOBBY_HINTS_SELECT },
+	{ &g_NetCreateMenuDialog, G_ASPECT_LEFT_EXT, lobbyCreatePlace, lobbyCreatePanels, "CREATE ROOM", lobbyInfoAccount, LOBBY_HINTS_SELECT },
 	{ &g_NetRoomSettingsMenuDialog, G_ASPECT_LEFT_EXT, lobbyPreviewPlace, lobbyPreviewPanels, "ROOM SETTINGS", lobbyInfoRoom, LOBBY_HINTS_SELECT },
 	{ &g_NetRoomMenuDialog, G_ASPECT_RIGHT_EXT, lobbyRoomPlace, lobbyRoomPanels, "GAME LOBBY", lobbyInfoRoom,
 		"A / Enter: Select     Space or T: Chat" },
