@@ -15,6 +15,7 @@
 #include "game/inv.h"
 #include "game/playermgr.h"
 #include "game/bg.h"
+#include "game/bondgun.h"
 #include "game/stagetable.h"
 #include "game/file.h"
 #include "game/lv.h"
@@ -747,6 +748,63 @@ void setupCreateObject(struct defaultobj *obj, s32 cmdindex)
 }
 
 /**
+ * Whether the match in progress hands the two Loadout guns to every player at
+ * spawn, in which case neither gun may also be lying on the floor.
+ *
+ * Both modes that do this are covered: Start Armed on Loadout, and Zombies,
+ * whose survivors' kit is the same two slots (player.c's scenario branch).
+ * The test is by gun, not by weapon slot, because a floor copy of a gun the
+ * player already holds is the hand-out leaking back as a pickup however the
+ * level spells it: an arena's markers translating to the kit's gun is one
+ * spelling, and a converted singleplayer level's own weapon record is
+ * another, and both go. Guns the kit does not name are left alone.
+ */
+static bool mpKitHandsOutGun(s32 weaponnum)
+{
+	s32 gun;
+
+	if (!(g_Vars.normmplayerisrunning || g_Vars.lvmpbotlevel)) {
+		return false;
+	}
+
+	if (modGetSpawnWeapon() != SPAWNWEAPON_LOADOUT
+			&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+		return false;
+	}
+
+	gun = weaponHost(weaponnum);
+
+	return gun != WEAPON_NONE
+			&& (gun == mpLoadoutWeaponNum(0) || gun == mpLoadoutWeaponNum(1));
+}
+
+/**
+ * Whether a fixed-type ammo crate holds one of the kit guns' own ammunition:
+ * the same rule for crates whose ammunition the level named outright rather
+ * than took from a neighbouring weapon spot.
+ */
+static bool mpKitHandsOutAmmo(s32 ammotype)
+{
+	s32 i;
+
+	if (ammotype <= 0) {
+		return false;
+	}
+
+	for (i = 0; i < 2; i++) {
+		const s32 gun = mpLoadoutWeaponNum(i);
+
+		if (mpKitHandsOutGun(gun)
+				&& (bgunGetAmmoTypeForWeapon(gun, 0) == (u32) ammotype
+						|| bgunGetAmmoTypeForWeapon(gun, 1) == (u32) ammotype)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Assigns a weapon to its home.
  *
  * Its home is a chr's hand or a pad, as defined in the stage's setup file.
@@ -870,7 +928,6 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 		if (g_Vars.normmplayerisrunning || g_Vars.lvmpbotlevel) {
 			struct mpweapon *mpweapon;
 			s32 locationindex;
-			s32 weaponslot = -1;
 
 			g_SetupCurMpLocation = -1;
 
@@ -892,7 +949,7 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 			case WEAPON_MPLOCATION14:
 			case WEAPON_MPLOCATION15:
 				locationindex = weapon->weaponnum - WEAPON_MPLOCATION00;
-				mpweapon = mpGetMpWeaponByLocationWithSlot(locationindex, &weaponslot);
+				mpweapon = mpGetMpWeaponByLocation(locationindex);
 				g_SetupCurMpLocation = locationindex;
 				weapon->weaponnum = mpweapon->weaponnum;
 				weapon->base.modelnum = mpweapon->model;
@@ -919,17 +976,6 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 					createweapon = false;
 				}
 
-				// Loadout mode's first two slots are the guns everyone starts
-				// with. They still name real weapons (bot scoring reads them),
-				// but no pickup for either is placed on the map - the players
-				// already carry them. Locations map to enabled slots with
-				// wraparound, so the slot comes from the lookup, not
-				// locationindex.
-				if (modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
-						&& weaponslot >= 0 && weaponslot < 2) {
-					createweapon = false;
-				}
-
 				if (weaponHost(mpweapon->weaponnum) == WEAPON_MPSHIELD) {
 					struct shieldobj *shield = (struct shieldobj *)weapon;
 					shield->base.modelnum = MODEL_CHRSHIELD;
@@ -943,6 +989,18 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 				}
 				break;
 			}
+		}
+
+		// No floor copy of a gun the match hands out at spawn, whoever named
+		// it: the marker whose slot holds a kit gun has already been through
+		// the rules above, and this catches them too, but a level's own
+		// weapon record - one no arena slot ever named - goes by here as
+		// well, and so does a random roll that happened to land on a gun the
+		// kit already holds.
+		if (mpKitHandsOutGun(weapon->weaponnum)) {
+			sysLogPrintf(LOG_NOTE, "setup: kit gun %d floor pickup at spot %d is not placed",
+					weaponHost(weapon->weaponnum), g_SetupCurMpLocation);
+			createweapon = false;
 		}
 
 		if (weapon->weaponnum != WEAPON_NONE && createweapon) {
@@ -2579,7 +2637,12 @@ void setupCreateProps(s32 stagenum)
 				case OBJTYPE_GASBOTTLE:
 				case OBJTYPE_29:
 				case OBJTYPE_SAFE:
-					if (withobjs && (obj->flags2 & diffflag) == 0) {
+					// The middle test is the kit rule again for the crates
+					// whose ammunition the level named outright: a crate of
+					// a kit gun's own reserve is part of the hand-out.
+					if (withobjs && (obj->flags2 & diffflag) == 0
+							&& (obj->type != OBJTYPE_AMMOCRATE
+									|| !mpKitHandsOutAmmo(((const struct ammocrateobj *)obj)->ammotype))) {
 						setupCreateObject(obj, index);
 #ifndef PLATFORM_N64
 						// a GoldenEye truck carried onto a converted arena as a
@@ -2601,6 +2664,22 @@ void setupCreateProps(s32 stagenum)
 							struct mpweapon *mpweapon = mpGetMpWeaponByLocation(g_SetupCurMpLocation);
 							ammoqty = mpweapon->priammoqty;
 
+							// The kit's guns are not placed on the floor
+							// (setupPlaceWeapon), and neither is the
+							// ammunition that came with them: a crate beside
+							// the suppressed spot loads from that gun's row,
+							// so it would hand out exactly what the weapon
+							// suppression above just refused. Zeroing the
+							// quantity is the road a crate already takes
+							// when its row carries no ammo, and a row names
+							// only its own gun's ammunition, so nothing else
+							// leaves with it.
+							if (mpKitHandsOutGun(mpweapon->weaponnum)) {
+								sysLogPrintf(LOG_NOTE, "setup: kit gun %d crate at spot %d is not placed",
+										mpweapon->weaponnum, g_SetupCurMpLocation);
+								ammoqty = 0;
+							}
+
 							// Bounded by the array and not by a hand-typed 19, because the
 							// array is the ROM's own command size (props.h): nineteen pairs,
 							// one an ammo type minus one, and a type past the nineteenth has
@@ -2613,12 +2692,12 @@ void setupCreateProps(s32 stagenum)
 							// (types.h), which both the pickup paths and the bots read. The
 							// Laser and the Moonraker have no ammunition type of their own, so
 							// their spots still carry nothing, as they always have.
-							if (mpweapon->priammotype > 0
+							if (ammoqty > 0 && mpweapon->priammotype > 0
 									&& mpweapon->priammotype <= (s32)ARRAYCOUNT(crate->slots)) {
 								crate->slots[mpweapon->priammotype - 1].quantity = ammoqty;
 							}
 
-							if (mpweapon->secammotype > 0
+							if (ammoqty > 0 && mpweapon->secammotype > 0
 									&& mpweapon->secammotype <= (s32)ARRAYCOUNT(crate->slots)) {
 								crate->slots[mpweapon->secammotype - 1].quantity = mpweapon->secammoqty;
 							}
@@ -2628,11 +2707,11 @@ void setupCreateProps(s32 stagenum)
 							// count them rather than choosing. No row the game has does it
 							// today; a row that ever did is stocked by the two writes after
 							// the crate is built.
-							if (mpweapon->priammotype > (s32)ARRAYCOUNT(crate->slots)) {
+							if (ammoqty > 0 && mpweapon->priammotype > (s32)ARRAYCOUNT(crate->slots)) {
 								extrapairs++;
 							}
 
-							if (mpweapon->secammotype > (s32)ARRAYCOUNT(crate->slots)) {
+							if (ammoqty > 0 && mpweapon->secammotype > (s32)ARRAYCOUNT(crate->slots)) {
 								extrapairs++;
 							}
 
