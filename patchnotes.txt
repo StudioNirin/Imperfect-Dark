@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 128 2026-11-29
+Zombies and Start Armed's Loadout: the two guns you spawn with are now only in your hands - neither they nor their ammunition appears as a pickup on the map any more. Weapons dropped by the fallen are untouched.
+
 notes 127 2026-11-29
 Challenges: the dodge roll and Akimbo are switched off for the duration, however they are set in the options - a challenge grades a fixed test, so every run works with the same kit. Guards from Guards Alerted! stop arriving in pairs too. Both come back exactly as they were the moment the challenge ends.
 

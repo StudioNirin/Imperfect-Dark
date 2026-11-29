@@ -90,6 +90,25 @@ cpair=$(echo "$clientline" | sed -n 's/.* guns \([0-9]* [0-9]*\).*/\1/p')
 [ "$cpair" = "8 5" ] || fail "client's pair is $cpair, want 8 5 (Magnum, Magsec)"
 pass 'both machines hand out the same two Loadout guns (Magnum, Magsec)'
 
+# Neither kit gun lies on the arena floor either: every marker whose slot
+# names one drops its pickup, and the crate stacked beside that spot loses
+# its load with it (setup.c's mpKitHandsOutGun, printed per record as the
+# stage is built). The arena wraps its sixteen locations over six slots, so
+# the pair claims three spots each, pickup and crate: twelve culled records.
+# The host and the client build their props from the same rules, so their
+# culled lists must match line for line.
+for m in host client; do
+	for gun in 8 5; do
+		grep -qF "setup: kit gun $gun floor pickup at spot" "$OUT/$m.log" || fail "the $m still places a floor pickup for kit gun $gun"
+		grep -qF "setup: kit gun $gun crate at spot" "$OUT/$m.log" || fail "the $m still places the crate beside kit gun $gun's spot"
+	done
+done
+culled=$(grep -oE 'setup: kit gun .*' "$H" | sort -u)
+[ "$(printf '%s\n' "$culled" | wc -l)" -ge 12 ] || fail "the host culled only $(printf '%s\n' "$culled" | wc -l) kit records across the arena, want the pair's twelve"
+diff <(printf '%s\n' "$culled") <(grep -oE 'setup: kit gun .*' "$C" | sort -u) > /dev/null \
+	|| fail "the client culled a different set of kit records from the host"
+pass 'the kit guns and their crates are culled from the map on both machines, alike'
+
 # --- A two-pool gun as the Loadout kit ---
 # The bug this catches is the one a selftest could not see: a Shock Rifle given
 # at spawn came with its beam cells and no orbs, because the spawn hand-out read
@@ -153,6 +172,18 @@ wait "$zc" 2>/dev/null
 grep -q 'net: zombies survivor loadout seat .* guns 19 2' "$ZH" || fail "no zombies survivor on the host got the default pair: $(grep -i 'survivor loadout' "$ZH" | head -2)"
 grep -q 'net: zombies survivor loadout seat .* guns 19 2' "$ZC" || fail "no zombies survivor on the client got the default pair: $(grep -i 'survivor loadout' "$ZC" | head -2)"
 pass 'zombies survivors get the configured pair on both machines'
+
+# And the kit stays in the survivors' hands: the seeded pair's floor pickups
+# and the crates beside their spots are culled at load on both machines, the
+# same rule Loadout runs (setup.c). Slots 3-6 hold nothing in this mode, so
+# every crate the arena stacks lands beside the pair's spots.
+for m in zh-host zh-client; do
+	for gun in 19 2; do
+		grep -qF "setup: kit gun $gun floor pickup at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun on the floor"
+		grep -qF "setup: kit gun $gun crate at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun's ammunition"
+	done
+done
+pass 'the survivors' guns and their ammunition are culled from the map on both machines'
 
 # The infected must not be handed a gun: player.c's infected branch returns
 # with fists before the survivor log line, so an infected seat has no loadout

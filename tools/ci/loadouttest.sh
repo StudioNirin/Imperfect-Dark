@@ -57,9 +57,13 @@ grep -qF 'botinvGiveSingleWeapon(chr, weapon2)' "$S/game/bot.c" || fail 'sim doe
 grep -qF 'zombiesSeatIsInfected(g_Vars.currentplayernum)' "$S/game/player.c" || fail 'infected player no longer gets fists'
 grep -qF 'zombiesIsInfected(chr)' "$S/game/bot.c" || fail 'infected sim no longer gets fists'
 
-# Slots 1-2 never place a pickup; the spare slots respawn slowly.
-grep -qF 'mpGetMpWeaponByLocationWithSlot' "$S/game/setup.c" || fail 'placement does not ask which slot a location maps to'
-grep -qF 'weaponslot >= 0 && weaponslot < 2' "$S/game/setup.c" || fail 'the first two slots still spawn pickups'
+# Kit guns never place a pickup or the crate beside them, by gun name, so a
+# level's own weapon records cannot leak the kit either; the spare slots
+# respawn slowly.
+grep -qF 'static bool mpKitHandsOutGun(s32 weaponnum)' "$S/game/setup.c" || fail 'no by-gun kit rule'
+grep -qF 'if (mpKitHandsOutGun(weapon->weaponnum))' "$S/game/setup.c" || fail 'the kit guns still spawn as floor pickups'
+grep -qF 'if (mpKitHandsOutGun(mpweapon->weaponnum))' "$S/game/setup.c" || fail 'the kit guns crates are still placed beside their spots'
+grep -qF 'mpKitHandsOutAmmo(((const struct ammocrateobj *)obj)->ammotype)' "$S/game/setup.c" || fail 'a fixed crate of kit gun ammunition is still placed'
 grep -qF 'SPAWNWEAPON_LOADOUT ? TICKS(4800) : TICKS(1200)' "$S/game/prop.c" || fail 'spare pickups do not get a long respawn'
 
 echo "loadout: as expected"
