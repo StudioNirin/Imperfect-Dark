@@ -6010,6 +6010,15 @@ static void playerTiltCamera(struct coord *campos, struct coord *camup, struct c
 	camup->z = up.z * cosang + right.z * sinang;
 }
 
+#ifndef PLATFORM_N64
+// The death screen's clock is charged against this frame counter, not the
+// dying prop's lvupdate60: on a host that value is the prop's own update and
+// reads 0 for a remote seat, so the challenge timer (and now LMS's) never
+// ran down for anyone but the host. lvframe60 advances for the whole match,
+// and every seat's death tick sees the same number.
+static s32 s_DeathClockFrame[MAX_PLAYERS];
+#endif
+
 void playerTick(bool arg0)
 {
 	f32 aspectratio;
@@ -8000,16 +8009,71 @@ Gfx *playerRenderHud(Gfx *gdl)
 							numdeaths += g_Vars.playerstats[i].kills[playernum];
 						}
 
-						if (g_BossFile.locktype == MPLOCKTYPE_CHALLENGE) {
-							if (g_Vars.currentplayer->deadtimer < 0) {
-								g_Vars.currentplayer->deadtimer = TICKS(600);
+						// The death screen's own clock. A challenge gives ten
+						// seconds, One Shall Stand... gives three; when it runs
+						// out the life starts whether or not Start was pressed.
+						// mplayer.c draws the same ticks as a whole-second
+						// countdown under "Press START", so both read 3, 2, 1.
+						// LMS only clocks a player who still has a life - the
+						// spent-life veto below keeps an eliminated player in
+						// the spectator camera. (2026-11-29, from a report of
+						// players sitting on the death screen while the match
+						// went on without them.)
+						{
+							bool timedrestart = g_BossFile.locktype == MPLOCKTYPE_CHALLENGE;
+							s32 delay = TICKS(600);
+
+#ifndef PLATFORM_N64
+							// LMS owns the clock in its own matches, challenge
+							// lock or not: three seconds while a life remains,
+							// never once the last one is spent.
+							if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING) {
+								timedrestart = chr && !lmsLivesSpent(chr)
+									&& !mpIsPaused() && g_NumReasonsToEndMpMatch == 0;
+								delay = TICKS(180);
 							}
+#endif
 
-							if (g_Vars.currentplayer->deadtimer >= 0) {
-								g_Vars.currentplayer->deadtimer -= g_Vars.lvupdate60;
-
+							if (timedrestart) {
 								if (g_Vars.currentplayer->deadtimer < 0) {
-									canrestart = true;
+									g_Vars.currentplayer->deadtimer = delay;
+
+#ifndef PLATFORM_N64
+									s_DeathClockFrame[g_Vars.currentplayernum] = g_Vars.lvframe60;
+
+									if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING) {
+										sysLogPrintf(LOG_NOTE, "lms: death clock started chrnum %d delay %d frame %d",
+												chr ? chr->chrnum : -1, delay, g_Vars.lvframe60);
+									}
+#endif
+								}
+
+								if (g_Vars.currentplayer->deadtimer >= 0) {
+#ifndef PLATFORM_N64
+									// A host ticks a remote death many times
+									// between frames. Charge the clock only as
+									// the shared frame counter advances.
+									s32 nowframe = g_Vars.lvframe60;
+									s32 delta = nowframe - s_DeathClockFrame[g_Vars.currentplayernum];
+
+									if (delta > 0) {
+										s_DeathClockFrame[g_Vars.currentplayernum] = nowframe;
+										g_Vars.currentplayer->deadtimer -= delta;
+									}
+#else
+									g_Vars.currentplayer->deadtimer -= g_Vars.lvupdate60;
+#endif
+
+									if (g_Vars.currentplayer->deadtimer < 0) {
+										canrestart = true;
+
+#ifndef PLATFORM_N64
+										if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING) {
+											sysLogPrintf(LOG_NOTE, "lms: death clock expired chrnum %d",
+													chr ? chr->chrnum : -1);
+										}
+#endif
+									}
 								}
 							}
 						}
