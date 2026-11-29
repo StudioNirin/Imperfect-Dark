@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 131 2026-11-29
+The online Name Entry screen now starts on Next when there is already a name entered; a fresh name still starts on the name box.
+
 notes 130 2026-11-29
 Zombies: simulants no longer wander off to fetch weapons they cannot carry - the infected attack with fists, survivors take drops as they cross them (shotguns first), and a dropped gun abandoned mid-fetch is up for grabs again.
 

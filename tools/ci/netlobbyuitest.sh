@@ -173,4 +173,17 @@ if grep -q "Save Player prompt is up" "$H" "$J"; then
 else
 	pass "no Save Player prompt on either end screen"
 fi
+
+# Name Entry's opening cursor: this gate seeds a name on every machine, so
+# the ordinary move there is to accept it, not retype it. Next answers the
+# menu engine's prefocus query and uses the same name the box renders, so
+# an empty name still opens on the box and a saved one opens on Next.
+awk '/^static MenuItemHandlerResult handlerNameNext/,/^}/' "$ROOT/port/src/netlobbymenu.c" \
+	| grep -q 'MENUOP_CHECKPREFOCUSED' \
+	|| fail 'Name Entry opens on the name box again'
+awk '/^static MenuItemHandlerResult handlerNameNext/,/^}/' "$ROOT/port/src/netlobbymenu.c" \
+	| grep -q 'netLobbyPlayName()\[0\]' \
+	|| fail 'Name Entry prefocus stops asking what name is in the box'
+pass 'Name Entry prefocuses Next when a name is already entered'
+
 exit $status
