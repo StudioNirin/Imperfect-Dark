@@ -1128,3 +1128,42 @@ unlimited spam. It is a 48-tick (about 0.8 s) Shotgun-rhythm wait now
 (unk24 20 + unk25 28 + recovery 0), and unk27 is negative so a fresh press
 cannot jump that queue either - tap and held both wait the full gap, the
 same rule the beam was given. shock.sh pins the row's shape.
+
+## Bolts through players: the sweep's window was one tick wide (2026-11-29)
+
+**Every body hit past one segment was thrown away.** `func0f06c28c`'s on-screen
+branch owns a body hit by testing `spec < *arg9`, where `*arg9` starts at the
+tick's segment - 33 units for a Bowcaster bolt's 33/tick - but the walk names
+whichever face of the body the ray *leaves by*. A bolt reaching a body from
+more than one segment out always measures the exit face past 33 - duel logs
+showed specs of 45, 55, 78 against the 33 window - so the hit was discarded on
+every tick except a point-blank accident, and the bolt went on to bounce off
+the body's clip cylinder: no damage, no blood, no spend, the reported "passes
+through the player I'm aiming at". Hitscan escapes through the `cheap` bbox
+path, off-screen bodies through the world-space cylinder, and singleplayer
+rarely fires projectiles at remote players - which is why it read as an
+online-only, projectile-only bug.
+
+**The fix (port-only, `#ifndef PLATFORM_N64`):** inside the prefilter's own
+hit cylinder, walk the geometry unconditionally (`hitpart <= 0` forces the
+rooted scan, generalizing the `xblaMeshModelHasMesh` fallback - online bodies
+are N64 models, so that fallback never fired, and `modelTestForHit`'s box walk
+passes on only a fraction of true passes), and accept the hit `spec <= spe4`,
+the same `chrGetHitRadius` reach the prefilter already granted the test. That
+window is exactly the ghost-bounce regime: it owns the hit when the body is at
+clip distance, one tick early at worst, and still cannot reach a body 150 out.
+`--bolt-trace` prints the accepted `depth` on the `BOLT hit` line and a
+`BOLT winaccept` line for every hit the old window alone would have discarded;
+`tools/ci/boltduel.sh` asserts those across two duels - a run measured 14 body
+hits, 14 of them window-owned, i.e. every hit in the duel came through the fix.
+
+**The harness is the limit, not the fix.** `--net-test-aimat` tracks the
+victim's *prop position* - the feet - from the shooter's eye height, at gain
+0.5, so bolts arrive 8-70 units low and whether any of them reach the body's
+cylinder at all is a per-run lottery: good runs land a dozen hits, bad runs
+land zero on zero arrivals (their ~140 "bounce" lines are the bolt bouncing on
+the *floor* - Y flipping with decaying magnitude, ~10-tick period - not ghost
+bounces off the victim). Geometry was never the variable: 160-unit, 40-unit,
+pitch 0 and +50 all showed the same bimodality. The gate therefore asserts the
+count only the fixed window can produce, summed over two duels, and treats the
+hit counts weakly; live retest on real machines is the end-to-end proof.

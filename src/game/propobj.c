@@ -94,6 +94,12 @@
 
 extern s32 g_BoltTrace; // --bolt-trace, read at boot in port/src/main.c
 
+// Set at every accepted body hit in the sweep: how far down the bolt's ray the
+// hit's face sat, in the tick's segment units. --bolt-trace prints it on the
+// BOLT hit line - a run of them past one tick's length is the pass-through
+// bug's window measured directly.
+f32 g_BoltHitDepth;
+
 /**
  * A pickup message in Japanese word order - "<name><picked up>", no article,
  * no plural and no full stop - which is the ROM's own JPN branch, taken for a
@@ -3621,15 +3627,40 @@ bool func0f06c28c(struct chrdata *chr, struct coord *arg1, struct coord *arg2, s
 
 #ifndef PLATFORM_N64
 				// As chrTestHit(): what is drawn is the XBLA release's mesh,
-				// which is not the shape of the N64's boxes.
-				if (hitpart <= 0 && xblaMeshModelHasMesh(model)) {
+				// which is not the shape of the N64's boxes. And the tick's
+				// segment is only arg4 long while both the box probe and the walk
+				// measure out to the face the ray leaves by - deeper than the
+				// segment on every tick of a body hit from more than a segment
+				// out, which is every tick before the body's clip catches the bolt
+				// and bounces it. A Bowcaster bolt or Shock Rifle orb passing
+				// through a player with no damage, no blood and no spend, online:
+				// walk the geometry whenever the prefilter's cylinder says the
+				// body is against the ray, and own the hit out to that cylinder's
+				// own reach - a face within spe4 of the segment's start is the
+				// body the clip was about to bounce the bolt off, one tick early
+				// at worst, which is where the bounce used to have it instead.
+				if (hitpart <= 0) {
 					hitpart = 1;
 				}
 #endif
 
 				if (hitpart > 0
 						&& func0f06bea0(model, model->definition->rootnode, model->definition->rootnode, arg5, arg6, &sp7c.pos, &spec, &spcc, &hitpart, &sp78, &sp74)
-						&& spec < *arg9) {
+						&& (spec < *arg9
+#ifndef PLATFORM_N64
+							|| spec <= spe4
+#endif
+							)) {
+#ifndef PLATFORM_N64
+					g_BoltHitDepth = spec;
+					// The old window alone would have thrown this one away: the
+					// face the walk named sits deeper than the tick's segment.
+					// Counting these says the widened window is doing work.
+					if (g_BoltTrace && spec >= *arg9) {
+						sysLogPrintf(LOG_NOTE, "BOLT winaccept frame %d body %d spec %.0f seg %.0f",
+								g_Vars.lvframenum, chr->chrnum, spec, *arg9);
+					}
+#endif
 					*arg9 = spec;
 					mtx4TransformVec(c2w, &sp7c.pos, arg7);
 					mtx4RotateVec(c2w, &sp7c.unk0c, arg8);
@@ -8271,10 +8302,10 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 											// The owner tells a shot of the player's
 											// own from a simulant's when both fire the
 											// same gun at the same chr.
-											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bolt %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d owner %d",
+											sysLogPrintf(LOG_NOTE, "BOLT hit frame %d bolt %d bounce %d weapon %d func %d identitydamage %.2f firingdamage %.2f hitprop %d owner %d depth %.0f",
 													g_Vars.lvframenum, (int) (prop - g_Vars.props), projectile->bouncecount, weapon->weaponnum,
 													weapon->gunfunc, gsetGetDamage(&identitygset), gsetGetDamage(&firegset), hitprop->type,
-													(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1);
+													(ownerprop && ownerprop->chr) ? ownerprop->chr->chrnum : -1, g_BoltHitDepth);
 										}
 #endif
 										func0f0341dc(hitchr, gsetGetDamage(&firegset), &var8009ce78, &firegset, ownerprop,
