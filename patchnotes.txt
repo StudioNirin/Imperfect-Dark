@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 130 2026-11-29
+Zombies: simulants no longer wander off to fetch weapons they cannot carry - the infected attack with fists, survivors take drops as they cross them (shotguns first), and a dropped gun abandoned mid-fetch is up for grabs again.
+
 notes 129 2026-11-29
 The stats panel and the profile page's damage totals now count in the same units as the weapons' damage values (a full life bar is 8), not in whole lives - and half a life taken no longer reads as zero damage.
 

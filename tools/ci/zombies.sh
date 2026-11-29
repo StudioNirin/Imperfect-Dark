@@ -258,6 +258,27 @@ awk '/^void zombiesPrepareBotSpawn\(/,/if \(bodynum < 0/' "$INC" | grep -q 'if (
 grep -A8 'zombiesPrepareBotSpawn() has to free' "$SRC/game/bot.c" | grep -q 'if (chr->model)' || fail 'botSpawn dereferences a missing model'
 pass 'role/body sync and trace'
 
+# --- the simulant fetch veto (2026-11-29) ------------------------------------
+# The one scorer that gives a bot a walk-to item target refuses to place any
+# in this mode: the infected must not want guns, and survivors' game is to
+# hold ground and take what crosses them. The walk-over pickup path is
+# untouched - survivors still grab what they cross, infected guards still
+# refuse - and the trace line there is what netzombietest.sh asserts live.
+awk '/^struct prop \*botFindPickup/,/^}/' "$SRC/game/bot.c" | grep -q 'MPSCENARIO_ZOMBIES' \
+	|| fail 'the Zombies fetch veto is gone from the bot item scorer'
+grep -q '"zombies: fetch refused' "$SRC/game/bot.c" || fail 'the fetch veto has no trace line'
+# A refused or abandoned fetch used to leave the item stamped as a fetch
+# target - only a successful pickup cleared that - hiding it from every
+# bot's scan. botReset releases the target with the rest of the state.
+awk '/^void botReset/,/^}/' "$SRC/game/bot.c" | grep -q 'OBJFLAG3_ISFETCHTARGET' \
+	|| fail 'abandoned fetches can lock items away from other bots again'
+# Survivor scavenging always favours the shotgun, whatever profile the host
+# picked: a score boost in the BoomstickSim style, keyed to the scenario.
+awk '/^void botinvScoreWeapon/,/^}/' "$SRC/game/botinv.c" | grep -q 'MPSCENARIO_ZOMBIES' \
+	|| fail 'Zombies survivors lost the shotgun-scavenging preference'
+grep -q '!zombiesIsInfected(chr)' "$SRC/game/botinv.c" || fail 'the shotgun preference can reach the infected'
+pass 'simulant fetch veto and shotgun preference'
+
 # --- headless ---------------------------------------------------------------
 rm -rf "$OUT"
 mkdir -p "$OUT"

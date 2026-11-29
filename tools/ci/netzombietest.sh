@@ -137,6 +137,14 @@ else:
         st |= bad("client has infected chr in a human body: %s" % wrong)
     done = sum(1 for m in rb if m.group(6) == "done")
     ok("client rebuilt %d chrs into Skedar (%d rebuild lines)" % (done, len(rb)))
+veto = [l for l in H if "zombies: fetch refused" in l]
+if not veto:
+    st |= bad("host never refused a simulant fetch (bots still hunting drops?)")
+else:
+    # throttled at one line per 600 vetoes with anything to want, so the
+    # count is a floor; the point is the veto speaking on the machine that
+    # runs the bot AI, not how many times it spoke
+    ok("host refused simulant fetches (%d trace lines, throttled)" % len(veto))
 for side, lines in (("host", H), ("client", C)):
     allocfail = [l for l in lines if "zombies: rebuild" in l and l.endswith(" allocfail")]
     if allocfail:
