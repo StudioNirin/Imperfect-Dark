@@ -13,6 +13,10 @@ commands
 	set var g_BotConfigsArray[1].type = 14
 	set var g_BotConfigsArray[2].type = 15
 	printf "CUSTOMSIM types %d %d %d\n", g_BotConfigsArray[0].type, g_BotConfigsArray[1].type, g_BotConfigsArray[2].type
+	# The profile text fields must survive as positive port-bank ids. A signed
+	# field wraps 0xfe3b to -453, langGet() then returns NULL and the type menu
+	# crashes in textRender() when it reaches these rows.
+	printf "CUSTOMSIM text ids=%d,%d,%d,%d,%d,%d ptrs=%d,%d,%d\n", g_BotProfiles[18].name, g_BotProfiles[19].name, g_BotProfiles[20].name, g_BotProfiles[18].description, g_BotProfiles[19].description, g_BotProfiles[20].description, langGet(g_BotProfiles[18].name) != 0, langGet(g_BotProfiles[19].name) != 0, langGet(g_BotProfiles[20].name) != 0
 	continue
 end
 

@@ -34,6 +34,11 @@ pin 'mpInitSimulantText' src/game/mplayer/mplayer.c
 pin 'g_BotProfiles\[g_Menus\[g_MpPlayerNum\].mpsetup.unke24\].description' src/game/mplayer/setup.c
 pin 'sim->type > BOTTYPE_SURGE' port/src/net/netrules.c
 pin 'BOTTYPE_BOOMSTICK' src/game/botinv.c
+# Port text ids sit in the 0x7f bank and wrap to negatives in s16. The menu
+# crashed in textRender() when it rendered those rows, so pin the field type.
+profile=$(grep -A8 'struct botprofile {' "$ROOT/src/include/types.h")
+printf '%s\n' "$profile" | grep -q 'u16 name;' || fail 'botprofile.name must be u16'
+printf '%s\n' "$profile" | grep -q 'u16 description;' || fail 'botprofile.description must be u16'
 [ "$(grep -c 'botPassesVultureCheck(botchr' "$ROOT/src/game/bot.c")" -ge 3 ] \
 	|| fail 'vulture target check not wired into all three selection sites'
 [ "$(grep -c 'botGetSkillValue(chr' "$ROOT/src/game/bot.c")" -ge 6 ] \
@@ -53,6 +58,7 @@ log=$OUT/customsims.log
 	--spectate --endless --rng-seed "$SEED" --fixed-step --exit-frame "$FRAMES" ) > "$log" 2>&1
 
 grep -q 'CUSTOMSIM types 13 14 15' "$log" || fail "types not patched (see $log)"
+grep -q 'CUSTOMSIM text .*ptrs=1,1,1' "$log" || fail "new simulant names do not resolve (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"
