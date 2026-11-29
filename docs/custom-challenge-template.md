@@ -38,7 +38,10 @@ star you earn is the same number: a win with N humans ticks `completions[N-1]`
 index are the same value.
 
 Difficulty values (`constants.h`): `BOTDIFF_MEAT` 0, `EASY` 1, `NORMAL` 2,
-`HARD` 3, `PERFECT` 4, `DARK` 5, `DISABLED` 6.
+`HARD` 3, `PERFECT` 4, `DARK` 5, `CASUAL` 6, `NOVICE` 7, `INTERMEDIATE` 8,
+`ELITE` 9, `DISABLED` 10. The four new ranks are appended so older saved
+setups and ROM records keep their numbers; challenge records still store the
+old 6 for disabled and the loader translates it on read.
 
 **Everything else (arena, scenario, weapons, limits, options) is fixed for the
 whole challenge** - only the sim list changes with player count.

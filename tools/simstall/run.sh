@@ -10,7 +10,7 @@
 #
 #   SIMS=4      how many simulants
 #   DIFF=0      force every simulant's difficulty (0 is a MeatSim); --mpsims
-#               leaves them at 6, which no menu offers
+#               leaves them at 10 (Disabled), which no menu offers
 #   XFLAGS=...  extra flags; leave --spectate OUT - see CLAUDE-notes/
 #               chrs-and-memory.md, "Simulants running on the spot"
 #

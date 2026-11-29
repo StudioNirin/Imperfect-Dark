@@ -8,7 +8,8 @@
 #   BIN=pd.x86_64  the binary in <builddir>; keep the one to compare with
 #                  beside it under another name
 #   SIMS=4 SEED=1  simulants and seed
-#   DIFF=2         force every simulant's difficulty (5 is DarkSim)
+#   DIFF=2         force every simulant's difficulty (5 is DarkSim,
+#                  6-9 Casual..Elite, 10 Disabled)
 #   SPEED=40       force the speed slider (tenths over stock: 40 is 500%)
 #   FALLLINE=N     chr.c line of the fall death's chrDie(); found in the
 #                  working tree if not given, so give it for another binary
