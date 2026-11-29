@@ -45,17 +45,24 @@
 #   plain    no --net-test-challenge: MATCH_END's challenge block reads 0,
 #            nothing marks (the wire grew three bytes; a match with no
 #            challenge must not notice)
+#   rules    a challenge room with every fork setting on (CombatRoll, Akimbo,
+#            Start Armed and its akimbo pair): both machines run the match
+#            with the roll and the dual-wield forced off - challenge rules are
+#            keyed on the room's challenge lock, not on the settings
+#   rulesoff the control: the same ini in a plain room, and the predicates
+#            read exactly what the ini says, so the rules case's zeroes can
+#            only come from the challenge
 #
 #   netchallengetest.sh [BIN]   BIN a file name in build/ (pd.x86_64) or a path
 #
 # Env: OUT (build/netchallenge-out), PORT (27700),
-#      CASES (won notwon cheated clamped joinopen sims plus plain)
+#      CASES (won notwon cheated clamped joinopen sims plus plain rules rulesoff)
 # Exit status: 0 all good, 1 a check failed, 2 a run failed to start.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BUILD=${BUILD:-$ROOT/build}
 OUT=${OUT:-$BUILD/netchallenge-out}; PORT=${PORT:-27700}
-CASES=${CASES:-won notwon cheated clamped joinopen sims plus plain}
+CASES=${CASES:-won notwon cheated clamped joinopen sims plus plain rules rulesoff}
 BIN=${1:-pd.x86_64}
 case $BIN in /*) ;; */*) BIN=$(realpath "$BIN") ;; *) BIN=$BUILD/$BIN ;; esac
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
@@ -72,7 +79,9 @@ game() {
 	local label=$1 t=$2; shift 2
 	local save=$OUT/save-$label
 	rm -rf "$save"; mkdir -p "$save"
-	printf '[Mod]\n' > "$save/pd.ini"
+	# INI_EXTRA lets one case boot with fork settings on (rules, rulesoff);
+	# every other case runs on the stock [Mod] section as before.
+	printf '%b' "${INI_EXTRA:-[Mod]\n}" > "$save/pd.ini"
 	cd "$BUILD" || exit 2
 	exec timeout -k 5 "$t" stdbuf -oL -eL "$BIN" --savedir "$save" --skip-intro --no-sound "$@" > "$OUT/$label.log" 2>&1
 }
@@ -220,6 +229,23 @@ plain)
 	else
 		pass "plain: and none on the client"
 	fi
+	;;
+rules)
+	# Every fork setting the challenge rules switch off, on in the ini; the
+	# room's challenge lock still wins on both machines.
+	INI_EXTRA='[Mod]\nCombatRoll=1\nAkimbo=1\nStartArmed=1\nStartArmedAkimbo=1\n'
+	run_case rules --net-test-challenge 0
+	unset INI_EXTRA
+	check "$H" "challenge rules: roll 0 chr roll 0 akimbo 0 guards akimbo 0 spawn akimbo 0" "rules: the host's challenge start forced the moves off"
+	check "$C" "challenge rules: in force 1: roll 0 chr roll 0 akimbo 0 guards akimbo 0 spawn akimbo 0" "rules: the client ran the match with them off"
+	;;
+rulesoff)
+	# The control for the case above: same ini, no challenge, and every
+	# predicate reads as the ini says - so the zeroes were the challenge's.
+	INI_EXTRA='[Mod]\nCombatRoll=1\nAkimbo=1\nStartArmed=1\nStartArmedAkimbo=1\n'
+	run_case rulesoff
+	unset INI_EXTRA
+	check "$C" "challenge rules: in force 0: roll 1 chr roll 1 akimbo 1 guards akimbo 1 spawn akimbo 1" "rulesoff: without a challenge the settings stand"
 	;;
 *)
 	echo "no such case $c"; exit 2;;

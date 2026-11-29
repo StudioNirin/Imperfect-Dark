@@ -193,4 +193,24 @@ if grep -qF 'savebufferOr(&buffer, challengeGetMedalIn' "$GATEGFILE"; then
 fi
 pass 'save files in their own folder, stars in a per-agent file'
 
+# --- challenge rules: the roll and Akimbo off in challenges ------------------
+# A challenge grades a fixed test; a run made with a dodge-roll or a second
+# gun is measuring settings rather than play. The forcing keys on the
+# challenge lock - the offline Challenge Mode sets it and a challenge room's
+# RULES set the same one on the client - so no wire field is needed, and the
+# five predicates the moves all route through obey it.
+MODOPT=$SRC/game/modoptions.c
+MODHDR=$SRC/include/game/modoptions.h
+NETRULES=$PORT/src/net/netrules.c
+grep -q 'bool modChallengeRulesApply(void)' "$MODOPT" || fail 'no challenge rules predicate'
+grep -qF 'bool modChallengeRulesApply(void);' "$MODHDR" || fail 'challenge rules predicate not declared'
+grep -qF 'g_BossFile.locktype == MPLOCKTYPE_CHALLENGE' "$MODOPT" || fail 'challenge rules not keyed on the challenge lock'
+for fn in modCanPlayerRoll modCanChrRoll modGetSpawnAkimbo modIsAkimboForPlayers modIsAkimboForGuards; do
+	awk -v fn="bool $fn(void)" 'index($0, fn){on=1} on{print} on&&/^}/{exit}' "$MODOPT" \
+		| grep -q 'modChallengeRulesApply()' || fail "$fn does not obey challenge rules"
+done
+grep -qF 'challenge rules: roll ' "$CHAL" || fail 'the host does not log the predicates as a challenge starts'
+grep -qF 'challenge rules: in force ' "$NETRULES" || fail 'the client does not log the predicates with the rules'
+pass 'roll and Akimbo forced off by the challenge lock, logged on both machines'
+
 echo "challengesplusmedals: all gates passed"
