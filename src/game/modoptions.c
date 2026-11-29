@@ -191,10 +191,31 @@ f32 modGetJumpApex(void)
 	return JUMP_APEX * mult;
 }
 
+/**
+ * Whether challenge rules are in force right now: the roll and Akimbo are
+ * switched off, whoever asked for them in the options.
+ *
+ * A challenge is a fixed test graded by medal, and the board means nothing if
+ * one run had a dodge-roll to skip a hazard with and another did not, or met
+ * the arena's guards as pairs of guns rather than one each. It is the same
+ * reasoning Ghost Trials applies to the jump (modghost.c), for the same kind
+ * of board. The settings behind both are left alone - this overrides them for
+ * the duration - so a player leaves a challenge with their roll and their
+ * Akimbo back without having to remember to.
+ *
+ * No wire is needed for the two machines to agree: the offline Challenge Mode
+ * sets the lock itself (challenge.c), and a client in a challenge room sets
+ * the same one from the room's rules (netrules.c).
+ */
+bool modChallengeRulesApply(void)
+{
+	return g_BossFile.locktype == MPLOCKTYPE_CHALLENGE;
+}
+
 bool modCanPlayerRoll(void)
 {
 #ifndef PLATFORM_N64
-	if (modGhostTrialRulesApply()) {
+	if (modGhostTrialRulesApply() || modChallengeRulesApply()) {
 		return false;
 	}
 #endif
@@ -205,7 +226,7 @@ bool modCanPlayerRoll(void)
 bool modCanChrRoll(void)
 {
 #ifndef PLATFORM_N64
-	if (modGhostTrialRulesApply()) {
+	if (modGhostTrialRulesApply() || modChallengeRulesApply()) {
 		return false;
 	}
 #endif
@@ -307,6 +328,13 @@ bool modCanChrSpawnArmed(void)
  */
 bool modGetSpawnAkimbo(void)
 {
+#ifndef PLATFORM_N64
+	// No paired hand-out in a challenge: see modChallengeRulesApply().
+	if (modChallengeRulesApply()) {
+		return false;
+	}
+#endif
+
 	return g_ModOptions.spawnakimbo != 0;
 }
 
@@ -501,6 +529,14 @@ s32 modGetGuardWeapons(void)
  */
 bool modIsAkimboForPlayers(void)
 {
+#ifndef PLATFORM_N64
+	// No dual-wield pickups or paired hand-outs in a challenge: see
+	// modChallengeRulesApply().
+	if (modChallengeRulesApply()) {
+		return false;
+	}
+#endif
+
 	return g_ModOptions.akimbo == MODAKIMBO_EVERYONE || g_ModOptions.akimbo == MODAKIMBO_PLAYERSANDSIMS;
 }
 
@@ -509,6 +545,12 @@ bool modIsAkimboForPlayers(void)
  */
 bool modIsAkimboForGuards(void)
 {
+#ifndef PLATFORM_N64
+	if (modChallengeRulesApply()) {
+		return false;
+	}
+#endif
+
 	return g_ModOptions.akimbo == MODAKIMBO_EVERYONE || g_ModOptions.akimbo == MODAKIMBO_GUARDS;
 }
 

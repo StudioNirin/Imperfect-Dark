@@ -439,6 +439,7 @@ f32 modGetJumpImpulse(void);
 f32 modGetJumpApex(void);
 bool modCanPlayerRoll(void);
 bool modCanChrRoll(void);
+bool modChallengeRulesApply(void);
 bool modIsMeleeComboEnabled(void);
 bool modIsFalconPunchEnabled(void);
 bool modIsFlinchEnabled(void);

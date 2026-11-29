@@ -1085,6 +1085,15 @@ void challengeApply(void)
 	challengeApplyPlusSims();
 	mpSetLock(MPLOCKTYPE_CHALLENGE, 5);
 
+#ifndef PLATFORM_N64
+	// The challenge's roll and Akimbo forcing (modoptions.c modChallengeRulesApply)
+	// printed live: a challenge's log says whether the moves are off on this
+	// machine, and the challenge gates assert the line reads all zeroes even
+	// with every setting on.
+	sysLogPrintf(LOG_NOTE, "challenge rules: roll %d chr roll %d akimbo %d guards akimbo %d spawn akimbo %d",
+			modCanPlayerRoll(), modCanChrRoll(), modIsAkimboForPlayers(), modIsAkimboForGuards(), modGetSpawnAkimbo());
+#endif
+
 	for (i = 0; i < MAX_LOCAL_PLAYERS; i++) {
 		g_PlayerConfigsArray[i].base.team = 0;
 	}

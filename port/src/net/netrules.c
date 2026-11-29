@@ -15,6 +15,7 @@
 #include "gebean.h"
 #include "xblaagent4.h"
 #include "game/challenge.h"
+#include "game/modoptions.h"
 #include "game/savebuffer.h"
 #include "game/modunlocks.h"
 #include "game/mplayer/mplayer.h"
@@ -1703,6 +1704,17 @@ static void netRulesPut(const struct netrulesmsg *rules, s32 coop)
 
 	sysLogPrintf(LOG_NOTE, "net: rules applied: match %u, scenario %d, chrslots 0x%04x, human slots 4-11 0x%02x, options 0x%08x, %d keys",
 			rules->matchid, g_MpSetup.scenario, g_MpSetup.chrslots, g_MpHumanSlotsHi, g_MpSetup.options, rules->nkeys);
+
+	// Challenge rules as this machine will run the match under them: a
+	// challenge room's lock came in with RULES above, and the host's synced
+	// options have only just landed. Printed with and without the force, the
+	// flag and all five predicates, so the gate can assert the ini's ones on
+	// a plain match and the forced zeroes in a challenge room - which proves
+	// the forcing is what changed them (modoptions.c modChallengeRulesApply;
+	// challenge.c prints the same tail on the host as a challenge starts).
+	sysLogPrintf(LOG_NOTE, "challenge rules: in force %d: roll %d chr roll %d akimbo %d guards akimbo %d spawn akimbo %d",
+			g_BossFile.locktype == MPLOCKTYPE_CHALLENGE ? 1 : 0,
+			modCanPlayerRoll(), modCanChrRoll(), modIsAkimboForPlayers(), modIsAkimboForGuards(), modGetSpawnAkimbo());
 
 	for (i = 0; i < MAX_PLAYERS; i++) {
 		if (mpIsHumanSlotOn(i)) {
