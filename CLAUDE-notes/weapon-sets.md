@@ -1303,3 +1303,36 @@ tools/ci/loadouttest.sh pins the self-tests and the spawn/suppression wiring;
 tools/ci/netloadouttest.sh runs a loopback pair and checks both machines hand
 out the same pair in Combat and that Zombies survivors get it while the
 infected get fists.
+
+## A bot's two ways to an item, and the one scorer that matters (2026-11-29)
+
+A simulant reaches a world item one of two ways, and only one of them
+considers the item at decision time. The walk-over path (botCheckPickups →
+botTestPropForPickup → botPickupProp, all src/game/bot.c) scans the current
+room and its neighbours and fires the eligibility guards at arrival. The
+fetch path is botFindPickup() (src/game/bot.c): the one scorer that assigns
+`aibot->gotoprop` and plans a route to it - every fetch entry point (the
+main loop, the last-resort ANY pass, and the critical-pickup polls that
+bounce a bot out of ATTACK/FOLLOW/DEFEND) goes through it. It consults
+neither walk-over guard, so guards written only there are silent at decision
+time: the original Zombies infected guards did nothing to stop a Skedar
+deciding, walking, and being refused at the prop, re-deciding every tick -
+the fetch veto now sits inside botFindPickup itself. The only role-aware
+filter it asked was botinvAllowsWeapon() (botinv.c), which the BOTTYPE_FIST
+melee-only profile also relies on as its one enforcement point - so a
+fist-sim keeps fetching close-range-configured guns too; there is no
+profile to switch to, only scenario gates in the shared engine (the pattern
+the infected speed multiplier already used).
+
+The fetch stamp is the other trap: OBJFLAG3_ISFETCHTARGET marks a prop a
+bot is heading for so other bots' scans skip it, and the stock code cleared
+it only on a successful pickup (botPickupProp) - a fetch that was refused,
+or that the bot died walking, hid the item from every bot for the rest of
+the match. botReset() now releases the stamp when it forgets a respawn's
+gotoprop. And role flips need no state work of their own: Zombies respawns
+sims in place each round through botSpawn(chr, true), whose reset clears
+the fetch target and re-kits survivors.
+
+netzombietest.sh asserts the veto's `zombies: fetch refused` trace line on
+the host per case (the host runs the bot AI); the first run logged 38
+infected and 35 survivor refusals across the four cases.
