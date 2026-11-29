@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 134 2026-11-29
+Moved Save Set to directly under the six weapon slots on the Weapons page, in both the Combat Simulator and the online Room Setup.
+
 notes 133 2026-11-29
 One Shall Stand... now counts 3, 2, 1 on the death screen and brings you back automatically; if your lives are spent you still stay out and watch.
 

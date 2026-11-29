@@ -51,4 +51,25 @@ test ! -e "$OUT/save/mpweaponsets-test.bin" || {
 	echo "mpweaponsets: the scratch file outlived the test"
 	exit 1
 }
+# Both the offline Combat Simulator and the online Room Setup open this same
+# g_MpWeaponsMenuDialog, so one row order governs both. Save Set belongs under
+# the six gun slots (where the set being saved is visible), not up with the
+# set options beside Remove Set (2026-11-29).
+W=$ROOT/src/game/mplayer/setup.c
+rows=$(awk '/^struct menuitem g_MpWeaponsMenuItems/,/^};/' "$W")
+slot6=$(printf '%s\n' "$rows" | grep -n 'L_MPMENU_181' | cut -d: -f1)
+save=$(printf '%s\n' "$rows" | grep -Fn '"Save Set\n"' | cut -d: -f1)
+back=$(printf '%s\n' "$rows" | grep -n 'L_MPMENU_182' | cut -d: -f1)
+if [ -n "$slot6" ] && [ -n "$save" ] && [ -n "$back" ] \
+		&& [ "$save" -gt "$slot6" ] && [ "$save" -lt "$back" ]; then
+	echo "mpweaponsets: ok - Save Set sits below slot 6, above Back"
+else
+	echo "mpweaponsets: FAIL - Save Set is not below the six slots (slot6 $slot6, save $save, back $back)"
+	exit 1
+fi
+printf '%s\n' "$rows" | grep -q 'menuhandlerMpSaveSetRow' || {
+	echo "mpweaponsets: FAIL - the Save Set row lost its handler"
+	exit 1
+}
+
 echo "mpweaponsets: as expected"
