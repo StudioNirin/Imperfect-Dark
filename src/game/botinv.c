@@ -628,6 +628,25 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 					score1 = extra + 300;
 				}
 			}
+
+#ifndef PLATFORM_N64
+			// Zombies: the shotgun tops every simulant's scavenging, whatever
+			// profile the host picked - the mode's fight is close, one blast
+			// is what a survivor wins with, and fetch routes are off (see
+			// botFindPickup), so this decides which of two dropped guns wins
+			// when both cross a survivor's path. Score-boost style borrowed
+			// from BoomstickSim above, but keyed to the scenario rather than
+			// the sim type, and a notch over its 300 so even a rocket sim
+			// here reaches for the shotgun first.
+			if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+					&& !zombiesIsInfected(chr)) {
+				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
+					score1 = extra + 400;
+				} else if (weaponHost(weaponnum) == WEAPON_GESHOTGUN) {
+					score1 = extra + 399;
+				}
+			}
+#endif
 		}
 	}
 

@@ -153,6 +153,18 @@ void botReset(struct chrdata *chr, u8 respawning)
 			aibot->ismeleeweapon = true;
 			aibot->loadedammo[0] = 0;
 			aibot->loadedammo[1] = 0;
+
+			// A fetch this bot was walking when it died or the round flipped
+			// leaves the item stamped OBJFLAG3_ISFETCHTARGET, and only a
+			// successful pickup ever clears that stamp (botPickupProp) - so
+			// every refused or abandoned fetch hid the item from every bot's
+			// item scan for the rest of the match, most visibly an infected
+			// Zombies fetch, which can never succeed. Release the target the
+			// way a finished fetch does, before forgetting it.
+			if (aibot->gotoprop && aibot->gotoprop->obj) {
+				aibot->gotoprop->obj->flags3 &= ~OBJFLAG3_ISFETCHTARGET;
+			}
+
 			aibot->gotoprop = NULL;
 			aibot->timeuntilreload60[0] = 0;
 			aibot->timeuntilreload60[1] = 0;
@@ -2875,6 +2887,42 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 
 		prop = prop->next;
 	}
+
+#ifndef PLATFORM_N64
+	// Zombies: no simulant plans a walk to a world item. The mode hands
+	// everyone a two-gun kit and the arena's only other guns are death
+	// drops, and a fetch route is wrong for both roles. The infected must
+	// not touch a gun at all, and the guards on the walk-over scan
+	// (botPickupProp, botTestPropForPickup) only speak at arrival - so an
+	// infected bot decided here, walked, and was refused on the spot,
+	// re-deciding every tick, with the critical-pickup poll even pulling
+	// it out of a fight. Survivors are better served by the same veto:
+	// their game is to hold ground and take what crosses them, not to
+	// leash to the nearest drop across the map - and what they cross is
+	// still theirs, because the walk-over path is untouched. The flag the
+	// abandoned fetches used to leave behind is released in botReset().
+	// (2026-11-29, from a report of Skedar sims wandering off to fetch
+	// guns they cannot carry.)
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
+		if (g_ZombiesTrace) {
+			static s32 sZombiesFetchVeto60;
+			s32 nprops = 0;
+
+			for (i = 0; i < ARRAYCOUNT(weapproplist); i++) {
+				nprops += weapproplist[i] != NULL;
+			}
+			for (i = 0; i < ARRAYCOUNT(ammoproplist); i++) {
+				nprops += ammoproplist[i] != NULL;
+			}
+			if (nprops > 0 && --sZombiesFetchVeto60 <= 0) {
+				sZombiesFetchVeto60 = 600;
+				sysLogPrintf(LOG_NOTE, "zombies: fetch refused chrnum %d infected %d props %d",
+						chr->chrnum, zombiesIsInfected(chr), nprops);
+			}
+		}
+		return NULL;
+	}
+#endif
 
 	// Find the best score out of the 6 weapons, only considering ones which
 	// the bot is allowed to carry and which require ammo
