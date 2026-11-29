@@ -92,6 +92,9 @@ notes 121 2026-11-28
 Saves: eeprom, setups, weapon sets, ghosts and mod saves now live in a saves folder beside the game. Existing saves move there on the next launch; settings, backups and recordings stay where they were.
 Challenges+: earned stars are now actually written to disk, one set per agent, so they survive a restart. Online, the host keeps the star it judges and both sides use the room's player count for the medal thresholds.
 
+notes 121 2026-11-29
+Combat Simulator: the new Boomstick, Vulture and Surge sims show their names in the type menu without crashing.
+
 notes 120 2026-11-28
 Combat Simulator: three new simulants - Boomstick prefers shotguns, Vulture hunts the wounded, Surge grows stronger as the match runs.
 
