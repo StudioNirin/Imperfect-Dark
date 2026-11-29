@@ -2498,8 +2498,8 @@ settings would remain static."
 - **The room's setup pages and Room Rules (2026-10-09, no wire change).**
   The user (F3 20261009-071718, -071851): "need combat sim settings
   online, missing many options", "need dab's mod menu in online settings
-  especially for host". Create Room and Room Settings now carry every Game
-  Setup page: the scenario's Options (with More Options), Player
+  especially for host". Room Settings carries every Game Setup page: the
+  scenario's Options (with More Options), Player
   Handicaps, Teams, Load and Save Settings beside the five there were, and
   a **Room Rules** page (optionsmenu.c `g_NetRoomRulesMenuDialog`): the
   SYNC keys above plus Simulant AI, each row the Dab's Mod menu's own
@@ -2523,6 +2523,19 @@ settings would remain static."
   everyone at 100%. Room Settings un-readies the room for a change on any
   of the pages (`settingsExtra()`: handicaps, hill time,
   `netRulesSyncHash()`); the host's team, like Change Team, does not.
+
+  **Create Room is identity only (2026-11-29).** The user asked for just
+  Name, Password, Max Players, Create and Back, opening on Create, with the
+  game options on Room Setup as soon as the room exists. The rows were one
+  shared macro (`NETLOBBY_SETUP_ITEMS`) used by both pages, so removing it
+  from `s_CreateItems` moved nothing: Room Setup still has all of them.
+  `dialogCreate`'s tick now closes Create, pushes the Game Lobby and then
+  Room Setup over it, so Apply/Back lands in the room; the Direct-only Port
+  row stays (hidden online). The user chose to keep settings **host-only**:
+  the Game Lobby's Settings row is hidden from joiners and the lobby server
+  refuses their writes; opening Room Setup on creation does not change that.
+  `tools/ci/createroomtest.sh` drives `--net-test-mode-pages` through the
+  page's own Create button (not `netLobbyCreate`) to assert the handoff.
   Left out: the Player pages (each player's own), Soundtrack and Team
   Names (the Stuff menu, not the setup). Shown with a harness in the
   netcooptest style: pdlobbyd, the host with `--net-lobby-wait 2` so
