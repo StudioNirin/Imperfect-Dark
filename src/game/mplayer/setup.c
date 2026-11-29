@@ -3568,14 +3568,6 @@ struct menuitem g_MpWeaponsMenuItems[] = {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Save Set\n",
-		0,
-		menuhandlerMpSaveSetRow,
-	},
-	{
-		MENUITEMTYPE_SELECTABLE,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
 		(uintptr_t)"Remove Set\n",
 		0,
 		menuhandlerMpRemoveSetRow,
@@ -3645,6 +3637,19 @@ struct menuitem g_MpWeaponsMenuItems[] = {
 		5,
 		menuhandlerMpWeaponSlot,
 	},
+#ifndef PLATFORM_N64
+	// Under the six slots, where the set being saved is in view: the row
+	// used to sit up with the set options, a long scroll from the guns it
+	// saves. Remove Set stays with those options. (2026-11-29)
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Save Set\n",
+		0,
+		menuhandlerMpSaveSetRow,
+	},
+#endif
 	{
 		MENUITEMTYPE_SEPARATOR,
 		0,
