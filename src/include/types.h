@@ -3490,11 +3490,16 @@ struct mphead {
 	u8 requirefeature;
 };
 
+/**
+ * name and description are u16, not the ROM's s16: langAddPortText() hands out
+ * ids in the 0x7f bank, which turn negative in a signed field and make
+ * langGet() return NULL when a menu renders the row.
+ */
 struct botprofile {
 	/*0x00*/ u8 type;
 	/*0x01*/ u8 difficulty;
-	/*0x02*/ s16 name;
-	/*0x04*/ s16 description;
+	/*0x02*/ u16 name;
+	/*0x04*/ u16 description;
 	/*0x06*/ s16 body;
 	/*0x08*/ u8 requirefeature;
 };

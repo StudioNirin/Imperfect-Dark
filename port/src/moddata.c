@@ -2265,7 +2265,7 @@ static s32 importBotProfiles(const struct moddataspec *spec)
 		u32 at = spec->botprofiles + i * 8;
 		g_BotProfiles[i].type = rd8(at);
 		g_BotProfiles[i].difficulty = rd8(at + 1);
-		g_BotProfiles[i].name = (s16)rd16(at + 2);
+		g_BotProfiles[i].name = (u16)rd16(at + 2);
 		g_BotProfiles[i].body = (s16)rd16(at + 4);
 		g_BotProfiles[i].requirefeature = rd8(at + 6);
 
