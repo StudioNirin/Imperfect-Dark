@@ -3844,6 +3844,25 @@ there anyway. Packed commands grew from 32 to 36 bytes. Gate:
 - Gates: netpredicttest `skipdeath` (host 1, client 0, `--net-test-kill`,
   `--net-test-deathlog`), `views` / `views3p` (`--net-test-viewlog`).
 
+### One Shall Stand...'s death clock (2026-11-29)
+
+- The death screen's forced restart is player.c's `deadtimer`: Challenge
+  gave it ten seconds, LMS now gives three (`TICKS(180)`) while the chr still
+  has a life, and `mplayer.c` paints either as a whole-second 3/2/1 under
+  "Press START". No new wire: the host's `dostartnewlife` revives a remote
+  seat; a client's own stays ignored by lv.c. A spent-life LMS player gets
+  no clock and keeps the spectator camera.
+- **The trap:** the death tick lives under `propsTickPlayer`, which replaces
+  `g_Vars.lvupdate60` with the dying prop's own update - 0 for a remote seat
+  on a host - and calls the tick many times per `lvframe60` advance. A timer
+  decremented by `lvupdate60` never ran out for anyone but the local player.
+  Charge it from the advance in `g_Vars.lvframe60` instead (`s_DeathClockFrame`
+  in player.c), once per frame; Challenge inherited the fix.
+- `tools/ci/lmsrespawntest.sh` runs two loopback pairs with
+  `--net-test-scenario 7 --net-test-kill 1,600 --net-test-lives N` and checks
+  the host's clock expires three seconds after it starts, the client follows,
+  and a one-life death starts no clock and gets no respawn.
+
 ## A thrown Laptop Gun online (protocol 31, 2026-10-12)
 
 F3 20261012-014545 (ElmoBear, a client in a Combat Simulator match: "i dont

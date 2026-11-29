@@ -23,7 +23,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT" || exit 2
 LOG=${1:-$ROOT/build/netallgates.log}
 RERUN=${RERUN:-1}
-GATES=${GATES:-"netclocktest netsessiontest netplayertest netsnaptest netammotest netpuppettest neteventtest netlobbytest netlobbyuitest createroomtest netlantest netlobbysimtest netchallengetest netplayersonlinetest netlobbywinetest netnattest netpredicttest netlagcomptest netscenariotest netzombietest netinstagibtest netcontenttest netjointest netchattest netwidetest nettwelvetest netcooptest netmigratetest netteamtest netteamcolourtest netantitest"}
+GATES=${GATES:-"netclocktest netsessiontest netplayertest netsnaptest netammotest netpuppettest neteventtest netlobbytest netlobbyuitest createroomtest netlantest netlobbysimtest netchallengetest netplayersonlinetest netlobbywinetest netnattest netpredicttest lmsrespawntest netlagcomptest netscenariotest netzombietest netinstagibtest netcontenttest netjointest netchattest netwidetest nettwelvetest netcooptest netmigratetest netteamtest netteamcolourtest netantitest"}
 
 rungate() {
 	local t=$1 s0 rc

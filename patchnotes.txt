@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 133 2026-11-29
+One Shall Stand... now counts 3, 2, 1 on the death screen and brings you back automatically; if your lives are spent you still stay out and watch.
+
 notes 132 2026-11-29
 Online Create Room now asks only for the room name, password and player limit, starts on Create, and opens Room Setup with all the game options as soon as the room is made. Room settings stay host-only.
 
