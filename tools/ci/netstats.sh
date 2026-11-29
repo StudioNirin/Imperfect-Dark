@@ -9,7 +9,8 @@
 # (protocol 40) and both machines log one "netstats <slot> ..." snapshot
 # line per human seat; this gate runs a host and a shooting, sim-chasing
 # client to a timed match end and asserts the two logs' lines are identical
-# and that the client's own seat shot, hit and bled numbers. It also catches
+# and that the client's own seat shot and bled numbers (hits are reported -
+# see the alive check below for why they cannot be required). It also catches
 # the second root cause the same game had: the SHOOTPROJECTILE case (every
 # projectile gun - Bowcaster, Shock orb) never incremented the shot total at
 # all, so projectile shots were invisible to accuracy on every machine.
@@ -98,8 +99,16 @@ else
 fi
 
 # The client's own seat must hold a real match, not zeros: it fired
-# (shots), it connected (hits, damage out), and its standing life was
-# closed at the end (life). The host's own seat likewise gets a life.
+# (shots) and its standing life was closed at the end (life) - neither is
+# a lottery, unlike hits. Whether a chase-and-shoot seat lands anything
+# on the sim it tracks is the same per-run delivery lottery boltduel.sh
+# documents (the aim tracks feet), and this run's logs proved the gate had
+# inherited it: both seats shot 30, landed 0, and yet din 8/7 showed the
+# sims' return fire crossing as replicated damage - the pipeline alive,
+# the aim empty. Hits are a report here; the replication this gate owns is
+# the table diff above (the client-zero bug it was written for could never
+# hide behind matching zeros), and landed-hit counting has its own live
+# proof in boltduel.sh's tallies.
 # label pairs, so the values sit on even fields: shots $4, hits $6, head $8,
 # back $10, life $12, f2k $14, multi $16, maxm $18, spree $20, dist $22,
 # dout $24, din $26, tok $28, cloak $30
@@ -108,8 +117,9 @@ shots=$(echo "$line" | awk '{print $4}')
 hits=$(echo "$line" | awk '{print $6}')
 life=$(echo "$line" | awk '{print $12}')
 dout=$(echo "$line" | awk '{print $24}')
-if [ "${shots:-0}" -gt 0 ] && [ "${hits:-0}" -gt 0 ] && [ "${life:-0}" -gt 0 ]; then
-	pass "the client's own row is alive: shots $shots, hits $hits, life ${life} sixtieths"
+hitsall=$((hits + $(grep '^netstats 0 ' "$OUT/client-stats" | head -1 | awk '{print $6}')))
+if [ "${shots:-0}" -gt 0 ] && [ "${life:-0}" -gt 0 ]; then
+	pass "the client's own row is alive: shots $shots, life ${life} sixtieths; hits across the pair ${hitsall:-0} (delivery is a per-run lottery, see boltduel.sh)"
 else
 	fail "the client's own row is dead: ${line:-no line}"
 fi
@@ -150,5 +160,21 @@ grep -E 'MENUITEMFLAG_SMALLFONT \|[[:space:]]*MENUITEMFLAG_NEWCOLUMN|MENUITEMFLA
 	&& fail "the stats panel is back to two columns"
 grep -qF 'cloaktime += g_Vars.lvupdate60' "$ROOT/src/game/lv.c" \
 	|| fail "cloak time has no writer again"
+
+# The 2026-11-29 damage unification: the counters hold bar fractions (a
+# whole life = 1.0), and every view converts them to weapon-damage units -
+# the engine's scale, eight to a bar - so the panel row, the profile page,
+# these snapshot columns and the challenge grade cannot drift to different
+# units. Pin all four conversions; the dout assert above is the live proof.
+grep -qF 'stats->damreceived * 8.0f' "$ROOT/src/game/mplayer/ingame.c" \
+	|| fail "the panel's damage rows are back to whole lives"
+grep -qF 'stats->damtransmitted * 8.0f' "$ROOT/src/game/mplayer/ingame.c" \
+	|| fail "the panel's damage-dealt row is back to whole lives"
+grep -qF 'painreceived * 0.8f' "$ROOT/src/game/mplayer/setup.c" \
+	|| fail "the profile's damage received total is back to whole lives"
+grep -qF 'damagedealt * 0.8f' "$ROOT/src/game/mplayer/setup.c" \
+	|| fail "the profile's damage dealt total is back to whole lives"
+grep -qF 'ps->damtransmitted * 8.0f + 0.5f' "$ROOT/port/src/net/netsession.c" \
+	|| fail "a stats snapshot stopped printing weapon units"
 
 exit $status

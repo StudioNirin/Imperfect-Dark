@@ -213,4 +213,13 @@ grep -qF 'challenge rules: roll ' "$CHAL" || fail 'the host does not log the pre
 grep -qF 'challenge rules: in force ' "$NETRULES" || fail 'the client does not log the predicates with the rules'
 pass 'roll and Akimbo forced off by the challenge lock, logged on both machines'
 
+# --- damage-received bonus in weapon units -----------------------------------
+# The Damage Received bonus is lower-is-better, and it used to accumulate the
+# stored bar fractions through an (s32) per chr - whole deaths, not damage.
+# The metric is a float sum now and grades once, x8, in the weapon damage
+# units the requirement values are authored in (setup-guide.md).
+grep -qF 'f32 damreceived;' "$CHAL" || fail 'the damage-received metric can truncate again'
+grep -qF 'value = (s32)(m.damreceived * 8.0f + 0.5f);' "$CHAL" || fail 'the damage-received bonus is not graded in weapon units'
+pass 'damage-received grades in weapon-damage units, rounded once'
+
 echo "challengesplusmedals: all gates passed"

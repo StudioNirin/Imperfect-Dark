@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 129 2026-11-29
+The stats panel and the profile page's damage totals now count in the same units as the weapons' damage values (a full life bar is 8), not in whole lives - and half a life taken no longer reads as zero damage.
+
 notes 128 2026-11-29
 Zombies and Start Armed's Loadout: the two guns you spawn with are now only in your hands - neither they nor their ammunition appears as a pickup on the map any more. Weapons dropped by the fallen are untouched.
 
