@@ -7,6 +7,7 @@
 bool botroomFindPos(RoomNum room, struct coord *pos, f32 *angleptr, s32 *padnumptr, s32 *covernumptr);
 
 bool botIsDizzy(struct chrdata *chr);
+s32 botBehaviorDifficulty(struct chrdata *chr);
 #ifndef PLATFORM_N64
 extern bool g_BotWeaponTrace; // --bot-weapon-trace: kit, equip and weapon switches
 #endif

@@ -16,6 +16,9 @@ void func0f187fec(void);
 void mpPlayerSetDefaults(s32 playernum, bool autonames);
 void func0f1881d4(s32 index);
 void mpInit(bool resetplayers);
+u16 mpGetDifficultyLabel(s32 diff);
+s32 mpGetDifficultyOrderIndex(s32 diff);
+s32 mpGetDifficultyFromOrderIndex(s32 index);
 void mpGetTeamsWithDefaultName(u8 *mask);
 void mpSetTeamNamesToDefault(u8 mask);
 void mpSetDefaultNamesIfEmpty(void);
@@ -29,6 +32,7 @@ bool mpCanSpawnWithWeapon(const struct mpweapon *mpweapon);
 s32 mpGetSpawnWeapon(void);
 bool mpWeaponRowSuitsStage(const struct mpweapon *mpweapon);
 bool mpNeedsWideRandomFilters(void);
+bool mpNeedsWideDifficulty(void);
 void mpRandomRollSelfTest(void);
 void mpRandomSetupFileSelfTest(void);
 // A weapon slot the player made random: which of their groups it rolls from, and

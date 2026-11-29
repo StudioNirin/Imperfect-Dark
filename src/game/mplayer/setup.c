@@ -5131,7 +5131,7 @@ MenuItemHandlerResult mpAddChangeSimulantMenuHandler(s32 operation, struct menui
 
 	struct optiongroup groups[] = {
 		{ 0, L_MPMENU_103 }, // "Normal Simulants"
-		{ 6, L_MPMENU_104 }, // "Special Simulants"
+		{ NUM_BOTDIFFS, L_MPMENU_104 }, // "Special Simulants"
 	};
 
 	s32 botnum;
@@ -5294,20 +5294,24 @@ MenuItemHandlerResult mpBotDifficultyMenuHandler(s32 operation, struct menuitem 
 
 	switch (operation) {
 	case MENUOP_SET:
-		mpSetBotDifficulty(g_Menus[g_MpPlayerNum].mpsetup.slotindex, data->dropdown.value);
+		mpSetBotDifficulty(g_Menus[g_MpPlayerNum].mpsetup.slotindex,
+				mpGetDifficultyFromOrderIndex(data->dropdown.value));
 		mpGenerateBotNames();
 		break;
 	case MENUOP_GETSELECTEDINDEX:
 		if (g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].difficulty >= 0
 				&& g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].difficulty < BOTDIFF_DISABLED) {
-			data->dropdown.value = g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].difficulty;
+			data->dropdown.value = mpGetDifficultyOrderIndex(
+					g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].difficulty);
 		} else {
 			data->dropdown.value = 0;
 		}
 		break;
 	case MENUOP_GETOPTIONCOUNT:
-		for (i = 0; i < BOTDIFF_DISABLED; i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
+		for (i = 0; i < NUM_BOTDIFFS; i++) {
+			s32 diff = mpGetDifficultyFromOrderIndex(i);
+
+			if (challengeIsFeatureUnlocked(g_BotProfiles[diff].requirefeature)) {
 				count++;
 			}
 		}
@@ -5315,11 +5319,12 @@ MenuItemHandlerResult mpBotDifficultyMenuHandler(s32 operation, struct menuitem 
 		data->dropdown.value = count;
 		break;
 	case MENUOP_GETOPTIONTEXT:
-		for (i = 0; i < BOTDIFF_DISABLED; i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
+		for (i = 0; i < NUM_BOTDIFFS; i++) {
+			s32 diff = mpGetDifficultyFromOrderIndex(i);
+
+			if (challengeIsFeatureUnlocked(g_BotProfiles[diff].requirefeature)) {
 				if (count == data->dropdown.value) {
-					// "Meat", "Easy", "Normal" etc
-					return (uintptr_t) langGet(L_MISC_082 + i);
+					return (uintptr_t) langGet(mpGetDifficultyLabel(diff));
 				}
 
 				count++;
@@ -8431,7 +8436,9 @@ MenuItemHandlerResult mpQuickTeamSimulantDifficultyHandler(s32 operation, struct
 	switch (operation) {
 	case MENUOP_GETOPTIONCOUNT:
 		for (i = 0; i < NUM_BOTDIFFS; i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
+			s32 diff = mpGetDifficultyFromOrderIndex(i);
+
+			if (challengeIsFeatureUnlocked(g_BotProfiles[diff].requirefeature)) {
 				count++;
 			}
 		}
@@ -8440,9 +8447,11 @@ MenuItemHandlerResult mpQuickTeamSimulantDifficultyHandler(s32 operation, struct
 		break;
 	case MENUOP_GETOPTIONTEXT:
 		for (i = 0; i < NUM_BOTDIFFS; i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
+			s32 diff = mpGetDifficultyFromOrderIndex(i);
+
+			if (challengeIsFeatureUnlocked(g_BotProfiles[diff].requirefeature)) {
 				if (count == data->dropdown.value) {
-					return (uintptr_t) langGet(i + L_MISC_082);
+					return (uintptr_t) langGet(mpGetDifficultyLabel(diff));
 				}
 
 				count++;
@@ -8450,10 +8459,10 @@ MenuItemHandlerResult mpQuickTeamSimulantDifficultyHandler(s32 operation, struct
 		}
 		break;
 	case MENUOP_SET:
-		g_Vars.mpsimdifficulty = data->dropdown.value;
+		g_Vars.mpsimdifficulty = mpGetDifficultyFromOrderIndex(data->dropdown.value);
 		break;
 	case MENUOP_GETSELECTEDINDEX:
-		data->dropdown.value = g_Vars.mpsimdifficulty;
+		data->dropdown.value = mpGetDifficultyOrderIndex(g_Vars.mpsimdifficulty);
 		break;
 	case MENUOP_CHECKHIDDEN:
 		if (g_Vars.mpquickteam != MPQUICKTEAM_PLAYERSANDSIMS

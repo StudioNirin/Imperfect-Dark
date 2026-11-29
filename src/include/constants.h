@@ -122,7 +122,7 @@
 #define MAX_TEAMS              8
 #define MAX_EXPLOSIONS_DEFAULT 6
 
-#define NUM_BOTDIFFS          6
+#define NUM_BOTDIFFS          10
 #define NUM_CYCLEABLE_WEAPONS 45
 #define NUM_DEVICETESTS       10
 #define NUM_FRAMEBUFFERS      2
@@ -505,7 +505,15 @@ s32 langpackIsCjk(void);
 #define BOTDIFF_HARD     3
 #define BOTDIFF_PERFECT  4
 #define BOTDIFF_DARK     5
-#define BOTDIFF_DISABLED 6
+// The four tiers below are appended, never inserted: saved setups and the
+// netplay RULES wire carry these numbers, so renumbering the stock six would
+// make old files and rooms describe a different difficulty. Menu order lives
+// in g_BotDifficultyOrder, not in these values.
+#define BOTDIFF_CASUAL       6
+#define BOTDIFF_NOVICE       7
+#define BOTDIFF_INTERMEDIATE 8
+#define BOTDIFF_ELITE        9
+#define BOTDIFF_DISABLED     10
 
 #define BOTDISTCFG_CLOSE          0
 #define BOTDISTCFG_PISTOL         1
@@ -5560,11 +5568,12 @@ enum weaponnum {
 // simulants. Old files are still read at this size.
 #define MPSETUP_BLOCKSIZE_V1 80
 
-// Version 2 onwards stores MAX_BOTS simulants. Each costs 25 bits (type 5,
-// difficulty 3, head 7, body 7, team 3); the rest covers the name, limits,
-// weapons and player teams. savebufferOr() does not bounds check, so this must
-// stay comfortably larger than what mpsetupfileSaveWad() writes.
-#define MPSETUP_BLOCKSIZE_V2 (96 + (MAX_BOTS * 25 + 7) / 8)
+// Version 2 onwards stores MAX_BOTS simulants. Each cost 25 bits (type 5,
+// difficulty 3, head 7, body 7, team 3) through version 10; version 11 widens
+// difficulty to four bits, so 26 bits from there on. The rest covers the name,
+// limits, weapons and player teams. savebufferOr() does not bounds check, so
+// this must stay comfortably larger than what mpsetupfileSaveWad() writes.
+#define MPSETUP_BLOCKSIZE_V2 (96 + (MAX_BOTS * 26 + 7) / 8)
 
 // Version 3 adds BOTSTAT_BITS for each of a simulant's stats.
 #define MPSETUP_BLOCKSIZE_V3 (MPSETUP_BLOCKSIZE_V2 + (MAX_BOTS * BOTSTAT_COUNT * BOTSTAT_BITS + 7) / 8)
@@ -5637,8 +5646,15 @@ enum weaponnum {
 // written at and the row it cannot name reads back selected.
 #define MPSETUP_VERSION_GESHOTGUN 10
 
+// File format that stores a simulant's difficulty in four bits, for the four
+// ranks appended after Dark (6-9). The old three-bit field could not name
+// them, and its raw 6 meant "disabled" - which is now 10. Files at this
+// version remap that value on read; older files are written with the old
+// width and the old disabled code.
+#define MPSETUP_VERSION_WIDEDIFFICULTY 11
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_GESHOTGUN
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_WIDEDIFFICULTY
 
 #endif
 

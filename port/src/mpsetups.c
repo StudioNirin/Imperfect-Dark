@@ -24,8 +24,9 @@ MP Setup File Format
 	# MAX_BOTS_CONFIG), MPSETUP_BLOCKSIZE_V3 for versions 3 (each simulant's
 	# stat sliders) and 4 (the curated random weapon list one bit per row
 	# instead of in a u64, so the rows past the 64th - GoldenEye's guns and a
-	# ROM hack's - survive a save), and MPSETUP_BLOCKSIZE for version 5 (which
-	# names, for each of the six weapon slots, the random group it draws from)
+	# ROM hack's - survive a save), and MPSETUP_BLOCKSIZE for version 5 onward
+	# (which names, for each of the six weapon slots, the random group it draws
+	# from; version 11 widens difficulty from three bits to four)
 	[setup_1{blocksize}]
 	...
 	[setup_n{blocksize}]
@@ -541,7 +542,11 @@ static u8 mpsetupLiveVersion(void)
 	// A curated list that deselected anything past the 64th row cannot be held
 	// by the u64 the older versions write (mpNeedsWideRandomFilters), and a slot
 	// the player made random is not in the older formats at all (mpNeedsSlotGroups)
-	if (mpNeedsSimStats() || mpNeedsWideRandomFilters() || mpNeedsSlotGroups()) {
+	// The four ranks after Dark need a fourth difficulty bit (and the old
+	// raw 6 for "disabled" changed meaning), so such a setup cannot be held
+	// by version 10 any more than a moved stat slider can.
+	if (mpNeedsSimStats() || mpNeedsWideRandomFilters() || mpNeedsSlotGroups()
+			|| mpNeedsWideDifficulty()) {
 		return MPSETUP_VERSION_LATEST;
 	}
 

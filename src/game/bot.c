@@ -59,6 +59,47 @@ struct chrdata *g_MpBotChrPtrs[MAX_BOTS];
 u8 g_BotCount = 0;
 
 #ifndef PLATFORM_N64
+/**
+ * The four ranks after Dark were appended so saved setups keep their numbers.
+ * For behaviour comparisons they read as the stock rank they sit next to:
+ * Casual as Meat, Novice as Easy, Intermediate as Normal, Elite as Hard.
+ * Table lookups and the speed switch keep using the raw difficulty value.
+ */
+s32 botBehaviorDifficulty(struct chrdata *chr)
+{
+	s32 diff = chr->aibot->config->difficulty;
+
+	switch (diff) {
+	case BOTDIFF_CASUAL:
+		return BOTDIFF_MEAT;
+	case BOTDIFF_NOVICE:
+		return BOTDIFF_EASY;
+	case BOTDIFF_INTERMEDIATE:
+		return BOTDIFF_NORMAL;
+	case BOTDIFF_ELITE:
+		return BOTDIFF_HARD;
+	default:
+		return diff;
+	}
+}
+
+/**
+ * Menu rank, used where the new ranks must be ordered rather than mapped onto
+ * a stock one (Perfect's zero-error aim treatment). Disabled has no rank.
+ */
+static s32 botDifficultyRank(struct chrdata *chr)
+{
+	s32 diff = chr->aibot->config->difficulty;
+
+	if (diff < 0 || diff >= NUM_BOTDIFFS) {
+		return -1;
+	}
+
+	return mpGetDifficultyOrderIndex(diff);
+}
+#endif
+
+#ifndef PLATFORM_N64
 extern s32 g_MpTimeLimit60;
 #endif
 
@@ -78,6 +119,12 @@ struct botdifficulty g_BotDifficulties[] = {
 	/* hard */ { TICKS(15), 0.026175770908594, 0.069802053272724, TICKS(90),  2,  0.24430719017982, 0.034901026636362, TICKS(2500) },
 	/* perf */ { TICKS(0),  0,                 0.034901026636362, TICKS(45),  1,  0.17450512945652, 0,                 TICKS(4000) },
 	/* dark */ { TICKS(0),  0,                 0,                 TICKS(0),   0,  0.13960410654545, 0,                 TICKS(4000) },
+	// The four new ranks are midpoints of their neighbours. They are appended
+	// after Dark so the numbers in old setups and RULES packets keep meaning.
+	/* casual */ { TICKS(75), 0.191955648362635, 0.38391129672527,  TICKS(480), 10, 0.59768007695675, 0.244307182729245,  TICKS(1000) },
+	/* novice */ { TICKS(45), 0.095977824181317, 0.191955648362635, TICKS(270),  7, 0.42317494750023, 0.113428335636855,  TICKS(1250) },
+	/* inter */ { TICKS(23), 0.047988912090659, 0.104703079909087,  TICKS(135),  3, 0.29665872454643, 0.061076795682311,  TICKS(2000) },
+	/* elite */ { TICKS(8),  0.013087885454297, 0.052351539954543, TICKS(68),   2, 0.20940615981817, 0.017450513318181,  TICKS(3250) },
 	{ 0 },
 };
 
@@ -1332,7 +1379,7 @@ bool botIsAboutToAttack(struct chrdata *chr, bool arg1)
 				result = true;
 			}
 
-			if (chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 				if (chr->aibot->targetlastseen60 >= g_Vars.lvframe60 - TICKS(240)
 						|| arrayIntersects(chr->prop->rooms, target->rooms)) {
 					result = true;
@@ -1346,20 +1393,20 @@ bool botIsAboutToAttack(struct chrdata *chr, bool arg1)
 			result = true;
 		}
 
-		if (chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+		if (botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 			if (chr->aibot->chrslastseen60[mpindex] >= g_Vars.lvframe60 - TICKS(240)
 					|| (arrayIntersects(chr->prop->rooms, target->rooms))) {
 				result = true;
 			}
 
-			if (chr->aibot->config->difficulty >= BOTDIFF_NORMAL) {
+			if (botBehaviorDifficulty(chr) >= BOTDIFF_NORMAL) {
 				if (bgRoomsAreNeighbours(chr->prop->rooms[0], target->rooms[0])
 						|| chr->aibot->chrrooms[mpindex] == target->rooms[0]
 						|| bgRoomsAreNeighbours(chr->aibot->chrrooms[mpindex], target->rooms[0])) {
 					result = true;
 				}
 
-				if (chr->aibot->config->difficulty == BOTDIFF_NORMAL) {
+				if (botBehaviorDifficulty(chr) == BOTDIFF_NORMAL) {
 					if (chr->aibot->numwaystepstotarget > 0 && chr->aibot->numwaystepstotarget < 4) {
 						result = true;
 					}
@@ -1373,7 +1420,7 @@ bool botIsAboutToAttack(struct chrdata *chr, bool arg1)
 		}
 
 		if (!arg1
-				&& (chr->aibot->config->difficulty == BOTDIFF_MEAT || chr->aibot->config->difficulty == BOTDIFF_EASY)
+				&& (botBehaviorDifficulty(chr) <= BOTDIFF_EASY)
 				&& !chrGoPosIsWaiting(chr)) {
 			f32 tmp = chrGetRotY(chr);
 			f32 angle = atan2f(target->pos.x - chr->prop->pos.x, target->pos.z - chr->prop->pos.z) - tmp;
@@ -1386,12 +1433,12 @@ bool botIsAboutToAttack(struct chrdata *chr, bool arg1)
 				angle = M_BADTAU - angle;
 			}
 
-			if (chr->aibot->config->difficulty == BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 				if (angle > 0.43626284599304f) {
 					result = false;
 				}
 			} else {
-				if (chr->aibot->config->difficulty == BOTDIFF_EASY && angle > 1.5705461502075f) {
+				if (botBehaviorDifficulty(chr) == BOTDIFF_EASY && angle > 1.5705461502075f) {
 					result = false;
 				}
 			}
@@ -1464,11 +1511,11 @@ s32 botTick(struct prop *prop)
 					&& aibot->followingplayernum >= 0
 					&& aibot->chrdistances[aibot->followingplayernum] < 300
 					&& aibot->realignangleframe >= g_Vars.lvframe60 - TICKS(60)
-					&& aibot->config->difficulty != BOTDIFF_MEAT) {
+					&& botBehaviorDifficulty(chr) != BOTDIFF_MEAT) {
 				targetangle = chrGetInverseTheta(g_MpAllChrPtrs[aibot->followingplayernum]);
 			} else if (chr->myaction == MA_AIBOTDEFEND
 					&& aibot->realignangleframe >= g_Vars.lvframe60 - TICKS(60)
-					&& aibot->config->difficulty != BOTDIFF_MEAT) {
+					&& botBehaviorDifficulty(chr) != BOTDIFF_MEAT) {
 				targetangle = aibot->defendholdrot;
 			} else {
 				targetangle = chrGetRotY(chr);
@@ -1757,6 +1804,18 @@ f32 botCalculateMaxSpeed(struct chrdata *chr)
 			break;
 		case BOTDIFF_DARK:
 			speed *= 11.2f;
+			break;
+		case BOTDIFF_CASUAL:
+			speed *= 5.6f;
+			break;
+		case BOTDIFF_NOVICE:
+			speed *= 6.9f;
+			break;
+		case BOTDIFF_INTERMEDIATE:
+			speed *= 8.5f;
+			break;
+		case BOTDIFF_ELITE:
+			speed *= 10.3f;
 			break;
 		}
 	}
@@ -2165,7 +2224,8 @@ void bot0f192a74(struct chrdata *chr)
 	skill18 = botGetSkillValue(chr, g_BotDifficulties[diff].unk18,
 			g_BotDifficulties[BOTDIFF_MEAT].unk18, g_BotDifficulties[BOTDIFF_PERFECT].unk18);
 
-	liftaim = accuracy < 1.0f && diff > BOTDIFF_HARD;
+	liftaim = accuracy < 1.0f
+			&& botDifficultyRank(chr) > mpGetDifficultyOrderIndex(BOTDIFF_HARD);
 	err04 = liftaim ? botStatWorse(skill04, g_BotDifficulties[BOTDIFF_HARD].unk04, accuracy) : skill04;
 	err08 = liftaim ? botStatWorse(skill08, g_BotDifficulties[BOTDIFF_HARD].unk08, accuracy) : skill08;
 	err18 = liftaim ? botStatWorse(skill18, g_BotDifficulties[BOTDIFF_HARD].unk18, accuracy) : skill18;
@@ -2522,7 +2582,7 @@ void botChooseGeneralTarget(struct chrdata *botchr)
 				// chr isn't in sight and when there are other chrs in sight who
 				// are further away
 				if (!botIsTargetInvisible(botchr, trychr)
-						&& (aibot->config->difficulty == BOTDIFF_MEAT || aibot->config->difficulty == BOTDIFF_EASY)) {
+						&& (botBehaviorDifficulty(botchr) <= BOTDIFF_EASY)) {
 					botSetTarget(botchr, trychr->prop - g_Vars.props);
 					return;
 				}
@@ -2983,7 +3043,7 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 
 			// Meat, easy and normal sims reduce the limits further,
 			// making them less likely to fetch shields.
-			if (aibot->config->difficulty == BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 				rand = aibot->random2 % 8;
 
 				if (rand < 2) {
@@ -3000,7 +3060,7 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 						desiredshield = 0;
 					}
 				}
-			} else if (aibot->config->difficulty == BOTDIFF_EASY) {
+			} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 				rand = aibot->random2 % 8;
 
 				if (rand <= 0) {
@@ -3014,7 +3074,7 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 						desiredshield = 0;
 					}
 				}
-			} else if (aibot->config->difficulty == BOTDIFF_NORMAL) {
+			} else if (botBehaviorDifficulty(chr) == BOTDIFF_NORMAL) {
 				desiredshield -= aibot->randomfrac * 4;
 
 				if (desiredshield <= 0) {
@@ -4418,9 +4478,9 @@ void botTickUnpaused(struct chrdata *chr)
 										case WEAPON_SLAYER:
 										case WEAPON_CROSSBOW:
 										default:
-											if (chr->aibot->config->difficulty == BOTDIFF_MEAT) {
+											if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 												aibot->punchtimer60[0] = TICKS(120);
-											} else if (chr->aibot->config->difficulty == BOTDIFF_EASY) {
+											} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 												aibot->punchtimer60[0] = TICKS(60);
 											} else {
 												aibot->punchtimer60[0] = TICKS(30);
@@ -4436,9 +4496,9 @@ void botTickUnpaused(struct chrdata *chr)
 										case WEAPON_DY357MAGNUM:
 										case WEAPON_DY357LX:
 										case WEAPON_COMBATKNIFE:
-											if (chr->aibot->config->difficulty == BOTDIFF_MEAT) {
+											if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 												aibot->punchtimer60[0] = TICKS(120);
-											} else if (chr->aibot->config->difficulty == BOTDIFF_EASY) {
+											} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 												aibot->punchtimer60[0] = TICKS(90);
 											} else {
 												aibot->punchtimer60[0] = TICKS(60);

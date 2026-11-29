@@ -914,6 +914,25 @@ bool mpNeedsSimStats(void)
 	return false;
 }
 
+/**
+ * True if a setup names one of the four ranks appended after Dark. Their
+ * values do not fit the old three-bit field, so such a setup needs version 11.
+ * Deliberately not "difficulty > Dark": the empty-slot code is now 10 too and
+ * would make every setup look as if it needed the wider field.
+ */
+bool mpNeedsWideDifficulty(void)
+{
+	for (s32 i = 0; i < MAX_BOTS; i++) {
+		s32 diff = g_BotConfigsArray[i].difficulty;
+
+		if (diff >= BOTDIFF_CASUAL && diff <= BOTDIFF_ELITE) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void func0f1881d4(s32 index)
 {
 	mpResetBotStats(index);
@@ -955,7 +974,6 @@ void mpInit(bool resetplayers)
 		| MPOPTION_CTC_SHOWONRADAR
 		| MPOPTION_KOH_HILLONRADAR
 		| MPOPTION_KOH_MOBILEHILL
-		| MPOPTION_00010000
 		| MPOPTION_HTM_HIGHLIGHTTERMINAL
 		| MPOPTION_HTM_SHOWONRADAR
 		| MPOPTION_PAC_HIGHLIGHTTARGET
@@ -1015,7 +1033,7 @@ void mpInit(bool resetplayers)
 	g_MpHumanSlotsHi = 0;
 	mpClearSimSlots();
 
-	// Extended simulant slots have no ROM config. BOTDIFF_DISABLED is 6, not 0,
+	// Extended simulant slots have no ROM config. BOTDIFF_DISABLED is not 0,
 	// so leaving these zeroed would make them read as BOTDIFF_MEAT and enable
 	// every extended simulant on boot.
 	for (i = MAX_BOTS_CONFIG; i < MAX_BOTS; i++) {
@@ -4047,6 +4065,13 @@ struct botprofile g_BotProfiles[] = {
 	{ BOTTYPE_GENERAL,    BOTDIFF_HARD,    L_MISC_091, L_MISC_109,  MPBODY_DDSHOCK,       MPFEATURE_BOTDIFF_HARD    },
 	{ BOTTYPE_GENERAL,    BOTDIFF_PERFECT, L_MISC_092, L_MISC_110,  MPBODY_STRIPES,       MPFEATURE_BOTDIFF_PERFECT },
 	{ BOTTYPE_GENERAL,    BOTDIFF_DARK,    L_MISC_093, L_MISC_111,  MPBODY_MOORE,         MPFEATURE_BOTDIFF_DARK    },
+	// The four appended tiers sit here so profile index == difficulty value for
+	// the first NUM_BOTDIFFS rows, which several old loops rely on. Their names
+	// are port text patched in mpInitSimulantText(); ROM ids ran out at 123.
+	{ BOTTYPE_GENERAL,    BOTDIFF_CASUAL,       0, 0, MPBODY_DD_GUARD,     0 },
+	{ BOTTYPE_GENERAL,    BOTDIFF_NOVICE,       0, 0, MPBODY_DD_SECGUARD,  0 },
+	{ BOTTYPE_GENERAL,    BOTDIFF_INTERMEDIATE, 0, 0, MPBODY_DD_SHOCK_INF, 0 },
+	{ BOTTYPE_GENERAL,    BOTDIFF_ELITE,        0, 0, MPBODY_DDSHOCK,      0 },
 	{ BOTTYPE_PEACE,      BOTDIFF_NORMAL,  L_MISC_094, L_MISC_112,  MPBODY_DD_LABTECH,    0                         },
 	{ BOTTYPE_SHIELD,     BOTDIFF_NORMAL,  L_MISC_095, L_MISC_113,  MPBODY_G5_SWAT_GUARD, 0                         },
 	{ BOTTYPE_ROCKET,     BOTDIFF_NORMAL,  L_MISC_096, L_MISC_114,  MPBODY_G5_GUARD,      0                         },
@@ -4071,6 +4096,51 @@ struct botprofile g_BotProfiles[] = {
  * the profile number), so keep the ids in the profile rows like every other
  * name and let every reader - menu, census, lobby - use the same lookup.
  */
+static u16 s_BotDifficultyLabels[NUM_BOTDIFFS];
+
+// Menu order, not enum order: the four new tiers are appended in the enum so
+// saved setups and RULES packets keep their old numbers, but read as if they
+// were interleaved between the stock ranks.
+static const u8 s_BotDifficultyOrder[NUM_BOTDIFFS] = {
+	BOTDIFF_MEAT, BOTDIFF_CASUAL, BOTDIFF_EASY, BOTDIFF_NOVICE, BOTDIFF_NORMAL,
+	BOTDIFF_INTERMEDIATE, BOTDIFF_HARD, BOTDIFF_ELITE, BOTDIFF_PERFECT, BOTDIFF_DARK,
+};
+
+u16 mpGetDifficultyLabel(s32 diff)
+{
+	if (diff >= 0 && diff < BOTDIFF_CASUAL) {
+		return L_MISC_082 + diff;
+	}
+
+	if (diff >= BOTDIFF_CASUAL && diff < NUM_BOTDIFFS) {
+		return s_BotDifficultyLabels[diff];
+	}
+
+	return L_MISC_082;
+}
+
+s32 mpGetDifficultyOrderIndex(s32 diff)
+{
+	s32 i;
+
+	for (i = 0; i < NUM_BOTDIFFS; i++) {
+		if (s_BotDifficultyOrder[i] == diff) {
+			return i;
+		}
+	}
+
+	return 0;
+}
+
+s32 mpGetDifficultyFromOrderIndex(s32 index)
+{
+	if (index >= 0 && index < NUM_BOTDIFFS) {
+		return s_BotDifficultyOrder[index];
+	}
+
+	return BOTDIFF_MEAT;
+}
+
 static void mpInitSimulantText(void)
 {
 	static bool done = false;
@@ -4080,13 +4150,29 @@ static void mpInitSimulantText(void)
 	}
 	done = true;
 
-	g_BotProfiles[18].name = langAddPortText("Boomstick\n");
-	g_BotProfiles[19].name = langAddPortText("Vulture\n");
-	g_BotProfiles[20].name = langAddPortText("Surge\n");
+	g_BotProfiles[6].name = langAddPortText("CasualSim\n");
+	g_BotProfiles[7].name = langAddPortText("NoviceSim\n");
+	g_BotProfiles[8].name = langAddPortText("IntermediateSim\n");
+	g_BotProfiles[9].name = langAddPortText("EliteSim\n");
 
-	g_BotProfiles[18].description = langAddPortText("Boomstick: prefers shotguns, but picks up and uses any gun it finds.\n");
-	g_BotProfiles[19].description = langAddPortText("Vulture: hangs back until somebody is hurt, then goes after the wounded.\n");
-	g_BotProfiles[20].description = langAddPortText("Surge: starts weak and grows stronger as the match runs.\n");
+	g_BotProfiles[6].description = langAddPortText("CasualSim: a little slower to fire and aim than Easy, but a step above Meat.\n");
+	g_BotProfiles[7].description = langAddPortText("NoviceSim: between Easy and Normal - a beginner with some idea what they are doing.\n");
+	g_BotProfiles[8].description = langAddPortText("IntermediateSim: between Normal and Hard. Competent, but not a crack shot.\n");
+	g_BotProfiles[9].description = langAddPortText("EliteSim: between Hard and Perfect. Nearly as sharp as Perfect, without the instant aim.\n");
+
+	s_BotDifficultyLabels[BOTDIFF_CASUAL] = langAddPortText("Casual\n");
+	s_BotDifficultyLabels[BOTDIFF_NOVICE] = langAddPortText("Novice\n");
+	s_BotDifficultyLabels[BOTDIFF_INTERMEDIATE] = langAddPortText("Intermediate\n");
+	s_BotDifficultyLabels[BOTDIFF_ELITE] = langAddPortText("Elite\n");
+
+	// Shifting specials down by four moved the three custom sims from 18-20.
+	g_BotProfiles[22].name = langAddPortText("Boomstick\n");
+	g_BotProfiles[23].name = langAddPortText("Vulture\n");
+	g_BotProfiles[24].name = langAddPortText("Surge\n");
+
+	g_BotProfiles[22].description = langAddPortText("Boomstick: prefers shotguns, but picks up and uses any gun it finds.\n");
+	g_BotProfiles[23].description = langAddPortText("Vulture: hangs back until somebody is hurt, then goes after the wounded.\n");
+	g_BotProfiles[24].description = langAddPortText("Surge: starts weak and grows stronger as the match runs.\n");
 }
 #endif
 
@@ -6586,7 +6672,15 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	for (i = 0; i < numbots; i++) {
 		g_BotConfigsArray[i].base.name[0] = '\0';
 		g_BotConfigsArray[i].type = savebufferReadBits(buffer, 5);
-		g_BotConfigsArray[i].difficulty = savebufferReadBits(buffer, 3);
+		g_BotConfigsArray[i].difficulty = savebufferReadBits(buffer,
+				version >= MPSETUP_VERSION_WIDEDIFFICULTY ? 4 : 3);
+
+		// Through version 10 the three-bit field's 6 was BOTDIFF_DISABLED.
+		// It now names CasualSim, so remap it before the slot-on test.
+		if (version < MPSETUP_VERSION_WIDEDIFFICULTY
+				&& g_BotConfigsArray[i].difficulty >= BOTDIFF_CASUAL) {
+			g_BotConfigsArray[i].difficulty = BOTDIFF_DISABLED;
+		}
 
 		for (j = 0; j < MAX_LOCAL_PLAYERS; j++) {
 			g_MpSimulantDifficultiesPerNumPlayers[i][j] = g_BotConfigsArray[i].difficulty;
@@ -6797,15 +6891,21 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 
 	savebufferOr(buffer, g_MpSetup.options, 32);
 
-	// 25 bits per simulant, as many as this format version stores.
+	// 25 bits per simulant through version 10, 26 from version 11 on.
 	for (i = 0; i < numbots; i++) {
+		s32 difficulty;
+
 		savebufferOr(buffer, g_BotConfigsArray[i].type, 5);
 
-		if (mpIsSimSlotOn(i)) {
-			savebufferOr(buffer, g_BotConfigsArray[i].difficulty, 3);
-		} else {
-			savebufferOr(buffer, BOTDIFF_DISABLED, 3);
+		// An old file has to carry the old meaning of "disabled", or a
+		// reader built before the new ranks will see CasualSim instead.
+		difficulty = mpIsSimSlotOn(i) ? g_BotConfigsArray[i].difficulty : BOTDIFF_DISABLED;
+
+		if (version < MPSETUP_VERSION_WIDEDIFFICULTY && difficulty == BOTDIFF_DISABLED) {
+			difficulty = 6;
 		}
+
+		savebufferOr(buffer, difficulty, version >= MPSETUP_VERSION_WIDEDIFFICULTY ? 4 : 3);
 
 		savebufferOr(buffer, g_BotConfigsArray[i].base.mpheadnum, 7);
 

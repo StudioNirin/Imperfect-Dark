@@ -1982,8 +1982,12 @@ static s32 frontNextSimCount(s32 count)
 
 static s32 frontNextSimDifficulty(s32 difficulty)
 {
+	// The new ranks were appended to keep saved setups valid, so cycling has
+	// to follow the menu's display order rather than the enum's numbers.
+	const s32 index = mpGetDifficultyOrderIndex(difficulty);
+
 	for (s32 i = 1; i <= NUM_BOTDIFFS; i++) {
-		const s32 next = (difficulty + i) % NUM_BOTDIFFS;
+		const s32 next = mpGetDifficultyFromOrderIndex((index + i) % NUM_BOTDIFFS);
 
 		if (challengeIsFeatureUnlocked(g_BotProfiles[next].requirefeature)) {
 			return next;
@@ -6241,7 +6245,7 @@ static const char *frontRowValue(s32 row, char *buf, size_t len)
 		snprintf(buf, len, "%d", g_Vars.mpquickteamnumsims);
 		return buf;
 	case ROW_SIMDIFF:
-		snprintf(buf, len, "%s", langGet(L_MISC_082 + g_Vars.mpsimdifficulty));
+		snprintf(buf, len, "%s", langGet(mpGetDifficultyLabel(g_Vars.mpsimdifficulty)));
 		return buf;
 	case ROW_SCENARIO:
 		return frontString(frontScenarioString(gexPlusGetScenario()));

@@ -152,6 +152,18 @@ void botmgrAllocateBot(s32 chrnum, s32 aibotnum)
 					case BOTDIFF_DARK:
 						aibot->followchance = 0;
 						break;
+					case BOTDIFF_CASUAL:
+						aibot->followchance = 5;
+						break;
+					case BOTDIFF_NOVICE:
+						aibot->followchance = 15;
+						break;
+					case BOTDIFF_INTERMEDIATE:
+						aibot->followchance = 30;
+						break;
+					case BOTDIFF_ELITE:
+						aibot->followchance = 50;
+						break;
 					}
 
 					aibot->aibotnum = aibotnum;

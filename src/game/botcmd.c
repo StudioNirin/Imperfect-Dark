@@ -100,9 +100,9 @@ void botcmdTickDistMode(struct chrdata *chr)
 	maxattackdistance = limits[1];
 	limit3 = limits[2];
 
-	if (chr->aibot->config->difficulty == BOTDIFF_MEAT) {
+	if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 		minattackdistance *= 0.35f;
-	} else if (chr->aibot->config->difficulty == BOTDIFF_EASY) {
+	} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 		minattackdistance *= 0.5f;
 	}
 

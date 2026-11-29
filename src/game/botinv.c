@@ -593,9 +593,9 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			// Add weighting for explosive weapons for rocket sims
 			// and weighting for shields for shield sims, with extra
 			// weighting if the sim is meat or easy.
-			if (chr->aibot->config->difficulty == BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 				extra = 100;
-			} else if (chr->aibot->config->difficulty == BOTDIFF_EASY) {
+			} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 				extra = 50;
 			}
 
@@ -660,7 +660,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 		if (comparewithtarget && funcnum != FUNC_PRIMARY) {
 			if (chr->target != -1
 					&& botGetTargetsWeaponNum(chr) > WEAPON_UNARMED
-					&& chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+					&& botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 				score1 = 26;
 				score2 = 26;
 			} else {
@@ -696,7 +696,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 		if (chr->aibot->config->type != BOTDIFF_HARD) {
 			if (funcnum != FUNC_PRIMARY) {
 				if ((g_MpSetup.options & MPOPTION_ONEHITKILLS)
-						&& chr->aibot->config->difficulty >= BOTDIFF_NORMAL) {
+						&& botBehaviorDifficulty(chr) >= BOTDIFF_NORMAL) {
 					score1 = 110;
 					score2 = 150;
 				}
@@ -730,7 +730,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 	case WEAPON_RCP120:
 		if (chr->aibot->cloakdeviceenabled == false
 				&& botactGetAmmoQuantityByWeapon(chr->aibot, WEAPON_RCP120, FUNC_PRIMARY, true) > 500
-				&& chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+				&& botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 			score1 += chr->aibot->random1 % 10;
 			score2 += chr->aibot->random1 % 10;
 		}
@@ -778,7 +778,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 	case WEAPON_SLAYER:
 		if (chr->aibot->config->type == BOTDIFF_HARD) {
 			if (funcnum != FUNC_PRIMARY) {
-				if (chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+				if (botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 					if (comparewithtarget) {
 						if (chr->target != -1
 								&& !botIsTargetInSight(chr)
@@ -795,7 +795,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			}
 		} else {
 			if (funcnum != FUNC_PRIMARY) {
-				if (chr->aibot->config->difficulty >= BOTDIFF_NORMAL) {
+				if (botBehaviorDifficulty(chr) >= BOTDIFF_NORMAL) {
 					if (comparewithtarget) {
 						if (chr->target != -1
 								&& !botIsTargetInSight(chr)
@@ -822,7 +822,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 		break;
 	case WEAPON_CROSSBOW:
 		if (funcnum != FUNC_PRIMARY) {
-			if (chr->aibot->config->difficulty > BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) > BOTDIFF_MEAT) {
 				score1 = 158;
 				score2 = 176;
 			} else {
@@ -859,7 +859,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			}
 
 			if (funcnum != FUNC_PRIMARY) {
-				if (chr->aibot->config->difficulty <= BOTDIFF_MEAT) {
+				if (botBehaviorDifficulty(chr) <= BOTDIFF_MEAT) {
 					score1 = 0;
 					score2 = 0;
 				} else if (bluramount > TICKS(3500) && (chr->aibot->random1 % 2) == 0) {
@@ -933,7 +933,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			if (float2 > 0) {
 				float1 = chr->aibot->killsbygunfunc[weaponindex][funcnum];
 
-				if (chr->aibot->config->difficulty >= BOTDIFF_NORMAL) {
+				if (botBehaviorDifficulty(chr) >= BOTDIFF_NORMAL) {
 					float1 -= 3.0f * chr->aibot->suicidesbygunfunc[weaponindex][funcnum];
 				}
 
@@ -1070,9 +1070,9 @@ void botinvTick(struct chrdata *chr)
 		aibot->equipextrascorestimer60 = TICKS(600) + rngRandom() % TICKS(3000);
 
 		for (i = 0; i < ARRAYCOUNT(aibot->equipextrascores); i++) {
-			if (aibot->config->difficulty == BOTDIFF_MEAT) {
+			if (botBehaviorDifficulty(chr) == BOTDIFF_MEAT) {
 				aibot->equipextrascores[i] = rngRandom() % 200 - 100; // -100 to +100
-			} else if (aibot->config->difficulty == BOTDIFF_EASY) {
+			} else if (botBehaviorDifficulty(chr) == BOTDIFF_EASY) {
 				aibot->equipextrascores[i] = rngRandom() % 100 - 50; // -50 to +50
 			} else {
 				aibot->equipextrascores[i] = rngRandom() % 30 - 15; // -15 to +15

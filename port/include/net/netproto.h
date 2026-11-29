@@ -278,7 +278,10 @@
 // 45 (Shock Rifle orbs): the orb gets its own ammunition pool, so the block
 // carries 37 types and is 744 bytes; two more bytes after byte 68 move every
 // later field again. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 45
+// 46 (difficulty tiers): RULES' u8 difficulty now carries 0-9 (Meat through
+// Elite) and 10 for disabled. An older peer treats 6-9 as out of range and
+// reads its old disabled code 6 as CasualSim, so it must be refused.
+#define NET_PROTOCOL_VERSION 46
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2

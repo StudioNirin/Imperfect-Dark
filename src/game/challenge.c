@@ -545,6 +545,7 @@ static void challengeDecodeRomConfig(const u8 *rec, struct mpconfig *config)
 {
 	struct mpsetup *setup = &config->setup;
 	s32 i;
+	s32 j;
 
 	memset(setup->name, 0, sizeof(setup->name));
 	memcpy(setup->name, rec, 12);
@@ -573,7 +574,15 @@ static void challengeDecodeRomConfig(const u8 *rec, struct mpconfig *config)
 		config->simulants[i].mpheadnum = sim[1];
 		config->simulants[i].mpbodynum = sim[2];
 		config->simulants[i].team = sim[3];
-		memcpy(config->simulants[i].difficulties, sim + 4, MAX_LOCAL_PLAYERS);
+
+		// The ROM uses 6 for "this simulant is switched off". Our BOTDIFF_DISABLED
+		// moved to 10 when Casual..Elite were appended, so translate on the way
+		// in. g_MpConfigs and the trace below use the new value too.
+		for (j = 0; j < MAX_LOCAL_PLAYERS; j++) {
+			u8 raw = sim[4 + j];
+
+			config->simulants[i].difficulties[j] = raw >= 6 ? BOTDIFF_DISABLED : raw;
+		}
 	}
 }
 
