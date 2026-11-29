@@ -1393,6 +1393,17 @@ static MenuItemHandlerResult handlerNameNext(s32 operation, struct menuitem *ite
 		return s_NameNext;
 	}
 
+	// The menu engine opens on the first row, which here is the name box.
+	// Once a name is in it, accepting it is the ordinary move, so open on
+	// Next instead; only a fresh name needs the cursor on the box. This is
+	// the same prefocus hook other menus use, and it deliberately ignores
+	// s_NameNext - MENUOP_OPEN resets that after this pass, and a pending
+	// Next from an earlier visit is not a reason to send the cursor back to
+	// the box. (2026-11-29)
+	if (operation == MENUOP_CHECKPREFOCUSED) {
+		return netLobbyPlayName()[0] != '\0';
+	}
+
 	if (operation == MENUOP_SET) {
 		netLobbyClearMessage();
 
