@@ -1,0 +1,5 @@
+# The importer reads one file name per line. A Windows checkout with the
+# default core.autocrlf would add \r to each name, so no name would match a
+# stock file and every one would be registered as a new file slot.
+assets/pdplus/segs/data.names text eol=lf
+assets/pdplus/modconfig.txt text eol=lf

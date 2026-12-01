@@ -2383,6 +2383,17 @@ static bool loadNames(const char *path)
 		if (end) {
 			*end = '\0';
 		}
+
+		// A CRLF checkout (the Windows runner's default) leaves a carriage
+		// return on every name. Without this, no name matches a stock file
+		// and the whole table is registered as new files.
+		{
+			char *last = p + strlen(p);
+			while (last > p && last[-1] == '\r') {
+				*--last = '\0';
+			}
+		}
+
 		seg.names[seg.numnames] = p;
 		seg.fileids[seg.numnames] = -2;
 		++seg.numnames;

@@ -2583,3 +2583,10 @@ kept as `xbla_13d5`. CMake embeds it beside the DB-Shotgun's meshes, and
 Verbose check: `xblamesh: material 000013d5 -> record 5077`. This replaces the
 PD+ Skedar's geometry with the release's mesh (same character, different
 triangulation); Dr Caroll has no XBLA fit and stays on the N64 textures.
+
+A Windows checkout of the bundled data segment arrives with CRLF in
+assets/pdplus/segs/data.names: every name then ends in \r, matches no stock
+file, and moddata registers the whole table as new slots, which crashes at
+boot in unrelated model code. loadNames() now trims trailing carriage
+returns, and .gitattributes pins that file (and modconfig.txt) to LF. Check
+with `grep -c 'is the mod.s own'` in a boot log: it must be 4, not hundreds.
