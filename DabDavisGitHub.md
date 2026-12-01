@@ -114,6 +114,17 @@ not yours.
 
 ## Releases: stable and dev
 
+A file added to `tools/package/package.sh` is not in a release by that fact
+alone: the CI jobs stage their own `bin/` and copy README, LICENSE and docs
+there themselves. Anything shipped with the game (currently `assets/pdplus/`
+and the embedded model pack source) needs a `cp -a ... bin/` in **both**
+build jobs. Check for Updates only replaces the executable unless the
+manifest also carries an `asset <target> <archive> <sha> <size>` line and
+`updateWantAsset()` in `port/src/update.c` accepts the archive's entry
+prefixes. Updating to a new commit is what makes an existing install fetch
+it: `updateIsNewer()` compares the commit, so re-publishing the same commit
+with new files does not offer anything.
+
 Both come out of `.github/workflows/imperfect-dark.yml` (named
 `Imperfect Dark CI`), and both from the same **two** builds — `x86_64-windows` and
 `x86_64-linux` — plus a `publish` job. There are **no macOS builds here**, whatever

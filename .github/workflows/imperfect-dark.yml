@@ -122,10 +122,11 @@ jobs:
           objcopy --only-keep-debug bin/pd.x86_64.exe debug/pd.x86_64.exe.debug
           objcopy --strip-debug --add-gnu-debuglink=debug/pd.x86_64.exe.debug bin/pd.x86_64.exe
           cp README.md LICENSE bin/
-          # The handbook travels with the game rather than in a second download.
-          # The DB-Shotgun's meshes are compiled into the exe, so nothing else
-          # needs a separate assets archive.
+          # The handbook and the shipped PD Plus character content travel with
+          # the game. The DB-Shotgun's and the bundled Skedar's meshes are
+          # compiled into the exe; the data segment and model files are not.
           cp -a docs bin/
+          cp -a assets bin/
           touch bin/data/put_your_rom_here.txt
           mkdir -p bin/added-content
           touch bin/added-content/put_goldeneye_rom_and_xbla_releases_here.txt
@@ -194,10 +195,11 @@ jobs:
           objcopy --only-keep-debug bin/pd.x86_64 debug/pd.x86_64.debug
           objcopy --strip-debug --add-gnu-debuglink=debug/pd.x86_64.debug bin/pd.x86_64
           cp README.md LICENSE bin/
-          # The handbook travels with the game rather than in a second download.
-          # The DB-Shotgun's meshes are compiled into the exe, so nothing else
-          # needs a separate assets archive.
+          # The handbook and the shipped PD Plus character content travel with
+          # the game. The DB-Shotgun's and the bundled Skedar's meshes are
+          # compiled into the exe; the data segment and model files are not.
           cp -a docs bin/
+          cp -a assets bin/
           touch bin/data/put_your_rom_here.txt
           mkdir -p bin/added-content
           touch bin/added-content/put_goldeneye_rom_and_xbla_releases_here.txt
@@ -234,6 +236,13 @@ jobs:
           tar czf ../ci-release/pd-imperfect-dark-x86_64-linux.tar.gz pd-imperfect-dark-x86_64-linux
           zip -r ../ci-release/pd-imperfect-dark-x86_64-windows.zip pd-imperfect-dark-x86_64-windows
           popd
+          # The shipped character content, as a small archive Check for
+          # Updates can add to an existing install. updateWantAsset() in
+          # update.c writes its assets/ entries.
+          (cd ci-artifacts/pd-imperfect-dark-x86_64-windows && \
+            zip -q -r ../../ci-release/pd-assets-x86_64-windows.zip assets)
+          (cd ci-artifacts/pd-imperfect-dark-x86_64-linux && \
+            zip -q -r ../../ci-release/pd-assets-x86_64-linux.zip assets)
 
       # The bare executables, beside the packages rather than instead of them.
       # Check for Updates downloads one file and puts it where the running one
@@ -262,11 +271,9 @@ jobs:
             cp patchnotes.txt ci-release/patchnotes.txt
           fi
 
-          # No assets archive any more. The DB-Shotgun's two fitted meshes are
-          # compiled into the executable, and the docs go out inside each
-          # platform's package, so there is nothing for Check for Updates to
-          # fetch beside the bare build. Older manifests may still name an
-          # assets archive; the game keeps reading those lines harmlessly.
+          # An assets archive for Check for Updates: the PD Plus data segment
+          # and model files are not compiled into the executable. The docs
+          # still go out inside each platform's package.
           # The commit the binaries were built from, in the same form CMake put
           # inside them: `git rev-parse --short` picks its own length and both
           # sides have to agree, so both sides ask git rather than cutting a
@@ -299,6 +306,12 @@ jobs:
               sha="$(sha256sum "ci-release/$file" | cut -d" " -f1)"
               size="$(stat -c%s "ci-release/$file")"
               echo "build $name $file $sha $size"
+            done
+            for target in x86_64-windows x86_64-linux; do
+              file="pd-assets-$target.zip"
+              sha="$(sha256sum "ci-release/$file" | cut -d" " -f1)"
+              size="$(stat -c%s "ci-release/$file")"
+              echo "asset $target $file $sha $size"
             done
           } > ci-release/update.txt
 

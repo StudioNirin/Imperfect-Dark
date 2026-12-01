@@ -44,6 +44,9 @@ notes 139 2026-11-30
 Melee Button: a punch at any time, whatever you are holding - R on the keyboard, and RB too while Akimbo Triggers is on, where the D-pad already carries fire mode. With Falcon Punch on it is the same lock-on lunge the fist does; the disarm stays the bare fist's own move.
 Spartan Shield: a regenerating shield on the Scenario page - it refills a few seconds after the shooting stops, and every hit taken empties it again.
 
+notes 139 2026-12-01
+The shipped PD Plus characters are now included in release packages and delivered by Check for Updates, so a downloaded build has the character list and the Skedar model fixes.
+
 notes 138 2026-11-29
 Zombies survivors no longer wear the built-in Skedar or Dr Caroll body, and the built-in Skedar uses the XBLA release's HD textures when it is installed.
 
