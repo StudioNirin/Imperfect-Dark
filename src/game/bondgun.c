@@ -87,6 +87,60 @@
 #include "modloader.h"
 #endif
 
+#ifndef PLATFORM_N64
+extern s32 g_BoltTrace; // --bolt-trace: shared with propobj.c's hit trace
+
+// --bolt-trace: for a Bowcaster bolt or Shock orb, how far its flight line
+// passes from the point the crosshair is actually on (hand->dotpos).
+//   pre  = a bolt travelling ALONG the crosshair direction from the muzzle,
+//          i.e. what the shot did before the fix: it keeps the muzzle's gap to
+//          the eye line, so it passes beside the thing you aimed at.
+//   post = the shot as it now flies, aimed from the muzzle AT that point.
+// pre ~= the muzzle's sideways offset (~18) whatever the aim; post ~= 0.
+static void boltTraceDotMiss(s32 weaponnum, struct coord *spawnpos, struct coord *gundir, struct coord *dotpos)
+{
+	Mtxf *proj = camGetProjectionMtxF();
+	f32 ex = dotpos->x - proj->m[3][0];
+	f32 ey = dotpos->y - proj->m[3][1];
+	f32 ez = dotpos->z - proj->m[3][2];
+	f32 el = sqrtf(ex * ex + ey * ey + ez * ez);
+
+	if (el < 1.0f) {
+		return;
+	}
+
+	ex /= el;
+	ey /= el;
+	ez /= el;
+
+	f32 vx = dotpos->x - spawnpos->x;
+	f32 vy = dotpos->y - spawnpos->y;
+	f32 vz = dotpos->z - spawnpos->z;
+
+	// perpendicular distance from dotpos to the line through spawnpos along dir
+	f32 dd = ex * ex + ey * ey + ez * ez;
+	f32 t = (vx * ex + vy * ey + vz * ez) / dd;
+	f32 ax = vx - ex * t;
+	f32 ay = vy - ey * t;
+	f32 az = vz - ez * t;
+	f32 pre = sqrtf(ax * ax + ay * ay + az * az);
+
+	dd = gundir->x * gundir->x + gundir->y * gundir->y + gundir->z * gundir->z;
+	t = (vx * gundir->x + vy * gundir->y + vz * gundir->z) / dd;
+	ax = vx - gundir->x * t;
+	ay = vy - gundir->y * t;
+	az = vz - gundir->z * t;
+	f32 post = sqrtf(ax * ax + ay * ay + az * az);
+
+	sysLogPrintf(LOG_NOTE, "BOLT dotmiss frame %d weapon %d pre %.1f post %.1f (range %.0f) eye %.0f %.0f %.0f dot %.0f %.0f %.0f spawn %.0f %.0f %.0f dir %.2f %.2f %.2f",
+			g_Vars.lvframenum, weaponnum, pre, post, el,
+			proj->m[3][0], proj->m[3][1], proj->m[3][2],
+			dotpos->x, dotpos->y, dotpos->z,
+			spawnpos->x, spawnpos->y, spawnpos->z,
+			gundir->x, gundir->y, gundir->z);
+}
+#endif
+
 #define GUNLOADSTATE_FLUX     0
 #define GUNLOADSTATE_MODEL    1
 #define GUNLOADSTATE_TEXTURES 2
@@ -6609,6 +6663,44 @@ void bgunCreateFiredProjectile(s32 handnum)
 					}
 				}
 			}
+#ifndef PLATFORM_N64
+			// The Bowcaster bolt and the Shock Rifle's orb are powered, gravity-free
+			// shots, so they deliberately leave out FUNCFLAG_CALCULATETRAJECTORY and
+			// fly straight. But that flag's block is also the only thing that makes a
+			// crossbow bolt CONVERGE onto the point the crosshair is on: a bolt that
+			// only travels ALONG the crosshair direction, spawned at a muzzle sat some
+			// way to the side of the eye, keeps that whole sideways gap (measured: ~18
+			// units) at every range, so it flies beside the body auto-aim is locked
+			// onto and passes clean through it - the Bowcaster's reported bug, with the
+			// slower orb partly saved by its blast. Aim a straight bolt from the muzzle
+			// AT that same crosshair hit point instead, so it crosses the reticle on the
+			// target the way the crossbow's bolt does, minus the arc.
+			else if (weaponHost(hand->gset.weaponnum) == WEAPON_CROSSBOW
+					|| weaponHost(hand->gset.weaponnum) == WEAPON_SHOCKRIFLE) {
+				propFindAimingAt(HAND_RIGHT, false, FINDPROPCONTEXT_QUERY);
+
+				if (hand->hasdotinfo) {
+					f32 dx = hand->dotpos.x - spawnpos.x;
+					f32 dy = hand->dotpos.y - spawnpos.y;
+					f32 dz = hand->dotpos.z - spawnpos.z;
+					f32 len = sqrtf(dx * dx + dy * dy + dz * dz);
+
+					if (len > 1.0f) {
+						gundir.x = dx / len;
+						gundir.y = dy / len;
+						gundir.z = dz / len;
+					}
+				}
+			}
+#endif
+
+#ifndef PLATFORM_N64
+			if (g_BoltTrace && hand->hasdotinfo
+					&& (weaponHost(hand->gset.weaponnum) == WEAPON_CROSSBOW
+						|| weaponHost(hand->gset.weaponnum) == WEAPON_SHOCKRIFLE)) {
+				boltTraceDotMiss(hand->gset.weaponnum, &spawnpos, &gundir, &hand->dotpos);
+			}
+#endif
 
 			sp250.x = gundir.x * sp260;
 			sp250.y = gundir.y * sp260;

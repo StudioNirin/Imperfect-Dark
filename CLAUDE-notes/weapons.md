@@ -1167,3 +1167,58 @@ bounces off the victim). Geometry was never the variable: 160-unit, 40-unit,
 pitch 0 and +50 all showed the same bimodality. The gate therefore asserts the
 count only the fixed window can produce, summed over two duels, and treats the
 hit counts weakly; live retest on real machines is the end-to-end proof.
+
+## Bolts past players, part two: a straight bolt never converged on the reticle (2026-12-01)
+
+The user came back: after the window fix the orbs hit "slightly more reliably"
+but bolts still went through ~9/10, still with auto-aim locked on a standing
+target at any range. The window fix was real and is still in; it just wasn't the
+whole story. The tell was the user's own eye: "the orbs seem to come from the gun
+but the arrows did seem significantly off to one side." That is the bug.
+
+**The fired bolt flies along the reticle, not at it.** `bgunCreateFiredProjectile`
+sets `spawnpos = hand->muzzlepos` and takes its direction from
+`bgunCalculatePlayerShotSpread`, which is the crosshair ray from the eye. Those
+two are not the same line: the muzzle sits to the side of the eye (the gun is
+held off-axis), so a bolt that travels *along* the crosshair direction from the
+muzzle is the crosshair ray *parallel-shifted* by that sideways gap. It never
+meets the crosshair. Auto-aim turns the view so the crosshair is on the body; the
+bolt passes the body's centre by the muzzle gap at every range. Measured under
+`--bolt-trace` (the `BOLT dotmiss` line, added for this): a steady **18 units**
+(range 12.6-20.8) from a target 44 out to one 1355 out - invariant with range,
+which is what a parallel shift looks like. A torso is about that wide, so the
+bolt grazes or misses the mesh while the feet-sphere prefilter (spe4 ~118 for an
+armed chr) still lets the ray through: the `func0f06bea0` walk then correctly
+finds no face on a line that is genuinely beside the body. Not a walk bug.
+
+**Why the orb looked better and the crossbow never had this.** The crossbow's
+shoot row carries `FUNCFLAG_CALCULATETRAJECTORY`; its block in
+`bgunCreateFiredProjectile` is the only thing that *converges* a bolt - it reaims
+the direction from the muzzle toward the crosshair hit point (`propFindAimingAt`
+-> `hand->dotpos`), so the bolt crosses the reticle on the target. The Bowcaster
+(invitems.c:4504, comment "no trajectory assist, a straight bolt") and the Shock
+orb (4768) both left that flag out to get a flat, gravity-free shot - and in
+doing so dropped the convergence with the arc. Same 18-unit drift for both; the
+slow orb partly covered it because its damage is a blast that still catches a
+nearby body about half the time, while the fast bolt needs a clean hit.
+
+**The fix (port-only, `#ifndef PLATFORM_N64`).** On the trajectory `if` chain, an
+`else if` for `weaponHost == WEAPON_CROSSBOW || WEAPON_SHOCKRIFLE` (plain
+crossbow still takes the arc branch above it): run the same `propFindAimingAt`
+query and, when there is a hit point, set `gundir` to `normalize(dotpos -
+spawnpos)`. That is the convergence without the gravity arc - `chrCalculateTrajectory`
+is a ballistic solver and would over-elevate a `POWERED` bolt, so it is aimed
+straight at the point instead. The bolt now leaves the muzzle and passes exactly
+through the reticle: `BOLT dotmiss post` reads 0.0 on every shot at every range.
+Only the host runs it (`bgunCreateFiredProjectile` returns for `NET_CLIENT`), so
+the client gets the same converged bolt replicated; singleplayer runs it too,
+which is why the report was both modes.
+
+**Gate.** `tools/ci/boltconverge.sh` is deterministic where `boltduel.sh` is a
+lottery: it does not need to deliver a bolt into a body (the harness aim cannot,
+see the section above), only to show that a straight bolt aimed at a point flies
+*at* it. It asserts every `BOLT dotmiss` line has `post < 1`. Green: 60 bolts,
+post 0, pre up to 20. Disable just the convergence and it goes red (60 bolts, off
+by up to 39), so it catches a regression. `boltduel.sh` still passes and now even
+lands real body hits at feet aim (the converged bolts reach the victim the old
+parallel ones passed beside).
