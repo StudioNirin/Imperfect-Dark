@@ -19,7 +19,6 @@
 #include "texpack.h"
 #include "pngread.h"
 #include "xblatex.h"
-#include "xblaswitch.h"
 #include "game/tex.h"
 #include "game/texdecompress.h"
 #include "modelpack.h"
@@ -120,12 +119,6 @@ static const char *modelpackBuiltinPath(s32 fileid, const char *ext)
 		}
 
 		len = strlen(f->name);
-
-		// The bundled Skedar's fit uses an XBLA texture record. Without the
-		// release, leave the N64 model in place rather than draw it untextured.
-		if (!strncmp(f->name, "Cskedar2Z.", 10) && !xblaSwitchGetEnabled()) {
-			continue;
-		}
 
 		if (len <= extlen || strcmp(f->name + len - extlen, ext)) {
 			continue;

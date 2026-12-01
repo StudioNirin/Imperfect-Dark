@@ -1326,8 +1326,31 @@ bool bgunLeftHandSkipsFlip(s32 weaponnum)
  * flag, or a GoldenEye gun drawn without the glove it carries because the
  * player is not a GoldenEye character (gebeanFirstPersonTakesPlayersHands()).
  */
+static bool bgunBundledCharacterHands(void)
+{
+#ifndef PLATFORM_N64
+	if (modBuiltinActive() && g_Vars.currentplayer->prop && g_Vars.currentplayer->prop->chr) {
+		s32 bodynum = g_Vars.currentplayer->prop->chr->bodynum;
+
+		return bodynum == modBuiltinSkedarBody() || bodynum == 112;
+	}
+#endif
+
+	return false;
+}
+
 bool bgunWeaponHasHands(s32 weaponnum)
 {
+#ifndef PLATFORM_N64
+	// PD Plus gives its playable Skedar and Dr Caroll first-person hands for
+	// punches too. It does that by flagging WEAPON_NONE in its weapon table,
+	// which is not part of the bundled character data, so do it here for the
+	// two bodies that have those hands.
+	if (weaponnum == WEAPON_NONE && bgunBundledCharacterHands()) {
+		return true;
+	}
+#endif
+
 	return weaponHasFlag(weaponnum, WEAPONFLAG_HASHANDS) || gebeanFirstPersonTakesPlayersHands(weaponnum);
 }
 
@@ -5372,7 +5395,11 @@ void bgunTickMasterLoad(void)
 					}
 #endif
 
-					if (newweaponnum == WEAPON_UNARMED
+					if ((newweaponnum == WEAPON_UNARMED
+								// Zombies' fists arrive as WEAPON_NONE. The
+								// bundled characters have their own fist
+								// model, so give it the unarmed load path.
+								|| (newweaponnum == WEAPON_NONE && bgunBundledCharacterHands()))
 #ifndef PLATFORM_N64
 							// GoldenEye's slappers are a model of their own,
 							// the hand and all (geslappers.c)

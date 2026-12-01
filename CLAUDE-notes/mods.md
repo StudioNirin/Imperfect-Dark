@@ -2590,3 +2590,14 @@ file, and moddata registers the whole table as new slots, which crashes at
 boot in unrelated model code. loadNames() now trims trailing carriage
 returns, and .gitattributes pins that file (and modconfig.txt) to LF. Check
 with `grep -c 'is the mod.s own'` in a boot log: it must be 4, not hundreds.
+
+The embedded XBLA Skedar OBJ was removed: drawn alongside the PD+ model it
+produced a second, misaligned mesh (a full Skedar rotated about 90 degrees and
+attached to the leg in third person). The PD+ body and its own animation data
+are the working player rig; HD textures need a route that does not replace
+geometry, for example a texture pack repainting the N64 texture numbers that
+Cskedar2Z samples. First-person Skedar hands were missing in Zombies because
+its fists use WEAPON_NONE, not WEAPON_UNARMED: bgunWeaponHasHands() now
+accepts WEAPON_NONE for bodies 132 and 112, and bgunTickMasterLoad() routes
+those bodies' WEAPON_NONE through the unarmed fist-model path so Ghand_skedarZ
+is loaded.
