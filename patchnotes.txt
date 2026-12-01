@@ -48,6 +48,9 @@ notes 139 2026-11-30
 Melee Button: a punch at any time, whatever you are holding - R on the keyboard, and RB too while Akimbo Triggers is on, where the D-pad already carries fire mode. With Falcon Punch on it is the same lock-on lunge the fist does; the disarm stays the bare fist's own move.
 Spartan Shield: a regenerating shield on the Scenario page - it refills a few seconds after the shooting stops, and every hit taken empties it again.
 
+notes 144 2026-12-01
+Zombies: a bundled Skedar model file that fails to load now reports which file and path instead of crashing with a null pointer.
+
 notes 143 2026-12-01
 Zombies Skedar and Dr Caroll: removed the extra misaligned mesh, and punches now use the characters own first-person hands again.
 

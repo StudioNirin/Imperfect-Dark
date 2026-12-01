@@ -2093,6 +2093,7 @@ void modBuiltinInit(void)
 	};
 	const s32 dir = fsBuiltinModDir();
 	struct moddataspec spec;
+	char path[FS_MAXPATH + 1];
 
 	if (dir < 0) {
 		sysLogPrintf(LOG_WARNING, "built-in: assets/pdplus is not installed; the PD Plus characters are unavailable");
@@ -2103,9 +2104,12 @@ void modBuiltinInit(void)
 		if (romdataFileGetNumForName(files[i]) < 0) {
 			romdataRegisterModFile(files[i], dir + 1);
 		}
-	}
 
-	char path[FS_MAXPATH + 1];
+		// Log the exact path and whether the file is there, so a load
+		// failure on a player's machine says which file and where.
+		snprintf(path, sizeof(path), "%s/files/%s", fsGetModDirAt(dir), files[i]);
+		sysLogPrintf(LOG_NOTE, "built-in: %s -> %s (%d bytes)", files[i], path, fsFileSize(path));
+	}
 
 	modDataSpecInit(&spec);
 	snprintf(path, sizeof(path), "%s/segs/data", fsGetModDirAt(dir));

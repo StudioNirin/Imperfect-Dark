@@ -25,6 +25,7 @@
 #include "lib/vi.h"
 #include "lib/main.h"
 #include "lib/model.h"
+#include "system.h"
 #include "data.h"
 #ifndef PLATFORM_N64
 #include "mod.h"
@@ -233,6 +234,15 @@ struct modeldef *modeldefLoad(u16 fileid, u8 *dst, s32 size, struct texpool *arg
 		modeldef = fileLoadToAddr(fileid, FILELOADMETHOD_EXTRAMEM, dst, size);
 	} else {
 		modeldef = fileLoadToNew(fileid, FILELOADMETHOD_EXTRAMEM, LOADTYPE_MODEL);
+	}
+
+	// A file that did not load leaves a zeroed buffer: rootnode is NULL.
+	// Treat it as a load failure rather than promoting a tree that is not
+	// there, which would crash later in modelSetRootPosition.
+	if (modeldef && modeldef->rootnode == NULL) {
+		sysLogPrintf(LOG_ERROR, "modeldefLoad: file %d (%s) has no root node; the file did not load",
+				fileid, romdataFileGetName(fileid) ? romdataFileGetName(fileid) : "?");
+		return NULL;
 	}
 
 	modelPromoteTypeToPointer(modeldef);

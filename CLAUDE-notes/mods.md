@@ -2601,3 +2601,11 @@ its fists use WEAPON_NONE, not WEAPON_UNARMED: bgunWeaponHasHands() now
 accepts WEAPON_NONE for bodies 132 and 112, and bgunTickMasterLoad() routes
 those bodies' WEAPON_NONE through the unarmed fist-model path so Ghand_skedarZ
 is loaded.
+
+A bundled model file that does not load (missing, truncated, or unreadable on
+the player's disk) used to leave a zeroed modeldef whose rootnode is NULL, and
+modelSetRootPosition dereferenced it in Zombies at match start. modeldefLoad()
+now checks rootnode after loading and returns NULL, body0f02ce8c() checks the
+modeldef and returns NULL, and modBuiltinInit() logs each bundled file's full
+path and byte size so a load failure on a player's machine says which file and
+where. No fallback to the stock Skedar body: the PD+ model is the point.

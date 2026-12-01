@@ -202,6 +202,13 @@ struct model *body0f02ce8c(s32 bodynum, s32 headnum, struct modeldef *bodymodeld
 		bodymodeldef = g_HeadsAndBodies[bodynum].modeldef;
 	}
 
+	// The model file did not load (missing or invalid). Return NULL so the
+	// caller can skip this body instead of dereferencing a NULL root node.
+	if (bodymodeldef == NULL || bodymodeldef->rootnode == NULL) {
+		sysLogPrintf(LOG_ERROR, "body0f02ce8c: body %d has no model; skipping", bodynum);
+		return NULL;
+	}
+
 	modelAllocateRwData(bodymodeldef);
 
 	if (!g_HeadsAndBodies[bodynum].unk00_01) {
