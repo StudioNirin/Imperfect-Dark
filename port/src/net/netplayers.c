@@ -220,6 +220,7 @@ static u32 s_AimTick1 = 0;   // the tick the aim below is for, + 1
 static f32 s_AimDx = 0;
 static f32 s_AimDy = 0;
 static f32 s_AimNear = 0;    // farther than this from the target: walk toward it instead of the script's moves (until within it once)
+static f32 s_AimPin = 0;     // --net-test-aimat's fifth number: stand this far from the target every tick (open ground, no walls) and look straight at its aim height
 
 extern s32 g_StageNum;
 
@@ -392,13 +393,19 @@ void netPlayersArgs(void)
 
 					if (aim) {
 						s_AimNear = (float)atof(aim + 1);
+						aim = strchr(aim + 1, ',');
+
+						if (aim) {
+							s_AimPin = (float)atof(aim + 1);
+						}
 					}
 				}
 			}
 
 			s_AimY = y;
 			s_AimGain = gain;
-			sysLogPrintf(LOG_NOTE, "net: --net-test-aimat: the mouse turns to player %d (%+.0f units up, gain %.2f)", s_AimAt, s_AimY, s_AimGain);
+			sysLogPrintf(LOG_NOTE, "net: --net-test-aimat: the mouse turns to player %d (%+.0f units up, gain %.2f, pin %.0f)",
+					s_AimAt, s_AimY, s_AimGain, s_AimPin);
 		}
 	}
 }
@@ -2231,6 +2238,42 @@ static void netPlayersTestAim(void)
 
 	if (!tgprop) {
 		return;
+	}
+
+	if (s_AimPin > 0 && me->prop->chr) {
+		// Test-only pin ("--net-test-aimat ...,PIN"): stand PIN units from the
+		// target's feet on the target's own ground. The chase's LOS is the
+		// harness's one weakness - the seats meet wherever the rooms let them,
+		// often with a wall between, and a wall shot tests nothing. Move only
+		// when actually displaced (the first tick, a respawn): a move every
+		// tick never lets the ordinary mouse correction below converge, because
+		// the game resyncs the view from the chr's facing after each warp.
+		// It cannot happen in a real match.
+		extern bool chrMoveToPos(struct chrdata *chr, struct coord *pos, RoomNum *rooms, f32 angle, bool force);
+		extern f32 chrGetInverseTheta(struct chrdata *chr);
+		f32 dx = me->prop->pos.x - tgprop->pos.x;
+		f32 dz = me->prop->pos.z - tgprop->pos.z;
+		f32 dist = sqrtf(dx * dx + dz * dz);
+
+		if (dist > 2.0f * s_AimPin) {
+			struct coord newpos;
+
+			if (!(dist > 1.0f)) {
+				dx = 1.0f;
+				dz = 0.0f;
+				dist = 1.0f;
+			}
+
+			newpos.x = tgprop->pos.x + dx / dist * s_AimPin;
+			newpos.y = tgprop->pos.y;
+			newpos.z = tgprop->pos.z + dz / dist * s_AimPin;
+			chrMoveToPos(me->prop->chr, &newpos, tgprop->rooms, chrGetInverseTheta(me->prop->chr), true);
+
+			sysLogPrintf(LOG_NOTE, "net: aim pin %u: warped %.0f %.0f %.0f -> %.0f %.0f %.0f (target %.0f %.0f %.0f)",
+					g_NetTick, me->prop->pos.x, me->prop->pos.y, me->prop->pos.z,
+					newpos.x, newpos.y, newpos.z,
+					tgprop->pos.x, tgprop->pos.y, tgprop->pos.z);
+		}
 	}
 
 	// the eye's own frame: forward, right and up
