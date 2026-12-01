@@ -1171,8 +1171,11 @@ bool playerSpawnAnti(struct chrdata *hostchr, bool force)
 		chrRemove(g_Vars.currentplayer->prop, false);
 
 		if (hostchr->bodynum == BODY_SKEDAR) {
+			// PD Plus made counter-ops take a real Skedar instead of Mr Blonde.
+			// Its body is the one appended at 132 in the bundled character
+			// tables; without them, keep the stock behaviour.
 			g_Vars.antiheadnum = HEAD_MRBLONDE;
-			g_Vars.antibodynum = BODY_MRBLONDE;
+			g_Vars.antibodynum = modBuiltinActive() ? 132 : BODY_MRBLONDE;
 		} else {
 			g_Vars.antiheadnum = hostchr->headnum;
 			g_Vars.antibodynum = hostchr->bodynum;
@@ -2551,7 +2554,7 @@ void playerTickChrBody(void)
 		// A zombie has to stay the same size through every rebuild.
 		varyheight = !(g_Vars.normmplayerisrunning
 				&& g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-				&& bodynum == BODY_SKEDAR);
+				&& bodynum == modBuiltinSkedarBody());
 		g_Vars.currentplayer->model00d4 = body0f02ce8c(bodynum, headnum, bodymodeldef, headmodeldef, false, model, true, varyheight);
 		}
 
@@ -2571,7 +2574,7 @@ void playerTickChrBody(void)
 		// A zombie has to stay the same size through every rebuild.
 		varyheight = !(g_Vars.normmplayerisrunning
 				&& g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-				&& bodynum == BODY_SKEDAR);
+				&& bodynum == modBuiltinSkedarBody());
 		g_Vars.currentplayer->model00d4 = body0f02ce8c(bodynum, headnum, bodymodeldef, headmodeldef, false, model, true, varyheight);
 #endif
 

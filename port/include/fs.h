@@ -28,6 +28,10 @@ const char *fsGetModDir(void);
 // (0 or 1): those are the ones a texture pack or a modconfig is read from.
 s32 fsAddMapsDir(const char *path);
 
+// The content shipped with this fork, mounted as a maps-only dir so its
+// pinned files survive an overlay mod being swapped in. Returns its index.
+s32 fsBuiltinModDir(void);
+
 // Directories held in memory (a net session's content, netcontent.c): made,
 // filled, sealed, then mounted by their "$N/<name>" path like any other.
 // Never written to disk; they last the process.

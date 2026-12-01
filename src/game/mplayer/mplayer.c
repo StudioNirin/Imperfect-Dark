@@ -7,6 +7,7 @@
 #include "constants.h"
 #ifndef PLATFORM_N64
 #include "gexplus.h"
+#include "mod.h"
 #endif
 #include "game/modrules.h"
 #include "game/camdraw.h"
@@ -4947,6 +4948,16 @@ char *mpGetBodyName(u8 mpbodynum)
 
 		if (name) {
 			return (char *)langTr(name);
+		}
+	}
+
+	// PD Plus's name text ids live in its own language file, which is not
+	// bundled. Name the two built-in characters here instead.
+	{
+		const char *name = modBuiltinBodyName(g_MpBodies[mpbodynum].bodynum);
+
+		if (name) {
+			return (char *)name;
 		}
 	}
 #endif

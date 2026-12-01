@@ -706,15 +706,21 @@ list(APPEND SRC ${LANGPACK_C})
 # is empty and the gun falls back to the stock PD Shotgun's files, as it did
 # before this fork's model was fitted.
 set(MODELPACK_C "${CMAKE_BINARY_DIR}/modelpacks.c")
-file(GLOB_RECURSE EMBEDDED_MODEL_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64/*")
+set(EMBEDDED_MODELS "${CMAKE_BINARY_DIR}/embedded-models")
+file(GLOB_RECURSE EMBEDDED_MODEL_FILES CONFIGURE_DEPENDS
+     "${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64/*"
+     "${CMAKE_SOURCE_DIR}/model-packs/builtin/*")
 if(Python3_Interpreter_FOUND)
   add_custom_command(
     OUTPUT ${MODELPACK_C}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${EMBEDDED_MODELS}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64 ${EMBEDDED_MODELS}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/model-packs/builtin ${EMBEDDED_MODELS}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
-            --src ${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64 --embed ${MODELPACK_C} --quiet
+            --src ${EMBEDDED_MODELS} --embed ${MODELPACK_C} --quiet
     DEPENDS ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
             ${EMBEDDED_MODEL_FILES}
-    COMMENT "Embedding the DB-Shotgun's meshes"
+    COMMENT "Embedding the DB-Shotgun and bundled character meshes"
   )
 else()
   message(WARNING "No Python 3: the build embeds no model packs")

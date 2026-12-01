@@ -69,6 +69,10 @@ s32 modDataSpecAddPair(struct moddataspec *spec, const char *key, const char *ki
 s32 modDataSpecSetValue(struct moddataspec *spec, const char *key, s32 value);   // base, playerbody, playerhead
 s32 modDataSpecSetString(struct moddataspec *spec, const char *key, const char *value); // file, names
 s32 modDataSpecApply(const struct moddataspec *spec);
+void modBuiltinInit(void); // the PD Plus characters shipped in assets/pdplus
+s32 modBuiltinActive(void);
+s32 modBuiltinSkedarBody(void);          // the bundled Skedar body, or stock BODY_SKEDAR
+const char *modBuiltinBodyName(s32 bodynum);
 
 // The shield flash colour rows, checked and set (chr.h)
 struct shieldcolour;

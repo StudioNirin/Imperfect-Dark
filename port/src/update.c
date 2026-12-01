@@ -890,6 +890,11 @@ static s32 updateWantAsset(const char *name, void *arg)
 		return 1;
 	}
 
+	// The Skedar and Dr Caroll content shipped with the fork.
+	if (strncmp(name, "assets/", 7) == 0) {
+		return 1;
+	}
+
 	if (strcmp(name, "PAYLOAD.txt") == 0) {
 		return 1;
 	}

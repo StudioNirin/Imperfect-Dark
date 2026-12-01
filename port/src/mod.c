@@ -2052,6 +2052,79 @@ static char *modConfigParseDataSegment(char *p, char *token)
 }
 
 /**
+ * The PD Plus characters shipped with this fork. tools/importmod extracted
+ * these four model files and three tables from the v1 patch; only the Skedar
+ * and Dr Caroll rows are kept. The files are pinned to the built-in directory
+ * so an overlay mod cannot substitute its own models of the same name.
+ */
+static s32 builtinActive;
+
+s32 modBuiltinActive(void)
+{
+	return builtinActive;
+}
+
+s32 modBuiltinSkedarBody(void)
+{
+	return builtinActive ? 132 : 0x5c; // BODY_SKEDAR in the stock ROM
+}
+
+const char *modBuiltinBodyName(s32 bodynum)
+{
+	if (!builtinActive) {
+		return NULL;
+	}
+
+	if (bodynum == 132) {
+		return "Skedar";
+	}
+
+	if (bodynum == 112) {
+		return "Dr. Caroll";
+	}
+
+	return NULL;
+}
+
+void modBuiltinInit(void)
+{
+	static const char *const files[] = {
+		"Ccarroll2Z", "Ghand_carollZ", "Cskedar2Z", "Ghand_skedarZ",
+	};
+	const s32 dir = fsBuiltinModDir();
+	struct moddataspec spec;
+
+	if (dir < 0) {
+		sysLogPrintf(LOG_WARNING, "built-in: assets/pdplus is not installed; the PD Plus characters are unavailable");
+		return;
+	}
+
+	for (u32 i = 0; i < ARRAYCOUNT(files); ++i) {
+		if (romdataFileGetNumForName(files[i]) < 0) {
+			romdataRegisterModFile(files[i], dir + 1);
+		}
+	}
+
+	char path[FS_MAXPATH + 1];
+
+	modDataSpecInit(&spec);
+	snprintf(path, sizeof(path), "%s/segs/data", fsGetModDirAt(dir));
+	modDataSpecSetString(&spec, "file", path);
+	snprintf(path, sizeof(path), "%s/segs/data.names", fsGetModDirAt(dir));
+	modDataSpecSetString(&spec, "names", path);
+	modDataSpecSetValue(&spec, "base", (s32)0x80059fe0);
+	modDataSpecSetTable(&spec, "modelstates", 0x8007b06c, 441);
+	modDataSpecSetTable(&spec, "headsandbodies", 0x8007cf04, 151);
+	modDataSpecSetTable(&spec, "mpbodies", 0x800877bc, 61);
+
+	if (modDataSpecApply(&spec) < 0) {
+		sysLogPrintf(LOG_WARNING, "built-in: could not import the PD Plus character tables");
+	} else {
+		builtinActive = true;
+	}
+}
+
+/**
  * The datasegment block of an installed mod that is not the one loaded, read
  * out of its own modconfig and not applied: a mod whose weapons are borrowed
  * (modborrow.c) is mounted for its files alone. False without the block.

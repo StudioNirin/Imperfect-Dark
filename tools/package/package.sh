@@ -198,6 +198,9 @@ for platform in "${platforms[@]}"; do
 		: >"$stage/added-content/put_goldeneye_rom_and_xbla_releases_here.txt"
 	fi
 
+	# The Skedar and Dr Caroll content shipped with this fork.
+	cp -a "$ROOT/assets" "$stage/"
+
 	[ -f "$stage/README.md" ] || die "$stage lost README.md"
 	[ -f "$stage/LICENSE" ] || die "$stage lost LICENSE"
 	chmod +x "$stage/pd.x86_64" 2>/dev/null || true

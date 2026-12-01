@@ -1,0 +1,10 @@
+# Built-in PD Plus character content: Skedar and Dr Caroll bodies and hands only.
+# The tables are the ones tools/importmod extracted from PD Plus v1 for those rows.
+datasegment {
+  file "segs/data"
+  names "segs/data.names"
+  base 0x80059fe0
+  modelstates 0x8007b06c 441
+  headsandbodies 0x8007cf04 151
+  mpbodies 0x800877bc 61
+}

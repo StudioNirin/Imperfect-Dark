@@ -267,6 +267,12 @@ patch and the All Solo Levels in Multiplayer patch. This list is short on names
 because many of these patches do not carry one — corrections welcome, and
 wanted.
 
+Phase 1 of the built-in character content reuses four model files and three
+tables from **Perfect Dark Plus v1** by **Wreck** (maps, menu and weapons),
+**Pavarini** (playable Dr Caroll and Skedar, with hands) and **SubDrag** (the
+Editor). They are shipped in `assets/pdplus/`; the stock Perfect Dark ROM is
+still supplied by the player and is not included.
+
 ## 11. Libraries and tools
 
 Shipping inside the binary:

@@ -1,6 +1,7 @@
 #include <string.h>
 #ifndef PLATFORM_N64
 #include "system.h"
+#include "mod.h"
 #endif
 #include "game/bot.h"
 #include "game/body.h"
@@ -407,6 +408,20 @@ bool zombiesCountdownActive(void)
  * override in playerTickChrBody(), so an infected player is Skedar whichever
  * of those won. The Skedar model carries its own head.
  */
+/**
+ * A survivor must not wear one of the built-in bonus bodies: they became
+ * selectable in the Combat Simulator, so a player can reach Zombies already
+ * wearing Skedar or Dr Caroll. Only the infected side wears Skedar here.
+ */
+static s32 zombiesSurvivorBody(s32 bodynum)
+{
+	if (bodynum == modBuiltinSkedarBody() || (modBuiltinActive() && bodynum == 112)) {
+		return 0x56; // BODY_DARK_COMBAT
+	}
+
+	return bodynum;
+}
+
 void zombiesNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool *sp60)
 {
 	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
@@ -419,10 +434,17 @@ void zombiesNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool
 	// being asked here: an infected seat is Skedar, whoever the body is
 	// being built for.
 	if (zombiesIsInfected(chr) || zombiesSeatIsInfected(g_Vars.currentplayernum)) {
-		*bodynum = BODY_SKEDAR;
+		*bodynum = modBuiltinSkedarBody();
 		*headnum = -1;
 		if (sp60) {
 			*sp60 = false;
+		}
+	} else {
+		s32 survivor = zombiesSurvivorBody(*bodynum);
+
+		if (survivor != *bodynum) {
+			*bodynum = survivor;
+			*headnum = 4; // HEAD_DARK_COMBAT
 		}
 	}
 }
@@ -437,7 +459,7 @@ s32 zombiesBodyNumForChr(struct chrdata *chr)
 	// fists or kit and asks here to decide the body, forty-five lines apart
 	// in the same call; a second gate here let the two answers disagree in
 	// any window where the match or scenario flag had not been set yet.
-	return zombiesIsInfected(chr) ? BODY_SKEDAR : -1;
+	return zombiesIsInfected(chr) ? modBuiltinSkedarBody() : -1;
 }
 
 /**
@@ -449,7 +471,7 @@ s32 zombiesBodyNumForChr(struct chrdata *chr)
 #ifndef PLATFORM_N64
 static const char *zombiesBodyName(s32 bodynum)
 {
-	return bodynum == BODY_SKEDAR ? "skedar" : "human";
+	return bodynum == modBuiltinSkedarBody() ? "skedar" : "human";
 }
 
 static void zombiesTraceRebuild(s32 idx, s32 chrnum, s32 role, s32 want, s32 worn, const char *result)
@@ -486,7 +508,7 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 	bodynum = zombiesBodyNumForChr(chr);
 	idx = zombiesChrIndex(chr);
 
-	if (bodynum < 0 && chr->bodynum != BODY_SKEDAR) {
+	if (bodynum < 0 && chr->bodynum != modBuiltinSkedarBody()) {
 		// A survivor in a survivor's body: every ordinary spawn.
 		return;
 	}
@@ -533,6 +555,17 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 			return;
 		}
 
+		// A sim whose configured character is one of the built-in bonus
+		// bodies is still a survivor here, so give it a human body too.
+		{
+			s32 survivor = zombiesSurvivorBody(bodynum);
+
+			if (survivor != bodynum) {
+				bodynum = survivor;
+				headnum = 4; // HEAD_DARK_COMBAT
+			}
+		}
+
 		if (chr->bodynum == bodynum) {
 			zombiesTraceRebuild(idx, chr->chrnum, 0, bodynum, chr->bodynum, "home");
 			return;
@@ -564,7 +597,7 @@ void zombiesPrepareBotSpawn(struct chrdata *chr)
 	chr->race = bodyGetRace(bodynum);
 	// bodyAllocateModel() sets each body's own scale (0.1 for Skedar); the
 	// stock 1.0 reset here made an infected simulant ten players tall.
-	zombiesTraceRebuild(idx, chr->chrnum, bodynum == BODY_SKEDAR ? 1 : 0, bodynum, chr->bodynum, "done");
+	zombiesTraceRebuild(idx, chr->chrnum, bodynum == modBuiltinSkedarBody() ? 1 : 0, bodynum, chr->bodynum, "done");
 }
 
 /**

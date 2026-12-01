@@ -519,6 +519,34 @@ static void netSessionHashCompute(void)
 
 	netHashAddComp("rom", &ctx);
 
+	// The PD Plus characters shipped with the fork. Everyone on a build has
+	// them, but hash them anyway: a local edit to the bundled data must not
+	// pass as the same session.
+	{
+		static const char *const builtin[] = {
+			"segs/data", "segs/data.names",
+			"files/Ccarroll2Z", "files/Ghand_carollZ",
+			"files/Cskedar2Z", "files/Ghand_skedarZ",
+		};
+		const char *dir = fsGetModDirAt(fsBuiltinModDir());
+
+		sha256Begin(&ctx);
+		for (u32 i = 0; i < ARRAYCOUNT(builtin); ++i) {
+			char path[FS_MAXPATH + 1];
+			u32 size = 0;
+			u8 *data;
+
+			snprintf(path, sizeof(path), "%s/%s", dir ? dir : "", builtin[i]);
+			data = fsFileLoad(path, &size);
+			sha256Add(&ctx, data ? data : (const u8 *)"", size);
+			if (!data) {
+				sha256Add(&ctx, (const u8 *)"missing", 7);
+			}
+			sysMemFree(data);
+		}
+	}
+	netHashAddComp("builtin", &ctx);
+
 	// mod: the mod that overlays the game's files, every byte that is not
 	// a picture, a sound or text (protocol 13: the client follows the
 	// host's, netcontent.c, so the host logs a difference here and checks

@@ -1,6 +1,6 @@
 # Dab's Mod
 
-**[Download](https://github.com/StudioNirin/Imperfect-Dark/releases/latest)**
+[**Download**](https://github.com/StudioNirin/Imperfect-Dark/releases/latest)
 — Windows, Linux and macOS. You supply the ROM; see [You need a ROM](#you-need-a-rom).
 There is also a [rolling dev build](https://github.com/StudioNirin/Imperfect-Dark/releases/tag/imperfect-dark-dev)
 of the newest commit, if you want fixes before they reach a release.
@@ -29,12 +29,20 @@ ask here.
 PAL and JPN ROMs are not supported by this fork. The stock port supports them if
 you need one.
 
+### Bundled characters
+
+A playable **Skedar** and **Dr Caroll** from Wreck's *Perfect Dark Plus* v1 are
+built in, with their own first-person hands. They are in the Combat Simulator's
+character list from a fresh profile and need no pd+ ROM or patch. Zombies also
+uses the built-in Skedar for infected players and simulants. They currently
+use the mod's N64 textures, except the Skedar, whose mesh is fitted with the
+XBLA release's HD texture record when that release is installed. The stock
+Perfect Dark ROM is still needed for everything else.
+
 ## Running it
 
 1. Unpack the download somewhere.
-2. Put your ROM in the `data` folder next to the executable, named exactly
-   **`pd.ntsc-final.z64`**. (The folder is already there, with a
-   `put_your_rom_here.txt` in it.)
+2. Put your ROM in the `data` folder next to the executable, named exactly `pd.ntsc-final.z64`. (The folder is already there, with a `put_your_rom_here.txt` in it.)
 3. Run it:
    - **Windows** — `pd.x86_64.exe`
    - **Linux** — `./pd.x86_64`
@@ -61,17 +69,17 @@ setting persists to `pd.ini` under a `Mod.` key.
 
 ### Movement
 
-| Setting | What it does |
-| - | - |
-| Jump | Off, or a height from 1 to 5. Bound to the **use** button, behind whatever that button opens — doors and objects still take priority |
-| Jump For | Whether simulants jump too, or only players |
-| Combat Roll | A dodge roll. **C** on the keyboard, right stick click on a pad |
-| Melee Combos | The punch and kick combos solo play has always had, in multiplayer |
-| Flinch When Shot | Bodies react to where the shot landed instead of ignoring it |
-| Start Armed | Spawn holding a weapon — the arena's, or a random one. Off by default, because stock is off. In a solo mission, Random adds a random gun to the mission's kit; First Weapon changes nothing there, the mission having armed you already |
-| Start Armed For | Whether simulants spawn armed too, or only players |
-| Mission Respawn | A death in a solo mission is a new life where you fell, with full health and everything you were carrying, instead of Mission Failed. Off by default |
-| Lives | How many lives a mission has in all: Unlimited, or 5 to 50 in fives. With 5, the fifth death ends the mission |
+| Setting          | What it does                                                                                                                                                                                                                            |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Jump             | Off, or a height from 1 to 5. Bound to the **use** button, behind whatever that button opens — doors and objects still take priority                                                                                                    |
+| Jump For         | Whether simulants jump too, or only players                                                                                                                                                                                             |
+| Combat Roll      | A dodge roll. **C** on the keyboard, right stick click on a pad                                                                                                                                                                         |
+| Melee Combos     | The punch and kick combos solo play has always had, in multiplayer                                                                                                                                                                      |
+| Flinch When Shot | Bodies react to where the shot landed instead of ignoring it                                                                                                                                                                            |
+| Start Armed      | Spawn holding a weapon — the arena's, or a random one. Off by default, because stock is off. In a solo mission, Random adds a random gun to the mission's kit; First Weapon changes nothing there, the mission having armed you already |
+| Start Armed For  | Whether simulants spawn armed too, or only players                                                                                                                                                                                      |
+| Mission Respawn  | A death in a solo mission is a new life where you fell, with full health and everything you were carrying, instead of Mission Failed. Off by default                                                                                    |
+| Lives            | How many lives a mission has in all: Unlimited, or 5 to 50 in fives. With 5, the fifth death ends the mission                                                                                                                           |
 
 ### Third person
 
@@ -97,15 +105,15 @@ good as instant.
 Built in, no pack needed. Texture Upscale, Supersampling and TAA are under
 Extended Video Options; the rest share a page of their own.
 
-| Setting | What it does |
-| - | - |
-| Thin Text Outlines | Outlined text gets a thin halo drawn by the renderer instead of the black cell the font bakes in, which at monitor resolutions is a slab behind every letter. Off is the bold border the cell stands for, drawn the same way |
-| Smooth Text | The font's glyphs are scaled up four times over with their edges sharpened, so letters have a clean edge instead of a staircase of blurred squares. Off by default |
-| Texture Upscale | The game's own textures scaled up two, four or eight times over as they load, resampled through a curve rather than the GPU's straight blend. Nothing is invented, but a 32-texel wall stops being a grid of soft blobs. Textures that are themselves a dot pattern, like a halftone portrait or a screen of tiny text, are left alone. 2x by default; 4x costs four times the video memory and 8x sixteen |
-| Supersampling | The game drawn at 1.5 or 2 times the window and averaged down to it, which smooths every edge, including the alpha cut-outs and texture detail MSAA leaves alone. Stacks with MSAA and SMAA. 2x draws four times the pixels, so it is for a strong GPU; the drawn frame stops at 8192 pixels on its longer side. Off by default, and choosing it turns FSR Upscaling off, since both set the size the game draws at |
-| TAA | Temporal anti-aliasing, the last choice under Anti-aliasing: the world is drawn a fraction of a pixel off each frame and blended with the frames before it, following the camera through the depth buffer, so edges, thin rails and texture shimmer settle. The gun and the HUD are drawn after it and stay sharp. It takes MSAA's place rather than stacking with it; SMAA and Supersampling still add. Things that move on their own, like guards, can soften slightly while they move |
-| Vivid Colours | Saturation and contrast turned up on the finished frame, which was drawn for a CRT and looks flat on a panel. Light by default; Normal and Heavy go further. Screenshots and recordings get it too |
-| Black Level | A floor taken off the frame's blacks, so black is black rather than dark grey, without crushing the shadows above it the way contrast would. Light takes 2% off and is the default; Normal 4%, Heavy 7% |
+| Setting            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Thin Text Outlines | Outlined text gets a thin halo drawn by the renderer instead of the black cell the font bakes in, which at monitor resolutions is a slab behind every letter. Off is the bold border the cell stands for, drawn the same way                                                                                                                                                                                                                                                             |
+| Smooth Text        | The font's glyphs are scaled up four times over with their edges sharpened, so letters have a clean edge instead of a staircase of blurred squares. Off by default                                                                                                                                                                                                                                                                                                                       |
+| Texture Upscale    | The game's own textures scaled up two, four or eight times over as they load, resampled through a curve rather than the GPU's straight blend. Nothing is invented, but a 32-texel wall stops being a grid of soft blobs. Textures that are themselves a dot pattern, like a halftone portrait or a screen of tiny text, are left alone. 2x by default; 4x costs four times the video memory and 8x sixteen                                                                               |
+| Supersampling      | The game drawn at 1.5 or 2 times the window and averaged down to it, which smooths every edge, including the alpha cut-outs and texture detail MSAA leaves alone. Stacks with MSAA and SMAA. 2x draws four times the pixels, so it is for a strong GPU; the drawn frame stops at 8192 pixels on its longer side. Off by default, and choosing it turns FSR Upscaling off, since both set the size the game draws at                                                                      |
+| TAA                | Temporal anti-aliasing, the last choice under Anti-aliasing: the world is drawn a fraction of a pixel off each frame and blended with the frames before it, following the camera through the depth buffer, so edges, thin rails and texture shimmer settle. The gun and the HUD are drawn after it and stay sharp. It takes MSAA's place rather than stacking with it; SMAA and Supersampling still add. Things that move on their own, like guards, can soften slightly while they move |
+| Vivid Colours      | Saturation and contrast turned up on the finished frame, which was drawn for a CRT and looks flat on a panel. Light by default; Normal and Heavy go further. Screenshots and recordings get it too                                                                                                                                                                                                                                                                                       |
+| Black Level        | A floor taken off the frame's blacks, so black is black rather than dark grey, without crushing the shadows above it the way contrast would. Light takes 2% off and is the default; Normal 4%, Heavy 7%                                                                                                                                                                                                                                                                                  |
 
 Texture packs, where installed, are left alone by Texture Upscale and Smooth
 Text: their images are already whatever size their author chose.
@@ -124,13 +132,13 @@ Each simulant has its own **Stats...** page under its entry in the simulant
 menu, with five sliders from 10% to 500% of what its type and difficulty give
 it. All start at 100%, a stock simulant.
 
-| Slider | What it scales |
-|---|---|
-| Speed | Top running speed |
-| Accuracy | How far its aim strays from the target; 500% is a fifth of the error |
-| Reaction | How soon it fires once it sees someone, and how fast its aim settles |
-| Damage | Damage it deals |
-| Toughness | Damage it takes, to shield and health alike; 500% takes a fifth |
+| Slider    | What it scales                                                       |
+|-----------|----------------------------------------------------------------------|
+| Speed     | Top running speed                                                    |
+| Accuracy  | How far its aim strays from the target; 500% is a fifth of the error |
+| Reaction  | How soon it fires once it sees someone, and how fast its aim settles |
+| Damage    | Damage it deals                                                      |
+| Toughness | Damage it takes, to shield and health alike; 500% takes a fifth      |
 
 **Reset to Stock** puts all five back, **Copy Simulant** carries them to the
 copy, and they save with the setup. A challenge or a preset always plays stock
@@ -179,31 +187,17 @@ twelve needs about 2 Mbit/s of upload from the host.
 hack modes have the row in their Combat Simulator instead, where a room is
 made on their own arenas. Online play uses your Ghost Trials account. The
 page's **Sign In** row opens the account page (the same one as Ghost Trials
-> Account): type a name and a PIN and press **Sign In**. There is no separate
-Create Account - a name nobody has yet becomes your account, after you pick
-three security questions (they are only used to reset a forgotten PIN). The
-Online Game page signs in as it opens and its first line says whether the
-lobby knows you; a refused sign-in says why. On a PC keyboard, just type: Enter
-is OK and Escape is Cancel on every on-screen keyboard. Then:
 
-- **Browse Rooms** opens the Briefing Room: every open room with its host,
-  players in/max, arena, mode, ping and whether it has a password. A room
-  marked **!** cannot be joined from your game - select it to see why
-  (another version of the game, or different ROM, mods or added content).
-  The ping there is an estimate (you to the lobby plus the lobby to the
-  host); a **~** in front means your network blocks the lobby's UDP port
-  and your half was estimated from the web request instead. Once you are
-  in the room the Game Lobby shows the real one.
-- **Create Room** makes a room from your current Combat Simulator setup:
-  name, password, how many players, then the usual scenario, arena,
-  weapons, limits and simulants.
-- **Game Lobby** is the room itself: the players by team with how each one
-  reaches the host and their ping (LAN, DIR direct, NAT punched through,
-  RLY relayed through the lobby), chat, Change Team (team 1, team 2 or
-  spectator) and Ready. The host has Launch, Kick and Settings. After the
-  match everyone comes back to the room for the next one. To chat there,
-  press **Space** (or **T**) and type; **Enter** sends, **Escape** cancels.
-  On a controller, **Chat...** opens the on-screen keyboard.
+> Account): type a name and a PIN and press **Sign In**. There is no separate
+> Create Account - a name nobody has yet becomes your account, after you pick
+> three security questions (they are only used to reset a forgotten PIN). The
+> Online Game page signs in as it opens and its first line says whether the
+> lobby knows you; a refused sign-in says why. On a PC keyboard, just type: Enter
+> is OK and Escape is Cancel on every on-screen keyboard. Then:
+
+- **Browse Rooms** opens the Briefing Room: every open room with its host, players in/max, arena, mode, ping and whether it has a password. A room marked **!** cannot be joined from your game - select it to see why (another version of the game, or different ROM, mods or added content). The ping there is an estimate (you to the lobby plus the lobby to the host); a **~** in front means your network blocks the lobby's UDP port and your half was estimated from the web request instead. Once you are in the room the Game Lobby shows the real one.
+- **Create Room** makes a room from your current Combat Simulator setup: name, password, how many players, then the usual scenario, arena, weapons, limits and simulants.
+- **Game Lobby** is the room itself: the players by team with how each one reaches the host and their ping (LAN, DIR direct, NAT punched through, RLY relayed through the lobby), chat, Change Team (team 1, team 2 or spectator) and Ready. The host has Launch, Kick and Settings. After the match everyone comes back to the room for the next one. To chat there, press **Space** (or **T**) and type; **Enter** sends, **Escape** cancels. On a controller, **Chat...** opens the on-screen keyboard.
 
 **LAN and Direct Connect.** Online Game first asks where to play:
 **Online Lobbies** (the rooms above, on the lobby server), **LAN** or
@@ -213,16 +207,8 @@ After that the pages are the same Briefing Room and Game Lobby, with the
 host's own game serving the room (its players, teams, ready marks, chat and
 launch). Co-op, counter-op and campaign rooms work too.
 
-- **LAN** lists the rooms on your network by itself. A host's firewall must
-  let the game have UDP ports 27100-27103.
-- **Direct Connect** has **Connect to Address**: type the host's IP (or a
-  name), and its port if it is not 27100 (`1.2.3.4:27105`, or
-  `1.2.3.4 27105` on a pad's keyboard). The addresses you use are kept and
-  listed again. A host picks its UDP port on Create Room (**Port**, 27100
-  unless set, kept as `Net.Port`), and its Game Lobby shows the address
-  friends on its network use. For friends outside its network, the host
-  forwards that UDP port on its router to its computer and gives them its
-  public IP.
+- **LAN** lists the rooms on your network by itself. A host's firewall must let the game have UDP ports 27100-27103.
+- **Direct Connect** has **Connect to Address**: type the host's IP (or a name), and its port if it is not 27100 (`1.2.3.4:27105`, or `1.2.3.4 27105` on a pad's keyboard). The addresses you use are kept and listed again. A host picks its UDP port on Create Room (**Port**, 27100 unless set, kept as `Net.Port`), and its Game Lobby shows the address friends on its network use. For friends outside its network, the host forwards that UDP port on its router to its computer and gives them its public IP.
 
 **Co-op missions.** A room can be a co-op mission instead of a match: in
 Create Room (or the host's Settings) set **Game** to Co-op Mission, pick
@@ -379,7 +365,7 @@ Screenshots need nothing extra.
 
 ### Texture packs
 
-A pack goes in **`texture-packs/`** beside the executable - a folder, or the
+A pack goes in `texture-packs/` beside the executable - a folder, or the
 `.zip` or `.7z` it came in - and is chosen in Extended Options under **Texture
 Packs**, where **Use Texture Packs** turns the whole thing on. F8 toggles packs
 in play, F9 re-reads the one you are using (and the model pack with it), F10
@@ -396,8 +382,8 @@ upside down when it is missing.
 The list is short and everything on it is somebody else's work, credited on the
 page with a link to where it came from:
 
-| Pack | By |
-| - | - |
+| Pack                | By                         |
+|---------------------|----------------------------|
 | PD Plus HD Textures | Parabolee of Retro Foundry |
 
 A pack made from the dump below keeps the dump's folder names: `pd-n64/` (or
@@ -410,7 +396,7 @@ levels and nothing else. File names are the dump's, unchanged
 ### Model packs
 
 A model pack replaces the game's geometry the way a texture pack replaces its
-pictures. It goes in **`model-packs/`** beside the executable, a folder per
+pictures. It goes in `model-packs/` beside the executable, a folder per
 pack, and is chosen on the same page, where **Use Model Packs** turns it on:
 
 ```
@@ -481,14 +467,14 @@ so at the top of the OBJ.
 ### Added content: the GoldenEye ROM and the XBLA releases
 
 Everything you add to the game that is not a mod goes in one folder,
-**`added-content/`** beside the executable. The game makes it the first time it
+`added-content/` beside the executable. The game makes it the first time it
 runs, with a `WHAT GOES HERE.txt` inside saying the same as this:
 
-| Put this in `added-content/` | What it gives you |
-| --- | --- |
+| Put this in added-content/                                                 | What it gives you                                                                                                            |
+|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
 | A **GoldenEye 007 (US)** N64 ROM - any file name, `.z64`, `.n64` or `.v64` | **GoldenEye**: GoldenEye's arenas, missions, menus and music, converted once at the next start into `mods/GoldenEye Arenas/` |
-| **`Perfect Dark XBLA.7z`** - the archive as it is, or its package unpacked | The Xbox 360 (XBLA) page: the release's textures, models, rooms, font and skies. Unpacked once into `cache/xbla/` |
-| **`GoldenEye_007_XBLA.7z`** - the archive as it is, or its folder unpacked | GoldenEye XBLA's HD characters, guns and levels on GoldenEye and GoldenEye X |
+| `Perfect Dark XBLA.7z` - the archive as it is, or its package unpacked     | The Xbox 360 (XBLA) page: the release's textures, models, rooms, font and skies. Unpacked once into `cache/xbla/`            |
+| `GoldenEye_007_XBLA.7z` - the archive as it is, or its folder unpacked     | GoldenEye XBLA's HD characters, guns and levels on GoldenEye and GoldenEye X                                                 |
 
 Each is found by its contents, so a file keeps whatever name it came with.
 Restart the game after adding one. Nothing else goes there: the Perfect Dark
@@ -515,17 +501,10 @@ mods are other people's work, and you get them from their authors.
 2. Put the mod in it, exactly as you downloaded it. Any of these work:
    - a mod folder (one holding `files/`, `segs/` or `textures/`);
    - the `.zip`, `.rar` or `.7z` that folder came in;
-   - a console mod's download: an archive with its `.xdelta`, `.bps` or
-     `.ips` patch inside, or the bare patch file;
-   - a whole collection of the above in one archive. Nested archives are
-     fine.
-3. Start the game. Archives are unpacked and patches are converted on that
-   first start - a few seconds for one mod, up to a minute for a big
-   collection, with nothing on screen yet while it happens.
-4. On the Perfect Menu, choose **Perfect Dark Mods** and pick the mod from
-   the list. One mod at a time. It goes in where you stand, with no restart,
-   and the Perfect Menu comes back with the mod's missions, arenas, guns and
-   text.
+   - a console mod's download: an archive with its `.xdelta`, `.bps` or `.ips` patch inside, or the bare patch file;
+   - a whole collection of the above in one archive. Nested archives are fine.
+3. Start the game. Archives are unpacked and patches are converted on that first start - a few seconds for one mod, up to a minute for a big collection, with nothing on screen yet while it happens.
+4. On the Perfect Menu, choose **Perfect Dark Mods** and pick the mod from the list. One mod at a time. It goes in where you stand, with no restart, and the Perfect Menu comes back with the mod's missions, arenas, guns and text.
 
 To go back to the stock game, choose **Back to Perfect Dark** on the Perfect
 Menu. Every start begins with the stock game.
@@ -565,6 +544,7 @@ its maps appear at once. Nothing in the game's own maps is replaced: a mod
 chosen here is read for its maps alone, whatever mod you have entered from
 Perfect Dark Mods. The game has room for 27 extra maps at a
 time, so with a big collection choose the mods you want rather than all.
+
 ### From the command line
 
 Pass one or more directories with `--moddir`, which wins over the menu choice:
@@ -618,7 +598,7 @@ and [wiki](https://github.com/perfect-dark-pc-port/perfect_dark/wiki).
 
 ## Credits and licence
 
-**[CREDITS.md](CREDITS.md)** is the full account: whose work this is built on,
+[**CREDITS.md**](CREDITS.md) is the full account: whose work this is built on,
 ranked by how much of what you run depends on it, what is original to this fork,
 what is shipped and what is not, and how the claims in it can be checked.
 
@@ -626,17 +606,6 @@ MIT, same as the port and the decompilation it came from — see `LICENSE`.
 
 - The decompilation: [n64decomp/perfect_dark](https://github.com/n64decomp/perfect_dark), Ryan Dwyer and contributors
 - The PC port: [perfect-dark-pc-port/perfect_dark](https://github.com/perfect-dark-pc-port/perfect_dark) and contributors
-- Perfect Dark is © Rare / Microsoft. This project ships no game assets and is
-  not affiliated with either.
-- RAR archives are read with RARLAB's UnRAR source (`port/src/external/unrar`),
-  © Alexander Roshal, under its own licence: UnRAR source code may be used in
-  any software to handle RAR archives without limitations free of charge, but
-  cannot be used to develop RAR (WinRAR) compatible archiver and to re-create
-  RAR compression algorithm, which is proprietary. Distribution of modified
-  UnRAR source code in separate form or as a part of other software is
-  permitted, provided that full text of this paragraph, starting from "UnRAR
-  source code" words, is included in license, or in documentation if license
-  is not available, and in source code comments of resulting package. The
-  full text is in `license.txt` beside the source.
-- 7z archives are read with the LZMA SDK (`port/src/external/lzma`), public
-  domain, Igor Pavlov.
+- Perfect Dark is © Rare / Microsoft. This project ships no game assets and is not affiliated with either.
+- RAR archives are read with RARLAB's UnRAR source (`port/src/external/unrar`), © Alexander Roshal, under its own licence: UnRAR source code may be used in any software to handle RAR archives without limitations free of charge, but cannot be used to develop RAR (WinRAR) compatible archiver and to re-create RAR compression algorithm, which is proprietary. Distribution of modified UnRAR source code in separate form or as a part of other software is permitted, provided that full text of this paragraph, starting from "UnRAR source code" words, is included in license, or in documentation if license is not available, and in source code comments of resulting package. The full text is in `license.txt` beside the source.
+- 7z archives are read with the LZMA SDK (`port/src/external/lzma`), public domain, Igor Pavlov.

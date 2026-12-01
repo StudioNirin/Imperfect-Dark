@@ -2534,3 +2534,52 @@ changed no pixel from the spawn. Its star field and pinned moon already
 follow through `bgstage`/`roomstage`, and lvReset's star reset (a jump table
 entry for 0x32) through the same `bgstage` map. The other changed sites are
 the texture segment's addresses, the weather and the no-op `player_tick` word.
+
+## Built-in PD Plus characters (2026-11-29)
+
+Phase 1 ships four files and three tables from Wreck's PD Plus v1 in
+`assets/pdplus/`, extracted with `tools/importmod` from
+`PerfectDark_Plus_patch_v1.xdelta` (zip on the N64 Vault page). The patch is
+an in-place one: 97 code words and 2472 data words differ; the character
+part is `g_HeadsAndBodies` rows 112 (Dr Caroll, `Ccarroll2Z` +
+`Ghand_carollZ`) and 132 (Skedar, `Cskedar2Z` + `Ghand_skedarZ`), plus the
+`g_MpBodies` rows 56 and 55 that select them. Hands come in on the
+`headorbody.handfilenum` field (`bondgun.c:5341`), not through weapon defs.
+
+`fsBuiltinModDir()` mounts the directory as a maps-only dir (both `$E/` and
+`./` are tried, so a dev tree works), `modBuiltinInit()` pins the four model
+files to it and applies only `modelstates`, `headsandbodies` and `mpbodies`
+from its `segs/data`. It runs **after** `romdataInit()` - before that the
+file table is empty and moddata registers every name as a new slot. Applied
+before an overlay mod's own config so a mod can override it. `nethash.c`
+hashes the same six files as a `builtin` component.
+
+Packaging: `tools/package/package.sh` copies `assets/`; `updateWantAsset()`
+accepts `assets/` for future assets archives. There is no assets archive in
+CI yet, so Check for Updates alone does not install the files into an old
+folder.
+
+Known gaps: no XBLA `xbla_<record>` material mapping yet, so the characters
+use the PD+ low-res textures; the screenshot-based third-person pose check
+has not been captured headlessly (the user's own in-game run confirms the
+fix). Swapping a mod from the Perfect Menu may need a restart to restore
+the built-in rows, because `modTablesSnapshot()` runs before this import.
+
+Two follow-ups from playing a build in `run/`: the dev tree keeps the exe in
+`build/` or `run/` while the assets live at the repo root, so
+`fsBuiltinModDir()` also tries `$E/../assets/pdplus` and `./../assets/pdplus`.
+PD+'s name text ids point into its own `LoptionsE`, which is not bundled, so
+`mpGetBodyName()` calls `modBuiltinBodyName()` for bodies 132 and 112; without
+that they read as stock strings and look absent in the 100-row XBLA list.
+Zombies spawns infected chrs with `BODY_SKEDAR` (92), which PD+ never changed,
+so `zombies.inc` and the player's `varyheight` checks now ask
+`modBuiltinSkedarBody()` (132 when the bundled data is active, 92 otherwise).
+
+The XBLA fit for the bundled Skedar is `model-packs/builtin/Cskedar2Z.obj`,
+copied from `build/model-dumps/pd-xbla/CskedarZ.obj` with the material name
+kept as `xbla_13d5`. CMake embeds it beside the DB-Shotgun's meshes, and
+`modelpackBuiltinPath()` serves it for file slot 2016 only while
+`xblaSwitchGetEnabled()` is true; otherwise the N64 model from pdplus stands.
+Verbose check: `xblamesh: material 000013d5 -> record 5077`. This replaces the
+PD+ Skedar's geometry with the release's mesh (same character, different
+triangulation); Dr Caroll has no XBLA fit and stays on the N64 textures.

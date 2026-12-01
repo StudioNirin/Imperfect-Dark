@@ -327,6 +327,11 @@ int main(int argc, const char **argv)
 		audioInit();
 	}
 	romdataInit();
+	// The Skedar and Dr Caroll rows shipped with this fork, imported the same
+	// way a mod's data segment is: after the ROM file table exists, so the
+	// names resolve to stock files where they should, and before any overlay
+	// mod's own config is read.
+	modBuiltinInit();
 	modloaderInit();
 
 	g_ValidGbcRomFound = romdataCheckGbcRom();

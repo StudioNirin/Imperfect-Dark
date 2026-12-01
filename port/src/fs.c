@@ -38,6 +38,9 @@ static s32 numModDirs;
 // just in its own levels. Directories past the first are reached solely
 // through file slots pinned to them by the mod loader.
 static s32 numOverlayModDirs;
+// Content shipped with the fork (PD Plus's Skedar and Dr Caroll files), mounted
+// once at boot and again whenever the menu swaps the overlay mod.
+static s32 builtinModDir = -1;
 // --portable: everything lives beside the executable. Set in fsInit(), and kept
 // because fsAddModDir() is called again after the config is read.
 static s32 portable;
@@ -661,6 +664,29 @@ s32 fsAddMapsDir(const char *path)
 	return fsAddModDirWith(path, 0);
 }
 
+s32 fsBuiltinModDir(void)
+{
+	if (builtinModDir < 0) {
+		static const char *const candidates[] = {
+			"$E/assets/pdplus", "./assets/pdplus",
+			// dev trees run the exe from build/ or run/, with the shipped
+			// assets at the repository root
+			"$E/../assets/pdplus", "./../assets/pdplus",
+		};
+
+		const u32 numcands = sizeof(candidates) / sizeof(candidates[0]);
+
+		for (u32 i = 0; i < numcands; ++i) {
+			if (fsFileSize(candidates[i]) >= 0) {
+				builtinModDir = fsAddMapsDir(candidates[i]);
+				break;
+			}
+		}
+	}
+
+	return builtinModDir;
+}
+
 s32 fsGetNumOverlayModDirs(void)
 {
 	return numOverlayModDirs;
@@ -1035,6 +1061,10 @@ void fsReplaceModDir(const char *path)
 			fsAddMapsDir(kept[i]);
 		}
 	}
+
+	// The shipped character files are pinned to this dir; a swap must keep it.
+	builtinModDir = -1;
+	fsBuiltinModDir();
 }
 
 /**
