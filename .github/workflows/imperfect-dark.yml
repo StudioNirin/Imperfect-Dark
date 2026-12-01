@@ -89,9 +89,11 @@ jobs:
           # closure; anything outside /mingw64 ships with Windows already -
           # winhttp.dll, which carries Ghost Trials' network half, among them.
           ldd bin/pd.x86_64.exe | awk '/=> \/mingw64/ { print $3 }' | sort -u | xargs -r cp -t bin/
-          # MSYS2's SDL2 is the sdl2-compat shim, which loads SDL3.dll. Both
-          # have to travel: a package with only the shim says "Failed loading
-          # SDL3 library" before the game gets a chance to start.
+          # MSYS2's SDL2 is the sdl2-compat shim, which loads SDL3.dll. ldd on
+          # the exe does not walk that DLL-to-DLL edge, so copy the shim's
+          # dependency and its own dependency explicitly. A package with only
+          # the shim says "Failed loading SDL3 library" before the game starts.
+          cp /mingw64/bin/SDL3.dll /mingw64/bin/libiconv-2.dll bin/
           for dll in SDL2.dll SDL3.dll libiconv-2.dll; do
             test -f "bin/$dll" || { echo "::error::$dll is missing from the package"; exit 1; }
           done
