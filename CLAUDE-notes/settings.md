@@ -207,3 +207,77 @@ same thing sitting in one file, and `menuhandlerBind`'s "first filled slot" fix
 belongs to it. Deleting it is a line-range job across interleaved code: resolve
 every boundary first and refuse to write if they overlap, which is the guard that
 stopped one such attempt from corrupting this file rather than only warning.
+
+## A punch on its own button, and the shield that comes back (2026-11-30)
+
+Two Mods additions in one pass: **Melee Button** (`Mod.MeleeButton`, a checkbox
+under Falcon Punch on the Mods page, the online Room Rules page and the Combat
+Simulator's Weapons page) and **Spartan Shield** (`MPOPTION_SPARTANSHIELD`, a
+checkbox on all ten Scenario pages).
+
+**The melee button is not a second move.** `handTickAttack` (prop.c) reads
+`BUTTON_MELEE` (`CONT_0200`, a slot no command had ever used, so `CK_0200` needed
+no new bit) and runs the unarmed `FUNC_PRIMARY` gset - never the disarm, which is
+a function of its own the route cannot reach. With Falcon Punch on it calls the
+same `meleeFalconLockOn()` the fire button's punch does, so one melee is one move
+and the cooldown is `ZOM_FALCON_COOLDOWN`; with it off the swing is in place and
+the cooldown is `MELEEBUTTON_COOLDOWN` (36 ticks). The first-person look is the
+pistol whip for every weapon: `meleewhip` on the player makes
+`meleeFalconStartPunchAnim` take `weaponGetFunctionById(WEAPON_FALCON2,
+FUNC_SECONDARY)->fire_animation` instead of the fist's. The Falcon 2's whip
+animates the shared gun-hold node, so the whole view model swings together on
+any gun. The tranquilizer's secondary is the lethal injection, not a whip: it
+animates the tranquilizer's own parts and fires a dart, so it both detaches the
+hand from the held gun and reads as a different move - it is never used for a
+melee button. The read is at runtime, not a stored animation number, so a mod
+that retargets the Falcon 2's whip anim is followed. The gates are `netIsLocalSlot`
+(another machine's seat reads this machine's pad), alive, eyespy not deployed, and
+not across a reload, a gun change or the function switch. The melee button also
+clears `hand->unk0d0f_02` after `handInflictMeleeDamage`: a missed melee swing
+sets that flag, which triggers the shot path that fires a real hitscan bullet out
+of the held gun with no ammo spent, which is not what a punch with a gun should do.
+
+**RB moves to it only where fire mode can spare it.** The default pad table keeps
+RB on `CK_LTRIG`; `inputApplyMeleeButton()` moves it to `CK_0200` only while
+Akimbo Triggers is on, because there the D-pad carries both fire mode buttons and
+RB is the duplicate that option's own note describes. Unticking the button hands
+RB back to fire mode only if fire mode has no controller bind of its own. Player
+1's keyboard R goes to the melee either way: it had sat in `CK_X`, and no code has
+ever read `CK_X` or `CK_Y`, so that row is a dead slot the bind list hides - the
+mend only moves R off it, or takes it when it is bound nowhere, so a player who
+bound R themselves keeps it where they put it. Both mends run at startup
+(`main.c`), after the Akimbo one, which owns D-pad left and right.
+
+**The binds pages are indexed by row position, not by name.** `menuBinds[]` names
+the rows, and `bindDeviceRow()` finds a row's command from `item - base`: the two
+LIVE pages are `g_ExtendedBindsKbMenuItems` and `g_ExtendedBindsPadMenuItems`, and
+`g_ExtendedBindsMenuItems` is the inert single page (settings.md's "Left to
+delete"). A new command therefore needs one `DEFINE_MENU_BIND_DEVICE()` at the
+same index in **both** device arrays, or every row after the insertion silently
+wears the next row's name and the last row falls off the page. All four tables are
+25 rows now; count them before adding a sixth command.
+
+**The Melee Button's field is in `struct modpreset`, which the 2026-11-14 section
+above says not to do.** It follows the committed Falcon Punch field rather than
+the advice: `meleebutton` sits after `falconpunch`, off in every preset, and the
+read path chains a second `count == ARRAYCOUNT(values) - 1` clause that inserts at
+`offsetof(struct modpreset, meleebutton)` after the kill feed's clause has run, so
+a note predating both is repaired by both, in that order, and
+`MODENHANCE_SAVED_VERSION` stays 2. It works, but the warning still stands: the
+insert lands in the middle of the list, so the clause has to know where each field
+went, which is exactly the cost the note was written to avoid.
+
+**Headless testing, what this box can and cannot stage.** `--falcon-debug` holds
+the local seat's trigger in, so a run with it on cannot attribute a punch to the
+melee button - the stock fire-button punch lands too. The right stick is not read
+in the default control mode, so a headless run cannot turn the seat's head with
+`rstick_x`; `inputMouseGetScaledDelta()` can (the net gates' `--net-test-aimat`
+turns by the same channel, in the same units: the target's angle off the view axis
+divided by 3.5, clamped). `--net-test-aimat`'s walk will not stage melee proximity
+- the two seats circle or stop and the duel never closes to punching distance.
+What does put a body in front of the seat is the Zombies scenario
+(`--boot-stage <arena> --mp-scenario 9`), where the infected come to the human: the
+landed punches (5.0 each, `func0f0341dc` attributed to the pressing seat's prop)
+were seen there, with the lock-on arming off the button exactly as the fire button
+arms it. Zombies do not run in a `--net-test-host` match, so a client's melee hit
+over the wire is the one part left to a playtest.

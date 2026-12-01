@@ -189,6 +189,14 @@ struct menuitem g_ZombiesOptionsMenuItems[] = {
 		menuhandlerMpCheckboxOption,
 	},
 	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Spartan Shield",
+		MPOPTION_SPARTANSHIELD,
+		menuhandlerMpCheckboxOption,
+	},
+	{
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,

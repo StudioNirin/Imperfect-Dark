@@ -626,6 +626,7 @@ void playermgrAllocatePlayer(s32 index)
 	g_Vars.players[index]->meleelungetime60 = 0;
 	g_Vars.players[index]->meleecooldown60 = 0;
 	g_Vars.players[index]->meleefalconanimstarted = false;
+	g_Vars.players[index]->meleewhip = false;
 #endif
 	g_Vars.players[index]->pausemode = PAUSEMODE_UNPAUSED;
 	g_Vars.players[index]->pausetime60 = 0;

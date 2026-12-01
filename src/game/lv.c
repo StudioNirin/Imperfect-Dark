@@ -80,6 +80,7 @@
 #include "game/smoke.h"
 #include "game/sparks.h"
 #include "game/splat.h"
+#include "game/spartanshield.h"
 #include "game/stars.h"
 #include "game/stubs/game_013540.h"
 #include "game/stubs/game_015260.h"
@@ -3422,6 +3423,7 @@ void lvTick(void)
 #endif
 		menuTick();
 		if (!NET_CLIENT) scenarioTick(); // netplay C13
+		spartanshieldTickAll(); // host-authoritative, gated inside (spartanshield.c)
 
 		if (!g_MainIsEndscreen) {
 			propsTick();

@@ -44,6 +44,7 @@ struct modoptions g_ModOptions = {
 	MODROLL_EVERYONE,         // roll: the dodge is this fork's own control now, so a new install has it
 	false,                    // melee
 	true,                     // falconpunch: the reworked punch, on until unticked (user)
+	true,                     // meleebutton: the melee button, the fork's own control, on like the dodge
 	false,                    // flinch
 	SPAWNWEAPON_OFF,          // spawnweapon
 	1,                        // spawnakimbo: a pair, so an Akimbo install spawns what it always did
@@ -273,6 +274,24 @@ bool modIsFalconPunchEnabled(void)
 #endif
 
 	return g_ModOptions.falconpunch != 0;
+}
+
+/**
+ * Whether the melee button is live: a punch on its own button whatever the
+ * hand holds (prop.c). Like the falcon's own, off in a trial - it is a move a
+ * player can use on a route - and it follows the tickbox elsewhere (default
+ * on: it is the fork's own control, and its button leaves fire mode where the
+ * D-pad already has it).
+ */
+bool modIsMeleeButtonEnabled(void)
+{
+#ifndef PLATFORM_N64
+	if (modGhostTrialRulesApply()) {
+		return false;
+	}
+#endif
+
+	return g_ModOptions.meleebutton != 0;
 }
 
 /**

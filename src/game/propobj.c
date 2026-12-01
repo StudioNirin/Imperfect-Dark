@@ -44,6 +44,7 @@
 #include "game/explosions.h"
 #include "game/smoke.h"
 #include "game/sparks.h"
+#include "game/spartanshield.h"
 #include "game/game_1531a0.h"
 #include "game/bg.h"
 #include "game/stagetable.h"
@@ -21072,7 +21073,11 @@ s32 objTestForPickup(struct prop *prop)
 		struct shieldobj *shield = (struct shieldobj *) prop->obj;
 		bool ignore = false;
 
-		if (shield->amount <= playerGetShieldFrac()) {
+		// A Spartan Shield match has no floor pickups; refuse one anyway if
+		// a setup placed it directly, so it cannot refill the bar.
+		if (spartanshieldIsOn()) {
+			ignore = true;
+		} else if (shield->amount <= playerGetShieldFrac()) {
 			ignore = true;
 		} else if (g_Vars.normmplayerisrunning
 				&& g_MpSetup.scenario == MPSCENARIO_HOLDTHEBRIEFCASE

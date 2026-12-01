@@ -28,6 +28,7 @@
 #include "game/padhalllv.h"
 #include "game/propobj.h"
 #include "game/splat.h"
+#include "game/spartanshield.h"
 #include "bss.h"
 #include "lib/collision.h"
 #include "lib/model.h"
@@ -719,6 +720,8 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 			botinvSwitchToWeapon(chr, mpweapon->weaponnum, FUNC_PRIMARY);
 		}
 #endif
+
+		spartanshieldGrant(chr);
 	}
 }
 

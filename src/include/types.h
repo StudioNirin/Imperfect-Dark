@@ -1500,6 +1500,10 @@ struct chrdata {
 	// (CHRHFLAG_ONBONDSSCREEN is any agent's: coopNoteChrOnScreen())
 	u16 coopagentseen;
 #endif
+
+	// Spartan Shield: 60Hz ticks left before this chr's shield starts to
+	// regenerate. Appended so no existing chrdata offset moves.
+	f32 spartanshielddelay;
 };
 
 // This appears to be misnamed. Not only is it projectiles such as grenades and
@@ -3170,6 +3174,11 @@ struct player {
 	// hit lands instead of before the dash. Set when the lunge starts,
 	// cleared when that delayed animation is started.
 	bool meleefalconanimstarted;
+	// The melee button's punch while a gun is held swings the pistol-whip
+	// animation with the gun attached instead of the bare fist (prop.c).
+	// Set when the button's swing arms, and the lunge tick reads it to know
+	// a gun's dash is in flight and what to animate at its end.
+	bool meleewhip;
 };
 
 struct ailist {

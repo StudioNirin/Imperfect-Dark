@@ -28,6 +28,7 @@
 #include "game/modbodies.h"
 #include "game/modrandom.h"
 #include "game/modrun.h"
+#include "game/spartanshield.h"
 #include "game/mplayer/mplayer.h"
 #include "game/pad.h"
 #include "game/propobj.h"
@@ -977,14 +978,18 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 				}
 
 				if (weaponHost(mpweapon->weaponnum) == WEAPON_MPSHIELD) {
-					struct shieldobj *shield = (struct shieldobj *)weapon;
-					shield->base.modelnum = MODEL_CHRSHIELD;
-					shield->base.type = OBJTYPE_SHIELD;
-					shield->base.flags |= OBJFLAG_01000000 | OBJFLAG_INVINCIBLE;
-					shield->base.flags2 |= OBJFLAG2_IMMUNETOEXPLOSIONS | OBJFLAG2_IMMUNETOGUNFIRE;
-					shield->initialamount = 1;
-					shield->amount = 1;
-					setupCreateObject(&shield->base, cmdindex);
+					// Spartan Shield is handed out at spawn, so there is
+					// nothing for a floor pickup to do.
+					if (!spartanshieldIsOn()) {
+						struct shieldobj *shield = (struct shieldobj *)weapon;
+						shield->base.modelnum = MODEL_CHRSHIELD;
+						shield->base.type = OBJTYPE_SHIELD;
+						shield->base.flags |= OBJFLAG_01000000 | OBJFLAG_INVINCIBLE;
+						shield->base.flags2 |= OBJFLAG2_IMMUNETOEXPLOSIONS | OBJFLAG2_IMMUNETOGUNFIRE;
+						shield->initialamount = 1;
+						shield->amount = 1;
+						setupCreateObject(&shield->base, cmdindex);
+					}
 					createweapon = false;
 				}
 				break;

@@ -3195,7 +3195,12 @@ s32 langpackIsCjk(void);
 #define MPOPTION_CTC_SHOWONRADAR        0x00002000
 #define MPOPTION_KOH_HILLONRADAR        0x00004000
 #define MPOPTION_KOH_MOBILEHILL         0x00008000
-#define MPOPTION_00010000               0x00010000
+// Spartan Shield: a regenerating shield handed to everyone in the match.
+// The ROM's data set this bit in the stock setup and in Challenge 13, but no
+// code has ever read it (the upstream decomp leaves it unnamed too). It was
+// therefore dead, and its old value is cleared from both places so a fresh
+// match still plays without it.
+#define MPOPTION_SPARTANSHIELD          0x00010000
 #define MPOPTION_HTM_HIGHLIGHTTERMINAL  0x00020000
 #define MPOPTION_HTM_SHOWONRADAR        0x00040000
 #define MPOPTION_PAC_HIGHLIGHTTARGET    0x00080000
@@ -5506,6 +5511,11 @@ enum weaponnum {
 // and a bit that means one thing to a save and another to the code is how the
 // Mod Options bind rows crashed.
 #define BUTTON_SPRINT         CONT_0100
+
+// The dedicated melee button: a punch any time, whatever the hand holds
+// (prop.c's melee button). CONT_0200 has never been named, read, or had a bind
+// line anywhere, so an old config cannot be carrying it as something else.
+#define BUTTON_MELEE          CONT_0200
 
 #define BUTTON_UI_ACCEPT      CONT_0010
 #define BUTTON_UI_CANCEL      CONT_0020

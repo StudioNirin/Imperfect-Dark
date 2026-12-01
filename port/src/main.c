@@ -310,6 +310,13 @@ int main(int argc, const char **argv)
 	if (g_ModOptions.akimbotriggers) {
 		inputApplyAkimboTriggers(1);
 	}
+	// The same for the melee button: a config written before it existed has
+	// no line for its slot, and this moves RB (and player 1's R) onto it.
+	// After the akimbo mend, which owns D-pad left and right; this one owns
+	// RB and leaves the akimbo function alone while the option is on.
+	if (g_ModOptions.meleebutton) {
+		inputApplyMeleeButton(1);
+	}
 	videoSetCleanTextOutlines(g_ModOptions.cleantext);
 	videoSetTextureEnhance(modGetTextureEnhanceScale(), modGetSmoothTextScale());
 	videoSetVividColours(modGetVividSaturation(), modGetVividContrast());
@@ -719,6 +726,7 @@ PD_CONSTRUCTOR static void gameConfigInit(void)
 	configRegisterInt("Mod.CombatRoll", &g_ModOptions.roll, MODROLL_OFF, MODROLL_PLAYERSONLY);
 	configRegisterInt("Mod.MeleeCombos", &g_ModOptions.melee, 0, 1);
 	configRegisterInt("Mod.FalconPunch", &g_ModOptions.falconpunch, 0, 1);
+	configRegisterInt("Mod.MeleeButton", &g_ModOptions.meleebutton, 0, 1);
 	configRegisterInt("Mod.FlinchWhenShot", &g_ModOptions.flinch, 0, 1);
 	configRegisterInt("Mod.StartArmed", &g_ModOptions.spawnweapon, SPAWNWEAPON_OFF, SPAWNWEAPON_LOADOUT);
 	configRegisterInt("Mod.StartArmedAkimbo", &g_ModOptions.spawnakimbo, 0, 1);

@@ -94,6 +94,7 @@
 #include "game/options.h"
 #include "game/propobj.h"
 #include "game/splat.h"
+#include "game/spartanshield.h"
 #include "game/mpstats.h"
 #include "bss.h"
 #include "lib/ailist.h"
@@ -1793,6 +1794,7 @@ void playerSpawn(void)
 
 	invGiveSingleWeapon(WEAPON_UNARMED);
 	playerSetShieldFrac(0);
+	spartanshieldGrant(g_Vars.currentplayer->prop->chr);
 
 	if (cheatIsActive(CHEAT_JOSHIELD)) {
 		playerSetShieldFrac(1);
@@ -3961,6 +3963,15 @@ void playerTickDamageAndHealth(void)
 	}
 #endif
 
+	// Spartan Shield: the bar normally closes a few seconds after a hit. Hold
+	// it open for the whole refill so the player can watch the shield come back.
+	if (spartanshieldIsRegening(g_Vars.currentplayer->prop->chr)
+			&& (g_Vars.currentplayer->healthshowmode == HEALTHSHOWMODE_HIDDEN
+				|| g_Vars.currentplayer->healthshowmode == HEALTHSHOWMODE_CLOSING)) {
+		g_Vars.currentplayer->healthshowmode = HEALTHSHOWMODE_CURRENT;
+		g_Vars.currentplayer->healthshowtime = 0;
+	}
+
 	/**
 	 * Handle updating the health bar.
 	 *
@@ -4049,7 +4060,8 @@ void playerTickDamageAndHealth(void)
 				}
 
 				if (g_Vars.currentplayer->healthshowtime >= g_HealthDamageTypes[g_Vars.currentplayer->healthdamagetype].closestartframe
-						&& !currentPlayerIsMenuOpenInSoloOrMp()) {
+						&& !currentPlayerIsMenuOpenInSoloOrMp()
+						&& !spartanshieldIsRegening(g_Vars.currentplayer->prop->chr)) {
 					g_Vars.currentplayer->healthshowmode = HEALTHSHOWMODE_CLOSING;
 					g_Vars.currentplayer->healthshowtime = g_HealthDamageTypes[g_Vars.currentplayer->healthdamagetype].closestartframe;
 				}

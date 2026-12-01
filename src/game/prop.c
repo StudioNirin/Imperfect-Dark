@@ -13,6 +13,7 @@
 #include "game/chr.h"
 #include "game/modbodies.h"
 #include "game/modoptions.h"
+#include "game/options.h"
 #include "game/gfxmemory.h"
 #include "game/prop.h"
 #include "game/propsnd.h"
@@ -39,6 +40,7 @@
 #include "game/modrules.h"
 #include "bss.h"
 #include "lib/collision.h"
+#include "lib/joy.h"
 #include "lib/lib_17ce0.h"
 #ifndef PLATFORM_N64
 #include "geroom.h"
@@ -1728,6 +1730,9 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 #define ZOM_FALCON_HIT   60.0f // how close the dash has to get to land
 #define ZOM_FALCON_COOLDOWN TICKS(120) // two seconds before the fist swings again
 #define ZOM_FALCON_ANIMLEAD 8 // animation frames up to the strike keyframe
+#define MELEEBUTTON_COOLDOWN TICKS(36) // the melee button's plain swing: about
+// half a second, the pace Halo keeps its melee at. With the lunge option on
+// the button takes ZOM_FALCON_COOLDOWN instead, one melee being one move.
 
 /**
  * Play the unarmed fist swing now, in the first person and on the body.
@@ -1737,6 +1742,22 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 static void meleeFalconStartPunchAnim(s32 handnum, struct gset *gset)
 {
 	struct weaponfunc *func = gsetGetWeaponFunction(gset);
+
+	// The melee button's swing while a gun is held takes the pistol whip
+	// instead of the bare fist: the Falcon 2's melee animation, read live from
+	// its function rather than as a stored number. The whip animates the shared
+	// gun-hold node, so the whole view model swings together on any weapon.
+	// (The tranquilizer's secondary is the lethal injection, which is a dart
+	// shot, and animates the tranquilizer's own parts, so it is neither right
+	// for this nor a safe generic swing.) The bare fist keeps its own swing,
+	// which is the animation for that.
+	if (g_Vars.currentplayer->meleewhip) {
+		struct weaponfunc *whip = weaponGetFunctionById(WEAPON_FALCON2, FUNC_SECONDARY);
+
+		if (whip && (whip->type & 0xff) == INVENTORYFUNCTYPE_MELEE && whip->fire_animation) {
+			func = whip;
+		}
+	}
 
 	if (func && func->fire_animation) {
 		bgunStartAnimation(func->fire_animation, handnum, &g_Vars.currentplayer->hands[handnum]);
@@ -1990,8 +2011,9 @@ void handTickAttack(s32 handnum)
 {
 	// Falcon Punch: the seat's own cooldown bookkeeping. It runs even when
 	// the hand is idle, so the two seconds count from the punch rather than
-	// from the next press.
-	if (handnum == HAND_RIGHT && modIsFalconPunchEnabled()
+	// from the next press. The melee button shares the same lockout, so its
+	// own swing is counted down here too.
+	if (handnum == HAND_RIGHT && (modIsFalconPunchEnabled() || modIsMeleeButtonEnabled())
 			&& g_Vars.currentplayer->meleecooldown60 > 0) {
 		g_Vars.currentplayer->meleecooldown60 -= g_Vars.lvupdate60;
 	}
@@ -2003,8 +2025,71 @@ void handTickAttack(s32 handnum)
 
 		if (gset.weaponnum == WEAPON_UNARMED && gset.weaponfunc == FUNC_PRIMARY) {
 			meleeFalconLungeTick(handnum, &gset);
+		} else if (g_Vars.currentplayer->meleewhip && g_Vars.currentplayer->meleelungetime60 > 0) {
+			// The melee button's dash with a gun in hand: the same lunge
+			// machinery, the punch's own gset for the damage, and the whip
+			// at its end (meleeFalconStartPunchAnim reads meleewhip to know
+			// which animation to play there).
+			struct gset punch = {WEAPON_UNARMED, 0, 0, FUNC_PRIMARY};
+
+			meleeFalconLungeTick(handnum, &punch);
 		}
 	}
+
+#ifndef PLATFORM_N64
+	// The melee button: a punch any time, whatever the hand holds (the user's
+	// Halo-style request). It joins the fire button's melee rather than being
+	// a second move: with the lunge option on it locks on and dashes like
+	// that, and with it off it is the swing in place. It is always the punch
+	// - the gset is the unarmed's primary function, never the disarm, which
+	// is a function of its own the route never takes. The damage is the stock
+	// punch's, so it resets the Spartan Shield's regen the same way, and the
+	// hit goes through handInflictMeleeDamage / the lunge's own strike, so
+	// netplay attribution is the melee's that already works.
+	if (handnum == HAND_RIGHT && modIsMeleeButtonEnabled()
+			// Another machine's seat reads this machine's pad, not its own
+			// (netplay: its input arrives in commands and its own shot code
+			// runs there). Only a seat this machine drives can press.
+			&& netIsLocalSlot(g_Vars.currentplayernum)
+			&& !g_Vars.currentplayer->isdead
+			// A deployed eyespy is the body's whole posture; no arm to swing
+			&& !(g_Vars.currentplayer->eyespy && !g_Vars.currentplayer->eyespy->held)
+			// Not across a reload, a gun change or the function switch
+			&& g_Vars.currentplayer->hands[handnum].state != HANDSTATE_RELOAD
+			&& g_Vars.currentplayer->hands[handnum].state != HANDSTATE_CHANGEGUN
+			&& g_Vars.currentplayer->hands[handnum].state != HANDSTATE_CHANGEFUNC
+			&& g_Vars.currentplayer->meleecooldown60 <= 0) {
+		const u32 pressed = joyGetButtonsPressedThisFrame(
+				optionsGetContpadNum1(g_Vars.currentplayerstats->mpindex), BUTTON_MELEE);
+
+		if (pressed) {
+			struct player *player = g_Vars.currentplayer;
+			struct gset punch = {WEAPON_UNARMED, 0, 0, FUNC_PRIMARY};
+			bool locked = false;
+
+			chrUncloakTemporarily(player->prop->chr);
+			// A gun in hand swings the whip; the bare fist keeps its anim
+			player->meleewhip = bgunGetWeaponNum(handnum) != WEAPON_UNARMED;
+
+			if (modIsFalconPunchEnabled()) {
+				locked = meleeFalconLockOn();
+			}
+
+			player->meleecooldown60 = locked || modIsFalconPunchEnabled()
+					? ZOM_FALCON_COOLDOWN : MELEEBUTTON_COOLDOWN;
+
+			if (!locked) {
+				meleeFalconStartPunchAnim(handnum, &punch);
+				handInflictMeleeDamage(handnum, &punch, false);
+				// A missed melee swing sets unk0d0f_02, which triggers the shot
+				// path below - with a gun in hand that would fire a real bullet,
+				// out of the held gun, with no ammo spent. The melee is a punch,
+				// not a shot: clear the flag so only the punch stands.
+				player->hands[handnum].unk0d0f_02 = false;
+			}
+		}
+	}
+#endif
 
 	if (g_Vars.currentplayer->hands[handnum].unk0d0f_02) {
 		s32 doit = true;

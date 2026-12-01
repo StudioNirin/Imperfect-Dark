@@ -7,6 +7,7 @@
 #include <PR/os_cont.h>
 #include "platform.h"
 #include "net/net.h"
+#include "game/modoptions.h"
 #include "input.h"
 #include "video.h"
 #include "config.h"
@@ -247,6 +248,11 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		{ CK_2000,          SDL_SCANCODE_LCTRL,  0                   },
 		{ CK_0100,          SDL_SCANCODE_LSHIFT, 0                   },
 		{ CK_0400,          0,                   0                   },
+		// The melee button: R. The row above has always carried R in the
+		// table, but nothing in the game has ever read that slot, so the key
+		// is free for a command of its own; the bind list can show it because
+		// that row's name is hidden.
+		{ CK_0200,          SDL_SCANCODE_R,      SDL_SCANCODE_R      },
 		{ CK_1000,          SDL_SCANCODE_V,      0                   },
 		{ CK_ACCEPT,        SDL_SCANCODE_RETURN, SDL_SCANCODE_E      },
 		{ CK_CANCEL,        VK_MOUSE_RIGHT,      0                   },
@@ -260,6 +266,10 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		// weapon back now)
 		{ CK_DPAD_L, SDL_CONTROLLER_BUTTON_DPAD_LEFT,    },
 		{ CK_DPAD_D, SDL_CONTROLLER_BUTTON_LEFTSHOULDER  },
+		// RB stays on fire mode in the table: the melee button takes it only
+		// while Akimbo Triggers is on, since there the D-pad carries fire mode
+		// (inputApplyMeleeButton). A player who wants it the other way can bind
+		// it on the Melee row, which this option adds.
 		{ CK_LTRIG,  SDL_CONTROLLER_BUTTON_RIGHTSHOULDER },
 		{ CK_RTRIG,  VK_JOY1_LTRIG - VK_JOY1_BEGIN       },
 		{ CK_ZTRIG,  VK_JOY1_RTRIG - VK_JOY1_BEGIN       },
@@ -821,6 +831,7 @@ void inputApplyAkimboTriggers(s32 on)
 		const u32 base = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS;
 		const u32 lt = base + (VK_JOY1_LTRIG - VK_JOY1_BEGIN);
 		const u32 lb = base + SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+		const u32 rb = base + SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
 		const u32 dup = base + SDL_CONTROLLER_BUTTON_DPAD_UP;
 		const u32 ddown = base + SDL_CONTROLLER_BUTTON_DPAD_DOWN;
 		const u32 dleft = base + SDL_CONTROLLER_BUTTON_DPAD_LEFT;
@@ -844,6 +855,14 @@ void inputApplyAkimboTriggers(s32 on)
 			inputRemoveBind(ctrl, CK_C_R, dright);
 			inputRemoveBind(ctrl, CK_LTRIG, dright); // where the first build put it
 			inputEnsureBind(ctrl, CK_DPAD_R, dright);
+
+			// The melee button's mend owns RB while that is on: RB is the
+			// melee button there, and these D-pad buttons above are fire
+			// mode, so RB must not be pulled back. Ticking the melee option
+			// off puts it back (inputApplyMeleeButton(0)).
+			if (!g_ModOptions.meleebutton) {
+				inputEnsureBind(ctrl, CK_LTRIG, rb);
+			}
 
 			// The keyboard, which is player 1's, has no D-pad up key by
 			// default: G opens the right hand's menu as Q opens the left's.
@@ -891,6 +910,88 @@ void inputApplyAkimboTriggers(s32 on)
 			inputRemoveBind(ctrl, CK_LTRIG, dright);
 			inputRemoveBind(ctrl, CK_DPAD_R, dright);
 			inputEnsureBind(ctrl, CK_C_R, dright);
+		}
+	}
+}
+
+static s32 inputHasPadBind(s32 ctrl, u32 ck);
+
+/** Whether any command on this controller has the key bound */
+static s32 inputHasBindAnywhere(s32 ctrl, u32 vk)
+{
+	for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+		if (inputHasBind(ctrl, ck, vk)) {
+			return 1;
+		}
+	}
+
+	return 0;
+}
+
+/**
+ * The melee button's binds (prop.c): RB on pads, R on player 1's keyboard.
+ *
+ * On, at every startup. RB is fire mode's button in the default table, and it
+ * moves to the melee only while Akimbo Triggers is on, because there the D-pad
+ * carries both fire mode buttons and RB is the spare the option's own note
+ * describes. With the triggers off RB stays on fire mode, which would
+ * otherwise be left without a controller button at all; the melee row keeps
+ * the keyboard's R, and a pad player can bind their own melee there. An RB the
+ * player has bound somewhere else is never moved, and a pad with nothing on RB
+ * at all is given the melee.
+ *
+ * The keyboard's R joins the melee whatever the pad did. R only moves off the
+ * dead slot the old default parked it in, or is given when it is bound
+ * nowhere: a player who bound R themselves keeps it where they put it.
+ *
+ * Off: RB leaves the melee row, and goes back to fire mode if fire mode has no
+ * controller button of its own - a hand-made fire mode bind is never
+ * overwritten, and with the akimbo triggers on the D-pad holds it, so nothing
+ * is moved at all.
+ */
+void inputApplyMeleeButton(s32 on)
+{
+	for (s32 ctrl = 0; ctrl < INPUT_MAX_CONTROLLERS; ++ctrl) {
+		const u32 rb = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS
+				+ (SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+
+		if (on) {
+			if (inputHasBind(ctrl, CK_LTRIG, rb)) {
+				if (g_ModOptions.akimbotriggers) {
+					inputRemoveBind(ctrl, CK_LTRIG, rb);
+					inputEnsureBind(ctrl, CK_0200, rb);
+				}
+			} else if (!inputHasBind(ctrl, CK_0200, rb) && !inputHasBindAnywhere(ctrl, rb)) {
+				inputEnsureBind(ctrl, CK_0200, rb);
+			}
+
+			// Player 1's keyboard. R sat in a slot the game never read; it
+			// moves to the melee when that is where it is, or when it is
+			// bound nowhere at all.
+			if (ctrl == 0) {
+				const u32 rkey = VK_KEYBOARD_BEGIN + SDL_SCANCODE_R;
+				s32 wherewitis = -1;
+
+				for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+					if (inputHasBind(ctrl, ck, rkey)) {
+						wherewitis = ck;
+					}
+				}
+
+				if (wherewitis == CK_X || wherewitis < 0) {
+					if (wherewitis >= 0) {
+						inputRemoveBind(ctrl, wherewitis, rkey);
+					}
+
+					inputEnsureBind(ctrl, CK_0200, rkey);
+				}
+			}
+		} else if (inputHasBind(ctrl, CK_0200, rb)) {
+			inputRemoveBind(ctrl, CK_0200, rb);
+
+			if (!inputHasPadBind(ctrl, CK_LTRIG)) {
+				inputEnsureBind(ctrl, CK_LTRIG, rb);
+			}
 		}
 	}
 }

@@ -3259,6 +3259,25 @@ MenuItemHandlerResult menuhandlerMpFalconPunch(s32 operation, struct menuitem *i
 }
 
 /**
+ * Melee Button: the punch on its own button (RB, or R), same value as the
+ * checkbox in Dab's Mod Options. It is a control, not a match rule - every
+ * machine keeps its own binds and this tickbox is the same local switch,
+ * which is what the falcon's row above already does.
+ */
+MenuItemHandlerResult menuhandlerMpMeleeButton(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GET:
+		return g_ModOptions.meleebutton;
+	case MENUOP_SET:
+		g_ModOptions.meleebutton = data->checkbox.value ? 1 : 0;
+		break;
+	}
+
+	return 0;
+}
+
+/**
  * Akimbo Start?: whether the gun Start Armed hands out comes as a pair.
  *
  * Not the row above it: Mod.Akimbo also decides what a player may dual-wield
@@ -3555,6 +3574,14 @@ struct menuitem g_MpWeaponsMenuItems[] = {
 		(uintptr_t)"Falcon Punch\n",
 		0,
 		menuhandlerMpFalconPunch,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Melee Button\n",
+		0,
+		menuhandlerMpMeleeButton,
 	},
 	{
 		MENUITEMTYPE_CHECKBOX,

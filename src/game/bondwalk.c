@@ -283,6 +283,7 @@ void bwalkInit(void)
 	g_Vars.currentplayer->meleelungetime60 = 0;
 	g_Vars.currentplayer->meleecooldown60 = 0;
 	g_Vars.currentplayer->meleefalconanimstarted = false;
+	g_Vars.currentplayer->meleewhip = false;
 
 #ifndef PLATFORM_N64
 	g_Vars.currentplayer->rollspeed.x = 0;

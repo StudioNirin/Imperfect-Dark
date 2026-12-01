@@ -42,6 +42,7 @@
 #include "game/propobj.h"
 #include "game/propsnd.h"
 #include "game/sparks.h"
+#include "game/spartanshield.h"
 #include "game/stagetable.h"
 #include "game/tex.h"
 #include "game/wallhit.h"
@@ -5335,6 +5336,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 	if (gset && weaponHasFlag2(gset->weaponnum, WEAPONFLAG2_PIERCESSHIELD)) {
 		damageshield = true;
 		damage *= 10;
+	}
+
+	// Spartan Shield: any hit that lands starts the refill delay, including
+	// one taken to health while the shield is down.
+	if (damage > 0) {
+		spartanshieldNoteDamage(chr);
 	}
 
 	// Handle shield damage

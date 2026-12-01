@@ -364,6 +364,7 @@ struct modoptions {
 	s32 roll;        // MODROLL_*
 	s32 melee;       // the punch and kick combo
 	s32 falconpunch; // the punch as a lock-on lunge instead of the stock swing
+	s32 meleebutton; // the melee button: a punch any time, whatever the hand holds
 	s32 flinch;      // the body twitching where a shot landed
 	s32 spawnweapon; // SPAWNWEAPON_*: what everyone spawns holding in an arena
 	s32 spawnakimbo; // 0/1: whether that gun comes as a pair - Akimbo Start?
@@ -442,6 +443,7 @@ bool modCanChrRoll(void);
 bool modChallengeRulesApply(void);
 bool modIsMeleeComboEnabled(void);
 bool modIsFalconPunchEnabled(void);
+bool modIsMeleeButtonEnabled(void);
 bool modIsFlinchEnabled(void);
 #ifndef PLATFORM_N64
 extern bool g_ModFalconDebug; // autopunch and lunge trace for the gates
