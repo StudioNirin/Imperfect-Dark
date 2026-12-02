@@ -35,6 +35,7 @@
 #include "gebean.h"
 #include "dbshotgun.h"
 #include "dmr392.h"
+#include "am99.h"
 #include "modborrow.h"
 #include "gexplus.h"
 #include "gexplusrom.h"
@@ -4182,6 +4183,8 @@ void modSwapFinish(void)
 	dbShotgunModelsRefresh();
 	// And the same for the DMR-392's three aliases over the sniper's files.
 	dmr392ModelsRefresh();
+	// And the AM-99's three aliases over the same files.
+	am99ModelsRefresh();
 
 	videoResetTextureCache();
 

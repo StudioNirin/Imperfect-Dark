@@ -27,6 +27,7 @@
 #include "forkbots.h"
 #include "dbshotgun.h"
 #include "dmr392.h"
+#include "am99.h"
 #include "modelpack.h"
 #include "bss.h"
 #include "data.h"
@@ -112,6 +113,7 @@ s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, 
 s32 g_TestForkBots = false; // --test-forkbots: what a simulant's preference table says of the fork's guns (forkbotSelfTest)
 s32 g_TestDbShotgun = false; // --test-dbshotgun: the alias, the two-round double, the untouched stock Shotgun and saved-setup width (dbShotgunSelfTest)
 s32 g_TestDmr392 = false; // --test-dmr392: the three aliases, one round to a press, the scope zoom, the untouched sniper and AR34 and saved-setup width (dmr392SelfTest)
+s32 g_TestAm99 = false; // --test-am99: the three aliases, one round to a press, four damage, the five-round magazine, one round a second, no auto aim, the untouched sniper and AR34 and saved-setup width (am99SelfTest)
 s32 g_TestBoltVoid = false; // --test-boltvoid: no-floor bridge crossing log (boltvoid.sh)
 s32 g_BoltTrace = false; // --bolt-trace: Bowcaster hit, rejection and bounce log (propobj.c)
 s32 g_TestSprint = false; // --test-sprint: a sprint, a trigger inside it, and a switch (lvTestSprintTick)
@@ -385,6 +387,9 @@ int main(int argc, const char **argv)
 	// The DMR-392's three aliases over the sniper rifle's files and its model
 	// state, for the same reason (port/src/dmr392.c).
 	dmr392ModelsRefresh();
+	// And the AM-99's three aliases over the same files, its own model state
+	// (port/src/am99.c).
+	am99ModelsRefresh();
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsSelfTest();
@@ -464,6 +469,10 @@ int main(int argc, const char **argv)
 	// reason: they ask the weapon table, the three aliases, the engine's own
 	// ready gate, the simulant's row and the saved-setup codec (port/src/dmr392.c).
 	g_TestDmr392 = sysArgCheck("--test-dmr392");
+	// The AM-99's own checks, beside the other fork guns' for the same reason:
+	// they ask the weapon table, the three aliases, the engine's own ready
+	// gate, the simulant's row and the saved-setup codec (port/src/am99.c).
+	g_TestAm99 = sysArgCheck("--test-am99");
 	g_TestBoltVoid = sysArgCheck("--test-boltvoid");
 	g_BoltTrace = sysArgCheck("--bolt-trace");
 
@@ -473,6 +482,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestDmr392) {
 		dmr392SelfTest();
+	}
+
+	if (g_TestAm99) {
+		am99SelfTest();
 	}
 
 

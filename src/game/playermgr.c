@@ -890,6 +890,17 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		model = MODEL_CHRSNIPERRIFLE;
 #endif
 		break;
+	case WEAPON_AM99:
+#ifndef PLATFORM_N64
+		// The AM-99's own state, filled by am99ModelsRefresh() from the
+		// PdAm99Chr alias over the sniper's held file - a direct clone of the
+		// DMR-392's body, with its own model state. It falls back to the stock
+		// sniper's model until the alias exists.
+		model = MODEL_PD_AM99;
+#else
+		model = MODEL_CHRSNIPERRIFLE;
+#endif
+		break;
 	case WEAPON_COMBATKNIFE:      model = MODEL_CHRKNIFE; break;
 	case WEAPON_TRANQUILIZER:     model = MODEL_CHRDRUGGUN; break;
 	case WEAPON_PSYCHOSISGUN:     model = MODEL_CHRDRUGGUN; break;

@@ -700,25 +700,27 @@ else()
 endif()
 list(APPEND SRC ${LANGPACK_C})
 
-# The DB-Shotgun's fitted meshes and the DMR-392's edited body are part of
-# their weapons, not an optional pack. tools/modelpack/embed.py compiles both
-# packs' OBJs, MTLs and pictures into one C table, mounted by modelpack.c at
-# startup. With no Python the table is empty and the guns fall back to the
-# stock Shotgun's and sniper rifle's files.
+# The DB-Shotgun's fitted meshes, the DMR-392's edited body and the AM-99's
+# clone of it are part of their weapons, not an optional pack.
+# tools/modelpack/embed.py compiles the packs' OBJs, MTLs and pictures into one
+# C table, mounted by modelpack.c at startup. With no Python the table is empty
+# and the guns fall back to the stock Shotgun's and sniper rifle's files.
 set(MODELPACK_C "${CMAKE_BINARY_DIR}/modelpacks.c")
 file(GLOB_RECURSE EMBEDDED_MODEL_FILES CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64/*"
-  "${CMAKE_SOURCE_DIR}/model-packs/dmr392/xbla/*")
+  "${CMAKE_SOURCE_DIR}/model-packs/dmr392/xbla/*"
+  "${CMAKE_SOURCE_DIR}/model-packs/am99/xbla/*")
 if(Python3_Interpreter_FOUND)
   add_custom_command(
     OUTPUT ${MODELPACK_C}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
             --src ${CMAKE_SOURCE_DIR}/model-packs/dbshotgun/n64
             --src ${CMAKE_SOURCE_DIR}/model-packs/dmr392/xbla
+            --src ${CMAKE_SOURCE_DIR}/model-packs/am99/xbla
             --embed ${MODELPACK_C} --quiet
     DEPENDS ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
             ${EMBEDDED_MODEL_FILES}
-    COMMENT "Embedding the DB-Shotgun's and DMR-392's meshes"
+    COMMENT "Embedding the DB-Shotgun's, DMR-392's and AM-99's meshes"
   )
 else()
   message(WARNING "No Python 3: the build embeds no model packs")

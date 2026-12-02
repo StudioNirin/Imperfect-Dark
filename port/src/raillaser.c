@@ -420,7 +420,7 @@ void raillaserSelfTest(void)
 			}
 		}
 		RAILLASER_CHECK(bad < 0, "no gun's ammunition type is past the arrays a bot indexes by it");
-		RAILLASER_CHECK(worst == AMMOTYPE_DMR, "the newest type appended is the highest there is, so it is the one that found the bound");
+		RAILLASER_CHECK(worst == AMMOTYPE_AM99, "the newest type appended is the highest there is, so it is the one that found the bound");
 		RAILLASER_CHECK(botactGetAmmoTypeByFunction(WEAPON_RAILLASER, FUNC_PRIMARY) == AMMOTYPE_RAIL, "a bot sees the Moonrailer as needing Rail ammunition");
 	}
 

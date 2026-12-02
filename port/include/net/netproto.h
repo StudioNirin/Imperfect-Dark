@@ -290,7 +290,11 @@
 //    from 37 entries to all 38 and the block is 746 rather than 744 bytes;
 //    two more bytes after byte 68 move every later field again. Same refusal
 //    for older peers.
-#define NET_PROTOCOL_VERSION 48
+// 49 (the AM-99's rounds): the AM-99 gets its own ammunition pool
+//    (AMMOTYPE_AM99, 0x26), so ammoheld[] grows from 38 entries to all 39 and
+//    the block is 748 rather than 746 bytes; two more bytes after byte 68 move
+//    every later field again. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 49
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2
@@ -1028,9 +1032,9 @@
  *     u8 dualwielding, f32 pos[3], s16 rooms[8], f32 theta, f32 verta,
  *     f32 health, f32 shield, s16 weaponnum, s16 weaponleft (protocol 28: the
  *     left hand's gun, 0 for none; was 0), s32 loadedammo[4]
- *     (right 0, 1, left 0, 1), u16 ammoheld[38] (protocol 48: the ROM's 33
- *     plus Rail, Bowcaster, Shock, the Shock Rifle's orb pool and the DMR-392's
- *     rounds), u16 0, u8 weapons[32]
+ *     (right 0, 1, left 0, 1), u16 ammoheld[39] (protocol 49: the ROM's 33
+ *     plus Rail, Bowcaster, Shock, the Shock Rifle's orb pool, the DMR-392's
+ *     rounds and the AM-99's), u16 0, u8 weapons[32]
  *     (a bit per weapon number), u8 dualweapons[32], u16 blurdrug (protocol
  *     20: the chr's blurdrugamount, a tranquilizer's drugged screen), u8
  *     devices (protocol 31: NETLPDEV_CLOAKRCP120 1, NETLPDEV_CLOAKDEVICE 2,

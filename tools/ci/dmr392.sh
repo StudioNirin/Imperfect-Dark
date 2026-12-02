@@ -153,7 +153,7 @@ grep -qF '15, // clip size: fifteen rounds' "$ROOT/src/game/invitems.c" \
 	|| fail "the DMR-392's magazine is no longer fifteen rounds"
 grep -qF '#define AMMOTYPE_DMR          0x25' "$ROOT/src/include/constants.h" \
 	|| fail "the DMR-392 has no ammunition pool of its own"
-grep -qF '#define NUM_AMMOTYPES         (AMMOTYPE_DMR + 1)' "$ROOT/src/include/constants.h" \
+grep -qE '#define NUM_AMMOTYPES +\(AMMOTYPE_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_AMMOTYPES is not derived from the newest ammunition type"
 grep -qF '{ 75,           0, 0  }, // AMMOTYPE_DMR' "$ROOT/src/game/bondgun.c" \
 	|| fail "the DMR-392's pool does not hold seventy-five rounds"
@@ -167,8 +167,8 @@ grep -qF '#define MODEL_PD_DMR392             (MODEL_PD_GESHOTGUN + 1)' "$ROOT/s
 	|| fail "the model state is not the one after the DB-Shotgun's"
 grep -qF '_Static_assert(MODEL_PD_DMR392 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the DMR-392's model state below the remake's models"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 5' "$ROOT/port/src/geguns.c" \
-	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the fifth"
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 6' "$ROOT/port/src/geguns.c" \
+	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the sixth"
 
 # ---------------------------------------------------------------------------
 # The saved setup and the wire. The curated list gains one bit, so both readers
@@ -183,11 +183,11 @@ grep -qF 'g_MpWeaponSetRandomFilters[MPWEAPON_DMR392] = 1;' "$ROOT/src/game/mpla
 	|| fail "a setup file that predates the DMR-392 does not read its row back selected"
 grep -qF '#define MPSETUP_VERSION_DMR392 12' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the DMR-392's bit"
-grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_DMR392' "$ROOT/src/include/constants.h" \
-	|| fail "a saved setup is not written at the width that holds the DMR-392's row"
-grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_DMR392 \+ 1\)' "$ROOT/src/include/constants.h" \
+grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/include/constants.h" \
+	|| fail "a saved setup is not written at the newest width, which is the only one holding the DMR-392's row"
+grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 48' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 49' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new curated-list bit"
 
 # ---------------------------------------------------------------------------

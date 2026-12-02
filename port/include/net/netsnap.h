@@ -196,10 +196,11 @@ f32 netPosWire(f32 v);      // a place's coordinate as it comes off the wire (ei
 #define NETMOVE_HEADWORDS 30 // struct player bondheadsave: the head model's rwdata
 
 // (protocol 44) The reserve array is the game's whole ammo table now, not the
-// ROM's 33: AMMOTYPE_RAIL, BOWCASTER and SHOCK are appended past 0x20 and a
-// 33-wide wire field left a client's HUD reading zero for all three. The game
-// half of the port asserts NETLP_NUMAMMO == NUM_AMMOTYPES.
-#define NETLP_NUMAMMO      38
+// ROM's 33: AMMOTYPE_RAIL, BOWCASTER, SHOCK, the Shock Rifle's orb pool, the
+// DMR-392's rounds and the AM-99's are appended past 0x20 and a 33-wide wire
+// field left a client's HUD reading zero for all of them. The game half of the
+// port asserts NETLP_NUMAMMO == NUM_AMMOTYPES.
+#define NETLP_NUMAMMO      39
 #define NETLP_AMMO_OFF     68
 // The spare u16 that followed the old 66-byte array is kept, so the fields
 // after it stay on the alignment they had before the array grew.

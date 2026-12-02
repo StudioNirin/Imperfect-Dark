@@ -294,11 +294,13 @@ void dmr392SelfTest(void)
 	DMR_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own last row, its own floor model, nothing unlocking it.
-	DMR_CHECK(MPWEAPON_DMR392 == NUM_MPWEAPONS - 1
-			&& g_MpWeapons[MPWEAPON_DMR392].weaponnum == WEAPON_DMR392
+	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
+	// Its row was the last one until the AM-99 was appended after it, so what is
+	// asserted is that the row is still there and still its own gun; the newest
+	// row is what am99.c pins the end of the list against.
+	DMR_CHECK(g_MpWeapons[MPWEAPON_DMR392].weaponnum == WEAPON_DMR392
 			&& (s32) g_MpWeapons[MPWEAPON_DMR392].model == playermgrGetModelOfWeapon(WEAPON_DMR392),
-			"the Combat Simulator has a last row for it, on the same floor model");
+			"the Combat Simulator still has a row for it, on the same floor model");
 	DMR_CHECK(g_MpWeapons[MPWEAPON_DMR392].priammotype == AMMOTYPE_DMR
 			&& g_MpWeapons[MPWEAPON_DMR392].priammoqty == 75
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_DMR392].unlockfeature)

@@ -5159,6 +5159,135 @@ void dmr392InitNames(void)
 		g_Weapons[WEAPON_DMR392]->description = name;
 	}
 }
+
+/**
+ * The AM-99: a direct clone of the DMR-392's edited XBLA sniper body with its
+ * own numbers. One round to a press (FUNCFLAG_ONEPRESS, as the DMR-392), four
+ * damage a shot, no auto aim on the unscoped shot, a five-round magazine of
+ * its own pool (AMMOTYPE_AM99, ten in reserve), and one round a second - the
+ * one-press window is unk24 + unk25 + recoverytime60, 60 ticks here. The
+ * secondary is the AR34's fixed zoom, held while it is selected, as the
+ * DMR-392's. The aliases are installed at startup (port/src/am99.c), so the
+ * stock sniper keeps its own files.
+ */
+struct invaimsettings invaimsettings_am99 = {
+	20, // zoomfov: the AR34's, held while the secondary is selected
+	3,
+	8,
+	15,
+	0.9721,
+	0.9767,
+	SIGHTTRACKTYPE_DEFAULT,
+	5,
+	INVAIMFLAG_ACCURATESINGLESHOT, // no auto aim: the unscoped shot is the player's own
+};
+
+struct weaponfunc_shootsingle invfunc_am99_single = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_085, // name: the ROM's "Single Shot", kept: it is exactly what it does
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	44, // recoverytime60: with unk24 6 + unk25 10, one round a second
+	4, // damage
+	8, // spread: the AR34's
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8066, // shootsound: the DY357 Magnum's gunshot
+	1, // penetration
+};
+
+struct weaponfunc_shootsingle invfunc_am99_scope = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_103, // name: "Use Scope", as the AR34's secondary
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	44, // recoverytime60: with unk24 6 + unk25 10, one round a second
+	4, // damage
+	8, // spread
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8066, // shootsound: the DY357 Magnum's gunshot
+	1, // penetration
+};
+
+struct inventory_ammo invammo_am99 = {
+	AMMOTYPE_AM99,
+	CASING_RIFLE,
+	5, // clip size: five rounds, with the sniper model's reload animation
+	invanim_sniperrifle_reload,
+	0, // flags
+};
+
+struct weapon invitem_am99 = {
+	FILE_GSNIPERRIFLE, // hi model: replaced by the PdAm99Z alias at startup
+	FILE_GSNIPERLOD, // lo model: replaced by the PdAm99Lod alias likewise
+	invanim_sniperrifle_equip, // equip animation: the worn body's
+	NULL, // unequip animation
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_am99_single, &invfunc_am99_scope }, // functions
+	&invammo_am99, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_am99,
+	6, // muzzlez: the sniper body's
+	21, // posx
+	-27.2, // posy
+	-31.5, // posz
+	1, // sway
+	gunviscmds_sniperrifle,
+	invpartvisibility_sniperrifle,
+	L_GUN_032, // short name: replaced by "AM-99" in am99InitNames
+	L_GUN_032, // name: replaced by "AM-99" in am99InitNames
+	L_GUN_000, // manufacturer
+	L_GUN_179, // description: the sniper's, until one of its own
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
+	0, // flags2
+	0, // unequipped reload index
+	0, // pickup sound
+	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
+};
+
+/**
+ * Give the AM-99 its own name and description. Its two functions keep the
+ * ROM's "Single Shot" and "Use Scope" text, which is exactly what they are.
+ */
+void am99InitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	// No bare `return` here: commands.h redefines it as an AI-script macro.
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("AM-99\n");
+		g_Weapons[WEAPON_AM99]->name = name;
+		g_Weapons[WEAPON_AM99]->shortname = name;
+
+		name = langAddPortText("A precision rifle in the sniper rifle's edited "
+				"body. It fires one round to a press, four damage a shot, "
+				"one round a second; the trigger has to be let go before "
+				"the next. The unscoped shot has no auto aim. The secondary "
+				"mode is a fixed zoom, held while it is selected.\n");
+		g_Weapons[WEAPON_AM99]->description = name;
+	}
+}
 #endif
 
 struct modelpartvisibility invpartvisibility_classic[] = {
@@ -7250,6 +7379,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_SHOCKORB         ] = &invitem_shockorb,
 	[WEAPON_GESHOTGUN        ] = &invitem_geshotgun,
 	[WEAPON_DMR392           ] = &invitem_dmr392,
+	[WEAPON_AM99             ] = &invitem_am99,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,
