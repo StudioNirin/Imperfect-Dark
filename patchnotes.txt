@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 149 2026-12-02
+New weapon: the KAR-98, the GoldenEye sniper rifle's mesh built in, with its own numbers - four damage a shot, no auto aim on the unscoped shot, one round in the magazine and ten in reserve, one round to a press, with the DY357 Magnum's gunshot. The Moonrailer's model is now built in too, so it no longer vanishes without the GoldenEye XBLA release installed.
+
 notes 148 2026-12-02
 New weapon: the AM-99, a direct clone of the DMR-392's edited body with its own numbers - four damage a shot, no auto aim on the unscoped shot, five rounds in the magazine and ten in reserve, one round a second, one round to a press, with the DY357 Magnum's gunshot.
 

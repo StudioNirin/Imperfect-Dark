@@ -1501,3 +1501,35 @@ resolving with model packs off, the scope and the firing numbers (four damage,
 five-round magazine, one round a second, no auto aim), the simulant's row
 through the scorer, both widths of a saved setup, and the stock sniper and
 AR34 unchanged.
+
+## The KAR-98 and the built-in GoldenEye meshes (2026-12-02)
+
+`WEAPON_KAR98` (0x8F) is this fork's seventh own gun: the **GoldenEye XBLA sniper
+rifle** mesh, built into the executable, with its own numbers. One round to a
+press (FUNCFLAG_ONEPRESS, the sniper family's rule), four damage a shot, no auto
+aim on the unscoped shot, a one-round magazine of its own pool (AMMOTYPE_KAR98,
+ten in reserve), and the DY357 Magnum's gunshot (SFX_8066). The secondary is the
+AR34's fixed 20-degree zoom, held while selected, as the DMR-392's and AM-99's.
+
+**The built-in GoldenEye meshes.** The KAR-98 and the Moonrailer stand on
+GoldenEye files (the sniper rifle and the Moonraker laser), and the Moonrailer
+vanished on machines without the GoldenEye XBLA release installed. The fix is
+the DMR-392's pattern, applied to both: the meshes are compiled into the
+executable (`model-packs/kar98`, `model-packs/moonraker`, by
+`tools/modelpack/embed.py`), mounted by `modelpackInitBuiltin()`, and drawn
+through the pack mesh path (`xblaMeshBuildPack()`) on aliases of the host files
+(`PdKar98Z`/`PdKar98Chr`/`PdKar98Lod` over the sniper files,
+`PdMoonrakerZ`/`PdMoonrakerLod` over the Moonraker files, `port/src/gemodels.c`).
+`gemodelsRefresh()` runs at startup and after mod swaps, points the KAR-98's and
+Moonrailer's rows at the aliases, and fills the KAR-98's own model state
+(MODEL_PD_KAR98) from the held alias. With the release installed the modeldef is
+the release's own (the alias resolves to the same host file); without it the host
+file is Perfect Dark's own (the Laser for the Moonrailer, the sniper for the
+KAR-98) - either way the built-in mesh draws and neither gun vanishes.
+
+`--test-kar98` (`tools/ci/kar98.sh`) runs 47 checks: the one-press rule read off
+the engine's own ready gate, the three aliases and the model state, the built-in
+meshes resolving with model packs off, the Moonrailer's built-in aliases, the
+scope and the firing numbers (four damage, one-round magazine, ten in reserve, no
+auto aim), the simulant's row through the scorer, both widths of a saved setup,
+and the stock sniper and AR34 unchanged.
