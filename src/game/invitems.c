@@ -5509,7 +5509,7 @@ struct weapon invitem_huntingrifle = {
 	&invaimsettings_huntingrifle,
 	6, // muzzlez: the sniper body's
 	21, // posx
-	-27.2, // posy
+	-21, // posy
 	-31.5, // posz
 	1, // sway
 	gunviscmds_sniperrifle,

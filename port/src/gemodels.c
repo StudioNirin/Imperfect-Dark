@@ -572,9 +572,9 @@ void huntingrifleSelfTest(void)
 			"and the shot's sound is the Dragon and Superdragon's gunshot, as the DMR-392's");
 	HUNTINGRIFLE_CHECK(gun->equip_animation == sniper->equip_animation
 			&& gun->ammos[0]->reload_animation == sniper->ammos[0]->reload_animation
-			&& gun->posx == sniper->posx && gun->posy == sniper->posy
-			&& gun->posz == sniper->posz && gun->muzzlez == sniper->muzzlez,
-			"the pose, the equip and the reload animation are the worn body's");
+			&& gun->posx == 21 && gun->posy == -21 && gun->posz == -31.5
+			&& gun->muzzlez == sniper->muzzlez,
+			"the equip and the reload animation are the worn body's, and the pose is the sniper's x and z with the y raised");
 	HUNTINGRIFLE_CHECK(gun->gunviscmds == sniper->gunviscmds && gun->partvisibility == sniper->partvisibility,
 			"and so are its part visibility and gun visibility commands");
 
