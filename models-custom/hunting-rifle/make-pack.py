@@ -56,11 +56,20 @@ def read_obj(path):
     return mtllib, verts, uvs, normals, faces
 
 
+# The GE XBLA mesh is in the GoldenEye file's own units, ~6.4x the PD
+# sniper's; the pack path draws rigid meshes at scale 1.0, so the verts are
+# scaled down here to the PD sniper's size (the same factor the KAR-98's
+# pack uses).
+GE_MESH_SCALE = 0.22
+
+
 def write_obj(path, mtllib, verts, uvs, normals, faces):
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(f"mtllib {mtllib}\n")
         for v in verts:
-            handle.write("v " + " ".join(v) + "\n")
+            handle.write("v %.6f %.6f %.6f\n" % (float(v[0]) * GE_MESH_SCALE,
+                                                  float(v[1]) * GE_MESH_SCALE,
+                                                  float(v[2]) * GE_MESH_SCALE))
         for vt in uvs:
             handle.write("vt " + " ".join(vt) + "\n")
         for vn in normals:

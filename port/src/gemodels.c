@@ -306,9 +306,9 @@ void kar98SelfTest(void)
 			"and the shot's sound is the DY357 Magnum's gunshot");
 	KAR98_CHECK(gun->equip_animation == sniper->equip_animation
 			&& gun->ammos[0]->reload_animation == sniper->ammos[0]->reload_animation
-			&& gun->posx == sniper->posx && gun->posy == sniper->posy
-			&& gun->posz == sniper->posz && gun->muzzlez == sniper->muzzlez,
-			"the pose, the equip and the reload animation are the worn body's");
+			&& gun->posx == 11 && gun->posy == -8 && gun->posz == -27
+			&& gun->muzzlez == sniper->muzzlez,
+			"the equip and the reload animation are the worn body's, and the pose is the GE sniper's own (geguns.c)");
 	KAR98_CHECK(gun->gunviscmds == sniper->gunviscmds && gun->partvisibility == sniper->partvisibility,
 			"and so are its part visibility and gun visibility commands");
 
@@ -572,9 +572,9 @@ void huntingrifleSelfTest(void)
 			"and the shot's sound is the Dragon and Superdragon's gunshot, as the DMR-392's");
 	HUNTINGRIFLE_CHECK(gun->equip_animation == sniper->equip_animation
 			&& gun->ammos[0]->reload_animation == sniper->ammos[0]->reload_animation
-			&& gun->posx == sniper->posx && gun->posy == sniper->posy
-			&& gun->posz == sniper->posz && gun->muzzlez == sniper->muzzlez,
-			"the pose, the equip and the reload animation are the worn body's");
+			&& gun->posx == 11 && gun->posy == -8 && gun->posz == -27
+			&& gun->muzzlez == sniper->muzzlez,
+			"the equip and the reload animation are the worn body's, and the pose is the GE sniper's own (geguns.c)");
 	HUNTINGRIFLE_CHECK(gun->gunviscmds == sniper->gunviscmds && gun->partvisibility == sniper->partvisibility,
 			"and so are its part visibility and gun visibility commands");
 

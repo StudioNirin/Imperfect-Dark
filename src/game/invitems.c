@@ -5376,9 +5376,9 @@ struct weapon invitem_kar98 = {
 	NULL, // sec ammo
 	&invaimsettings_kar98,
 	6, // muzzlez: the sniper body's
-	21, // posx
-	-27.2, // posy
-	-31.5, // posz
+	11, // posx: the GE sniper's own (geguns.c), not the PD sniper's 21
+	-8, // posy: raised from the GE's -20.7 so the body shows
+	-27, // posz: brought forward from -31.5
 	1, // sway
 	gunviscmds_sniperrifle,
 	invpartvisibility_sniperrifle,
@@ -5508,9 +5508,9 @@ struct weapon invitem_huntingrifle = {
 	NULL, // sec ammo
 	&invaimsettings_huntingrifle,
 	6, // muzzlez: the sniper body's
-	21, // posx
-	-27.2, // posy
-	-31.5, // posz
+	11, // posx: the GE sniper's own (geguns.c), not the PD sniper's 21
+	-8, // posy: raised from the GE's -20.7 so the body shows
+	-27, // posz: brought forward from -31.5
 	1, // sway
 	gunviscmds_sniperrifle,
 	invpartvisibility_sniperrifle,
