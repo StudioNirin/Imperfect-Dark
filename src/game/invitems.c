@@ -5419,6 +5419,142 @@ void kar98InitNames(void)
 		g_Weapons[WEAPON_KAR98]->description = name;
 	}
 }
+
+/**
+ * The hunting rifle: the scope-less GoldenEye XBLA sniper rifle's own mesh,
+ * built into the executable (model-packs/hunting-rifle, port/src/gemodels.c),
+ * with its own numbers. One round to a press (FUNCFLAG_ONEPRESS, the sniper
+ * family's rule), two damage a shot, no auto aim on the unscoped shot, a
+ * five-round magazine of its own pool (AMMOTYPE_HUNTINGRIFLE, fifteen in
+ * reserve), and the DMR-392's gunshot (SFX_8049). The secondary is a slight
+ * zoom - 1.5x, zoomfov 40 - held while it is selected, and it is named "ADS"
+ * in huntingrifleInitNames() rather than the ROM's "Use Scope". The aliases
+ * are installed at startup (port/src/gemodels.c), so the gun draws with or
+ * without the GoldenEye XBLA release installed.
+ */
+struct invaimsettings invaimsettings_huntingrifle = {
+	40, // zoomfov: a slight 1.5x zoom, held while the secondary is selected
+	3,
+	8,
+	15,
+	0.9721,
+	0.9767,
+	SIGHTTRACKTYPE_DEFAULT,
+	5,
+	INVAIMFLAG_ACCURATESINGLESHOT, // no auto aim: the unscoped shot is the player's own
+};
+
+struct weaponfunc_shootsingle invfunc_huntingrifle_single = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_085, // name: the ROM's "Single Shot", kept: it is exactly what it does
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	29, // recoverytime60: with unk24 6 + unk25 10, a 45-tick window (0.75 s)
+	2, // damage
+	8, // spread: the AR34's
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8049, // shootsound: the Dragon and Superdragon's gunshot, as the DMR-392's
+	1, // penetration
+};
+
+struct weaponfunc_shootsingle invfunc_huntingrifle_scope = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_103, // name: replaced by "ADS" in huntingrifleInitNames
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	29, // recoverytime60: with unk24 6 + unk25 10, a 45-tick window (0.75 s)
+	2, // damage
+	8, // spread
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8049, // shootsound: the Dragon and Superdragon's gunshot
+	1, // penetration
+};
+
+struct inventory_ammo invammo_huntingrifle = {
+	AMMOTYPE_HUNTINGRIFLE,
+	CASING_RIFLE,
+	5, // clip size: five rounds, with the sniper model's reload animation
+	invanim_sniperrifle_reload,
+	0, // flags
+};
+
+struct weapon invitem_huntingrifle = {
+	FILE_GSNIPERRIFLE, // hi model: replaced by the PdHuntingRifleZ alias at startup
+	FILE_GSNIPERLOD, // lo model: replaced by the PdHuntingRifleLod alias likewise
+	invanim_sniperrifle_equip, // equip animation: the worn body's
+	NULL, // unequip animation
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_huntingrifle_single, &invfunc_huntingrifle_scope }, // functions
+	&invammo_huntingrifle, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_huntingrifle,
+	6, // muzzlez: the sniper body's
+	21, // posx
+	-27.2, // posy
+	-31.5, // posz
+	1, // sway
+	gunviscmds_sniperrifle,
+	invpartvisibility_sniperrifle,
+	L_GUN_032, // short name: replaced by "Hunting Rifle" in huntingrifleInitNames
+	L_GUN_032, // name: replaced by "Hunting Rifle" in huntingrifleInitNames
+	L_GUN_000, // manufacturer
+	L_GUN_179, // description: the sniper's, until one of its own
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
+	0, // flags2
+	0, // unequipped reload index
+	0, // pickup sound
+	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
+};
+
+/**
+ * Give the hunting rifle its own name and description, and its secondary the
+ * name "ADS" rather than the ROM's "Use Scope". The primary keeps the ROM's
+ * "Single Shot" text, which is exactly what it does.
+ */
+void huntingrifleInitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	// No bare `return` here: commands.h redefines it as an AI-script macro.
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("Hunting Rifle\n");
+		g_Weapons[WEAPON_HUNTINGRIFLE]->name = name;
+		g_Weapons[WEAPON_HUNTINGRIFLE]->shortname = name;
+
+		name = langAddPortText("A hunting rifle in the GoldenEye sniper "
+				"rifle's body, scope removed, built in. It fires one "
+				"round to a press; the trigger has to be let go before "
+				"the next. The unscoped shot has no auto aim. The "
+				"secondary mode is a slight zoom (ADS), held while it "
+				"is selected.\n");
+		g_Weapons[WEAPON_HUNTINGRIFLE]->description = name;
+
+		name = langAddPortText("ADS");
+		invfunc_huntingrifle_scope.base.base.name = name;
+	}
+}
 #endif
 
 struct modelpartvisibility invpartvisibility_classic[] = {
@@ -7512,6 +7648,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_DMR392           ] = &invitem_dmr392,
 	[WEAPON_AM99             ] = &invitem_am99,
 	[WEAPON_KAR98            ] = &invitem_kar98,
+	[WEAPON_HUNTINGRIFLE     ] = &invitem_huntingrifle,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,

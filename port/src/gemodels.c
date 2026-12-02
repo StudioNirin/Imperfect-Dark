@@ -35,6 +35,9 @@ static const char s_PdMoonrakerLodProp[] = "PdMoonrakerLod"; // the distant look
 static const char s_PdKar98Prop[] = "PdKar98Z";    // first person, over FILE_GSNIPERRIFLE
 static const char s_PdKar98ChrProp[] = "PdKar98Chr"; // held/floor, over FILE_PCHRSNIPERRIFLE
 static const char s_PdKar98LodProp[] = "PdKar98Lod"; // the distant look, over FILE_GSNIPERLOD
+static const char s_PdHuntingRifleProp[] = "PdHuntingRifleZ";    // first person, over FILE_GSNIPERRIFLE
+static const char s_PdHuntingRifleChrProp[] = "PdHuntingRifleChr"; // held/floor, over FILE_PCHRSNIPERRIFLE
+static const char s_PdHuntingRifleLodProp[] = "PdHuntingRifleLod"; // the distant look, over FILE_GSNIPERLOD
 
 void gemodelsRefresh(void)
 {
@@ -76,6 +79,30 @@ void gemodelsRefresh(void)
 		g_Weapons[WEAPON_KAR98]->hi_model = (u16) kar98viewfileid;
 		g_Weapons[WEAPON_KAR98]->lo_model = (u16) kar98lodfileid;
 	}
+
+	// The hunting rifle: the scope-less GoldenEye sniper's own mesh, on
+	// aliases of the sniper files its row names, with its own model state for
+	// what a body holds (the held alias over the sniper's held file, always
+	// present).
+	const s32 huntingriflealias = romdataRegisterAliasFile(s_PdHuntingRifleProp, FILE_GSNIPERRIFLE);
+	const s32 huntingriflechralias = romdataRegisterAliasFile(s_PdHuntingRifleChrProp, FILE_PCHRSNIPERRIFLE);
+	const s32 huntingriflelodalias = romdataRegisterAliasFile(s_PdHuntingRifleLodProp, FILE_GSNIPERLOD);
+	const s32 huntingrifleviewfileid = huntingriflealias ? huntingriflealias : FILE_GSNIPERRIFLE;
+	const s32 huntingriflechrfileid = huntingriflechralias ? huntingriflechralias : FILE_PCHRSNIPERRIFLE;
+	const s32 huntingriflelodfileid = huntingriflelodalias ? huntingriflelodalias : FILE_GSNIPERLOD;
+	struct modelstate *huntingriflestate = &g_ModelStates[MODEL_PD_HUNTINGRIFLE];
+
+	if (huntingriflestate->fileid != huntingriflechrfileid) {
+		huntingriflestate->modeldef = NULL;
+	}
+
+	huntingriflestate->fileid = (u16) huntingriflechrfileid;
+	huntingriflestate->scale = g_ModelStates[MODEL_CHRSNIPERRIFLE].scale;
+
+	if (g_Weapons[WEAPON_HUNTINGRIFLE] != NULL) {
+		g_Weapons[WEAPON_HUNTINGRIFLE]->hi_model = (u16) huntingrifleviewfileid;
+		g_Weapons[WEAPON_HUNTINGRIFLE]->lo_model = (u16) huntingriflelodfileid;
+	}
 }
 
 #define KAR98_CHECK(cond, what) \
@@ -85,6 +112,17 @@ void gemodelsRefresh(void)
 			sysLogPrintf(LOG_NOTE, "kar98 test: ok   %s", what); \
 		} else { \
 			sysLogPrintf(LOG_NOTE, "kar98 test: FAIL %s", what); \
+			failed++; \
+		} \
+	} while (0)
+
+#define HUNTINGRIFLE_CHECK(cond, what) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "huntingrifle test: ok   %s", what); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "huntingrifle test: FAIL %s", what); \
 			failed++; \
 		} \
 	} while (0)
@@ -105,6 +143,31 @@ void gemodelsRefresh(void)
  * no arm is moved and no aiming position has to be invented.
  */
 static bool kar98Gate(s32 weaponnum, s32 funcnum, s32 afterframes, bool released, bool on)
+{
+	struct hand hand;
+	struct handweaponinfo info;
+	const struct weapon *gun = g_Weapons[weaponnum];
+	struct weaponfunc_shoot *func;
+
+	if (gun == NULL || gun->functions[funcnum] == NULL) {
+		return false;
+	}
+
+	func = (struct weaponfunc_shoot *) gun->functions[funcnum];
+
+	memset(&hand, 0, sizeof(hand));
+	memset(&info, 0, sizeof(info));
+	info.definition = (struct weapon *) gun;
+	hand.gset.weaponnum = weaponnum;
+	hand.stateframes = afterframes;
+	hand.statevar1 = 0;
+	hand.triggerreleased = released;
+	hand.triggeron = on;
+
+	return bgun0f09aba4(&hand, &info, HAND_RIGHT, func);
+}
+
+static bool huntingrifleGate(s32 weaponnum, s32 funcnum, s32 afterframes, bool released, bool on)
 {
 	struct hand hand;
 	struct handweaponinfo info;
@@ -308,11 +371,14 @@ void kar98SelfTest(void)
 	KAR98_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own last row, its own floor model, nothing unlocking it.
-	KAR98_CHECK(MPWEAPON_KAR98 == NUM_MPWEAPONS - 1
-			&& g_MpWeapons[MPWEAPON_KAR98].weaponnum == WEAPON_KAR98
+	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
+	// Its row was the last one until the hunting rifle was appended after it, so
+	// what is asserted is that the row is still there and still its own gun; the
+	// newest row is what gemodels.c's huntingrifleSelfTest pins the end of the
+	// list against.
+	KAR98_CHECK(g_MpWeapons[MPWEAPON_KAR98].weaponnum == WEAPON_KAR98
 			&& (s32) g_MpWeapons[MPWEAPON_KAR98].model == playermgrGetModelOfWeapon(WEAPON_KAR98),
-			"the Combat Simulator has a last row for it, on the same floor model");
+			"the Combat Simulator still has a row for it, on the same floor model");
 	KAR98_CHECK(g_MpWeapons[MPWEAPON_KAR98].priammotype == AMMOTYPE_KAR98
 			&& g_MpWeapons[MPWEAPON_KAR98].priammoqty == 10
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_KAR98].unlockfeature)
@@ -381,7 +447,9 @@ void kar98SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+		// A version 13 file names NUM_MPWEAPONS - 2 rows (the chain in
+		// mpsetupfileLoadWad), so only those come from the file.
+		for (i = 0; i < NUM_MPWEAPONS - 2; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -397,6 +465,242 @@ void kar98SelfTest(void)
 		sysLogPrintf(LOG_NOTE, "kar98 test: %d of %d checks failed", failed, checks);
 	} else {
 		sysLogPrintf(LOG_NOTE, "kar98 test: all %d checks as expected", checks);
+	}
+}
+
+void huntingrifleSelfTest(void)
+{
+	const struct weapon *gun = g_Weapons[WEAPON_HUNTINGRIFLE];
+	const struct weapon *sniper = g_Weapons[WEAPON_SNIPERRIFLE];
+	const struct weapon *ar34 = g_Weapons[WEAPON_AR34];
+	const struct weaponfunc_shoot *single;
+	const struct weaponfunc_shoot *scope;
+	const struct weaponfunc_shoot *ar34single;
+	struct aibotweaponpreference pref;
+	struct savebuffer written;
+	struct savebuffer readback;
+	s32 pri1;
+	s32 pri2;
+	s32 ar34pri1;
+	s32 ar34pri2;
+	u8 keep[NUM_MPWEAPONS];
+	s32 checks = 0;
+	s32 failed = 0;
+	s32 chralias;
+	s32 viewalias;
+	s32 lodalias;
+	s32 i;
+
+	HUNTINGRIFLE_CHECK(gun != NULL && gun->functions[FUNC_PRIMARY] != NULL
+			&& gun->functions[FUNC_SECONDARY] != NULL && sniper != NULL && ar34 != NULL,
+			"the hunting rifle exists with two firing modes, and the sniper and AR34 have rows");
+
+	if (gun == NULL || gun->functions[FUNC_PRIMARY] == NULL
+			|| gun->functions[FUNC_SECONDARY] == NULL || sniper == NULL || ar34 == NULL
+			|| ar34->functions[FUNC_PRIMARY] == NULL) {
+		sysLogPrintf(LOG_NOTE, "huntingrifle test: %d of %d checks failed", failed + 1, checks);
+		return;
+	}
+
+	single = (const struct weaponfunc_shoot *) gun->functions[FUNC_PRIMARY];
+	scope = (const struct weaponfunc_shoot *) gun->functions[FUNC_SECONDARY];
+	ar34single = (const struct weaponfunc_shoot *) ar34->functions[FUNC_PRIMARY];
+	pref = AIBOTPREF(WEAPON_HUNTINGRIFLE);
+
+	// What the gun is: a single shot, not the AR34's three-round burst, on both
+	// modes, and one round to a press on both.
+	HUNTINGRIFLE_CHECK(single->base.type == INVENTORYFUNCTYPE_SHOOT_SINGLE
+			&& scope->base.type == INVENTORYFUNCTYPE_SHOOT_SINGLE,
+			"both modes are the engine's single shot, not the AR34's automatic");
+	HUNTINGRIFLE_CHECK((single->base.flags & (FUNCFLAG_BURST3 | FUNCFLAG_BURST2)) == 0
+			&& (scope->base.flags & (FUNCFLAG_BURST3 | FUNCFLAG_BURST2)) == 0,
+			"neither mode carries a burst flag: one trigger pull, one round");
+	HUNTINGRIFLE_CHECK((single->base.flags & FUNCFLAG_ONEPRESS) != 0
+			&& (scope->base.flags & FUNCFLAG_ONEPRESS) != 0,
+			"both modes carry the one-press flag");
+
+	// The rule itself, off the engine's ready gate.
+	HUNTINGRIFLE_CHECK(huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_PRIMARY, 60, true, true),
+			"a fresh press past the recoil is ready");
+	HUNTINGRIFLE_CHECK(!huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_PRIMARY, 60, false, true),
+			"the same trigger still held from the last shot is not: it has to be let go");
+	HUNTINGRIFLE_CHECK(!huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_PRIMARY, 10000, false, true),
+			"and holding it forever never takes the next shot either");
+	HUNTINGRIFLE_CHECK(huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_PRIMARY, 60, true, false),
+			"letting go ends the attack once the round is out: the hand returns to idle, and a fresh press is what starts the next one");
+	HUNTINGRIFLE_CHECK(huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_SECONDARY, 60, true, true)
+			&& !huntingrifleGate(WEAPON_HUNTINGRIFLE, FUNC_SECONDARY, 10000, false, true),
+			"the ADS mode follows the same rule");
+	HUNTINGRIFLE_CHECK(huntingrifleGate(WEAPON_SNIPERRIFLE, FUNC_PRIMARY, 60, false, true),
+			"the stock sniper's single, held, does keep firing: the gate is the flag, not the timing");
+	HUNTINGRIFLE_CHECK((ar34single->base.flags & FUNCFLAG_ONEPRESS) == 0,
+			"and the AR34's burst carries no one-press flag, so its own cadence is untouched");
+
+	// The ammunition: the hunting rifle's own five-round magazine of its own
+	// pool (AMMOTYPE_HUNTINGRIFLE, bondgun.c), fifteen in reserve.
+	HUNTINGRIFLE_CHECK(gun->ammos[0] != NULL && gun->ammos[1] == NULL
+			&& gun->ammos[0]->type == AMMOTYPE_HUNTINGRIFLE && gun->ammos[0]->clipsize == 5,
+			"the magazine holds five rounds of the hunting rifle's own ammunition");
+	HUNTINGRIFLE_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_HUNTINGRIFLE) == 15,
+			"the reserve is fifteen rounds, the pool's own capacity");
+
+	// The ADS. The stock sniper's own zoom is manual and stepped; the hunting
+	// rifle takes the AR34's arrangement, one fixed angle held while the
+	// secondary is the selected function - a slight 1.5x, zoomfov 40.
+	HUNTINGRIFLE_CHECK(gun->aimsettings != NULL && sniper->aimsettings != NULL
+			&& ar34->aimsettings != NULL
+			&& gun->aimsettings->zoomfov == 40
+			&& gun->aimsettings->zoomfov > 0
+			&& (gun->aimsettings->flags & INVAIMFLAG_MANUALZOOM) == 0
+			&& (sniper->aimsettings->flags & INVAIMFLAG_MANUALZOOM) != 0,
+			"the zoom is a slight 1.5x (zoomfov 40), not the sniper's manual stepped zoom");
+	HUNTINGRIFLE_CHECK((gun->aimsettings->flags & INVAIMFLAG_ACCURATESINGLESHOT) != 0,
+			"and it keeps the accurate-single-shot aim flag");
+	HUNTINGRIFLE_CHECK((gun->aimsettings->flags & INVAIMFLAG_AUTOAIM) == 0,
+			"and the unscoped shot carries no auto aim");
+	HUNTINGRIFLE_CHECK((gun->flags3 & WEAPONFLAG3_SNIPERSCOPE) != 0,
+			"and the body carries the sniper's scope-part flag, so its parts move with the zoom");
+
+	// The firing numbers: two damage a shot, the AR34's spread and penetration,
+	// a 45-tick one-press window (0.75 s), and the DMR-392's gunshot.
+	HUNTINGRIFLE_CHECK(single->damage == 2.0f && single->spread == ar34single->spread
+			&& single->penetration == ar34single->penetration,
+			"the shot is the AR34's round with the hunting rifle's two damage: its spread and penetration");
+	HUNTINGRIFLE_CHECK(single->unk24 + single->unk25 + single->recoverytime60 == 45,
+			"a 45-tick window (0.75 s): the one-press rate is unk24 6 + unk25 10 + recovery 29");
+	HUNTINGRIFLE_CHECK(single->shootsound == SFX_8049 && scope->shootsound == SFX_8049,
+			"and the shot's sound is the Dragon and Superdragon's gunshot, as the DMR-392's");
+	HUNTINGRIFLE_CHECK(gun->equip_animation == sniper->equip_animation
+			&& gun->ammos[0]->reload_animation == sniper->ammos[0]->reload_animation
+			&& gun->posx == sniper->posx && gun->posy == sniper->posy
+			&& gun->posz == sniper->posz && gun->muzzlez == sniper->muzzlez,
+			"the pose, the equip and the reload animation are the worn body's");
+	HUNTINGRIFLE_CHECK(gun->gunviscmds == sniper->gunviscmds && gun->partvisibility == sniper->partvisibility,
+			"and so are its part visibility and gun visibility commands");
+
+	// The model: three aliases, one per space, and a dedicated model state for
+	// what a body holds.
+	viewalias = romdataFileGetNumForName(s_PdHuntingRifleProp);
+	chralias = romdataFileGetNumForName(s_PdHuntingRifleChrProp);
+	lodalias = romdataFileGetNumForName(s_PdHuntingRifleLodProp);
+	HUNTINGRIFLE_CHECK(chralias > 0 && chralias == (s32) g_ModelStates[MODEL_PD_HUNTINGRIFLE].fileid,
+			"the chr alias fills the held and floor model state");
+	HUNTINGRIFLE_CHECK(viewalias > 0 && (s32) gun->hi_model == viewalias,
+			"the view alias fills the first-person row");
+	HUNTINGRIFLE_CHECK(lodalias > 0 && (s32) gun->lo_model == lodalias,
+			"and the LOD alias the distant row - all three spaces wear the scope-less mesh");
+	HUNTINGRIFLE_CHECK((s32) g_ModelStates[MODEL_PD_HUNTINGRIFLE].fileid != gun->hi_model
+			&& (s32) g_ModelStates[MODEL_PD_HUNTINGRIFLE].fileid != gun->lo_model,
+			"the held mesh is its own file, in its own rest space");
+	HUNTINGRIFLE_CHECK(MODEL_PD_HUNTINGRIFLE == MODEL_PD_KAR98 + 1 && MODEL_PD_HUNTINGRIFLE < MODEL_REMAKE_FIRST,
+			"the model state is the next one after the KAR-98's and below the remake's");
+	HUNTINGRIFLE_CHECK(playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE) == MODEL_PD_HUNTINGRIFLE,
+			"a body holding the hunting rifle holds the alias model");
+	HUNTINGRIFLE_CHECK(g_ModelStates[MODEL_PD_HUNTINGRIFLE].scale == g_ModelStates[MODEL_CHRSNIPERRIFLE].scale,
+			"and it keeps the sniper's own scale");
+	HUNTINGRIFLE_CHECK(g_EmbeddedModelNumFiles > 0
+			&& modelpackFindN64(viewalias) != NULL,
+			"the view mesh is built in and resolves without a model pack");
+
+	// Simulants: AICANUSE for the third-person pose, and a preference row.
+	HUNTINGRIFLE_CHECK((gun->flags & WEAPONFLAG_AICANUSE) != 0 && weaponHost(WEAPON_HUNTINGRIFLE) == WEAPON_HUNTINGRIFLE,
+			"a simulant can hold it and it behaves as its own number");
+	HUNTINGRIFLE_CHECK(botinvGetNumWeaponPreferences() > WEAPON_HUNTINGRIFLE
+			&& pref.unk00 > 0 && pref.unk01 > 0 && pref.haspriammogoal,
+			"a simulant's preference table reaches it and gives its shot a score");
+	botinvScoreWeaponByItself(NULL, WEAPON_HUNTINGRIFLE, FUNC_PRIMARY, -1, false, &pri1, &pri2);
+	botinvScoreWeaponByItself(NULL, WEAPON_AR34, FUNC_PRIMARY, -1, false, &ar34pri1, &ar34pri2);
+	HUNTINGRIFLE_CHECK(pri1 > 0 && pri1 == ar34pri1,
+			"a simulant's scorer wants it, on the AR34's figures rather than a borrowed case");
+	HUNTINGRIFLE_CHECK(pref.targetammopri <= bgunGetCapacityByAmmotype(AMMOTYPE_HUNTINGRIFLE)
+			&& pref.criticalammopri > 0
+			&& pref.criticalammopri <= pref.targetammopri,
+			"its ammunition goals sit inside the fifteen-round reserve, the critical one below the goal");
+	HUNTINGRIFLE_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
+			"and its reload wait is a real wait, inside the three bits it is stored in");
+
+	// Combat Simulator: its own last row, its own floor model, nothing unlocking it.
+	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 1
+			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].weaponnum == WEAPON_HUNTINGRIFLE
+			&& (s32) g_MpWeapons[MPWEAPON_HUNTINGRIFLE].model == playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE),
+			"the Combat Simulator has its own last row, on the same floor model");
+	HUNTINGRIFLE_CHECK(g_MpWeapons[MPWEAPON_HUNTINGRIFLE].priammotype == AMMOTYPE_HUNTINGRIFLE
+			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].priammoqty == 15
+			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_HUNTINGRIFLE].unlockfeature)
+			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_HUNTINGRIFLE]),
+			"its spot stocks the fifteen-round reserve and nothing unlocks it");
+	HUNTINGRIFLE_CHECK(bgunGetSpawnAmmoQuantity(&g_MpWeapons[MPWEAPON_HUNTINGRIFLE], AMMOTYPE_HUNTINGRIFLE, false) == 15,
+			"a spawn hands over the whole reserve");
+
+	// The two guns it is made of are the controls.
+	HUNTINGRIFLE_CHECK((s32) sniper->hi_model == FILE_GSNIPERRIFLE
+			&& (s32) sniper->lo_model == FILE_GSNIPERLOD && sniper->ammos[0]->clipsize == 8,
+			"the stock sniper keeps its own two files and its eight-round clip");
+	HUNTINGRIFLE_CHECK(playermgrGetModelOfWeapon(WEAPON_SNIPERRIFLE) == MODEL_CHRSNIPERRIFLE
+			&& (s32) g_MpWeapons[MPWEAPON_SNIPERRIFLE].model == MODEL_CHRSNIPERRIFLE,
+			"and its own held and floor model");
+	HUNTINGRIFLE_CHECK(sniper->functions[FUNC_SECONDARY] != NULL
+			&& ((const struct weaponfunc *) sniper->functions[FUNC_SECONDARY])->type
+					!= INVENTORYFUNCTYPE_SHOOT_SINGLE,
+			"and its secondary is still the crouch toggle, not a second firing mode");
+	HUNTINGRIFLE_CHECK((s32) ar34->hi_model == FILE_GAR34 && (s32) ar34->lo_model == FILE_GAR34LOD
+			&& ar34->ammos[0]->clipsize == 30 && ar34->ammos[0]->type == AMMOTYPE_RIFLE,
+			"the AR34 keeps its own two files, its thirty-round clip and the shared rifle pool");
+	HUNTINGRIFLE_CHECK((ar34single->base.flags & FUNCFLAG_BURST3) != 0,
+			"and it is still the three-round burst the fork borrowed its round from");
+
+	// Saved setup: the curated list is one bit per row.
+	memcpy(keep, g_MpWeaponSetRandomFilters, sizeof(keep));
+
+	for (i = 0; i < NUM_MPWEAPONS; i++) {
+		g_MpWeaponSetRandomFilters[i] = (i % 3) != 0;
+	}
+
+	savebufferClear(&written);
+	mpsetupfileSaveWad(&written, MPSETUP_VERSION_LATEST);
+	savebufferClear(&readback);
+	memcpy(readback.bytes, written.bytes, MPSETUP_BLOCKSIZE);
+	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
+	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_LATEST);
+
+	{
+		bool back = true;
+
+		for (i = 0; i < NUM_MPWEAPONS; i++) {
+			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
+				back = false;
+			}
+		}
+
+		HUNTINGRIFLE_CHECK(back, "the newest setup keeps the curated list row for row, the hunting rifle's included");
+	}
+
+	savebufferClear(&written);
+	mpsetupfileSaveWad(&written, MPSETUP_VERSION_HUNTINGRIFLE - 1);
+	savebufferClear(&readback);
+	memcpy(readback.bytes, written.bytes, MPSETUP_BLOCKSIZE);
+	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
+	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_HUNTINGRIFLE - 1);
+
+	{
+		bool shifted = false;
+
+		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
+				shifted = true;
+			}
+		}
+
+		HUNTINGRIFLE_CHECK(!shifted && g_MpWeaponSetRandomFilters[MPWEAPON_HUNTINGRIFLE] != 0,
+				"a version 14 setup reads its own rows back unshifted, with the hunting rifle's selected");
+	}
+
+	memcpy(g_MpWeaponSetRandomFilters, keep, sizeof(keep));
+
+	if (failed) {
+		sysLogPrintf(LOG_NOTE, "huntingrifle test: %d of %d checks failed", failed, checks);
+	} else {
+		sysLogPrintf(LOG_NOTE, "huntingrifle test: all %d checks as expected", checks);
 	}
 }
 

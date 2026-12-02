@@ -107,15 +107,17 @@ def main():
               f"{', dropped ' + ', '.join(drop) if drop else ''}), "
               f"{len(verts)} vertices, mtllib {name}.mtl (was {mtllib})")
 
-        # the pack's MTL takes its picture from the pack's own textures/ folder
-        mtl_path = os.path.join(PACK, name + ".mtl")
-        with open(mtl_path, "r", encoding="utf-8") as handle:
-            mtl = handle.read()
+        # the pack's MTL: the working export's, with its picture repointed
+        # into the pack's own textures/ folder
+        import shutil
+        src_mtl = os.path.join(ROOT, stem + ".mtl")
+        if not os.path.isfile(src_mtl):
+            sys.exit(f"make-pack: {src_mtl} is missing (run restore-groups.py first)")
+        mtl = open(src_mtl, "r", encoding="utf-8").read()
         pictures = [line.split()[-1].split("/")[-1]
                     for line in mtl.splitlines() if line.startswith("map_Kd ")]
         texdir = os.path.join(PACK, "textures")
         os.makedirs(texdir, exist_ok=True)
-        import shutil
         for picture in pictures:
             src_png = os.path.abspath(os.path.join(ROOT, "..", "..", "build",
                                                    "texture-dumps", "ge-xbla", "new", "gun",
@@ -123,7 +125,6 @@ def main():
             if not os.path.isfile(src_png):
                 sys.exit(f"make-pack: missing picture {src_png}")
             shutil.copy(src_png, os.path.join(texdir, picture))
-        # repoint the MTL at textures/<picture>
         lines = []
         for line in mtl.splitlines():
             if line.startswith("map_Kd "):
@@ -132,6 +133,7 @@ def main():
                 lines.append("map_d textures/" + line.split()[-1].split("/")[-1])
             else:
                 lines.append(line)
+        mtl_path = os.path.join(PACK, name + ".mtl")
         with open(mtl_path, "w", encoding="utf-8") as handle:
             handle.write("\n".join(lines) + "\n")
         print(f"make-pack: {len(pictures)} picture(s) copied into textures/")

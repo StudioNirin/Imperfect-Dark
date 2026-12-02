@@ -35,6 +35,16 @@ void gemodelsRefresh(void);
  */
 void kar98SelfTest(void);
 
+/**
+ * The self-test (--test-huntingrifle): the hunting rifle's three aliases and
+ * model state, the one-round-to-a-press rule read off the engine's own ready
+ * gate, the ADS zoom, the firing numbers (two damage, five-round magazine,
+ * fifteen in reserve, 45-tick window, no auto aim), the built-in meshes, the
+ * untouched stock sniper and AR34, the simulant's row, the Combat Simulator's
+ * row and both widths of a saved setup.
+ */
+void huntingrifleSelfTest(void);
+
 
 #ifdef __cplusplus
 }

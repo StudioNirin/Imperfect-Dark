@@ -369,7 +369,10 @@ void dmr392SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+		// A version 10 file names NUM_MPWEAPONS - 4 rows (the chain in
+		// mpsetupfileLoadWad), so only those come from the file; the rows
+		// after it read back selected.
+		for (i = 0; i < NUM_MPWEAPONS - 4; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

@@ -167,8 +167,8 @@ grep -qF '#define MODEL_PD_DMR392             (MODEL_PD_GESHOTGUN + 1)' "$ROOT/s
 	|| fail "the model state is not the one after the DB-Shotgun's"
 grep -qF '_Static_assert(MODEL_PD_DMR392 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the DMR-392's model state below the remake's models"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 7' "$ROOT/port/src/geguns.c" \
-	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the seventh"
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 8' "$ROOT/port/src/geguns.c" \
+	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the eighth"
 
 # ---------------------------------------------------------------------------
 # The saved setup and the wire. The curated list gains one bit, so both readers
@@ -187,7 +187,7 @@ grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/i
 	|| fail "a saved setup is not written at the newest width, which is the only one holding the DMR-392's row"
 grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 50' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 51' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new curated-list bit"
 
 # ---------------------------------------------------------------------------

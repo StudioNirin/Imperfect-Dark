@@ -116,6 +116,7 @@ s32 g_TestDbShotgun = false; // --test-dbshotgun: the alias, the two-round doubl
 s32 g_TestDmr392 = false; // --test-dmr392: the three aliases, one round to a press, the scope zoom, the untouched sniper and AR34 and saved-setup width (dmr392SelfTest)
 s32 g_TestAm99 = false; // --test-am99: the three aliases, one round to a press, four damage, the five-round magazine, one round a second, no auto aim, the untouched sniper and AR34 and saved-setup width (am99SelfTest)
 s32 g_TestKar98 = false; // --test-kar98: the three aliases, one round to a press, four damage, the one-round magazine, no auto aim, the built-in Moonrailer aliases, the untouched sniper and AR34 and saved-setup width (kar98SelfTest)
+s32 g_TestHuntingrifle = false; // --test-huntingrifle: the three aliases, one round to a press, two damage, the five-round magazine, the 45-tick window, the ADS zoom, the untouched sniper and AR34 and saved-setup width (huntingrifleSelfTest)
 s32 g_TestBoltVoid = false; // --test-boltvoid: no-floor bridge crossing log (boltvoid.sh)
 s32 g_BoltTrace = false; // --bolt-trace: Bowcaster hit, rejection and bounce log (propobj.c)
 s32 g_TestSprint = false; // --test-sprint: a sprint, a trigger inside it, and a switch (lvTestSprintTick)
@@ -483,6 +484,11 @@ int main(int argc, const char **argv)
 	// gate, the built-in Moonrailer aliases, the simulant's row and the
 	// saved-setup codec (port/src/gemodels.c).
 	g_TestKar98 = sysArgCheck("--test-kar98");
+	// The hunting rifle's own checks, beside the other fork guns' for the same
+	// reason: they ask the weapon table, the three aliases, the engine's own
+	// ready gate, the simulant's row and the saved-setup codec
+	// (port/src/gemodels.c).
+	g_TestHuntingrifle = sysArgCheck("--test-huntingrifle");
 	g_TestBoltVoid = sysArgCheck("--test-boltvoid");
 	g_BoltTrace = sysArgCheck("--bolt-trace");
 
@@ -500,6 +506,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestKar98) {
 		kar98SelfTest();
+	}
+
+	if (g_TestHuntingrifle) {
+		huntingrifleSelfTest();
 	}
 
 

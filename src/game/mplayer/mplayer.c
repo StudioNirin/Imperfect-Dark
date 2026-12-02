@@ -432,6 +432,12 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// is the whole reserve. Its own alias model state is built in (gemodels.c),
 	// so the gun draws with or without the GoldenEye release.
 	/*0x57*/ { WEAPON_KAR98,             AMMOTYPE_KAR98,       10,  0, 0, 1, 0,                   MODEL_PD_KAR98,         256 },
+	// The hunting rifle, appended like the seven above. Its own rounds
+	// (AMMOTYPE_HUNTINGRIFLE, bondgun.c): five in the magazine and fifteen in
+	// reserve, so the row's hand-out is the whole reserve. Its own alias model
+	// state is built in (gemodels.c), so the gun draws with or without the
+	// GoldenEye release.
+	/*0x58*/ { WEAPON_HUNTINGRIFLE,      AMMOTYPE_HUNTINGRIFLE, 15,  0, 0, 1, 0,                   MODEL_PD_HUNTINGRIFLE,  256 },
 #endif
 };
 
@@ -988,6 +994,9 @@ void mpInit(bool resetplayers)
 
 	extern void kar98InitNames(void);
 	kar98InitNames();
+
+	extern void huntingrifleInitNames(void);
+	huntingrifleInitNames();
 
 	mpInitSimulantText();
 #endif
@@ -6752,13 +6761,14 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	}
 
 	if (version >= MPSETUP_VERSION_RANDOMFILTERS) {
-		const s32 numfilters = version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 6 : NUM_MPWEAPONS - 7;
+		const s32 numfilters = version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 7 : NUM_MPWEAPONS - 8;
 
 		for (i = 0; i < numfilters; i++) {
 			g_MpWeaponSetRandomFilters[i] = (u8) savebufferReadBits(buffer, 1);
@@ -6795,6 +6805,10 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 		if (version < MPSETUP_VERSION_KAR98) {
 			g_MpWeaponSetRandomFilters[MPWEAPON_KAR98] = 1;
+		}
+
+		if (version < MPSETUP_VERSION_HUNTINGRIFLE) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_HUNTINGRIFLE] = 1;
 		}
 	}
 	else {
@@ -6986,16 +7000,18 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 		// every GoldenEye row, a ROM hack's own pistols and the cheat guns sit past
 		// the 64th, and a u64 here wrote none of them and read back the default.
 		// Version 6 adds the Rail-Laser's bit, 8 the Bowcaster's, 9 the Shock
-		// Rifle's, 10 the DB-Shotgun's, 12 the DMR-392's, 13 the AM-99's and
-		// 14 the KAR-98's, each moving everything below it by one bit, so an
-		// older file is read with the width it was written at.
-		const s32 numfilters = version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 6 : NUM_MPWEAPONS - 7;
+		// Rifle's, 10 the DB-Shotgun's, 12 the DMR-392's, 13 the AM-99's,
+		// 14 the KAR-98's and 15 the hunting rifle's, each moving everything
+		// below it by one bit, so an older file is read with the width it was
+		// written at.
+		const s32 numfilters = version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 7 : NUM_MPWEAPONS - 8;
 
 		for (i = 0; i < numfilters; i++) {
 			savebufferOr(buffer, g_MpWeaponSetRandomFilters[i] != 0 ? 1 : 0, 1);

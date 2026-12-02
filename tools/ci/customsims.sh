@@ -29,7 +29,7 @@ pin '#define BOTDIFF_NOVICE' src/include/constants.h
 pin '#define BOTDIFF_INTERMEDIATE' src/include/constants.h
 pin '#define BOTDIFF_ELITE' src/include/constants.h
 pin '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' src/include/constants.h
-pin '#define NET_PROTOCOL_VERSION 50' port/include/net/netproto.h
+pin '#define NET_PROTOCOL_VERSION 51' port/include/net/netproto.h
 pin 'mpNeedsWideDifficulty' port/src/mpsetups.c
 [ "$(grep -c 'botBehaviorDifficulty(' "$ROOT/src/game/bot.c")" -ge 10 ] \
 	|| fail 'new difficulty tiers not mapped onto stock behaviour'
@@ -73,7 +73,7 @@ grep -q 'CUSTOMSIM types 13 14 15' "$log" || fail "types not patched (see $log)"
 grep -q 'CUSTOMSIM text .*ptrs=1,1,1' "$log" || fail "new simulant names do not resolve (see $log)"
 grep -q 'CUSTOMSIM tiers=75,45,23,8/1 label=Casual' "$log" \
 	|| fail "new difficulty tiers are not wired (see $log)"
-grep -q 'version=14' "$log" || fail "a new tier did not lift the setup version (see $log)"
+grep -q 'version=15' "$log" || fail "a new tier did not lift the setup version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"

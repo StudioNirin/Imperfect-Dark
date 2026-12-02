@@ -24,6 +24,7 @@
 #include "game/gunfx.h"
 #ifndef PLATFORM_N64
 #include "dmr392flash.h"
+#include "huntingrifleflash.h"
 #endif
 #include "game/game_0b0fd0.h"
 #include "game/modeldef.h"
@@ -14167,6 +14168,10 @@ void bgunRender(Gfx **gdlptr)
 			 * Drawn after the gun so it fires in the same frame, in the same
 			 * pose, from the same muzzle the pack mesh draws under. */
 			dmr392FlashRender(hand, &renderdata);
+			/* The hunting rifle's code-drawn muzzle flash: the same
+			 * starburst, gated to its own weapon - see
+			 * port/src/huntingrifleflash.c. */
+			huntingrifleFlashRender(hand, &renderdata);
 #endif
 
 #ifndef PLATFORM_N64
@@ -15559,6 +15564,7 @@ struct ammotype g_AmmoTypes[] = {
 	{ 75,           0, 0  }, // AMMOTYPE_DMR: the DMR-392's own rounds, fifteen in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_AM99: the AM-99's own rounds, five in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_KAR98: the KAR-98's own rounds, one in the clip (invitems.c)
+	{ 15,           0, 0  }, // AMMOTYPE_HUNTINGRIFLE: the hunting rifle's own rounds, five in the clip (invitems.c)
 };
 
 _Static_assert(ARRAYCOUNT(g_AmmoTypes) == NUM_AMMOTYPES,
