@@ -5415,6 +5415,13 @@ void bgunTickMasterLoad(void)
 
 			playerChooseBodyAndHead(&bodynum, &headnum, NULL);
 
+			// The body actually being worn can differ from the selected one
+			// (Zombies turns infected players into Skedar). Use it for the
+			// first-person hands so they match what is drawn in third person.
+			if (player->prop && player->prop->chr && player->prop->chr->bodynum != bodynum) {
+				bodynum = player->prop->chr->bodynum;
+			}
+
 			handfilenum = g_HeadsAndBodies[bodynum].handfilenum;
 
 			if (IS4MB()) {
@@ -5422,6 +5429,14 @@ void bgunTickMasterLoad(void)
 			}
 
 			filenum = weaponGetFileNum(newweaponnum);
+
+			// Zombies' fists arrive as WEAPON_NONE, which has no gun file.
+			// The bundled characters have their own fist model in the body's
+			// handfilenum, so route it through the unarmed load path below.
+			if (filenum == 0 && newweaponnum == WEAPON_NONE && handfilenum != 0
+					&& bgunBundledCharacterHands()) {
+				filenum = handfilenum;
+			}
 
 			if (player->gunctrl.masterloadstate != MASTERLOADSTATE_LOADED || newweaponnum != player->gunctrl.gunmemtype
 #ifndef PLATFORM_N64

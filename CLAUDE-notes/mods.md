@@ -2609,3 +2609,10 @@ now checks rootnode after loading and returns NULL, body0f02ce8c() checks the
 modeldef and returns NULL, and modBuiltinInit() logs each bundled file's full
 path and byte size so a load failure on a player's machine says which file and
 where. No fallback to the stock Skedar body: the PD+ model is the point.
+
+First-person Skedar hands in Zombies needed two fixes in bgunTickMasterLoad():
+WEAPON_NONE has no gun file, so the whole load block was skipped and the
+unarmed branch never ran - set filenum to the body's handfilenum first. And
+playerChooseBodyAndHead() returns the selected body, not the Zombies-overridden
+one, so use player->prop->chr->bodynum when a chr body is worn. Both are
+limited to the bundled characters; stock weapons and other bodies are unchanged.
