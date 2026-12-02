@@ -5359,8 +5359,8 @@ struct weaponfunc_shootsingle invfunc_kar98_scope = {
 struct inventory_ammo invammo_kar98 = {
 	AMMOTYPE_KAR98,
 	CASING_RIFLE,
-	1, // clip size: one round, with the sniper model's reload animation
-	invanim_sniperrifle_reload,
+	1, // clip size: one round
+	NULL, // reload animation: the GE lower/raise reload (no animation)
 	0, // flags
 };
 
@@ -5376,9 +5376,9 @@ struct weapon invitem_kar98 = {
 	NULL, // sec ammo
 	&invaimsettings_kar98,
 	6, // muzzlez: the sniper body's
-	11, // posx: the GE sniper's own (geguns.c), not the PD sniper's 21
-	-8, // posy: raised from the GE's -20.7 so the body shows
-	-27, // posz: brought forward from -31.5
+	21, // posx
+	-21, // posy
+	-31.5, // posz
 	1, // sway
 	gunviscmds_sniperrifle,
 	invpartvisibility_sniperrifle,
@@ -5491,8 +5491,8 @@ struct weaponfunc_shootsingle invfunc_huntingrifle_scope = {
 struct inventory_ammo invammo_huntingrifle = {
 	AMMOTYPE_HUNTINGRIFLE,
 	CASING_RIFLE,
-	5, // clip size: five rounds, with the sniper model's reload animation
-	invanim_sniperrifle_reload,
+	5, // clip size: five rounds
+	NULL, // reload animation: the GE lower/raise reload (no animation)
 	0, // flags
 };
 
