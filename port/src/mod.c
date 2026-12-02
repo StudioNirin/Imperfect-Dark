@@ -36,6 +36,7 @@
 #include "dbshotgun.h"
 #include "dmr392.h"
 #include "am99.h"
+#include "gemodels.h"
 #include "modborrow.h"
 #include "gexplus.h"
 #include "gexplusrom.h"
@@ -4185,6 +4186,8 @@ void modSwapFinish(void)
 	dmr392ModelsRefresh();
 	// And the AM-99's three aliases over the same files.
 	am99ModelsRefresh();
+	// And the built-in GoldenEye XBLA meshes for the Moonrailer and the KAR-98.
+	gemodelsRefresh();
 
 	videoResetTextureCache();
 

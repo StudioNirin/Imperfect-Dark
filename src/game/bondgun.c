@@ -15558,6 +15558,7 @@ struct ammotype g_AmmoTypes[] = {
 	{ 20,           0, 0  }, // AMMOTYPE_SHOCKORB: the Shock Rifle's own orb pool (invitems.c)
 	{ 75,           0, 0  }, // AMMOTYPE_DMR: the DMR-392's own rounds, fifteen in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_AM99: the AM-99's own rounds, five in the clip (invitems.c)
+	{ 10,           0, 0  }, // AMMOTYPE_KAR98: the KAR-98's own rounds, one in the clip (invitems.c)
 };
 
 _Static_assert(ARRAYCOUNT(g_AmmoTypes) == NUM_AMMOTYPES,

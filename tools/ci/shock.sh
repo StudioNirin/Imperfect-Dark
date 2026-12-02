@@ -198,7 +198,7 @@ grep -qE "#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)" "$ROOT/src/include
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
 grep -qE "#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+" "$ROOT/src/include/constants.h" \
 	|| fail "a saved setup does not write the curated list at the width that holds this row"
-grep -qF '#define NET_PROTOCOL_VERSION 49' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 50' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new difficulty tiers"
 
 # Both sides of that list, load and save, have to weigh the new version: one of the

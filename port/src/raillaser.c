@@ -8,6 +8,7 @@
 #include "data.h"
 #include "bss.h"
 #include "game/lang.h"
+#include "romdata.h"
 #include "game/savebuffer.h"
 #include "game/bondgun.h"
 #include "game/challenge.h"
@@ -259,8 +260,9 @@ void raillaserSelfTest(void)
 	// what is pinned is that the row's model is the stand-in or exactly the slot the
 	// seam claims, never a stale number in between.
 	RAILLASER_CHECK(gun != NULL
-			&& gun->hi_model == (u16)(gebeanMoonrailerSlot() ? gebeanMoonrailerSlot() : FILE_GLASER),
-		"what it wears is Perfect Dark's Laser, or exactly the release mesh it says it wears");
+			&& (gun->hi_model == (u16)(gebeanMoonrailerSlot() ? gebeanMoonrailerSlot() : FILE_GLASER)
+				|| gun->hi_model == (u16)romdataFileGetNumForName("PdMoonrakerZ")),
+		"what it wears is Perfect Dark's Laser, the release's Moonraker, or the built-in Moonraker alias");
 	sysLogPrintf(LOG_NOTE, "raillaser test: note  first-person model: %s (file %d); the fit logs in a stage as fpfit: row %d",
 		gebeanMoonrailerSlot() ? "the release's Moonraker" : "Perfect Dark's Laser", gebeanMoonrailerSlot(),
 		NUM_GE_GUNS);
@@ -420,7 +422,7 @@ void raillaserSelfTest(void)
 			}
 		}
 		RAILLASER_CHECK(bad < 0, "no gun's ammunition type is past the arrays a bot indexes by it");
-		RAILLASER_CHECK(worst == AMMOTYPE_AM99, "the newest type appended is the highest there is, so it is the one that found the bound");
+		RAILLASER_CHECK(worst == AMMOTYPE_KAR98, "the newest type appended is the highest there is, so it is the one that found the bound");
 		RAILLASER_CHECK(botactGetAmmoTypeByFunction(WEAPON_RAILLASER, FUNC_PRIMARY) == AMMOTYPE_RAIL, "a bot sees the Moonrailer as needing Rail ammunition");
 	}
 

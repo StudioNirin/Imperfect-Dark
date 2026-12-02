@@ -69,10 +69,12 @@ _Static_assert(MODEL_PD_DMR392 < MODEL_REMAKE_FIRST,
 		"and the DMR-392's state, one past the DB-Shotgun's and still before the remake's");
 _Static_assert(MODEL_PD_AM99 < MODEL_REMAKE_FIRST,
 		"and the AM-99's state, one past the DMR-392's and still before the remake's");
+_Static_assert(MODEL_PD_KAR98 < MODEL_REMAKE_FIRST,
+		"and the KAR-98's state, one past the AM-99's and still before the remake's");
 _Static_assert(MPWEAPON_GE_EXTRA1 - MPWEAPON_GE_FIRST == NUM_GE_GUNS
 		&& MPWEAPON_GE_SILVERPP7 - MPWEAPON_GE_EXTRA1 == NUM_GE_EXTRA
 		&& MPWEAPON_RAILLASER - MPWEAPON_GE_SILVERPP7 == NUM_GE_CHEATGUNS
-		&& NUM_MPWEAPONS - MPWEAPON_RAILLASER == 6 // this fork's Rail-Laser, Bowcaster, Shock Rifle, DB-Shotgun, DMR-392 and AM-99, appended past them
+		&& NUM_MPWEAPONS - MPWEAPON_RAILLASER == 7 // this fork's Rail-Laser, Bowcaster, Shock Rifle, DB-Shotgun, DMR-392, AM-99 and KAR-98, appended past them
 		&& WEAPON_GE_SILVERPP7 == WEAPON_GE_EXTRA4 + 1,
 		"a Combat Simulator row per GoldenEye gun, per hack's own pistol and per cheat gun, in weapon order, and the fork's own row past them");
 _Static_assert(NUM_WEAPONS <= WEAPON_MPLOCATION00, "a weapon number below the pads' (gunctrl's are s16)");

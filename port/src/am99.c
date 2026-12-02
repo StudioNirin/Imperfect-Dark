@@ -299,11 +299,13 @@ void am99SelfTest(void)
 	AM99_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own last row, its own floor model, nothing unlocking it.
-	AM99_CHECK(MPWEAPON_AM99 == NUM_MPWEAPONS - 1
-			&& g_MpWeapons[MPWEAPON_AM99].weaponnum == WEAPON_AM99
+	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
+	// Its row was the last one until the KAR-98 was appended after it, so what
+	// is asserted is that the row is still there and still its own gun; the
+	// newest row is what gemodels.c pins the end of the list against.
+	AM99_CHECK(g_MpWeapons[MPWEAPON_AM99].weaponnum == WEAPON_AM99
 			&& (s32) g_MpWeapons[MPWEAPON_AM99].model == playermgrGetModelOfWeapon(WEAPON_AM99),
-			"the Combat Simulator has a last row for it, on the same floor model");
+			"the Combat Simulator still has a row for it, on the same floor model");
 	AM99_CHECK(g_MpWeapons[MPWEAPON_AM99].priammotype == AMMOTYPE_AM99
 			&& g_MpWeapons[MPWEAPON_AM99].priammoqty == 10
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_AM99].unlockfeature)

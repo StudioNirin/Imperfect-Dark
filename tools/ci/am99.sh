@@ -161,7 +161,7 @@ grep -qF 'g_Weapons[WEAPON_AM99]->description = name;' "$ROOT/src/game/invitems.
 # it borrows from keep their own figures.
 grep -qF '#define AMMOTYPE_AM99         0x26' "$ROOT/src/include/constants.h" \
 	|| fail "the AM-99 has no ammunition pool of its own"
-grep -qF '#define NUM_AMMOTYPES         (AMMOTYPE_AM99 + 1)' "$ROOT/src/include/constants.h" \
+grep -qE '#define NUM_AMMOTYPES +\(AMMOTYPE_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_AMMOTYPES is not derived from the newest ammunition type"
 grep -qF '{ 10,           0, 0  }, // AMMOTYPE_AM99' "$ROOT/src/game/bondgun.c" \
 	|| fail "the AM-99's pool does not hold ten rounds"
@@ -171,8 +171,8 @@ grep -qF '#define MODEL_PD_AM99               (MODEL_PD_DMR392 + 1)' "$ROOT/src/
 	|| fail "the model state is not the one after the DMR-392's"
 grep -qF '_Static_assert(MODEL_PD_AM99 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the AM-99's model state below the remake's models"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 6' "$ROOT/port/src/geguns.c" \
-	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the sixth"
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 7' "$ROOT/port/src/geguns.c" \
+	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the seventh"
 
 # ---------------------------------------------------------------------------
 # The saved setup and the wire. The curated list gains one bit, so both readers
@@ -187,11 +187,11 @@ grep -qF 'g_MpWeaponSetRandomFilters[MPWEAPON_AM99] = 1;' "$ROOT/src/game/mplaye
 	|| fail "a setup file that predates the AM-99 does not read its row back selected"
 grep -qF '#define MPSETUP_VERSION_AM99 13' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the AM-99's bit"
-grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_AM99' "$ROOT/src/include/constants.h" \
-	|| fail "a saved setup is not written at the width that holds the AM-99's row"
-grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_AM99 \+ 1\)' "$ROOT/src/include/constants.h" \
+grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/include/constants.h" \
+	|| fail "a saved setup is not written at the newest width, which is the only one holding the AM-99's row"
+grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 49' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 50' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new curated-list bit"
 
 # ---------------------------------------------------------------------------

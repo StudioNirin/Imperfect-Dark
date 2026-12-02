@@ -19243,6 +19243,7 @@ struct nameinfo var8006a944pf[] = {
 	{ AMMOTYPE_SHOCKORB,     L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
 	{ AMMOTYPE_DMR,          L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
 	{ AMMOTYPE_AM99,         L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
+	{ AMMOTYPE_KAR98,        L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
 	{ AMMOTYPE_SHOTGUN,      L_PROPOBJ_010, L_PROPOBJ_074, { DETERMINER_A,        DETERMINER_A,     DETERMINER_AN,       DETERMINER_A,        DETERMINER_AN       } },
 	{ AMMOTYPE_FARSIGHT,     L_PROPOBJ_046, L_PROPOBJ_069, { DETERMINER_AN,       DETERMINER_A,     DETERMINER_AN,       DETERMINER_A,        DETERMINER_A        } },
 	{ AMMOTYPE_GRENADE,      L_PROPOBJ_013, L_PROPOBJ_077, { DETERMINER_A,        DETERMINER_A,     DETERMINER_AN,       DETERMINER_AN,       DETERMINER_AN       } },
@@ -19637,6 +19638,15 @@ void ammotypeGetDeterminer(char *dst, s32 ammotype, s32 qty)
 			determiner_some = true;
 		}
 		break;
+	case AMMOTYPE_KAR98:
+		// "a KAR-98 round", "some KAR-98 rounds" - its own pool, named by its
+		// own port text as the ones above are.
+		if (qty == 1) {
+			determiner_a = true;
+		} else {
+			determiner_some = true;
+		}
+		break;
 	case AMMOTYPE_TOKEN:
 		if (qty == 1) {
 			determiner_the = true;
@@ -19805,6 +19815,27 @@ static u16 ammotypeAm99Text(bool plural)
 	return *text;
 }
 
+/**
+ * The KAR-98's rounds, in their own words.
+ *
+ * Its own type and its own name, as the AM-99's are: the KAR-98 keeps one
+ * round in the magazine and ten in reserve, and a share of the AM-99's pool
+ * would let a crate fill it past that. "Round" is the word for a single
+ * cartridge of this class, and the port text is what both the pickup message
+ * and the HUD read (ammotypePortNames()).
+ */
+static u16 ammotypeKar98Text(bool plural)
+{
+	static u16 texts[2];
+	u16 *text = &texts[plural];
+
+	if (!*text) {
+		*text = langAddPortText(plural ? "KAR-98 rounds" : "KAR-98 round");
+	}
+
+	return *text;
+}
+
 #if VERSION < VERSION_PAL_BETA
 void ammotypeGetPickupName(char *dst, s32 ammotype2, s32 qty)
 {
@@ -19840,6 +19871,7 @@ void ammotypeGetPickupName(char *dst, s32 ammotype2, s32 qty)
 		case AMMOTYPE_SHOCKORB:     textnum = ammotypeShockOrbText(false); break; // "orb"
 		case AMMOTYPE_DMR:          textnum = ammotypeDmrText(false); break; // "DMR round"
 		case AMMOTYPE_AM99:         textnum = ammotypeAm99Text(false); break; // "AM-99 round"
+		case AMMOTYPE_KAR98:        textnum = ammotypeKar98Text(false); break; // "KAR-98 round"
 		case AMMOTYPE_SHOTGUN:      textnum = L_PROPOBJ_011; break; // "cartridge"
 		case AMMOTYPE_FARSIGHT:     textnum = L_PROPOBJ_046; break; // "orb"
 		case AMMOTYPE_GRENADE:      textnum = L_PROPOBJ_014; break; // "grenade"
@@ -19932,6 +19964,7 @@ void ammotypePlayPickupSound(u32 ammotype)
 	case AMMOTYPE_SHOCKORB:
 	case AMMOTYPE_DMR:
 	case AMMOTYPE_AM99:
+	case AMMOTYPE_KAR98:
 		// The fork's own types: rounds a gun loads, so the ammunition sound
 		// rather than a mine's or a knife's. Without a case here the pickup
 		// was silent - the one pickup class with no sound at all.
@@ -20047,6 +20080,10 @@ static void ammotypePortNames(void)
 		else if (info->id == AMMOTYPE_AM99) {
 			info->singulartext = ammotypeAm99Text(false);
 			info->pluraltext = ammotypeAm99Text(true);
+		}
+		else if (info->id == AMMOTYPE_KAR98) {
+			info->singulartext = ammotypeKar98Text(false);
+			info->pluraltext = ammotypeKar98Text(true);
 		}
 	}
 }

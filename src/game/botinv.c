@@ -203,6 +203,11 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// The goals are its own pool's (AMMOTYPE_AM99, capacity 10): top up at
 	// ten, leave a barely-held hill at five.
 	[WEAPON_AM99]                = { 148, 176, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        10,            0,   5,  0,  2, 0 },
+	// The KAR-98 is the GoldenEye sniper's body with its own numbers: four
+	// damage, a one-round clip, one round to a press. The goals are its own
+	// pool's (AMMOTYPE_KAR98, capacity 10): top up at ten, leave a
+	// barely-held hill at five.
+	[WEAPON_KAR98]               = { 148, 176, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        10,            0,   5,  0,  2, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)
@@ -663,10 +668,10 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 
 	// Missing from this list:
 	// Mauler, K7 Avenger, AR34, sniper rifle, Farsight, laser, grenade
-	// and this fork's Rail-Laser, Shock Rifle, DMR-392 and AM-99, which is
-	// deliberate: neither has a quirk of the host's to un-inherit, so their rows
-	// are the whole decision. The DMR-392 and the AM-99 are the AR34's frame and
-	// the AR34 is not here either.
+	// and this fork's Rail-Laser, Shock Rifle, DMR-392, AM-99 and KAR-98,
+	// which is deliberate: neither has a quirk of the host's to un-inherit, so
+	// their rows are the whole decision. The DMR-392 and the AM-99 are the
+	// AR34's frame and the AR34 is not here either.
 	// The Bowcaster is here because the crossbow's case is not (botScoringWeapon).
 	switch (botScoringWeapon(weaponnum)) {
 	case WEAPON_UNARMED:

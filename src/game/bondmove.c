@@ -2478,12 +2478,14 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 			zoomfov = currentPlayerGetGunZoomFov();
 		}
 
-		// The AR34, the Moonrailer, the DMR-392 and the AM-99 all put their
-		// zoom on the secondary function: selecting it winds the view in to
-		// the aim setting's zoomfov, while the aim input stays a plain aim.
+		// The AR34, the Moonrailer, the DMR-392, the AM-99 and the KAR-98 all
+		// put their zoom on the secondary function: selecting it winds the
+		// view in to the aim setting's zoomfov, while the aim input stays a
+		// plain aim.
 		if ((weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_AR34
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_DMR392
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_AM99
+					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_KAR98
 					|| raillaserOwn(bgunGetWeaponNum(HAND_RIGHT)))
 				&& g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_SECONDARY) {
 			zoomfov = currentPlayerGetGunZoomFov();

@@ -1,0 +1,33 @@
+# Perfect Dark model materials
+newmtl bean_00_0x08491065
+Kd 1 1 1
+map_Kd textures/00_0x08491065.png
+map_d textures/00_0x08491065.png
+
+newmtl bean_01_0x08491165
+Kd 1 1 1
+map_Kd textures/01_0x08491165.png
+map_d textures/01_0x08491165.png
+
+newmtl bean_02_0x07781065
+Kd 1 1 1
+map_Kd textures/02_0x07781065.png
+map_d textures/02_0x07781065.png
+
+newmtl bean_03_0x08481165
+Kd 1 1 1
+map_Kd textures/03_0x08481165.png
+map_d textures/03_0x08481165.png
+
+newmtl bean_04_0x0B41E3E5
+Kd 1 1 1
+map_Kd textures/04_0x0B41E3E5.png
+
+newmtl bean_05_0x043D11E5
+Kd 1 1 1
+map_Kd textures/05_0x043D11E5.png
+
+newmtl bean_06_0x046D11E5
+Kd 1 1 1
+map_Kd textures/06_0x046D11E5.png
+

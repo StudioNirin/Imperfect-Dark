@@ -901,6 +901,17 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		model = MODEL_CHRSNIPERRIFLE;
 #endif
 		break;
+	case WEAPON_KAR98:
+#ifndef PLATFORM_N64
+		// The KAR-98's own state, filled by gemodelsRefresh() from the
+		// PdKar98Chr alias over the sniper's held file - the GoldenEye XBLA
+		// sniper mesh, built in. It falls back to the stock sniper's model
+		// until the alias exists.
+		model = MODEL_PD_KAR98;
+#else
+		model = MODEL_CHRSNIPERRIFLE;
+#endif
+		break;
 	case WEAPON_COMBATKNIFE:      model = MODEL_CHRKNIFE; break;
 	case WEAPON_TRANQUILIZER:     model = MODEL_CHRDRUGGUN; break;
 	case WEAPON_PSYCHOSISGUN:     model = MODEL_CHRDRUGGUN; break;

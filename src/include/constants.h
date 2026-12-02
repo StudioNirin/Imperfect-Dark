@@ -408,10 +408,13 @@ s32 langpackIsCjk(void);
 // The AM-99's own rounds: five in the magazine, ten in reserve, its own pool
 // for the same reason (invitems.c).
 #define AMMOTYPE_AM99         0x26
+// The KAR-98's own rounds: one in the magazine, ten in reserve, its own pool
+// for the same reason (invitems.c).
+#define AMMOTYPE_KAR98        0x27
 // Every ammo type the game can hold: g_AmmoTypes (bondgun.c), the player's
 // ammoheldarr (types.h) and the randomizer's carry-over copy (modrun.c) all
 // have to be this wide, and the _Static_assert by g_AmmoTypes says so
-#define NUM_AMMOTYPES         (AMMOTYPE_AM99 + 1)
+#define NUM_AMMOTYPES         (AMMOTYPE_KAR98 + 1)
 
 // GoldenEye's golden bullets (its AMMO_GGUN), which only its Golden Gun
 // fires, in the port. The dart row is GoldenEye's leftover AMMO_DARTS, which
@@ -2562,6 +2565,10 @@ s32 langpackIsCjk(void);
 // (port/src/am99.c) - a direct clone of the DMR-392's body - so the two guns
 // keep separate model states.
 #define MODEL_PD_AM99               (MODEL_PD_DMR392 + 1)
+// The KAR-98's own mesh, on its own aliases over the sniper files
+// (port/src/gemodels.c) - the GoldenEye XBLA sniper mesh, built in - so the
+// gun draws with or without the GoldenEye release installed.
+#define MODEL_PD_KAR98              (MODEL_PD_AM99 + 1)
 // And from a fixed number whatever the version, so a setup file can name
 // them: the GoldenEye remake's prop models, GoldenEye's model number plus
 // this, filled for a stage by its mod's `models` block (modloader.c). Room for
@@ -3548,7 +3555,9 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_DMR392           (MPWEAPON_GESHOTGUN + 1)
 // and the AM-99 (WEAPON_AM99), the sixth.
 #define MPWEAPON_AM99             (MPWEAPON_DMR392 + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_AM99 + 1)
+// and the KAR-98 (WEAPON_KAR98), the seventh.
+#define MPWEAPON_KAR98            (MPWEAPON_AM99 + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_KAR98 + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5136,6 +5145,10 @@ enum weaponnum {
 	// own numbers - four damage, a five-round magazine, one round a second.
 	// Appended, so no existing weapon number moves.
 	/*0x8E*/ WEAPON_AM99,
+	// The KAR-98 (invitems.c): the GoldenEye XBLA sniper model, built in, with
+	// its own numbers - four damage, a one-round magazine, ten in reserve.
+	// Appended, so no existing weapon number moves.
+	/*0x8F*/ WEAPON_KAR98,
 #endif
 	NUM_WEAPONS
 };
@@ -5703,8 +5716,14 @@ enum weaponnum {
 // selected.
 #define MPSETUP_VERSION_AM99 13
 
+// File format version that stores a bit for the KAR-98's row too
+// (MPWEAPON_KAR98), one more bit shifting everything after it; an older file
+// is read at the width it was written at and the row it cannot name reads back
+// selected.
+#define MPSETUP_VERSION_KAR98 14
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_AM99
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_KAR98
 
 #endif
 
