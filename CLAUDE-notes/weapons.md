@@ -1257,3 +1257,221 @@ post 0, pre up to 20. Disable just the convergence and it goes red (60 bolts, of
 by up to 39), so it catches a regression. `boltduel.sh` still passes and now even
 lands real body hits at feet aim (the converged bolts reach the victim the old
 parallel ones passed beside).
+
+## The DMR-392: one round to a press, in the sniper's edited body (2026-12-02)
+
+`WEAPON_DMR392` (0x8D) is this fork's fifth own gun: the AR34's action wearing
+the Perfect Dark **XBLA** sniper rifle's mesh, edited in
+`models-custom/dmr392/DMR-392.blend`. Both halves are borrowed on purpose, so
+what is new is only the firing rule and the body.
+
+**The firing rule.** Both functions are `INVENTORYFUNCTYPE_SHOOT_SINGLE` - one
+round, not the AR34's `FUNCFLAG_BURST3` three - and the round's numbers are the
+AR34's own per-round figures (spread 8, penetration 1), with two exceptions:
+the damage, which is the Magnum's 2 rather than the AR34's per-round figure,
+and the shot's sound. The AR34 fires `SFX_8059`, but the DMR wears the
+Dragon and Superdragon's gunshot, `SFX_8049` - the only PD gun row that shares
+this look is the Dragon's, and its round, its fire mode and its body are all
+different enough that its own shot reads as a different kind of gun.
+Holding the trigger had to stop repeating, which the engine's numbers cannot say
+on their own: in `bgun0f09aba4()` the tail offers two ways to be ready again, a
+fresh press (`unk27 >= 0 && hand->triggerreleased && hand->triggeron`) and a
+`recoverytime60` timer that answers however long the trigger has been down. The
+timer is what makes a held trigger machine-gun, and it is what the stock sniper
+uses - its single carries `unk24 6, unk25 10, recoverytime60 16`, the same
+timings this gun wears, and it does repeat while the trigger is held. So the row
+carries a new function flag, `FUNCFLAG_ONEPRESS` (`constants.h`, exposed to mods
+as `onepress`), and the timer branch is skipped for a function wearing it. The
+flag's second job is the release: with only the press branch and the timer left,
+a one-press gun's hand was stuck in `HANDSTATE_ATTACK` after every shot, so
+reload and the weapon wheel never ran (both are handled in idle) and the gun
+could not be driven out until the trigger was pressed again, which is what
+"the name changes, the weapon doesn't cycle, firing forces it" was. The one-press
+branch now ends the attack the moment the trigger has been released (once the
+round's frame count is out, `sum <= frames`, so the recoil plays through). The
+press branch is untouched: `unk27 = 0` keeps it live, so release and press
+again is the only way back, and a press arriving during the recoil still fires
+the moment it is read.
+
+**The recoil on a fresh press.** The flag-40 branch of `bgun0f09aba4()` both ends the attack on a fresh press and clears the recoil tween with `useposrot = false`; for the AR34 that is the same as its own rest. For a one-press gun with `unk27 = 0` it erased the recoil animation at the tap - the gun jumped back to rest as soon as the trigger went down again. The branch now skips the flag-40 path for `FUNCFLAG_ONEPRESS`: the attack runs and the recoil tween plays through to rest, the way the stock sniper does with its 16-frame recovery, and only the release takes the hand back to idle.
+
+**The rate limit.** A tapped trigger still came round too fast - the attack's
+own frame count (sum, 16 ticks) was all the DMR had to wait out, and the
+release-exit made the hand drop as soon as the tap came round. The gate that
+stops it is in `bgunTickIncAttackingShoot()`'s first minor state, held out the
+same way the Rail-Laser's charge holds out of it: for a function carrying
+`FUNCFLAG_ONEPRESS`, the shot stays in SHOOT_0 while the recovery window -
+`unk24 + unk25 + recoverytime60`, 32 ticks for the DMR's numbers - has not yet
+passed since the last shot (`hand->lastshootframe60`, 0 before the first shot,
+so the first round fires at once). A tapped trigger has to wait out the window
+for the next round, so the cadence is one round per window (~0.5 s at 60 fps),
+the same shape the stock sniper and AR34 give their own timed re-fire - but
+with that re-fire held off while the trigger remains down. The held trigger is
+a different look: the hand stays in ATTACK with the gun up, and only the
+release takes it back down, exactly as the one-press semantics mean. The shot's
+sound still plays off `gsetGetFireslotDuration()` (the row's own 5), which is a
+noise-playback cap, not a rate limiter.
+
+**The scope.** The AR34's, not the sniper's. `invaimsettings_dmr392` copies the
+AR34's row - `zoomfov` 20 and `INVAIMFLAG_ACCURATESINGLESHOT` - and
+`bondmove.c`'s secondary-function zoom condition, which the AR34 and the
+Moonrailer were already listed in, names this gun too: selecting the secondary
+winds the view to 20 and holds it there, while the aim input stays a plain aim.
+The stock sniper is the wrong model for that check, and the self-test says why:
+its aim row is `INVAIMFLAG_MANUALZOOM` with `zoomfov` **0**, because its zoom is
+the player's own stepped one and not a fixed angle. Everything else about the
+body is the sniper's: pose, `muzzlez`, gun and part visibility commands, equip
+and reload animations, and `WEAPONFLAG3_SNIPERSCOPE` so its scope parts slide as
+the view winds in. The magazine holds fifteen rounds of its own pool, `AMMOTYPE_DMR`, with
+seventy-five in reserve - see the ammunition paragraph below.
+
+**The body, as three aliases.** The gun has three spaces to look right in, not
+the DB-Shotgun's two: the first-person view mesh, the held and floor mesh under a
+body's hand node, and the LOD the view swaps to at range. `port/src/dmr392.c`
+registers one alias per space - `PdDmr392Z` over `FILE_GSNIPERRIFLE`,
+`PdDmr392Chr` over `FILE_PCHRSNIPERRIFLE`, `PdDmr392Lod` over
+`FILE_GSNIPERLOD` - and an alias is a *second file number* for the same host
+file, so the stock sniper keeps drawing the ROM's mesh wherever it appears. The
+edit touched the view mesh only (1,076 of 3,763 vertices), but all three ship:
+an unedited held mesh or LOD under a different name is what keeps the stock
+gun's rows and this gun's rows from sharing a modeldef.
+`dmr392ModelsRefresh()` runs at startup and again in `modSwapFinish()`, which
+empties every file slot and takes the aliases with it, and it drops the cached
+modeldef whenever the state's file changes.
+
+**Built in, not installed.** Like the DB-Shotgun's fits, the meshes are compiled
+into the executable by `tools/modelpack/embed.py` (`model-packs/dmr392/xbla`
+joins `model-packs/dbshotgun/n64` in the CMake list, and `--src` takes one folder
+per pack now). `modelpackFindN64()` answers the built-in path for the three alias
+names with `Mod.LoadModels=0`, and a player's own pack still wins, so no folder
+beside the game, config key or updater asset is needed to see the gun as it was
+drawn. The repo folder is a build input.
+
+**The part a pack cannot hide.** The edited body kept the sniper's spare magazine
+(`MODELPART_SNIPERRIFLE_MAGAZINE2`, 0x29) parked off to the side of the view mesh,
+and in game it drew the whole time, floating there. The row does everything the
+stock sniper does about it - `invpartvisibility_sniperrifle` and
+`gunviscmds_sniperrifle` both hide 0x29, and `invanim_sniperrifle_reload` shows it
+for a moment - but none of that reaches a pack mesh. The release's own meshes get
+their toggled pieces from `xblamesh.c`'s build (the toggled-piece rules, the
+toggled zeros 4J left behind); a pack's file is drawn group by group, one group per
+node, and the runtime part visibility the N64 models switch through
+`hand->unk0a6c` (`bgunSetPartVisible()`) is never read on that path. So the group
+goes: `models-custom/dmr392/make-pack.py` drops `part2` from the view and LOD
+exports on the way into `model-packs/dmr392/xbla/`, and then the vertices, UVs and
+normals nothing else uses, because the pack loader measures a model's bbox from the
+OBJ's vertices and a dropped group left behind would still stretch the box out to
+where the magazine floats - and a dropped gun's falling tick reads that box. The
+`.blend` and the working exports keep the part, so an engine fix that switches pack
+parts again only has to stop calling the script. `tools/ci/dmr392.sh` pins both
+sides: 1731 faces and no `g part2` in the pack, `part2` still in the working
+export. The in-engine bbox went from `6.9..232.0` to `6.9..93.5` in x.
+
+**Its own rounds.** The DMR-392 keeps fifteen in the magazine and seventy-five in
+reserve, and it has its own pool for them (`AMMOTYPE_DMR`, 0x25, `g_AmmoTypes` in
+bondgun.c) rather than a share of the AR34's rifle rounds: the reserve is the
+type's capacity, so a rifle crate would have filled it past seventy-five, and the
+two guns' ammunition is not interchangeable. A new type is the fork's own pattern
+(the Shock Rifle's orb did the same) and it is not free - `NUM_AMMOTYPES` is
+derived from it, the pickup name, determiner, sound and the three quantity tables
+in propobj.c each need a row (a missing one is a pickup that reads "Picked up ."
+or says nothing at all), and the local-player wire block's `ammoheld[]` grows from
+37 entries to 38, which is protocol 48. Pickups are fifteen a box, five boxes to
+fill the reserve.
+
+**The reload that "did nothing".** It was not the reload. Asked directly on a
+zeroed hand in a running match (`--test-reload`, since removed), the engine's own
+path is fine: the hand goes to HANDMODE_RELOAD, the sniper's reload animation
+plays, and the rounds move - 14 loaded and 10 in reserve came out 24 loaded and 0
+in reserve. What the DMR-392 had in that state was an **empty reserve**, and a
+reload with nothing to load is a reload that does nothing, silently. The row's
+hand-out is the reserve (`priammoqty`, doubled and capped by
+`bgunGetSpawnAmmoQuantity()`), so the fix is the seventy-five the row now carries:
+the magazine is fifteen, the reserve is seventy-five, and there is something to
+reload. A spawn or a crate that hands over the gun without its reserve will still
+look like this, and that is stock behaviour rather than a bug in the gun.
+
+**The tables, again.** The checklist in the section above holds, with three
+things worth restating. The equip sound and the beam are both *default* answers
+for this gun: `bgunTickChangeGun()`'s switch falls through `default:` to
+`SFX_PICKUP_GUN`, and `bgunCreateFx()`'s whitelist is only for beam guns, which a
+hitscan rifle is not - so neither needed a row, and adding one would have been
+the mistake. The simulant's row is the AR34's, copied exactly, and the gun hosts
+itself, so `botinvScoreWeapon()` reads the row rather than a borrowed case (the
+`--test-dmr392` run scores it through the scorer to prove that). And the Combat
+Simulator's row appends one bit to the curated random list, so both readers weigh
+`MPSETUP_VERSION_DMR392` (12) and `NET_PROTOCOL_VERSION` went to 47.
+
+**Two gates that assumed the DB-Shotgun was last.** Adding a row broke them, in
+the useful way: `raillaserSelfTest()` asserted `NUM_MPWEAPONS ==
+MPWEAPON_GESHOTGUN + 1` and `dbShotgunSelfTest()` asserted its own row *is* the
+last one. Both now assert what stays true as rows grow, and `geguns.c`'s
+static assert on the fork's appended rows counts five where it counted four. Two
+CI pins named the newest id literally (`shock.sh`, `dbshotgun.sh`) while their own
+comments said the value was derived so the next gun would not need a sweep; they
+match the shape now instead of the value, and the version and protocol pins moved
+to 12 and 47.
+
+**The staging folder.** `models-custom/dmr392/` holds the edited blend, the three
+working OBJ+MTL pairs, the pristine dumps they are checked against, and the
+scripts: `export-edited.py` (an object in a *hidden* collection is skipped by
+Blender's exporter even when selected, which is why the script unhides all three
+before exporting one at a time), and `restore-groups.py`, which puts the dump's
+`g partN` and `usemtl` boundaries back on an export by face index and refuses a
+changed face count. The dump is a skinned mesh, which OBJ does not carry; a
+replacement is skinned by nearest vertex. See the folder's README for the run.
+
+**The muzzle flash, in code.** The edited body carries no muzzle-flash nodes -
+the model's parts list was never changed - and the game's flash path reads them
+(`bgun0f0a4e44()` takes the flash position, the toggle and the sprites off the
+model), so the gun fired with no flash of its own. `port/src/dmr392flash.c`
+draws one instead, after the gun in the hand loop: a screen-parallel burst of
+spikes radiating outward from a hot centre, centred on the mesh-space muzzle
+tip and placed just past the barrel, wearing no texture at all - the flame is
+drawn in code. The burst is a fan of triangles (centre, ring point, next ring
+point) over a 15-point ring alternating tip and valley (eight tips at
+48 degrees apart), with vertex colours going from white-yellow at the centre
+through amber to deep orange-red at the tips, so a viewer reads a radius
+spreading outward. Each shot rolls a random rotation and a per-tip length, so
+the burst is not a regular star. The frame is the pack mesh's own: a pack gun
+is drawn under the matrix its GUNDL list loads itself
+(`gebeanListLoadedMatrix()` - for a PD gun, the pack file's own first list,
+nothing else - and xblaMeshRenderNode() falls back to exactly that), so the
+burst is drawn under the same matrix and rides with the mesh through the
+recoil. The muzzle constants are the edited mesh's own tip (the verts past
+z=563, mean x 55.425 y 63.035 z 564.025); the pack builder rest-shifts the
+shipped mesh by the muzzle part's rest offset before drawing
+(`xblaMeshBuildPack()`), so the burst is built at the same shifted place, the
+offset taken from `xblaMeshNodeRestOffset()` at draw time rather than baked
+into a constant - a re-export of the mesh cannot silently move the muzzle
+away from the flame.
+
+Three things stood between the function and a visible burst, and all three are
+worth remembering for the next code-drawn sprite. The first was the texture:
+the sprite was first drawn with texture 0x039b, which is a diagonal ramp, not
+a starburst - the AR34's own flash sprite is a display list of opaque
+vertices baked into the model, not a quad a port can draw from - so the flame
+is drawn from the vertex colours alone instead. The second was the lighting:
+the flash is drawn after the gun's mesh, whose lighting is still active, and
+the vertex colours are read as int8 normals - without clearing G_LIGHTING the
+burst renders black whatever the palette says. The third was the solid-sprite
+path: the plain gSPColor/gSPVertex/gSPTri4 path needs the renderer's base
+colour to be re-entered (`texSelect(NULL, ...)` with an untextured quad),
+otherwise the triangles draw with whatever combiner the mesh left behind and
+come out black. A screenshot at the shot frame is still the only thing that
+catches all three, which is why the debug aid below exists.
+
+`--test-flash N` (`g_ModTestFlash`/`g_ModTestFlashFrame`, `pdmain.c` parsing,
+`bondmove.c` injecting it) is the aid: the DMR-392 is equipped in the right hand
+at frame N-6 - six frames so the switch lands, with the reserve ammo the spawn
+would have put in it - and the trigger is held for one frame at frame N. A
+`--screenshot-frame N` at the same frame is the picture of the shot. The flash
+itself fires off the same shot path as any other gun, so in game the flash
+follows the shot; the flag only gives the shot a known frame to be looked at.
+
+`--test-dmr392` (`tools/ci/dmr392.sh`) runs 43 checks: the rule read off the
+engine's own ready gate in five trigger states with the stock sniper and the
+AR34 as controls, the three aliases and the model state, the built-in meshes
+resolving with model packs off, the scope and the AR34's numbers on the sniper's
+body, the simulant's row through the scorer, both widths of a saved setup, and
+the stock sniper and AR34 unchanged.

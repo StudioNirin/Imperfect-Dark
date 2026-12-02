@@ -38,6 +38,15 @@ All of them are `fsChooseOutputDir()` choices - beside the executable, or in
 the save directory when that is not writable. The old `xbla/.unpacked/` and
 `texture-packs/.xbla/` are still read and never written.
 
+Two folders under this repository's `model-packs/` are **not** packs a player
+installs: `dbshotgun/n64` and `dmr392/xbla` are build inputs. CMake runs
+`tools/modelpack/embed.py` over them into one C table, `modelpackInitBuiltin()`
+mounts those bytes in memory at startup, and `modelpackFindN64()` answers them
+for their aliases' file numbers with `Mod.LoadModels=0` - so a gun of this
+fork's own draws its own mesh with no pack chosen, while a player's pack of the
+same name still wins. `model-packs/` is staged into the build tree
+(`CMakeLists.txt`) for that step, not because anything reads it at runtime.
+
 ## One row does all of it
 
 **Dump All Assets To Disk** on the Texture & Model Packs page (the old "Dump
