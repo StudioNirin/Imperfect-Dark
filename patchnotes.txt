@@ -43,6 +43,9 @@
 notes 145 2026-12-02
 Bowcaster, Shock Rifle and crossbow: with the XBLA character meshes on, a bolt or orb aimed at a player now hits and damages them instead of passing clean through their body online; before, only the N64-geometry look registered hits.
 
+notes 146 2026-12-01
+Zombies: fixed the bundled Skedar model not loading when other mods were installed, which crashed at round start.
+
 notes 145 2026-12-01
 Zombies Skedar: first-person punches now use the bundled Skedar hands instead of human ones.
 

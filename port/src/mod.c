@@ -2102,7 +2102,10 @@ void modBuiltinInit(void)
 
 	for (u32 i = 0; i < ARRAYCOUNT(files); ++i) {
 		if (romdataFileGetNumForName(files[i]) < 0) {
-			romdataRegisterModFile(files[i], dir + 1);
+			// romdataRegisterModFile() adds 1 when it stores moddir, so
+			// pass the 0-based index itself. Passing dir + 1 pointed the
+			// slot at the next mod's directory on a machine with mods.
+			romdataRegisterModFile(files[i], dir);
 		}
 
 		// Log the exact path and whether the file is there, so a load

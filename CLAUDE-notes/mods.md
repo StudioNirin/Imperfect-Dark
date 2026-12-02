@@ -2616,3 +2616,12 @@ unarmed branch never ran - set filenum to the body's handfilenum first. And
 playerChooseBodyAndHead() returns the selected body, not the Zombies-overridden
 one, so use player->prop->chr->bodynum when a chr body is worn. Both are
 limited to the bundled characters; stock weapons and other bodies are unchanged.
+
+The built-in file registration had an off-by-one: modBuiltinInit() passed
+dir + 1 to romdataRegisterModFile(), which adds 1 itself when it stores moddir.
+With no other mods mounted the slot happened to land on index 0 and worked; with
+GoldenEye Arenas or any other mod mounted first, the slot pointed at that mod's
+files/ and Cskedar2Z was never found, leaving a zeroed modeldef and a crash in
+botSpawn during Zombies. Pass the 0-based dir index. The symptom is a
+"modeldefLoad: file 2016 (Cskedar2Z) has no root node" line followed by a crash
+in func0f02e9a0 <- botSpawn <- zombiesStartRound.
