@@ -56,11 +56,9 @@ def read_obj(path):
     return mtllib, verts, uvs, normals, faces
 
 
-# The GE XBLA mesh is in the GoldenEye file's own units, ~6.4x the PD
-# sniper's; the pack path draws rigid meshes at scale 1.0, so the verts are
-# scaled down here to the PD sniper's size (the same factor the KAR-98's
-# pack uses).
-GE_MESH_SCALE = 0.22
+# The blend is now manually the DMR model's size, so the verts ship as
+# they are (scale 1.0, the pack path's rigid default).
+GE_MESH_SCALE = 1.0
 
 
 def write_obj(path, mtllib, verts, uvs, normals, faces):
