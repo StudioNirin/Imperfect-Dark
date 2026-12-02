@@ -415,6 +415,12 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// alias model state, which falls back to FILE_GSHOTGUN until the pack's
 	// mesh is loaded. Its two-round magazine is a crate's hand-out of sixteen.
 	/*0x54*/ { WEAPON_GESHOTGUN,         AMMOTYPE_SHOTGUN,     16,  0, 0, 1, 0,                   MODEL_PD_GESHOTGUN,     256 },
+	// The DMR-392, appended like the four above. Its own rounds (AMMOTYPE_DMR,
+	// bondgun.c): fifteen in the magazine and seventy-five in reserve, so the
+	// row's hand-out is the whole reserve and bgunGetSpawnAmmoQuantity() caps
+	// it there. Its own alias model state falls back to the sniper's files
+	// until the pack's mesh is loaded.
+	/*0x55*/ { WEAPON_DMR392,            AMMOTYPE_DMR,         75,  0, 0, 1, 0,                   MODEL_PD_DMR392,        256 },
 #endif
 };
 
@@ -962,6 +968,9 @@ void mpInit(bool resetplayers)
 
 	extern void dbShotgunInitNames(void);
 	dbShotgunInitNames();
+
+	extern void dmr392InitNames(void);
+	dmr392InitNames();
 
 	mpInitSimulantText();
 #endif
@@ -6726,10 +6735,11 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	}
 
 	if (version >= MPSETUP_VERSION_RANDOMFILTERS) {
-		const s32 numfilters = version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 3 : NUM_MPWEAPONS - 4;
+		const s32 numfilters = version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 4 : NUM_MPWEAPONS - 5;
 
 		for (i = 0; i < numfilters; i++) {
 			g_MpWeaponSetRandomFilters[i] = (u8) savebufferReadBits(buffer, 1);
@@ -6754,6 +6764,10 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 		if (version < MPSETUP_VERSION_GESHOTGUN) {
 			g_MpWeaponSetRandomFilters[MPWEAPON_GESHOTGUN] = 1;
+		}
+
+		if (version < MPSETUP_VERSION_DMR392) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_DMR392] = 1;
 		}
 	}
 	else {
@@ -6945,12 +6959,14 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 		// every GoldenEye row, a ROM hack's own pistols and the cheat guns sit past
 		// the 64th, and a u64 here wrote none of them and read back the default.
 		// Version 6 adds the Rail-Laser's bit, 8 the Bowcaster's, 9 the Shock
-		// Rifle's and 10 the DB-Shotgun's, each moving everything below it by one
-		// bit, so an older file is read with the width it was written at.
-		const s32 numfilters = version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 3 : NUM_MPWEAPONS - 4;
+		// Rifle's, 10 the DB-Shotgun's and 12 the DMR-392's, each moving
+		// everything below it by one bit, so an older file is read with the
+		// width it was written at.
+		const s32 numfilters = version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 4 : NUM_MPWEAPONS - 5;
 
 		for (i = 0; i < numfilters; i++) {
 			savebufferOr(buffer, g_MpWeaponSetRandomFilters[i] != 0 ? 1 : 0, 1);

@@ -187,8 +187,10 @@ grep -qF 'ammoheldarr[NUM_AMMOTYPES]' "$ROOT/src/include/types.h" || fail "a pla
 # (netmigrate.c): the pickup counted behind the scenes and the HUD read zero.
 # The block's fields after byte 68 all move when this grows, so their offsets
 # are named rather than written twice by hand.
-grep -qE '^#define NETLP_NUMAMMO +37' "$ROOT/port/include/net/netsnap.h" \
-	|| fail "the local-player block still carries only the ROM's 33 ammo types"
+# 38: the ROM's 33 plus Rail, Bowcaster, Shock, the Shock Rifle's orb and the
+# DMR-392's rounds. netents.c asserts this equals NUM_AMMOTYPES.
+grep -qE '^#define NETLP_NUMAMMO +38' "$ROOT/port/include/net/netsnap.h" \
+	|| fail "the local-player block does not carry every ammo type there is"
 grep -qF '_Static_assert(NETLP_NUMAMMO == NUM_AMMOTYPES' "$ROOT/port/src/net/netents.c" \
 	|| fail "nothing keeps the wire's ammo width equal to the game's"
 grep -qF '#define NETLP_INV_OFF      (NETLP_AMMO_OFF + NETLP_NUMAMMO * 2 + 2)' "$ROOT/port/include/net/netsnap.h" \

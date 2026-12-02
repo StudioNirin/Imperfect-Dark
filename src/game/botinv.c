@@ -192,6 +192,12 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// reloads in the shotgun's six seconds with partial delays allowed. It hosts
 	// itself, so botinvScoreWeapon() reads this row rather than a borrowed case.
 	[WEAPON_GESHOTGUN]           = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_PISTOL,         18,            18,   8,  8,  6, 1 },
+	// The DMR-392 is the AR34's frame with a precise single shot, so it gets
+	// the AR34's scores and distances rather than the sniper's. A bot's shoot
+	// interval comes from unk24 + unk25 (16 ticks) and its clip is fifteen.
+	// The goals are its own pool's (AMMOTYPE_DMR, capacity 75): top up at
+	// seventy-five, leave a barely-held hill at twenty-five.
+	[WEAPON_DMR392]              = { 148, 176, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        75,            0,   25, 0,  2, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)
@@ -652,8 +658,9 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 
 	// Missing from this list:
 	// Mauler, K7 Avenger, AR34, sniper rifle, Farsight, laser, grenade
-	// and this fork's Rail-Laser and Shock Rifle, which is deliberate: neither has
-	// a quirk of the host's to un-inherit, so their rows are the whole decision.
+	// and this fork's Rail-Laser, Shock Rifle and DMR-392, which is deliberate:
+	// neither has a quirk of the host's to un-inherit, so their rows are the whole
+	// decision. The DMR-392 is the AR34's frame and the AR34 is not here either.
 	// The Bowcaster is here because the crossbow's case is not (botScoringWeapon).
 	switch (botScoringWeapon(weaponnum)) {
 	case WEAPON_UNARMED:

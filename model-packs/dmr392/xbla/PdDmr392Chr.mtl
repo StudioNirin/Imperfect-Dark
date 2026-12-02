@@ -1,0 +1,5 @@
+# Perfect Dark model materials
+newmtl xbla_0fe3
+Kd 1 1 1
+map_Kd textures/0fe3.png
+

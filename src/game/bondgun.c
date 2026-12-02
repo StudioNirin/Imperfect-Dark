@@ -22,6 +22,9 @@
 #include "game/game_097aa0.h"
 #include "game/bondgun.h"
 #include "game/gunfx.h"
+#ifndef PLATFORM_N64
+#include "dmr392flash.h"
+#endif
 #include "game/game_0b0fd0.h"
 #include "game/modeldef.h"
 #ifndef PLATFORM_N64
@@ -2679,13 +2682,19 @@ bool bgun0f09aba4(struct hand *hand, struct handweaponinfo *info, s32 handnum, s
 	if (sum < 1) {
 		sum = 0;
 	} else {
+		// A one-press gun is not in this branch: the flag-40 path both ends
+		// the attack early and clears the recoil tween, which erases the
+		// recoil animation on a fresh press. For it the attack keeps running
+		// and the recoil plays through to rest, the way the stock sniper
+		// does with its 16-frame recovery.
 		if (hand->triggerreleased
 				&& hand->triggeron
 				&& frames >= unk26
 				&& unk26 > 0
 				&& unk27 >= 0
 				&& (hand->stateflags & HANDSTATEFLAG_00000040) == 0
-				&& frames + unk27 < sum) {
+				&& frames + unk27 < sum
+				&& (func->base.flags & FUNCFLAG_ONEPRESS) == 0) {
 			hand->stateflags |= HANDSTATEFLAG_00000040;
 			hand->statevar1 = frames;
 
@@ -2781,7 +2790,19 @@ bool bgun0f09aba4(struct hand *hand, struct handweaponinfo *info, s32 handnum, s
 	if (sum <= frames) {
 		if (unk27 >= 0 && hand->triggerreleased && hand->triggeron) {
 			return true;
+		} else if (func->base.flags & FUNCFLAG_ONEPRESS) {
+			// A one-press gun (the DMR-392's semi-auto) ends its attack on the
+			// release: the fresh press is what starts the next one. Without
+			// this the only exit was the fresh-press one, and the hand sat in
+			// HANDSTATE_ATTACK after every shot - no idle path, so no reload and
+			// no wheel switch until the trigger was pressed again.
+			if (hand->triggerreleased) {
+				return true;
+			}
 		} else if (sum + recoverytime60 <= frames) {
+			// The timed re-fire: a holding trigger makes the gun ready to shoot
+			// again after the round's recovery (the AR34, the stock sniper,
+			// the AR34's scope - none of which carry FUNCFLAG_ONEPRESS).
 			return true;
 		}
 	}
@@ -2829,6 +2850,34 @@ bool bgunTickIncAttackingShoot(struct handweaponinfo *info, s32 handnum, struct 
 			sp64 = 0;
 		}
 #endif
+
+		// The one-press gun (the DMR-392's semi-auto): the next round does not
+		// fire until the round that just fired has had its recovery window.
+		// The rail-laser holds out of this first minor state the same way, its
+		// charge being the wait; here the wait is the recovery rather than a
+		// charge, and it is what stops a tapped trigger coming round in a blur.
+		// hand->lastshootframe60 is 0 before the first shot, and the first shot
+		// fires at once.
+		if (sp64 && (func->flags & FUNCFLAG_ONEPRESS) && hand->lastshootframe60 > 0) {
+			struct weaponfunc_shoot *shootfunc = (struct weaponfunc_shoot *) func;
+#if PAL
+			s32 u24 = shootfunc->unk24;
+			s32 u25 = shootfunc->unk25;
+			s32 r60 = shootfunc->recoverytime60;
+
+			if (u24 >= 4) { u24 = TICKS(u24); }
+			if (u25 >= 4) { u25 = TICKS(u25); }
+			if (r60 >= 4) { r60 = TICKS(r60); }
+#else
+			s32 u24 = shootfunc->unk24;
+			s32 u25 = shootfunc->unk25;
+			s32 r60 = shootfunc->recoverytime60;
+#endif
+
+			if (g_Vars.lvframe60 - hand->lastshootframe60 < u24 + u25 + r60) {
+				sp64 = 0;
+			}
+		}
 
 #ifndef PLATFORM_N64
 		// The Rail-Laser does not fire until its charge is full (raillaser.c). It
@@ -14113,6 +14162,14 @@ void bgunRender(Gfx **gdlptr)
 			modelRender(&renderdata, &hand->gunmodel);
 
 #ifndef PLATFORM_N64
+			/* The DMR-392's code-drawn muzzle flash: a starburst sprite at the
+			 * muzzle while the hand's flash is on — see port/src/dmr392flash.c.
+			 * Drawn after the gun so it fires in the same frame, in the same
+			 * pose, from the same muzzle the pack mesh draws under. */
+			dmr392FlashRender(hand, &renderdata);
+#endif
+
+#ifndef PLATFORM_N64
 			g_ModelXluDecal = 0;
 
 			if (bothsides) {
@@ -15499,6 +15556,7 @@ struct ammotype g_AmmoTypes[] = {
 	{ 100,          0, 0  }, // AMMOTYPE_BOWCASTER: a hundred spare bolts (invitems.c)
 	{ 100,          0, 0  }, // AMMOTYPE_SHOCK: a hundred spare cells (invitems.c)
 	{ 20,           0, 0  }, // AMMOTYPE_SHOCKORB: the Shock Rifle's own orb pool (invitems.c)
+	{ 75,           0, 0  }, // AMMOTYPE_DMR: the DMR-392's own rounds, fifteen in the clip (invitems.c)
 };
 
 _Static_assert(ARRAYCOUNT(g_AmmoTypes) == NUM_AMMOTYPES,

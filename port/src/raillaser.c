@@ -379,7 +379,12 @@ void raillaserSelfTest(void)
 	RAILLASER_CHECK(g_MpWeapons[0x50].weaponnum == WEAPON_GE_TASER, "GoldenEye's last row is still at 0x50");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_RAILLASER].weaponnum == WEAPON_RAILLASER, "and the Rail-Laser's row is the one past it");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_BOWCASTER].weaponnum == WEAPON_BOWCASTER, "and the Bowcaster's row did not move when a third was appended");
-	RAILLASER_CHECK(NUM_MPWEAPONS == MPWEAPON_GESHOTGUN + 1, "and the DB-Shotgun's is the last row there is");
+	// Its own row is still where it was; what comes after it is this fork's
+	// newest gun, whatever that is this week, so the check is that the list runs
+	// on past it rather than that it ends there (dmr392.c pins the last row).
+	RAILLASER_CHECK(NUM_MPWEAPONS > MPWEAPON_GESHOTGUN
+			&& g_MpWeapons[MPWEAPON_GESHOTGUN].weaponnum == WEAPON_GESHOTGUN,
+			"and the list still holds the DB-Shotgun's row as the rows after it grow");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_RAILLASER].priammotype == AMMOTYPE_RAIL, "its hand-out names the Rail-Laser's ammunition");
 
 	// The Bowcaster: a crossbow in the hand, but a bolt with a number of its
@@ -415,7 +420,7 @@ void raillaserSelfTest(void)
 			}
 		}
 		RAILLASER_CHECK(bad < 0, "no gun's ammunition type is past the arrays a bot indexes by it");
-		RAILLASER_CHECK(worst == AMMOTYPE_SHOCKORB, "the newest type appended is the highest there is, so it is the one that found the bound");
+		RAILLASER_CHECK(worst == AMMOTYPE_DMR, "the newest type appended is the highest there is, so it is the one that found the bound");
 		RAILLASER_CHECK(botactGetAmmoTypeByFunction(WEAPON_RAILLASER, FUNC_PRIMARY) == AMMOTYPE_RAIL, "a bot sees the Moonrailer as needing Rail ammunition");
 	}
 

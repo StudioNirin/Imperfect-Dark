@@ -1,0 +1,54 @@
+# Perfect Dark model materials
+newmtl n64_039c
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/039c_rgba32.png
+map_d ../../build/texture-dumps/pd-n64/039c_rgba32.png
+
+newmtl n64_039b
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/039b_rgba32.png
+map_d ../../build/texture-dumps/pd-n64/039b_rgba32.png
+
+newmtl n64_039e
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/039e_rgba32.png
+map_d ../../build/texture-dumps/pd-n64/039e_rgba32.png
+
+newmtl n64_039d
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/039d_rgba32.png
+map_d ../../build/texture-dumps/pd-n64/039d_rgba32.png
+
+newmtl n64_0627
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/0627_ci4.png
+
+newmtl n64_0389
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/0389_ci4.png
+
+newmtl n64_0628
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/0628_ci4.png
+
+newmtl n64_0629
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/0629_ci4.png
+
+newmtl n64_062b
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/062b_i8.png
+map_d ../../build/texture-dumps/pd-n64/062b_i8.png
+
+newmtl n64_0386
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/0386_ci4.png
+
+newmtl n64_05ff
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/05ff_ci4.png
+
+newmtl n64_062a
+Kd 1 1 1
+map_Kd ../../build/texture-dumps/pd-n64/062a_ci4.png
+

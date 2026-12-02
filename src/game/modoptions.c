@@ -256,6 +256,8 @@ bool modIsMeleeComboEnabled(void)
 
 #ifndef PLATFORM_N64
 bool g_ModFalconDebug = false; // --falcon-debug: autopunch + lunge tracing, see pdmain.c
+bool g_ModTestFlash = false;   // --test-flash N: fire once at level frame N, see pdmain.c
+s32 g_ModTestFlashFrame = -1;
 #endif
 
 /**

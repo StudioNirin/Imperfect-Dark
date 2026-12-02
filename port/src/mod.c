@@ -34,6 +34,7 @@
 #include "game/game_0b0fd0.h"
 #include "gebean.h"
 #include "dbshotgun.h"
+#include "dmr392.h"
 #include "modborrow.h"
 #include "gexplus.h"
 #include "gexplusrom.h"
@@ -716,6 +717,7 @@ static const struct {
 	{ "proximitymine", FUNCFLAG_PROXIMITYMINE },
 	{ "leavessmoke",   FUNCFLAG_LEAVESSMOKE },
 	{ "laserstream",   FUNCFLAG_LASERSTREAM },
+	{ "onepress",      FUNCFLAG_ONEPRESS },
 };
 
 /* ---- the settings a modconfig block or a script can make -----------------
@@ -4178,6 +4180,8 @@ void modSwapFinish(void)
 	// The DB-Shotgun's alias is one of those the swap emptied: take a fresh slot
 	// and put it back on its model state and first-person rows (dbshotgun.c).
 	dbShotgunModelsRefresh();
+	// And the same for the DMR-392's three aliases over the sniper's files.
+	dmr392ModelsRefresh();
 
 	videoResetTextureCache();
 

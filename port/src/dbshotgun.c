@@ -214,10 +214,12 @@ void dbShotgunSelfTest(void)
 			"its ammunition goals fit the shotgun reserve and its reload wait is in range");
 
 	// Combat Simulator: its own row, its own floor model, and nothing unlocking it.
-	DB_CHECK(MPWEAPON_GESHOTGUN == NUM_MPWEAPONS - 1
-			&& g_MpWeapons[MPWEAPON_GESHOTGUN].weaponnum == WEAPON_GESHOTGUN
+	// Its row was the last one until this fork's DMR-392 was appended after it, so
+	// what is asserted is that the row is still there and still its own gun; the
+	// newest row is what dmr392.c pins the end of the list against.
+	DB_CHECK(g_MpWeapons[MPWEAPON_GESHOTGUN].weaponnum == WEAPON_GESHOTGUN
 			&& (s32) g_MpWeapons[MPWEAPON_GESHOTGUN].model == playermgrGetModelOfWeapon(WEAPON_GESHOTGUN),
-			"the Combat Simulator has a last row for it, on the same floor model");
+			"the Combat Simulator still has a row for it, on the same floor model");
 	DB_CHECK(g_MpWeapons[MPWEAPON_GESHOTGUN].priammotype == AMMOTYPE_SHOTGUN
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_GESHOTGUN].unlockfeature)
 			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_GESHOTGUN]),

@@ -400,6 +400,14 @@ void mainLoop(void)
 		// Off without the flag; see bondmove.c and prop.c.
 		g_ModFalconDebug = sysArgGetInt("--falcon-debug", 0) != 0;
 
+		// --test-flash N: hold the trigger in for one frame at level frame N,
+		// so a headless run fires the gun it is holding at a known frame - the
+		// frame's own --screenshot-frame can then be taken of the shot. Off
+		// without the flag; see bondmove.c.
+		const s32 testFlash = sysArgGetInt("--test-flash", -1);
+		g_ModTestFlash = testFlash >= 0;
+		g_ModTestFlashFrame = testFlash >= 0 ? testFlash : -1;
+
 		// --zombies-trace: one line per role roll, body rebuild and mid-round
 		// conversion on each machine. A net match never runs zombiesInit(), so
 		// the flag is read here rather than there.

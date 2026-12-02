@@ -26,6 +26,7 @@
 #include "shock.h"
 #include "forkbots.h"
 #include "dbshotgun.h"
+#include "dmr392.h"
 #include "modelpack.h"
 #include "bss.h"
 #include "data.h"
@@ -110,6 +111,7 @@ s32 g_TestRailLaser = false; // --test-raillaser: the Rail-Laser's row, number, 
 s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, saved-setup width (shockSelfTest)
 s32 g_TestForkBots = false; // --test-forkbots: what a simulant's preference table says of the fork's guns (forkbotSelfTest)
 s32 g_TestDbShotgun = false; // --test-dbshotgun: the alias, the two-round double, the untouched stock Shotgun and saved-setup width (dbShotgunSelfTest)
+s32 g_TestDmr392 = false; // --test-dmr392: the three aliases, one round to a press, the scope zoom, the untouched sniper and AR34 and saved-setup width (dmr392SelfTest)
 s32 g_TestBoltVoid = false; // --test-boltvoid: no-floor bridge crossing log (boltvoid.sh)
 s32 g_BoltTrace = false; // --bolt-trace: Bowcaster hit, rejection and bounce log (propobj.c)
 s32 g_TestSprint = false; // --test-sprint: a sprint, a trigger inside it, and a switch (lvTestSprintTick)
@@ -380,6 +382,9 @@ int main(int argc, const char **argv)
 	// The DB-Shotgun's alias over the stock PD Shotgun's file and its model
 	// state, before any self-test reads them (port/src/dbshotgun.c).
 	dbShotgunModelsRefresh();
+	// The DMR-392's three aliases over the sniper rifle's files and its model
+	// state, for the same reason (port/src/dmr392.c).
+	dmr392ModelsRefresh();
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsSelfTest();
@@ -455,12 +460,21 @@ int main(int argc, const char **argv)
 	// reason: they ask the weapon table, the alias, the simulant's row and the
 	// saved-setup codec, all live by now (port/src/dbshotgun.c).
 	g_TestDbShotgun = sysArgCheck("--test-dbshotgun");
+	// The DMR-392's own checks, read beside the other fork guns' for the same
+	// reason: they ask the weapon table, the three aliases, the engine's own
+	// ready gate, the simulant's row and the saved-setup codec (port/src/dmr392.c).
+	g_TestDmr392 = sysArgCheck("--test-dmr392");
 	g_TestBoltVoid = sysArgCheck("--test-boltvoid");
 	g_BoltTrace = sysArgCheck("--bolt-trace");
 
 	if (g_TestDbShotgun) {
 		dbShotgunSelfTest();
 	}
+
+	if (g_TestDmr392) {
+		dmr392SelfTest();
+	}
+
 
 	// Read with the flag above and not with the --test flags further down: this
 	// runs at that point in startup, and reading it here afterwards would ask the

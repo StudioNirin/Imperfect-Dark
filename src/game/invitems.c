@@ -5006,6 +5006,112 @@ struct weapon invitem_geshotgun = {
 };
 
 /**
+ * The DMR-392: the AR34's frame and its "Use Scope" secondary, firing one
+ * round to a press instead of a three-round burst, worn over the sniper
+ * rifle's edited XBLA mesh. The view and held files are aliases installed at
+ * startup (port/src/dmr392.c), so the stock sniper keeps its own files.
+ *
+ * The body is the sniper's, so its pose, gun visibility, part visibility,
+ * equip and reload animations come from the sniper row. The firing numbers
+ * are the AR34 per-round ones, except the damage, which is the Magnum's 2.
+ * FUNCFLAG_ONEPRESS is what stops a held trigger
+ * repeating after the recoil: bondgun.c's bgun0f09aba4() skips its timed
+ * re-fire for a function carrying it, leaving only a release and fresh press.
+ */
+struct invaimsettings invaimsettings_dmr392 = {
+	20, // zoomfov: the AR34's, held while the secondary is selected
+	3,
+	8,
+	15,
+	0.9721,
+	0.9767,
+	SIGHTTRACKTYPE_DEFAULT,
+	5,
+	INVAIMFLAG_AUTOAIM | INVAIMFLAG_ACCURATESINGLESHOT,
+};
+
+struct weaponfunc_shootsingle invfunc_dmr392_single = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_085, // name: the ROM's "Single Shot", kept: it is exactly what it does
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	16, // recoverytime60
+	2, // damage: the Magnum's, not the AR34's per-round figure
+	8, // spread: the AR34's
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8049, // shootsound: the Dragon and Superdragon's gunshot
+	1, // penetration
+};
+
+struct weaponfunc_shootsingle invfunc_dmr392_scope = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_103, // name: "Use Scope", as the AR34's secondary
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	16, // recoverytime60
+	2, // damage
+	8, // spread
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8049, // shootsound: the Dragon and Superdragon's gunshot
+	1, // penetration
+};
+
+struct inventory_ammo invammo_dmr392 = {
+	AMMOTYPE_DMR,
+	CASING_RIFLE,
+	15, // clip size: fifteen rounds, with the sniper model's reload animation
+	invanim_sniperrifle_reload,
+	0, // flags
+};
+
+struct weapon invitem_dmr392 = {
+	FILE_GSNIPERRIFLE, // hi model: replaced by the PdDmr392Z alias at startup
+	FILE_GSNIPERLOD, // lo model: replaced by the PdDmr392Lod alias likewise
+	invanim_sniperrifle_equip, // equip animation: the worn body's
+	NULL, // unequip animation
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_dmr392_single, &invfunc_dmr392_scope }, // functions
+	&invammo_dmr392, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_dmr392,
+	6, // muzzlez: the sniper body's
+	21, // posx
+	-27.2, // posy
+	-31.5, // posz
+	1, // sway
+	gunviscmds_sniperrifle,
+	invpartvisibility_sniperrifle,
+	L_GUN_032, // short name: replaced by "DMR-392" in dmr392InitNames
+	L_GUN_032, // name: replaced by "DMR-392" in dmr392InitNames
+	L_GUN_000, // manufacturer
+	L_GUN_179, // description: the sniper's, until one of its own
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
+	0, // flags2
+	0, // unequipped reload index
+	0, // pickup sound
+	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
+};
+
+/**
  * Give the DB-Shotgun its own display name (the ROM's "Shotgun" text is not
  * reused) and its two functions their own names, the same way shock.c and
  * bowcaster.c install port text. The rows above carry constant language ids,
@@ -5026,6 +5132,31 @@ void dbShotgunInitNames(void)
 
 		invfunc_geshotgun_single.base.base.name = langAddPortText("Single Blast\n");
 		invfunc_geshotgun_double.base.base.name = langAddPortText("Double Blast\n");
+	}
+}
+
+/**
+ * Give the DMR-392 its own name and description. Its two functions keep the
+ * ROM's "Single Shot" and "Use Scope" text, which is exactly what they are.
+ */
+void dmr392InitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	// No bare `return` here: commands.h redefines it as an AI-script macro.
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("DMR-392\n");
+		g_Weapons[WEAPON_DMR392]->name = name;
+		g_Weapons[WEAPON_DMR392]->shortname = name;
+
+		name = langAddPortText("A precision rifle built on the AR34's action, "
+				"worn in the sniper rifle's body. It fires one round to a "
+				"press; the trigger has to be let go before the next. The "
+				"secondary mode is a fixed zoom, held while it is selected.\n");
+		g_Weapons[WEAPON_DMR392]->description = name;
 	}
 }
 #endif
@@ -7118,6 +7249,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_SHOCKRIFLE       ] = &invitem_shockrifle,
 	[WEAPON_SHOCKORB         ] = &invitem_shockorb,
 	[WEAPON_GESHOTGUN        ] = &invitem_geshotgun,
+	[WEAPON_DMR392           ] = &invitem_dmr392,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,

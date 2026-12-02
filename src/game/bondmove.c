@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "constants.h"
 #include "game/activemenu.h"
+#include "system.h"
 #include "game/modoptions.h"
 #include "game/bondbike.h"
 #include "game/bondgrab.h"
@@ -23,6 +24,7 @@
 #include "game/atan2f.h"
 #include "game/quaternion.h"
 #include "game/bondgun.h"
+#include "game/inv.h"
 #include "game/game_0b0fd0.h"
 #include "game/tex.h"
 #include "game/camera.h"
@@ -2384,6 +2386,30 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 			bgunEquipWeapon2(HAND_LEFT, WEAPON_NONE);
 		}
 	}
+
+	// --test-flash N (pdmain.c): the DMR-392 equipped in the right hand at
+	// frame N-6 and held for one frame at frame N, so a headless run fires a
+	// fork gun at a known frame - a --screenshot-frame at the same frame is
+	// the picture of the shot. The equip six frames ahead lets the switch
+	// land before the press, and the reserve ammo fill is what the spawn does.
+	// Debug aid only, off without the flag.
+	if (g_ModTestFlash && g_Vars.lvframenum == g_ModTestFlashFrame - 6
+			&& g_Vars.currentplayernum == 0
+			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {
+		invGiveSingleWeapon(WEAPON_DMR392);
+		bgunSetAmmoQuantity(AMMOTYPE_DMR,
+				bgunGetAmmoCapacityForWeapon(WEAPON_DMR392, 0));
+		bgunEquipWeapon2(HAND_RIGHT, WEAPON_DMR392);
+		sysLogPrintf(LOG_NOTE, "test-flash: DMR-392 equipped at %d", g_Vars.lvframenum);
+	}
+
+	if (g_ModTestFlash && g_Vars.currentplayernum == 0
+			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED
+			&& g_Vars.lvframenum == g_ModTestFlashFrame) {
+		movedata.triggeron = true;
+		sysLogPrintf(LOG_NOTE, "test-flash: trigger at %d (wpn %d)",
+				g_Vars.lvframenum, bgunGetWeaponNum(HAND_RIGHT));
+	}
 #endif
 	bgunTickGameplay(movedata.triggeron);
 
@@ -2452,10 +2478,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 			zoomfov = currentPlayerGetGunZoomFov();
 		}
 
-		// The AR34 and the Moonrailer both put their zoom on the secondary
-		// function: a full firing-function clone whose selection winds the
-		// view in, while the aim input stays a plain aim.
+		// The AR34, the Moonrailer and the DMR-392 all put their zoom on the
+		// secondary function: selecting it winds the view in to the aim
+		// setting's zoomfov, while the aim input stays a plain aim.
 		if ((weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_AR34
+					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_DMR392
 					|| raillaserOwn(bgunGetWeaponNum(HAND_RIGHT)))
 				&& g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_SECONDARY) {
 			zoomfov = currentPlayerGetGunZoomFov();

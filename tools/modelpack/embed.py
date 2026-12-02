@@ -7,7 +7,7 @@ writes a generated C file whose byte arrays are added to the game's sources at
 configure time. The game mounts them in an in-memory directory and serves them
 from modelpackFindN64(), so no folder, config key or updater asset is needed.
 
-Usage: embed.py --src model-packs/dbshotgun/n64 --embed <out.c> [--quiet]
+Usage: embed.py --src model-packs/dbshotgun/n64 --src model-packs/dmr392/xbla --embed <out.c> [--quiet]
 """
 
 import argparse
@@ -17,18 +17,20 @@ import sys
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--src', required=True, help='folder whose files are embedded')
+    p.add_argument('--src', required=True, action='append',
+                   help='folder whose files are embedded; repeat for more than one pack')
     p.add_argument('--embed', required=True, help='generated C output')
     p.add_argument('--quiet', action='store_true')
     args = p.parse_args()
 
     files = []
-    for root, dirs, names in os.walk(args.src):
-        dirs.sort()
-        for name in sorted(names):
-            path = os.path.join(root, name)
-            rel = os.path.relpath(path, args.src).replace(os.sep, '/')
-            files.append((rel, open(path, 'rb').read()))
+    for src in args.src:
+        for root, dirs, names in os.walk(src):
+            dirs.sort()
+            for name in sorted(names):
+                path = os.path.join(root, name)
+                rel = os.path.relpath(path, src).replace(os.sep, '/')
+                files.append((rel, open(path, 'rb').read()))
 
     os.makedirs(os.path.dirname(os.path.abspath(args.embed)), exist_ok=True)
     with open(args.embed, 'w', encoding='utf-8') as out:

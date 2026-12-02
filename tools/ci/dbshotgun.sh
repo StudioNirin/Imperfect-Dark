@@ -101,15 +101,17 @@ grep -qF '#define MPSETUP_VERSION_GESHOTGUN 10' "$ROOT/src/include/constants.h" 
 	|| fail "there is no saved-setup version for the DB-Shotgun's bit"
 grep -qF '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the four-bit difficulty field"
-grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_WIDEDIFFICULTY' "$ROOT/src/include/constants.h" \
-	|| fail "a saved setup is not written at the width that holds the DB-Shotgun's row"
-grep -qF '#define NUM_MPWEAPONS             (MPWEAPON_GESHOTGUN + 1)' "$ROOT/src/include/constants.h" \
+# Not a pin on which row is newest: the newest version is what the writer uses,
+# and the next gun appends one. Derived, so this gate survives the next row.
+grep -qF '#define MPSETUP_VERSION MPSETUP_VERSION_LATEST' "$ROOT/port/src/mpsetups.c" \
+	|| fail "a saved setup is not written at the newest width, which is the only one holding the DB-Shotgun's row"
+grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
 between=$(grep -cF 'version >= MPSETUP_VERSION_WIDEDIFFICULTY ? 4 : 3' "$ROOT/src/game/mplayer/mplayer.c")
 if [ "$between" -lt 2 ]; then
 	fail "only $between of the 2 difficulty widths weigh the new version, so a saved set is read shifted"
 fi
-grep -qF '#define NET_PROTOCOL_VERSION 46' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 48' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new difficulty tiers"
 
 # ---------------------------------------------------------------------------

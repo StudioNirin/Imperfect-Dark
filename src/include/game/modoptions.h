@@ -447,6 +447,11 @@ bool modIsMeleeButtonEnabled(void);
 bool modIsFlinchEnabled(void);
 #ifndef PLATFORM_N64
 extern bool g_ModFalconDebug; // autopunch and lunge trace for the gates
+// --test-flash N: hold the trigger in for one frame at level frame N, so a
+// headless run fires the gun it is holding and a --screenshot-frame can be
+// taken of it. Debug aid only; reads the frame like --test-sprint does.
+extern bool g_ModTestFlash;
+extern s32 g_ModTestFlashFrame;
 #endif
 s32 modGetSpawnWeapon(void);
 bool modCanChrSpawnArmed(void);

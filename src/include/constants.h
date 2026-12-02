@@ -402,10 +402,13 @@ s32 langpackIsCjk(void);
 // do: the beam and the orb are two modes with two magazines, not one reserve
 // split by an artificial five-cell price.
 #define AMMOTYPE_SHOCKORB     0x24
+// The DMR-392's own rounds: fifteen in the magazine, seventy-five in reserve,
+// and its own pool so a rifle crate does not fill it (invitems.c).
+#define AMMOTYPE_DMR          0x25
 // Every ammo type the game can hold: g_AmmoTypes (bondgun.c), the player's
 // ammoheldarr (types.h) and the randomizer's carry-over copy (modrun.c) all
 // have to be this wide, and the _Static_assert by g_AmmoTypes says so
-#define NUM_AMMOTYPES         (AMMOTYPE_SHOCKORB + 1)
+#define NUM_AMMOTYPES         (AMMOTYPE_DMR + 1)
 
 // GoldenEye's golden bullets (its AMMO_GGUN), which only its Golden Gun
 // fires, in the port. The dart row is GoldenEye's leftover AMMO_DARTS, which
@@ -1283,6 +1286,9 @@ s32 langpackIsCjk(void);
 #define FUNCFLAG_BLUNTIMPACT            0x00008000
 #define FUNCFLAG_NOSTUN                 0x00010000
 #define FUNCFLAG_BURST5                 0x00020000
+// One shot to a press: the held trigger does not auto-repeat after the recoil.
+// The DMR-392's two firing functions carry it.
+#define FUNCFLAG_ONEPRESS               0x01000000
 #define FUNCFLAG_DISCARDWEAPON          0x00040000 // Dragon and Laptop throw
 #define FUNCFLAG_THREATDETECTOR         0x00080000
 #define FUNCFLAG_AUTOSWITCHUNSELECTABLE 0x00100000
@@ -2546,6 +2552,9 @@ s32 langpackIsCjk(void);
 // It is one past the Moonrailer's and still inside GoldenEye's walked range but
 // outside every bound that asks whether an index is one of GoldenEye's guns.
 #define MODEL_PD_GESHOTGUN          (MODEL_PD_RAILLASER + 1)
+// The DMR-392's own mesh, on a port alias over the sniper rifle's view and
+// held files (port/src/dmr392.c), so the stock sniper keeps its own rows.
+#define MODEL_PD_DMR392             (MODEL_PD_GESHOTGUN + 1)
 // And from a fixed number whatever the version, so a setup file can name
 // them: the GoldenEye remake's prop models, GoldenEye's model number plus
 // this, filled for a stage by its mod's `models` block (modloader.c). Room for
@@ -3528,7 +3537,9 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_SHOCKRIFLE       (MPWEAPON_BOWCASTER + 1)
 // and the DB-Shotgun (WEAPON_GESHOTGUN), the fourth of this fork's own rows
 #define MPWEAPON_GESHOTGUN        (MPWEAPON_SHOCKRIFLE + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_GESHOTGUN + 1)
+// and the DMR-392 (WEAPON_DMR392), the fifth. Appended for the same reason.
+#define MPWEAPON_DMR392           (MPWEAPON_GESHOTGUN + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_DMR392 + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5108,6 +5119,10 @@ enum weaponnum {
 	// no GoldenEye release: its model is a port alias over FILE_GSHOTGUN, so the
 	// stock PD Shotgun keeps its own. Appended, so no existing number moves.
 	/*0x8C*/ WEAPON_GESHOTGUN,
+	// The DMR-392 (invitems.c): the AR34's frame and scope with the sniper
+	// rifle's edited XBLA body, firing one round to a press. Appended, so no
+	// existing weapon number moves.
+	/*0x8D*/ WEAPON_DMR392,
 #endif
 	NUM_WEAPONS
 };
@@ -5663,8 +5678,14 @@ enum weaponnum {
 // width and the old disabled code.
 #define MPSETUP_VERSION_WIDEDIFFICULTY 11
 
+// File format version that stores a bit for the DMR-392's row too
+// (MPWEAPON_DMR392), one more bit shifting everything after it; an older file
+// is read at the width it was written at and the row it cannot name reads back
+// selected.
+#define MPSETUP_VERSION_DMR392 12
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_WIDEDIFFICULTY
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_DMR392
 
 #endif
 
