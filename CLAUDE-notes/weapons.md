@@ -1475,3 +1475,29 @@ AR34 as controls, the three aliases and the model state, the built-in meshes
 resolving with model packs off, the scope and the AR34's numbers on the sniper's
 body, the simulant's row through the scorer, both widths of a saved setup, and
 the stock sniper and AR34 unchanged.
+
+## The AM-99: a direct clone of the DMR-392's body, four damage to a shot (2026-12-02)
+
+`WEAPON_AM99` (0x8E) is this fork's sixth own gun: the DMR-392's edited XBLA
+sniper body, cloned mesh for mesh, with its own numbers. One round to a press
+(`FUNCFLAG_ONEPRESS`, as the DMR-392), four damage a shot, no auto aim on the
+unscoped shot, a five-round magazine of its own pool (`AMMOTYPE_AM99`, ten in
+reserve), and one round a second - the one-press window is `unk24 + unk25 +
+recoverytime60`, 6 + 10 + 44 = 60 ticks. The secondary is the AR34's fixed
+zoom (20 degrees), held while it is selected, as the DMR-392's; the shot's
+sound is the DY357 Magnum's (`SFX_8066`).
+
+The body is the DMR-392's own mesh, so the gun needs three files of its own -
+view, held and LOD - on its own aliases (`PdAm99Z`/`PdAm99Chr`/`PdAm99Lod`
+over the sniper files, `port/src/am99.c`), with its own model state
+(`MODEL_PD_AM99`) so the two guns keep separate states. The meshes ship inside
+the executable (`model-packs/am99/xbla`, compiled in by `tools/modelpack/embed.py`
+beside the DMR-392's), so a player never has to find a pack to see the gun.
+
+`--test-am99` (`tools/ci/am99.sh`) runs 45 checks: the rule read off the
+engine's own ready gate in five trigger states with the stock sniper and the
+AR34 as controls, the three aliases and the model state, the built-in meshes
+resolving with model packs off, the scope and the firing numbers (four damage,
+five-round magazine, one round a second, no auto aim), the simulant's row
+through the scorer, both widths of a saved setup, and the stock sniper and
+AR34 unchanged.
