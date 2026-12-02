@@ -5791,7 +5791,17 @@ void chrTestHit(struct prop *prop, struct shotdata *shotdata, bool isshooting, b
 					child = next;
 				}
 
-				if (cheap || var8005efc0 > 0.0f) {
+				// A mesh drawn for this model is not what the N64 boxes draw, so the
+				// cheap box-only path would aim and answer about the wrong body. Take the
+				// full walk (N64 box, then the mesh) whenever one is drawn; the cheap
+				// path stays for stock models. The shield halo (var8005efc0) is padded in
+				// the walk's own box test, so it survives.
+#ifndef PLATFORM_N64
+				const bool meshDrew = xblaMeshModelHasMesh(model);
+#else
+				const bool meshDrew = false;
+#endif
+				if (cheap && !meshDrew) {
 					hitpart = modelTestForHit(model, &shotdata->gunpos2d, &shotdata->gundir2d, &node);
 
 					while (hitpart > 0) {
