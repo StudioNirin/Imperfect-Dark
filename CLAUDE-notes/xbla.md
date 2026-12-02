@@ -1305,12 +1305,16 @@ bbox is hit; a model with a drawn mesh (`xblaMeshModelHasMesh()`, cached per
 frame) is let through without one, since the release's hair and shoulders are
 outside the N64's boxes.
 
-**Not changed**: with two or more human players `shotCalculateHits()` is
-`cheap` and a chr is only ever tested as boxes (`func0f084594()`), and so is a
-shielded chr. The matrices are floats from `chrTick()`'s
-`modelSetMatricesWithAnim()` until `chrRender()`'s `mtxF2LBulk()`; a gdb test
-has to stop inside the tick - `break handsTickAttack`, where the player's
-shots are fired - not at `videoEndFrame`.
+**Not changed (2026-12-02)**: with two or more human players `shotCalculateHits()` is
+`cheap`, and a chr with a drawn mesh no longer takes that box-only path either -
+`chrTestHit()` skips it when `xblaMeshModelHasMesh()` answers, so the reticle
+dot, the convergence target and the hit part come from the mesh the shot will
+actually be tested against (`c536ab89e`). A stock model (no drawn mesh) keeps
+the exact old cheap path. The shield halo still works: it is padded in the
+walk's own box test, not on the reticle side. The matrices are floats from
+`chrTick()`'s `modelSetMatricesWithAnim()` until `chrRender()`'s `mtxF2LBulk()`;
+a gdb test has to stop inside the tick - `break handsTickAttack`, where the
+player's shots are fired - not at `videoEndFrame`.
 
 **Two traps that cost a run each.** A mesh list's triangle is read through
 `words.w1`, never `gdl->tri.tri.v`: this port's `Gtri` is laid out for 32-bit

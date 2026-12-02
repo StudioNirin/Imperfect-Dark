@@ -982,6 +982,19 @@ N64 and meshes-off paths never reach it. `tools/ci/boltduel.sh` takes
 `XBLAMESHES=0|1` (default 0) and both settings are green; details in
 xbla.md "The mesh normal must face the ray".
 
+### The reticle converges onto the mesh (2026-12-02)
+
+With two or more human players `shotCalculateHits()` is `cheap` and used to
+answer the reticle dot and the muzzle-to-dotpos convergence from the box-only
+path, so the visible dot and the bolt's target sat on an invisible fat N64 box
+while the mesh-only hit test measured what was drawn. `chrTestHit()` now
+skips that cheap path when the model draws a mesh, so the dot, the reticle and
+the convergence target land on the skin. Headshots are unaffected: the hitpart
+comes from the same bone the mesh walk already attributed, so the head/body/
+limb split, the head stats and the death anims are unchanged. N64 and
+meshes-off paths are byte-for-byte the same; only models with a drawn mesh
+move (c536ab89e).
+
 ## Bowcaster damage and the shared round glow (2026-11-28)
 
 A bowcaster bolt knocked a target back but did no damage, offline and online.

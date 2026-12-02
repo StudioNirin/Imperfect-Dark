@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 146 2026-12-02
+Bowcaster, Shock Rifle and crossbow: with the XBLA character meshes on, the reticle and the bolt now converge onto the character's drawn body instead of an invisible wider shape, so a shot aimed at the mesh lands where the reticle points (headshots included).
+
 notes 145 2026-12-02
 Bowcaster, Shock Rifle and crossbow: with the XBLA character meshes on, a bolt or orb aimed at a player now hits and damages them instead of passing clean through their body online; before, only the N64-geometry look registered hits.
 
