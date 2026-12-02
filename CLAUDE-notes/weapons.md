@@ -1533,3 +1533,24 @@ meshes resolving with model packs off, the Moonrailer's built-in aliases, the
 scope and the firing numbers (four damage, one-round magazine, ten in reserve, no
 auto aim), the simulant's row through the scorer, both widths of a saved setup,
 and the stock sniper and AR34 unchanged.
+
+## The hunting rifle: the scope-less GoldenEye sniper, two damage to a shot (2026-12-02)
+
+`WEAPON_HUNTINGRIFLE` (0x90) is this fork's eighth own gun: the GoldenEye XBLA sniper
+rifle with the scope removed (the model edited in
+`models-custom/hunting-rifle/Hunting-Rifle.blend`), built into the executable on
+its own aliases (`PdHuntingRifleZ`/`PdHuntingRifleChr`/`PdHuntingRifleLod` over the
+sniper files, `port/src/gemodels.c`). One round to a press (FUNCFLAG_ONEPRESS, the
+sniper family's rule), two damage a shot, no auto aim on the unscoped shot, a
+five-round magazine of its own pool (AMMOTYPE_HUNTINGRIFLE, fifteen in reserve), a
+45-tick one-press window (0.75 s - unk24 6 + unk25 10 + recovery 29), the DMR-392's
+gunshot (SFX_8049), and a slight 1.5x zoom on the secondary (zoomfov 40) named
+"ADS" rather than the ROM's "Use Scope". The muzzle flash is the code-drawn
+starburst (`port/src/huntingrifleflash.c`), as the sniper body has no flash nodes.
+
+`--test-huntingrifle` (`tools/ci/huntingrifle.sh`) runs 45 checks: the one-press
+rule read off the engine's own ready gate, the three aliases and the model state,
+the built-in view mesh resolving with model packs off, the ADS zoom and the firing
+numbers (two damage, five-round magazine, fifteen in reserve, 45-tick window, no
+auto aim), the simulant's row through the scorer, both widths of a saved setup,
+and the stock sniper and AR34 unchanged.

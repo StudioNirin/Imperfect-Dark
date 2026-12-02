@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 150 2026-12-02
+New weapon: the hunting rifle, the GoldenEye sniper rifle's mesh with the scope removed, built in, with its own numbers - two damage a shot, no auto aim on the unscoped shot, five rounds in the magazine and fifteen in reserve, a 45-tick window, one round to a press, with the DMR-392's gunshot, and a slight 1.5x ADS on the secondary.
+
 notes 149 2026-12-02
 New weapon: the KAR-98, the GoldenEye sniper rifle's mesh built in, with its own numbers - four damage a shot, no auto aim on the unscoped shot, one round in the magazine and ten in reserve, one round to a press, with the DY357 Magnum's gunshot. The Moonrailer's model is now built in too, so it no longer vanishes without the GoldenEye XBLA release installed.
 
