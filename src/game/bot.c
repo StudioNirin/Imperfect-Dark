@@ -585,7 +585,12 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		chr->aibot->speedtheta = 0;
 		chr->aibot->moveratex = 0;
 		chr->aibot->moveratey = 0;
-		func0f02e9a0(chr, 0);
+		// zombiesPrepareBotSpawn() can leave this chr with no model when the
+		// body file failed to load. Skip the animation setup rather than
+		// dereferencing NULL; the next NETSCEN block asks for the rebuild.
+		if (chr->model) {
+			func0f02e9a0(chr, 0);
+		}
 
 #ifndef PLATFORM_N64
 		// Zombies: the survivors among the simulants get the same kit as the

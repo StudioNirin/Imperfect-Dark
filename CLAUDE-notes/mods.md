@@ -2625,3 +2625,8 @@ files/ and Cskedar2Z was never found, leaving a zeroed modeldef and a crash in
 botSpawn during Zombies. Pass the 0-based dir index. The symptom is a
 "modeldefLoad: file 2016 (Cskedar2Z) has no root node" line followed by a crash
 in func0f02e9a0 <- botSpawn <- zombiesStartRound.
+
+botSpawn() now skips func0f02e9a0() when zombiesPrepareBotSpawn() left the chr
+with no model, instead of dereferencing chr->model->anim. This is the second
+half of the same failure: the first half was the file slot pointing at the wrong
+mod directory, which the off-by-one fix addresses.
