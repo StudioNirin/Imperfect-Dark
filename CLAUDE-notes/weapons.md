@@ -960,6 +960,28 @@ decks still use their own normals. `tools/ci/boltvoid.sh` fires over G5's
 chasm and asserts the bolt keeps its horizontal speed, with source pins for
 all three changes.
 
+### Bolts through bodies with XblaMeshes=1 (2026-12-02)
+
+With the XBLA meshes on, the Bowcaster bolt, Shock orb and crossbow bolt flew
+clean through a player online - no damage, blood or spend - while
+`XblaMeshes=0` hit reliably; hitscans were unaffected. The `BOLT winaccept`
+line proved the mesh walk found the body (`spec 93 > seg 30`); the hit was then
+thrown away one step later. `func0f06cd00()` (the `PROPHIT` collision) rejects
+a contact whose surface normal points the way the bolt is travelling
+(`approach = normal . travel >= 0` -> `NOCOLLISION`, propobj.c:4011), and the
+bolt only applies a hit when `cdresult == CDRESULT_COLLISION` (propobj.c:8167).
+`func0002f560()` hands back the bare winding normal, and the release's meshes
+are wound opposite to the N64's, so the entry face's normal pointed *along* the
+shot and every body hit read as a back face. Hitscans never enter
+`func0f06cd00()`, which is why only projectiles were hit.
+
+`xblaMeshHitTest()` now turns the normal to oppose the ray before storing it -
+the nearest hit is the face the ray enters, so its outward normal must face the
+ray. That is right for the back-face test, the sparks and the bounce alike. The
+N64 and meshes-off paths never reach it. `tools/ci/boltduel.sh` takes
+`XBLAMESHES=0|1` (default 0) and both settings are green; details in
+xbla.md "The mesh normal must face the ray".
+
 ## Bowcaster damage and the shared round glow (2026-11-28)
 
 A bowcaster bolt knocked a target back but did no damage, offline and online.

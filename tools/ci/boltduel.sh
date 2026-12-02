@@ -36,7 +36,7 @@ pass() { echo "ok   $*"; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x0ce6,0x045e/0x028e \
 	SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 SDL_JOYSTICK_HIDAPI=0
 
-INI='[Mod]\nLoadModels=0\nXblaMeshes=0\nStartArmed=0\n'
+INI="[Mod]\nLoadModels=0\nXblaMeshes=${XBLAMESHES:-0}\nXblaMeshPose=${XBLAMESHES:-0}\nStartArmed=0\n"
 # hold fire from frame 200 to 2000: ~40 bolts per seat.
 printf '200 2000 0x2000 0 0 0 0 0 0\n' > /tmp/boltduel-fire.$$.script
 FIRE=/tmp/boltduel-fire.$$.script

@@ -1353,6 +1353,37 @@ huge value is a literal gdb refuses ("Invalid cast"). And a grid from an
 earlier session is **not a baseline**: a later build put the frame-1700 guard
 at z 626 instead of 132, so build the commit (`git stash`) and run both.
 
+#### The mesh normal must face the ray (2026-12-02)
+
+Report: with `XblaMeshes=1` the Bowcaster bolt, Shock Rifle orb and stock
+crossbow pass clean through a player's body online - no damage, no blood, no
+spend - while `XblaMeshes=0` (the N64 boxes) hits reliably. Hitscans are fine.
+
+`func0002f560()` returns the bare winding normal `(p1-p0)x(p2-p0)` with no
+ray-orientation (lib_2f490_c.c:182-184), and the XBLA release's meshes are
+wound the other way from the N64's geometry, so the entry-surface normal points
+*along* the shot. A physical projectile's collision, `func0f06cd00()`
+(propobj.c:3852), runs `projectileFindCollidingProp()` -> `func0f06c28c()` ->
+`func0f06bea0()` -> `xblaMeshHitTest()` to find the body (the `BOLT winaccept`
+line proves it did), then rejects the contact as a back face it is leaving:
+`approach = normal . travel >= 0` -> `cdresult = NOCOLLISION` (propobj.c:4011).
+The bolt update only processes a hit when `cdresult == CDRESULT_COLLISION`
+(propobj.c:8167), so the hit is swallowed and the bolt flies on. Hitscans never
+enter `func0f06cd00()` (they use `shotdata`/`hitCreate`), which is why only
+projectiles were affected.
+
+Fix: `xblaMeshHitTest()` orients `bestnormal` to oppose `dir` before storing it
+(`hitthing->unk0c`). The nearest hit along the ray is the surface the ray enters,
+so its outward normal must oppose the ray; flip if the dot is positive. Correct
+for every consumer - the back-face test (now `approach < 0`), the sparks (fly
+outward) and the bounce reflection. N64 and meshes-off paths never reach here.
+
+Repro (headless, meshes on, 2P, bowcaster, `--net-test-aimat "nearest,0,-0.7,0,70"`,
+`--net-test-sims 1`, a joining client): before = 0 hits, 33 `BOLT winaccept` +
+33 `BOLT reject ... approach 25` ; after = rejects 0, hits land. Gate:
+`tools/ci/boltduel.sh` now takes `XBLAMESHES=0|1` (default 0); both settings
+green (5 window-owned + 5 body hits each), `boltconverge.sh` stays 60/60.
+
 #### Bruises (2026-09-12)
 
 Report: "XBLA models don't have vertex painting yet for blood decals". The game

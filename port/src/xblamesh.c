@@ -14094,6 +14094,20 @@ s32 xblaMeshHitTest(struct model *model, struct coord *pos, struct coord *far, s
 		return 0;
 	}
 
+	// The nearest hit along the ray is the surface the ray enters, so its
+	// outward normal must oppose the ray. The release's meshes are wound the
+	// other way from the N64's geometry, and func0002f560() hands back the
+	// bare winding normal, which then points the way the shot is travelling.
+	// The projectile collision reads that as a back face it is leaving and
+	// throws the hit away (func0f06cd00()'s approach test), so a bolt or orb
+	// sails through the body it just struck. Turn the normal to face the ray;
+	// the bounce, the sparks and the back-face test all want it outward.
+	if (bestnormal.x * dir->x + bestnormal.y * dir->y + bestnormal.z * dir->z > 0.0f) {
+		bestnormal.x = -bestnormal.x;
+		bestnormal.y = -bestnormal.y;
+		bestnormal.z = -bestnormal.z;
+	}
+
 	hitthing->pos = besthit;
 	hitthing->unk0c = bestnormal;
 	hitthing->unk18 = NULL;
