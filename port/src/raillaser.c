@@ -175,6 +175,60 @@ f32 raillaserChargeRate60(void)
 	return raillaserChargeFull() / (f32) raillaserCharge60();
 }
 
+/**
+ * The look of the shot: red, long, thick.
+ *
+ * The Moonrailer's fired beam is drawn by gunfx.c's tracer path, which it
+ * shares with the Moonraker Laser: one colour word washes over the streak and
+ * its crossed halos at once, one half-width sets how thick both are, and the
+ * speed and reach a shot is created with decide how long the drawn bolt is and
+ * how long it hangs on screen. gunfx.c asks for all five here, and its branches
+ * key on the gun's own number, so the stock Laser, GoldenEye's Moonraker and
+ * the Shock Rifle's lance all keep the looks that were tuned for them.
+ *
+ * The picture aimed at is Halo's Spartan Laser: a held red lance, not a flash.
+ */
+#define RAILLASER_BEAM_COLOUR 0xff3030ff // r, g, b, a: a red with a touch of warmth left in it, at full alpha
+
+u32 raillaserBeamColour(void)
+{
+	return PD_BE32(RAILLASER_BEAM_COLOUR);
+}
+
+f32 raillaserBeamWidth(void)
+{
+	// Half-width in the units beamRender() draws in: the laser's thin tracer is
+	// 50 and the Shock Rifle's thick lance 85. Past both - a bolt that reads as
+	// a solid thing crossing the room.
+	return 130.0f;
+}
+
+f32 raillaserBeamHalo(void)
+{
+	// The crossed glow sprites drawn over the bolt: 1.4142 for every stock
+	// beam, 2 for the Shock Rifle's. Bigger, so the lance carries its own glow.
+	return 2.6f;
+}
+
+f32 raillaserBeamSpeed(f32 distance)
+{
+	// Units per 60th of a second. The stock laser covers its distance a quarter
+	// per tick and the Shock Rifle's lance at 0.16; a tenth takes the bolt over
+	// ten ticks rather than four.
+	return 0.10f * distance;
+}
+
+f32 raillaserBeamLength(f32 distance)
+{
+	// How much of the flight is drawn at once, behind the head. Stock beams
+	// draw 0.6 of the distance and cap the bolt at 3000 units; a Spartan
+	// Laser's bolt reads as reaching all the way to what it hit, so nearly the
+	// whole flight is drawn, and the cap is raised along with it.
+	f32 length = 0.95f * distance;
+
+	return length > 9000.0f ? 9000.0f : length;
+}
+
 void raillaserInit(void)
 {
 	struct weapon *gun = g_Weapons[WEAPON_RAILLASER];
@@ -329,6 +383,28 @@ void raillaserSelfTest(void)
 		RAILLASER_CHECK(crateqty == 2 && missionqty == 2 && matchqty == 2,
 				"a crate of rail charges is two, and so is a Moonrailer off the floor, in a mission and in a match");
 	}
+
+	// The look of the shot, which gunfx.c asks this file for rather than
+	// hard-coding: red at full alpha, thicker than the Shock Rifle's lance, and
+	// a flight that travels slower and draws longer than a stock beam's.
+	{
+		u32 word = PD_BE32(raillaserBeamColour());
+
+		RAILLASER_CHECK(((word >> 24) & 0xff) == 0xff && ((word >> 16) & 0xff) < 0x60
+				&& ((word >> 8) & 0xff) < 0x60 && (word & 0xff) == 0xff,
+			"the beam's colour word is a red at full alpha, not the white every other beam draws in");
+	}
+	RAILLASER_CHECK(raillaserBeamWidth() > 85.0f && raillaserBeamWidth() < 200.0f,
+		"the bolt is drawn thicker than the Shock Rifle's lance, and short of a wall of light");
+	RAILLASER_CHECK(raillaserBeamHalo() > 2.0f && raillaserBeamHalo() <= 3.0f,
+		"its crossed halo is wider than the Shock Rifle's");
+	RAILLASER_CHECK(raillaserBeamSpeed(1000.0f) < 0.16f * 1000.0f,
+		"the lance travels slower than the Shock Rifle's, so it hangs about twice as long");
+	RAILLASER_CHECK(raillaserBeamLength(1000.0f) > 0.6f * 1000.0f
+			&& raillaserBeamLength(20000.0f) == 9000.0f,
+		"the drawn bolt is longer than a stock beam's, and capped short of the 10000-unit reach");
+	RAILLASER_CHECK(weaponHost(WEAPON_LASER) != WEAPON_RAILLASER,
+		"the stock Laser is not this gun, which is what makes the new look the Moonrailer's alone");
 	RAILLASER_CHECK(gun->flags & WEAPONFLAG_AICANUSE, "a simulant can be given it, and held to the same charge");
 	RAILLASER_CHECK(!(gun->flags3 & WEAPONFLAG3_FREESHOTS), "it runs out of ammunition, unlike the Moonraker");
 	RAILLASER_CHECK((gun->aimsettings->flags & INVAIMFLAG_MANUALZOOM)

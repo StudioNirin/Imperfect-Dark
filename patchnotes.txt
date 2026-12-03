@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 157 2026-12-03
+Moonrailer: the fired beam is now a red lance - thicker, drawn nearly all the way to what it hits, and hanging on longer - instead of the thin white flash it borrowed from the Moonraker Laser. No other gun's beam changed.
+
 notes 156 2026-12-03
 Ammunition pickups: the Moonrailer, the AM-99, the KAR-98 and the hunting rifle no longer hand over a single round. Their pools were missing from the pickup tables, so a crate or a gun off the floor gave one shot however empty the reserve was. A crate is ten hunting-rifle rounds, five AM-99, five KAR-98, and two rail charges; a gun off the floor brings the same.
 

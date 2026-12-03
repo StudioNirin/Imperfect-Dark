@@ -1717,3 +1717,33 @@ as before. boltduel.sh lands its hits at the new segment length (5 units
 owned beyond a tick's segment stock, 8 with the meshes on; a head hit still
 registers, so the hit part rides the faster bolt unchanged).
 
+## The Moonrailer's lance: red, longer, thicker (2026-12-03)
+
+The Moonrailer's fired beam is drawn by `beamRender()` in `gunfx.c`, the same
+tracer pass the Moonraker Laser rides: one colour word washes the streak and
+its crossed halos at once, one half-width (`sp130`, 50 for the laser's tracer
+and 85 for the Shock Rifle's lance) sets how thick both are, `spf0` scales the
+halo sprites, and the `speed` and `mindist` the beam is created with decide how
+long the drawn bolt is and how many ticks it hangs. Every one of those figures
+was the ROM's, shared by the stock Laser, GoldenEye's Moonraker (whose row
+copies the host's beam flags wholesale) and the Shock Rifle.
+
+The playtest ask was Halo's Spartan Laser, so the five figures now live with
+the gun: `raillaserBeamColour()` (`0xff3030ff` through `PD_BE32`),
+`raillaserBeamWidth()` (130), `raillaserBeamHalo()` (2.6),
+`raillaserBeamSpeed()` (0.10 of the distance a tick, so about ten ticks rather
+than the laser's four) and `raillaserBeamLength()` (0.95 of the flight, capped
+at 9000 rather than 3000, so the bolt reads as reaching what it hit). `gunfx.c`
+asks for them from three branches - the flight in `beamCreate()`, the colour
+and the width/halo in `beamRender()` - all keyed
+`weaponHost(beam->weaponnum) == WEAPON_RAILLASER` and wrapped in
+`#ifndef PLATFORM_N64` beside the includes, so the N64 build keeps its ROM and
+no stock beam takes any of the look. The secondary's thin stream beam carries
+`weaponnum == -2`, never the gun's number, so it stays the white stream.
+
+`--test-raillaser` reads the five figures back (a red word at full alpha, a
+width past the Shock Rifle's, a slower flight, a longer drawn bolt with its
+cap) and `raillaser.sh` pins the asks, the three key branches, and that the
+shared figures - the tracer's 50, the Shock's 85, the laser's 0.25 flight -
+are still in the file untouched. What it does not pin is the picture: there is
+no PNG gate for a beam yet, and the look is checked by hand.

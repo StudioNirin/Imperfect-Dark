@@ -189,6 +189,27 @@ if [ "$between" -lt 3 ]; then
 fi
 grep -qF 'ammopickupRead(AMMOTYPE_RAIL, WEAPON_RAILLASER,' "$ROOT/port/src/raillaser.c" \
 	|| fail "nothing asks what a Moonrailer pickup actually hands over, so a table row can go missing in silence"
+# The look of the shot. gunfx.c asks port/src/raillaser.c for the beam's colour,
+# width, halo and flight, and every branch keys on this gun's own number, so the
+# stock Laser, GoldenEye's Moonraker and the Shock Rifle's lance keep the looks
+# tuned for them. Pin the asks and the keys, and that the shared figures the new
+# branches step around are still the ROM's own.
+grep -qF '#include "raillaser.h"' "$ROOT/src/game/gunfx.c" \
+	|| fail "gunfx.c has no way to ask the Moonrailer for its beam's figures"
+for ask in raillaserBeamColour raillaserBeamWidth raillaserBeamHalo raillaserBeamSpeed raillaserBeamLength; do
+	grep -qF "$ask(" "$ROOT/src/game/gunfx.c" \
+		|| fail "the beam's $ask figure is not asked for - the look is hardcoded again"
+done
+beamkeys=$(grep -Ec "weaponHost\((beam->weaponnum|weaponnum)\) == WEAPON_RAILLASER" "$ROOT/src/game/gunfx.c")
+if [ "$beamkeys" -lt 3 ]; then
+	fail "the Moonrailer's beam is not keyed to its own number in $((3 - beamkeys)) of the 3 places, so a stock beam could take the new look"
+fi
+grep -qF 'sp130 = 50.0f;' "$ROOT/src/game/gunfx.c" \
+	|| fail "the stock laser tracer's width was edited rather than branched around"
+grep -qF 'beam->speed = 0.25f * distance;' "$ROOT/src/game/gunfx.c" \
+	|| fail "the stock laser's flight was edited rather than branched around"
+grep -qF 'sp130 = 85.0f;' "$ROOT/src/game/gunfx.c" \
+	|| fail "the Shock Rifle's lance took the Moonrailer's edit rather than keeping its own"
 
 # The same count on the wire. The local-player block carried only the ROM's 33
 # ammo types, so a client's ammoheldarr[AMMOTYPE_RAIL] was never compared with

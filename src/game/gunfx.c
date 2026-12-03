@@ -19,6 +19,7 @@
 #ifndef PLATFORM_N64
 #include "gegadgets.h"
 #include "plasmapistol.h"
+#include "raillaser.h"
 #endif
 #include "types.h"
 
@@ -81,6 +82,19 @@ void beamCreate(struct beam *beam, s32 weaponnum, struct coord *from, struct coo
 		distance = 500;
 	}
 
+#ifndef PLATFORM_N64
+	if (weaponHost(weaponnum) == WEAPON_RAILLASER && weaponHasFlag2(weaponnum, WEAPONFLAG2_LASERFLIGHT)) {
+		// The Moonrailer's lance, not the Moonraker's flash: it crosses the
+		// room slower and draws nearly the whole flight, so the bolt reads as a
+		// beam held from the muzzle to whatever it hit. The figures live with
+		// the gun (port/src/raillaser.c), and the key is the gun's own number -
+		// the stock Laser, GoldenEye's Moonraker and the Shock Rifle fly as
+		// they always did.
+		beam->speed = raillaserBeamSpeed(distance);
+		beam->mindist = raillaserBeamLength(distance);
+		beam->dist = (-0.1f - RANDOMFRAC() * 0.3f) * distance;
+	} else
+#endif
 	if (weaponnum == WEAPON_SHOCKRIFLE && weaponHasFlag2(weaponnum, WEAPONFLAG2_LASERFLIGHT)) {
 		// The lance hangs a little longer than the Moonraker's flash so the
 		// extra thickness can actually be seen.
@@ -407,6 +421,16 @@ Gfx *beamRender(Gfx *gdl, struct beam *beam, bool arg2, u8 arg3)
 			colours[0].word = 0xffffffff;
 		}
 
+#ifndef PLATFORM_N64
+		if (weaponHost(beam->weaponnum) == WEAPON_RAILLASER) {
+			// The Moonrailer's red. One colour word washes the streak and its
+			// crossed halos at once, so this alone tints the whole lance; the
+			// key is the gun's own number, and every other beam keeps the
+			// white it has always drawn in.
+			colours[0].word = raillaserBeamColour();
+		}
+#endif
+
 		if (weaponHasFlag2(beam->weaponnum, WEAPONFLAG2_LASERBEAM)) {
 			// Laser primary
 			sp130 = 50.0f;
@@ -437,6 +461,15 @@ Gfx *beamRender(Gfx *gdl, struct beam *beam, bool arg2, u8 arg3)
 			// halo, both still drawn with the laser's own textures.
 			sp130 = 85.0f;
 		}
+
+#ifndef PLATFORM_N64
+		if (weaponHost(beam->weaponnum) == WEAPON_RAILLASER) {
+			// Past the Shock Rifle's thickness, with a wider halo of its own:
+			// the Spartan Laser's bolt, drawn with the laser's own textures.
+			sp130 = raillaserBeamWidth();
+			spf0 = raillaserBeamHalo();
+		}
+#endif
 
 		sp138.f[0] = beam->from.f[0];
 		sp138.f[1] = beam->from.f[1];

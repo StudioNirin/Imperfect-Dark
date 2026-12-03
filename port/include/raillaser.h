@@ -36,6 +36,20 @@ f32 raillaserChargeFull(void);
 f32 raillaserChargeRate60(void);
 
 /**
+ * The look of the fired beam, which gunfx.c asks for where the tracer path it
+ * shares with the Moonraker Laser would otherwise fix a figure: the colour word
+ * the streak and its halos are washed with, the half-width and halo scale it is
+ * drawn at, and the speed and drawn length a shot is created with. Every branch
+ * that asks keys on this gun's own number, so no other beam takes any of it.
+ * The aim is Halo's Spartan Laser: a held red lance, not a flash.
+ */
+u32 raillaserBeamColour(void);
+f32 raillaserBeamWidth(void);
+f32 raillaserBeamHalo(void);
+f32 raillaserBeamSpeed(f32 distance);
+f32 raillaserBeamLength(f32 distance);
+
+/**
  * Whether a hand of the Rail-Laser is still charging: the hand's charge (its
  * matmot1), and its primetimer60, which bondgun.c sets to -1 when the press has
  * fired - a press is one shot, and the trigger has to be let go for another.
