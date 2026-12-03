@@ -1659,3 +1659,12 @@ headless reproduction (give 0x8a with the -0x88 ammo carry, alt-tap 0x20 to
 arm the orb, and read the client's applied/malformed counters) are in
 netplay.md "Every event type is bounded three times".
 
+## The Bowcaster's bolt flies half again as fast (2026-12-03)
+
+Playtest call: the bolt read slow. The single shot's `traveldist` went 20 to
+30 (33.3 to 50 units a tick) and the burst's 30 to 45 (50 to 75); `speed`
+stays 0, so both are still a steady flight, and the Shock orb stays the
+slowball at 8 for the shock.sh pin and the plasma charge sits between at 14
+as before. boltduel.sh lands its hits at the new segment length (5 units
+owned beyond a tick's segment stock, 8 with the meshes on; a head hit still
+registers, so the hit part rides the faster bolt unchanged).

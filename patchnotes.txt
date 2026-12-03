@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 153 2026-12-03
+Bowcaster: the bolt flies faster - half again as fast fired normally, and faster still on the burst - after playtest found the old flight read slow. The Shock Rifle's orb keeps its slower, aimable ball.
+
 notes 152 2026-12-03
 Shock Rifle online: the orb's blast now shows for every player, not just the one whose machine ran it. The earlier fix (notes 124) widened the sender's explosion list but the receiver still refused the blast's type as malformed, so the burst stayed invisible online.
 

@@ -107,7 +107,7 @@ echo "$ROW" | sed 's://.*::' | grep -qF 'FUNCFLAG_ONEPRESS' \
 echo "$ROW" | grep -qF 'SFX_8056' \
 	|| fail "the bolt does not fire with the crossbow's release, the Bowcaster's own voice"
 echo "$ROW" | grep -qF '20, // traveldist' \
-	|| fail "the bolt no longer flies the Bowcaster's speed"
+	|| fail "the bolt no longer flies the 20 it was cut on (the Bowcaster's old speed)"
 
 ROW=$(awk '/^struct weaponfunc_shootprojectile invfunc_plasma_charge = \{/,/^\};/' "$ROOT/src/game/invitems.c")
 [ -n "$ROW" ] || fail "invfunc_plasma_charge is missing from invitems.c"

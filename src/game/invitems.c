@@ -4519,7 +4519,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_shoot = {
 	0.01, // scale: hide the model entirely - the glow beam and sparks are the shot
 	0, // speed: no continuous acceleration, a steady flight
 	0, // unk50
-	20, // traveldist: about 330 units a second, visible but quicker
+	30, // traveldist: 50 units a tick, up from 20 (playtest: the bolt read slow)
 	180, // timer60: three seconds (the field counts 60ths)
 	0.9, // reflectangle: restitution, a near-perfect bounce
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
@@ -4559,7 +4559,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_burst = {
 	0.01, // scale: hide the model entirely - the glow beam and sparks are the shot
 	0, // speed: no continuous acceleration, a steady flight
 	0, // unk50
-	30, // traveldist: the burst bolt's own faster flight, against the primary's 20
+	45, // traveldist: the burst bolt's own faster flight, against the primary's 30
 	180, // timer60: three seconds (the field counts 60ths)
 	0.9, // reflectangle: restitution, a near-perfect bounce
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
@@ -4797,7 +4797,7 @@ struct weaponfunc_shootprojectile invfunc_shockrifle_ball = {
 		// model's triangles.
 	0, // speed: no continuous acceleration, a steady flight
 	0, // unk50
-	8, // traveldist: slow against the Bolt's 20 (about 130 units a second), so the
+	8, // traveldist: slow against the Bolt's 30 (about 130 units a second), so the
 		// orb hangs in the air long enough to be shot at
 	300, // timer60: five seconds, then its own weaponTick branch frees it
 	0.9, // reflectangle: restitution, a near-perfect bounce off surfaces
@@ -5600,7 +5600,7 @@ struct weaponfunc_shootprojectile invfunc_plasma_bolt = {
 	0.01, // scale: hide the mesh; the white glow is the bolt
 	0, // speed: no continuous acceleration, a steady flight
 	0, // unk50
-	20, // traveldist: the Bowcaster's speed, about 330 units a second
+	20, // traveldist: the Bowcaster's speed when this row was written (its own is 30 now)
 	180, // timer60: three seconds
 	0.9, // reflectangle: the near-perfect bounce
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
