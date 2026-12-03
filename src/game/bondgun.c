@@ -2619,6 +2619,25 @@ void bgun0f09a6f8(struct handweaponinfo *info, s32 handnum, struct hand *hand, s
 					audioPostEvent(handle, AL_SNDP_PITCH_EVT, *(s32 *) &tmp);
 				}
 
+#ifndef PLATFORM_N64
+				// The DB-Shotgun's double is one blast of twelve, so the row's one
+				// report would be a single barrel's voice for a two-barrel hit: the
+				// stock gun's second report comes from the engine's two-frame burst,
+				// which this gun deliberately does not have (invitems.c). The second
+				// copy is made here, the same sample a minor third down and under the
+				// crack, so the report thickens rather than changing instrument. Off
+				// the hand's two handles on purpose: a new shot cuts the last shot's
+				// crack, and the body behind it may ring out. The clip is the one this
+				// shot was priced from, captured above the deduction.
+				if (handle != NULL
+						&& dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,
+								hand->dbshotgunShotClip) > 1) {
+					sndStart(var80095200, gsetGetSingleShootSound(&hand->gset), NULL,
+							DBSHOTGUN_REPORT_BODY_VOL * AL_VOL_FULL / 100, -1,
+							DBSHOTGUN_REPORT_BODY_PITCH, -1, -1);
+				}
+#endif
+
 			}
 			}
 

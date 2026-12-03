@@ -11165,6 +11165,27 @@ void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool wi
 				psCreate(NULL, chr->prop, soundnum, -1, -1,
 						PSFLAG_0400, PSFLAG2_PRINTABLE, PSTYPE_CHRSHOOT, NULL, -1, NULL, -1, -1, -1, -1);
 #ifndef PLATFORM_N64
+				// The DB-Shotgun's double behind its own crack, so a body this
+				// machine is only watching does not sound one barrel for a shot of
+				// twelve (bondgun.c plays the shooter's first-person copy). The clip
+				// is not this listener's to know, so the double is assumed there
+				// (dbshotgun.h). Still a shot's sound, and safe as one: propsnd only
+				// cuts a body's shot sound once two are playing (psStopOneShootChannel),
+				// so this shot's pair stands together and the next shot retires the
+				// older. Not PSFLAG2_PRINTABLE - one subtitle per shot - and inside the
+				// same g_PsShootReplaces guard, so a crowded fight treats it as gunfire
+				// rather than as a sound that may silence the crack it belongs to. Its
+				// level is set on the channel, because psCreate's vol argument is
+				// reworked by the tick inside psCreate.
+				if (dbShotgunReportLayers(weapon->gset.weaponnum, weapon->gset.weaponfunc,
+						DBSHOTGUN_CLIP_UNKNOWN) > 1) {
+					s16 body = psCreate(NULL, chr->prop, soundnum, -1, -1,
+							PSFLAG_0400, 0, PSTYPE_CHRSHOOT, NULL,
+							DBSHOTGUN_REPORT_BODY_PITCH, NULL, -1, -1, -1, -1);
+
+					psSetChannelVolume(body, DBSHOTGUN_REPORT_BODY_VOL);
+				}
+
 				g_PsShootReplaces = 0;
 #endif
 				fireslot->endlvframe = (u32)g_Vars.lvframe60 + duration;

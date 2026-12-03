@@ -36,7 +36,8 @@
  * What belongs here rather than in a static initialiser is the one rule the
  * two engines have to share: when the secondary is a full double (twelve
  * pellets for the price of two rounds) and when it is the ordinary six-pellet
- * single (one round). The player's ready check and deduction ask
+ * single (one round), and - following that same answer - how many copies of the
+ * report the shot sounds. The player's ready check and deduction ask
  * dbShotgunAmmoCost() (bondgun.c), a simulant's gate and deduction ask it too
  * (bot.c, chraction.c), and the shot itself asks dbShotgunPellets() (prop.c)
  * from the same clip. One answer in one place is what keeps a bot's gun from
@@ -64,6 +65,29 @@ s32 dbShotgunPellets(s32 weaponnum, s32 funcnum, s32 loadedammo)
 
 s32 dbShotgunAmmoCost(s32 weaponnum, s32 funcnum, s32 loadedammo)
 {
+	return dbShotgunIsDouble(weaponnum, funcnum, loadedammo) ? 2 : 1;
+}
+
+s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo)
+{
+	if (weaponnum != WEAPON_GESHOTGUN || funcnum != FUNC_SECONDARY) {
+		return 1;
+	}
+
+	if (loadedammo == DBSHOTGUN_CLIP_UNKNOWN) {
+		// A listener's copy of somebody else's gun: a client's puppet of a
+		// player, a body seen in third person. The netplay state carries a
+		// player's own magazine to that player and nobody else, and a puppet's
+		// aibot fields hold the body's turn and fade, not its shells, so the
+		// clip cannot be asked here. The double is assumed: with a two-round
+		// magazine, the secondary is a double unless the shooter has just one
+		// shell and no time to reload, and hearing that one as the heavier
+		// report is the cheaper mistake than thinning every double.
+		return 2;
+	}
+
+	// The same gate as the twelve pellets and the two rounds, so a double fired
+	// with one shell left is one barrel's shot and one barrel's report.
 	return dbShotgunIsDouble(weaponnum, funcnum, loadedammo) ? 2 : 1;
 }
 
@@ -161,6 +185,18 @@ void dbShotgunSelfTest(void)
 			&& dbShotgunAmmoCost(WEAPON_GESHOTGUN, FUNC_SECONDARY, 0) == 1,
 			"an empty secondary is not a double either");
 
+	// The report: one blast of twelve is two barrels, so it sounds two copies of
+	// the row's report; everything else sounds one. The same clip the pellets are
+	// counted from decides it, so a shot that is not a double is not doubled.
+	DB_CHECK(dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 2) == 2
+			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 1) == 1
+			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 0) == 1
+			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_PRIMARY, 2) == 1,
+			"only a full-clip double gets the second report, and it follows the pellets");
+	DB_CHECK(dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, DBSHOTGUN_CLIP_UNKNOWN) == 2
+			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_PRIMARY, DBSHOTGUN_CLIP_UNKNOWN) == 1,
+			"a listener who cannot see the clip doubles the secondary and never the single");
+
 	// Nothing else moved.
 	DB_CHECK(dbShotgunPellets(WEAPON_SHOTGUN, FUNC_PRIMARY, 9) == 6
 			&& dbShotgunPellets(WEAPON_SHOTGUN, FUNC_SECONDARY, 9) == 6
@@ -169,6 +205,9 @@ void dbShotgunSelfTest(void)
 	DB_CHECK(dbShotgunPellets(WEAPON_GE_SHOTGUN, FUNC_PRIMARY, 2) == 5
 			&& dbShotgunAmmoCost(WEAPON_GE_SHOTGUN, FUNC_PRIMARY, 2) == 1,
 			"and the GE shotgun still fires five");
+	DB_CHECK(dbShotgunReportLayers(WEAPON_SHOTGUN, FUNC_SECONDARY, 9) == 1
+			&& dbShotgunReportLayers(WEAPON_GE_SHOTGUN, FUNC_SECONDARY, DBSHOTGUN_CLIP_UNKNOWN) == 1,
+			"no other shotgun gains a layer, not even one a listener cannot weigh");
 	DB_CHECK(dbShotgunPellets(WEAPON_CROSSBOW, FUNC_PRIMARY, 1) == 6
 			&& dbShotgunAmmoCost(WEAPON_CROSSBOW, FUNC_PRIMARY, 1) == 1,
 			"and an unrelated gun's figures are untouched");

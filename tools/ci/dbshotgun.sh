@@ -17,12 +17,14 @@
 # What a self-test cannot see is the wiring. These source checks pin the four
 # places that spend or price a shot (prop.c's pellets, bondgun.c's ready check
 # and deduction, and a simulant's gate and deduction in bot.c/chraction.c), the
-# clip carried from the deduction to the later shot creation, the curated list's
-# two width ternaries and the version they belong to, the alias and its model
-# state, and the pack's files. Each is a thing whose absence is silent: a bot
-# paying one round for a double, a saved setup read one bit short, a gun drawn
-# on the stock mesh with no word said about it. Every source check here has been
-# mutation-proved: break it, watch this gate fail with its message, restore it.
+# clip carried from the deduction to the later shot creation, the two places a
+# shot's report starts and the figures the double's second copy is pitched and
+# leveled by, the curated list's two width ternaries and the version they belong
+# to, the alias and its model state, and the pack's files. Each is a thing whose
+# absence is silent: a bot paying one round for a double, a saved setup read one
+# bit short, a gun drawn on the stock mesh with no word said about it. Every
+# source check here has been mutation-proved: break it, watch this gate fail with
+# its message, restore it.
 #
 # --test-dbshotgun writes no files of its own: the run is on its own savedir.
 set -u
@@ -87,6 +89,44 @@ grep -qF 'dbShotgunAmmoCost(aibot->weaponnum, aibot->gunfunc, aibot->loadedammo[
 	|| fail "a simulant can start a double with a clip too small to pay for it"
 grep -qF 'dbShotgunAmmoCost(gset.weaponnum, gset.weaponfunc,' "$ROOT/src/game/chraction.c" \
 	|| fail "a simulant's shot does not spend the two rounds a player pays"
+
+# ---------------------------------------------------------------------------
+# The double's report. One blast of twelve is two barrels, so the row's one
+# report is one barrel's voice: the second copy is made at both places a shot's
+# sound starts, or the shooter hears a two-barrel hit while the room hears a
+# single. --test-dbshotgun reads the layer rule; these are the wiring and the
+# figures, which no self-test can see.
+# ---------------------------------------------------------------------------
+grep -qF 's32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo)' "$ROOT/port/src/dbshotgun.c" \
+	|| fail "the report's layer rule is gone from the one file that owns it"
+# Read the function, not the file: the price answers 2-or-1 the same way, so a
+# loose grep would pass with the report's own gate deleted.
+awk '/^s32 dbShotgunReportLayers/,/^}/' "$ROOT/port/src/dbshotgun.c" | grep -qF 'return dbShotgunIsDouble(weaponnum, funcnum, loadedammo) ? 2 : 1;' \
+	|| fail "the second report no longer follows the same gate as the twelve pellets and the two rounds"
+awk '/^s32 dbShotgunReportLayers/,/^}/' "$ROOT/port/src/dbshotgun.c" | grep -qF 'loadedammo == DBSHOTGUN_CLIP_UNKNOWN' \
+	|| fail "a listener who cannot see the clip no longer assumes the double, so every double the room hears goes thin"
+grep -qF '#define DBSHOTGUN_REPORT_BODY_PITCH 0.84f' "$ROOT/port/include/dbshotgun.h" \
+	|| fail "the body's pitch is unpinned: the double's weight is tuned by this one number"
+grep -qF '#define DBSHOTGUN_REPORT_BODY_VOL 72' "$ROOT/port/include/dbshotgun.h" \
+	|| fail "the body is no longer kept under the crack - two full-level copies of one report clip"
+grep -qF 'dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,' "$ROOT/src/game/bondgun.c" \
+	|| fail "the shooter's own double has lost its second report"
+grep -qF 'hand->dbshotgunShotClip) > 1' "$ROOT/src/game/bondgun.c" \
+	|| fail "the first-person report no longer asks the clip this shot was priced from, so a one-shell double sounds like a two-shell one"
+grep -qF 'DBSHOTGUN_REPORT_BODY_VOL * AL_VOL_FULL / 100' "$ROOT/src/game/bondgun.c" \
+	|| fail "the first-person body is not scaled to sndStart's full scale (AL_VOL_FULL, not a percentage)"
+grep -qF 'dbShotgunReportLayers(weapon->gset.weaponnum, weapon->gset.weaponfunc,' "$ROOT/src/game/chraction.c" \
+	|| fail "a body seen from outside has lost its second report: the shooter hears a double and the room hears a single"
+grep -qF 'psSetChannelVolume(body, DBSHOTGUN_REPORT_BODY_VOL);' "$ROOT/src/game/chraction.c" \
+	|| fail "the body plays at full level - psCreate's vol argument is reworked by the tick psCreate itself runs"
+grep -qF 'PSFLAG_0400, 0, PSTYPE_CHRSHOOT' "$ROOT/src/game/chraction.c" \
+	|| fail "the double's body carries the printable flag again, so one shot writes two subtitles"
+grep -qF 'void psSetChannelVolume(s32 channelnum, s32 volpercentage)' "$ROOT/src/game/propsnd.c" \
+	|| fail "the per-channel level the double's body needs is gone from propsnd"
+# What makes a second shot channel per shot safe: propsnd only cuts a body's
+# shot sound once two of them are playing, so this shot's pair stands together.
+grep -qF 'if (count >= 2 && bestindex != -1)' "$ROOT/src/game/propsnd.c" \
+	|| fail "propsnd now cuts a shot sound on the first channel, so a second report per shot would silence the crack it belongs to"
 
 # ---------------------------------------------------------------------------
 # The saved setup. One bit per curated row: a fourth appended row shifts every

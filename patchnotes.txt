@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 155 2026-12-03
+DB-Shotgun: the Double Blast now sounds like two barrels. Its one twelve-pellet shot plays the shotgun report twice, the second copy a minor third lower and quieter, so the heavier blast reads as the same gun fired harder. The single blast is unchanged, and so is the stock Shotgun.
+
 notes 154 2026-12-03
 Plasma Pistol: holding the charge now plays the Mauler's rising charge loop, and letting go cuts it off as the shot leaves.
 Plasma Pistol: the charged shot fires with the bolt's sound for now. The orb launch sound was weighted for a full charge and read heavy on the quick ones.

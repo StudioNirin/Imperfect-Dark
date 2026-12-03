@@ -745,6 +745,34 @@ state `MODEL_PD_GESHOTGUN = MODEL_PD_RAILLASER + 1` is filled by
 `dbShotgunModelsRefresh()` at startup and again after a mod swap empties every
 alias slot.
 
+The double also **sounds** two barrels. The stock PD Shotgun's double rings twice
+only because `FUNCFLAG_BURST2` fires twice, and giving up the burst gave up the
+second report with it, so `dbShotgunReportLayers()` answers how many copies of the
+row's report one shot plays - two for a full-clip double, one for everything else,
+off the same gate as the twelve pellets. The extra copy is the *same sample* a
+minor third down and at seven parts in ten (`DBSHOTGUN_REPORT_BODY_PITCH`,
+`DBSHOTGUN_REPORT_BODY_VOL`): a thicker report of the same gun, where another
+bank's heavy sound would have read as another gun. Both places a shot's sound
+starts play it, or the shooter would hear a two-barrel hit while the room heard a
+single - `bondgun.c`'s first-person `sndStart`, which wants the level as a share
+of `AL_VOL_FULL`, and `chrUpdateFireslot()`'s `psCreate` for every other listener,
+which wants a percentage on its own channel. The second site cannot know the
+shooter's magazine - the netplay state carries a player's to that player alone -
+so it passes `DBSHOTGUN_CLIP_UNKNOWN` and assumes the double, which is what the
+secondary is almost always fired as; the one case heard heavier than it was fired
+is a remote player on their last shell. Two details keep the pair honest: the body
+is started off the hand's two handles, so the next shot cuts the crack and lets the
+body ring out, and propsnd stops a body's shot sound only once two are playing
+(`psStopOneShootChannel`), so a shot's crack and body stand together and the next
+shot retires the older. Its level goes through `psSetChannelVolume()` rather than
+`psCreate`'s `vol` argument, because `psCreate` ticks the channel once itself and
+that tick recomputes the volume from the channel's own full-level figure, so a
+number passed in is gone before the sound is heard - and `psSetVolume()`, the
+game's own, takes a *prop* and would quiet the crack with it. In a crowded
+firefight the cap on sounds playing can refuse the body and leave the crack alone
+(`g_PsShootReplaces`, propsnd.c), which is the intended ordering: a double that
+loses its body is a normal report, not a silent shot.
+
 A gun has **two rest spaces**, and they are not the same. `GshotgunZ` is the
 viewmodel: its barrel runs along +Z and `xblaMeshRenderNode()` poses it under
 the matrix its GUNDL list loads. `PchrshotgunZ` is the held/floor model: its
@@ -818,8 +846,8 @@ axes rather than faulting. `netammotest.sh` asserts a bbox is logged from the
 OBJ when the DB-Shotgun is given to a client.
 
 `--test-dbshotgun` (`tools/ci/dbshotgun.sh`) checks the alias and state, the
-two-round row, all three firing states, the untouched stock Shotgun and the MP
-row at both setup widths.
+two-round row, all three firing states and the report layers they decide, the
+untouched stock Shotgun and the MP row at both setup widths.
 
 ## Bowcaster bolts online (2026-11-25)
 
