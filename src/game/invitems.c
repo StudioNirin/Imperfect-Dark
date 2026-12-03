@@ -5626,7 +5626,10 @@ struct weaponfunc_shootprojectile invfunc_plasma_charge = {
 	0, // slidemax
 	4, // impactforce
 	4, // duration60
-	SFX_8073, // shootsound: the Devastator's grenade launch, the orb's voice
+	SFX_8056, // shootsound: the bolt's own voice, for now. The orb's launch
+		// (SFX_8073, the Devastator's grenade) is the weight of a full lob and
+		// reads wrong on the taps most charges are, so the release borrows the
+		// primary's crack; the ball keeps the Laser's pulse as its flight voice
 	1, // penetration
 	MODEL_CHRFLASHBANG, // projectilemodelnum: the ball under the glow
 	0, // unused

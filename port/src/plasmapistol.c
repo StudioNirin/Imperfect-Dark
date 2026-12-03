@@ -147,6 +147,89 @@ f32 plasmaPistolGlowRadius(f32 charge)
 	return PLASMAPISTOL_GLOW_BASE + charge * PLASMAPISTOL_GLOW_STEP;
 }
 
+/**
+ * One hand's charge for this tick. Returns whether the press is live - held,
+ * and not yet fired - which is the charge loop's cue: the sound runs while it
+ * is true, and the release cuts it off with the shot rather than letting the
+ * sample play out, so the orb lands as the end of a hold.
+ */
+static bool plasmaPistolChargeStep(s32 handnum, struct hand *hand)
+{
+	struct player *player = g_Vars.currentplayer;
+
+	if (!plasmaPistolOwn(hand->gset.weaponnum)
+			|| hand->gset.weaponfunc != FUNC_SECONDARY) {
+		// The charge belongs to this gun's charge mode. Anything else in
+		// the hand - another gun, or the primary back again - ends it,
+		// and an interrupt pays nothing of what was spent back.
+		hand->matmot1 = 0.0f;
+		return false;
+	}
+
+	if (player->isdead || bgunIsReloading(hand)) {
+		hand->matmot1 = 0.0f;
+		return false;
+	}
+
+	if (hand->primetimer60 == -1) {
+		// This press has fired: the orb carries its rounds in the byte
+		// the projectile system ferried at spawn. Sweep the field back -
+		// the Mauler's render paths read it too, and it is their values
+		// they must find if the hand changes gun this tick - and the
+		// marker with it, so the next press starts clean.
+		hand->matmot1 = 0.0f;
+		hand->primetimer60 = 0;
+		return false;
+	}
+
+	if (!hand->triggeron) {
+		// Released. The gate is open and the shot waits only on the
+		// hand's own tick with the charge as it stands - do not touch
+		// the field, the spawn reads it. One thing does belong here: a
+		// shot that started without a trigger press at all (the
+		// dedicated alt-fire button selecting the charge) has never
+		// paid, so the tap buys its single round now.
+		if (hand->state == HANDSTATE_ATTACK
+				&& hand->stateminor == HANDSTATEMINOR_ATTACK_SHOOT_0
+				&& hand->matmot1 <= 0.0f
+				&& hand->loadedammo[0] > 0) {
+			hand->loadedammo[0] -= 1;
+			hand->matmot1 = 1.0f;
+		}
+
+		return false;
+	}
+
+	// Held: the charge eats the magazine a round at a time.
+	if (hand->matmot1 <= 0.0f) {
+		if (hand->loadedammo[0] > 0) {
+			hand->loadedammo[0] -= 1;
+			hand->matmot1 = 1.0f;
+			s_drainframe60[handnum] = g_Vars.lvframe60;
+		}
+
+		return true;
+	}
+
+	if (hand->matmot1 >= (f32) plasmaPistolChargeRounds()
+			|| hand->loadedammo[0] <= 0) {
+		// Full, or the magazine gone: the charge holds as it is until
+		// the trigger lets go. The loop keeps sounding - the Mauler's own
+		// stops at the top of its range, but this gun's hold can sit at
+		// the top for as long as the finger does, and silence there would
+		// read as the charge having gone away.
+		return true;
+	}
+
+	if (g_Vars.lvframe60 - s_drainframe60[handnum] >= plasmaPistolCharge60()) {
+		hand->loadedammo[0] -= 1;
+		hand->matmot1 += 1.0f;
+		s_drainframe60[handnum] = g_Vars.lvframe60;
+	}
+
+	return true;
+}
+
 void plasmaPistolTick(void)
 {
 	struct player *player = g_Vars.currentplayer;
@@ -154,76 +237,24 @@ void plasmaPistolTick(void)
 
 	for (i = 0; i < 2; i++) {
 		struct hand *hand = &player->hands[i];
+		bool charging = false;
 
-		if (!hand->inuse) {
-			continue;
-		}
-
-		if (!plasmaPistolOwn(hand->gset.weaponnum)
-				|| hand->gset.weaponfunc != FUNC_SECONDARY) {
-			// The charge belongs to this gun's charge mode. Anything else in
-			// the hand - another gun, or the primary back again - ends it,
-			// and an interrupt pays nothing of what was spent back.
-			hand->matmot1 = 0.0f;
-			continue;
-		}
-
-		if (player->isdead || bgunIsReloading(hand)) {
-			hand->matmot1 = 0.0f;
-			continue;
-		}
-
-		if (hand->primetimer60 == -1) {
-			// This press has fired: the orb carries its rounds in the byte
-			// the projectile system ferried at spawn. Sweep the field back -
-			// the Mauler's render paths read it too, and it is their values
-			// they must find if the hand changes gun this tick - and the
-			// marker with it, so the next press starts clean.
-			hand->matmot1 = 0.0f;
-			hand->primetimer60 = 0;
-			continue;
-		}
-
-		if (!hand->triggeron) {
-			// Released. The gate is open and the shot waits only on the
-			// hand's own tick with the charge as it stands - do not touch
-			// the field, the spawn reads it. One thing does belong here: a
-			// shot that started without a trigger press at all (the
-			// dedicated alt-fire button selecting the charge) has never
-			// paid, so the tap buys its single round now.
-			if (hand->state == HANDSTATE_ATTACK
-					&& hand->stateminor == HANDSTATEMINOR_ATTACK_SHOOT_0
-					&& hand->matmot1 <= 0.0f
-					&& hand->loadedammo[0] > 0) {
-				hand->loadedammo[0] -= 1;
-				hand->matmot1 = 1.0f;
-			}
-
-			continue;
-		}
-
-		// Held: the charge eats the magazine a round at a time.
-		if (hand->matmot1 <= 0.0f) {
-			if (hand->loadedammo[0] > 0) {
-				hand->loadedammo[0] -= 1;
-				hand->matmot1 = 1.0f;
-				s_drainframe60[i] = g_Vars.lvframe60;
-			}
-
-			continue;
-		}
-
-		if (hand->matmot1 >= (f32) plasmaPistolChargeRounds()
-				|| hand->loadedammo[0] <= 0) {
-			// Full, or the magazine gone: the charge holds as it is until
-			// the trigger lets go.
-			continue;
-		}
-
-		if (g_Vars.lvframe60 - s_drainframe60[i] >= plasmaPistolCharge60()) {
-			hand->loadedammo[0] -= 1;
-			hand->matmot1 += 1.0f;
-			s_drainframe60[i] = g_Vars.lvframe60;
+		// The Mauler's rising loop, read through the hand's own audio handle.
+		// The rounds scale onto the Mauler's 0..5 field by the half, so the
+		// tenth round tops out where the Mauler's fifth does and a tap starts
+		// a little above its bottom hum. bgunHandChargeSound retires the handle
+		// at the stop, which is what lets the next press sound at all.
+		//
+		// The handle is the Mauler's and the Rail-Laser's field too, so it is
+		// touched only while this gun is the one in the hand: a hand holding a
+		// gun that charges like the Mauler is answered by
+		// bgunTickMaulerCharge(); the switch itself stops whatever the hand
+		// was playing (bgunTickSwitch2()). Death, reload and a switch of the
+		// firing function all still leave the pistol named in the hand, so they
+		// come through here and the loop is retired with the charge.
+		if (hand->inuse && plasmaPistolOwn(hand->gset.weaponnum)) {
+			charging = plasmaPistolChargeStep(i, hand);
+			bgunHandChargeSound(hand, hand->matmot1 * 0.5f, charging);
 		}
 	}
 }
@@ -381,6 +412,11 @@ void plasmaPistolSelfTest(void)
 			"both borrow the round-ball mesh hidden under their glow, as the Bowcaster's does");
 	PLASMA_CHECK(charge->base.recoverytime60 == 16,
 			"released charges wait the bolt's own beat before the next press");
+	// The release wears the bolt's voice: the orb's own launch (SFX_8073, the
+	// Devastator's grenade) is a full lob's weight and reads wrong on the taps
+	// most charges are. The ball keeps its own flight voice.
+	PLASMA_CHECK(charge->base.shootsound == bolt->base.shootsound,
+			"the release fires with the bolt's voice rather than a full lob's");
 
 	// One pool, four guns: pistol bolts and charges both draw the shared
 	// plasma, the ten-round magazine is the whole charge, and the row pays

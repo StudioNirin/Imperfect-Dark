@@ -11014,6 +11014,66 @@ void bgun0f0a5550(s32 handnum)
 #endif
 }
 
+/**
+ * The charge loop at the hand: the Mauler's own rising sample, started on the
+ * hand's audio handle, pitched by `charge` (the Mauler's 0..5 scale) and cut
+ * off when `charging` stops being true. bgunTickMaulerCharge() runs it for the
+ * Mauler and the Rail-Laser - the pitch is the whole cue, from a low hum at the
+ * bottom of a charge to the tight whine at the top, with a tremolo so it never
+ * sits perfectly still. The plasma pistol's charge calls it too, scaled from
+ * its own whole-round count (port/src/plasmapistol.c), where letting go fires:
+ * the release stops the loop rather than letting it play out, which is what
+ * makes the shot read as the end of a hold rather than as a sample that
+ * finished.
+ *
+ * Probable @bug: In other places where audio is started and then
+ * its speed is adjusted, the game raises the priority of the main
+ * thread (this thread) to above the audio thread's priority so that
+ * the audio thread cannot execute and start playing the audio
+ * between the calls to sndStart and audioPostEvent. But this pattern
+ * is not done here.
+ *
+ * There is a known issue where the Mauler charge sound is played
+ * correctly then the game proceeds to play other unrelated sound
+ * effects before eventually crashing. It's suspected that this lack
+ * of thread priority adjusting is the root cause. Perhaps a race
+ * condition exists where the audio thread does something with the
+ * sound while this thread is in the middle of reconfiguring it.
+ * This is not yet confirmed.
+ */
+void bgunHandChargeSound(struct hand *hand, f32 charge, bool charging)
+{
+	if (hand->audiohandle == NULL
+			&& charge > 0.1f
+			&& charging
+			&& g_Vars.lvupdate240 != 0) {
+		sndStart(var80095200, SFX_MAULER_CHARGE, &hand->audiohandle, -1, -1, -1, -1, -1);
+	}
+
+	if (hand->audiohandle) {
+		if (charge < 0.1f || !charging) {
+			// audioStop only starts the decay: the handle reaches NULL
+			// when the audio thread removes the state after the sample's
+			// release, and the restart gate above wants a NULL. Hold the
+			// trigger through fast charges - every press of the Rail-
+			// Laser's, at any of its lengths - and the next charge began
+			// while the last shot's stopped state still stood in the
+			// handle's way, so the loop started once and then went
+			// silent for as long as the trigger kept its rhythm. Retire
+			// the handle at the stop, the way the prop sound channels
+			// do (propsnd.c); the removal checks the pointer before it
+			// writes zero through it, so a newer sound is left alone,
+			// and the still-decaying old one is on its way out anyway.
+			audioStop(hand->audiohandle);
+			hand->audiohandle = NULL;
+		} else {
+			f32 speed = 0.5f + charge / 3.0f + sinf(g_20SecIntervalFrac * M_PI * 32.0f) * 0.03f;
+
+			audioPostEvent(hand->audiohandle, AL_SNDP_PITCH_EVT, *(s32 *)&speed);
+		}
+	}
+}
+
 void bgunTickMaulerCharge(void)
 {
 	struct player *player = g_Vars.currentplayer;
@@ -11080,51 +11140,9 @@ void bgunTickMaulerCharge(void)
 				}
 			}
 
-			/**
-			 * Probable @bug: In other places where audio is started and then
-			 * its speed is adjusted, the game raises the priority of the main
-			 * thread (this thread) to above the audio thread's priority so that
-			 * the audio thread cannot execute and start playing the audio
-			 * between the calls to sndStart and audioPostEvent. But this pattern
-			 * is not done here.
-			 *
-			 * There is a known issue where the Mauler charge sound is played
-			 * correctly then the game proceeds to play other unrelated sound
-			 * effects before eventually crashing. It's suspected that this lack
-			 * of thread priority adjusting is the root cause. Perhaps a race
-			 * condition exists where the audio thread does something with the
-			 * sound while this thread is in the middle of reconfiguring it.
-			 * This is not yet confirmed.
-			 */
-			if (hand->audiohandle == NULL
-					&& hand->matmot1 > 0.1f
-					&& charging
-					&& g_Vars.lvupdate240 != 0) {
-				sndStart(var80095200, SFX_MAULER_CHARGE, &hand->audiohandle, -1, -1, -1, -1, -1);
-			}
-
-			if (hand->audiohandle) {
-				f32 speed = 0.5f + hand->matmot1 / 3.0f + sinf(g_20SecIntervalFrac * M_PI * 32.0f) * 0.03f;
-
-				if (hand->matmot1 < 0.1f || !charging) {
-					// audioStop only starts the decay: the handle reaches NULL
-					// when the audio thread removes the state after the sample's
-					// release, and the restart gate above wants a NULL. Hold the
-					// trigger through fast charges - every press of the Rail-
-					// Laser's, at any of its lengths - and the next charge began
-					// while the last shot's stopped state still stood in the
-					// handle's way, so the loop started once and then went
-					// silent for as long as the trigger kept its rhythm. Retire
-					// the handle at the stop, the way the prop sound channels
-					// do (propsnd.c); the removal checks the pointer before it
-					// writes zero through it, so a newer sound is left alone,
-					// and the still-decaying old one is on its way out anyway.
-					audioStop(hand->audiohandle);
-					hand->audiohandle = NULL;
-				} else {
-					audioPostEvent(hand->audiohandle, AL_SNDP_PITCH_EVT, *(s32 *)&speed);
-				}
-			}
+			// The rising loop, the same one the Rail-Laser's press plays
+			// (bgunHandChargeSound).
+			bgunHandChargeSound(hand, hand->matmot1, charging);
 		}
 	}
 }

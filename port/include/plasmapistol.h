@@ -46,7 +46,10 @@ bool plasmaPistolCharging(s32 weaponnum, s32 weaponfunc, bool triggeron, f32 cha
  * the magazine's first round at once and one more every plasmaPistolCharge60()
  * ticks to the clip's ten, the release's shot carries the charge away through
  * the gset byte (gsetPopulateFromCurrentPlayer), and reload, switch and death
- * end a charge that has not fired with the rounds already spent. Player hands
+ * end a charge that has not fired with the rounds already spent. A held press
+ * also sounds the Mauler's rising charge loop at the hand
+ * (bgunHandChargeSound), pitched by the rounds and cut off by the release as
+ * the orb leaves. Player hands
  * only: the act layer fires the pistol's primary, so no bot ever charges.
  */
 void plasmaPistolTick(void);

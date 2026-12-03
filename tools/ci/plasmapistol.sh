@@ -113,8 +113,12 @@ ROW=$(awk '/^struct weaponfunc_shootprojectile invfunc_plasma_charge = \{/,/^\};
 [ -n "$ROW" ] || fail "invfunc_plasma_charge is missing from invitems.c"
 echo "$ROW" | grep -qF '14, // traveldist' \
 	|| fail "the charge orb no longer flies between the Shock's lob and the bolt's line"
-echo "$ROW" | grep -qF 'SFX_8073' \
-	|| fail "the charge orb no longer leaves with the orb's own launch voice"
+echo "$ROW" | grep -qF 'SFX_8056, // shootsound' \
+	|| fail "the charge orb no longer leaves with the bolt's voice - the taps need the light crack, not a lob's weight"
+echo "$ROW" | grep -qF 'SFX_8043, // soundnum' \
+	|| fail "the charge orb lost its flight voice"
+echo "$ROW" | sed 's://.*::' | grep -q 'SFX_8073' \
+	&& fail "the charge orb is back on the Devastator's launch: the row is meant to name the bolt's voice while the taps read"
 
 ROW=$(awk '/^struct inventory_ammo invammo_plasma = \{/,/^\};/' "$ROOT/src/game/invitems.c")
 [ -n "$ROW" ] || fail "invammo_plasma is missing from invitems.c"
@@ -136,6 +140,16 @@ echo "$ROW" | grep -qF 'WEAPONFLAG2_NOPICKUPINFLIGHT' \
 # ---------------------------------------------------------------------------
 grep -qF 'plasmaPistolTick();' "$ROOT/src/game/bondgun.c" \
 	|| fail "the charge's tick never runs: the magazine would never drain"
+# The charge's voice: the Mauler's rising loop, through the helper both charge
+# families share, pitched by the rounds and cut off by the release.
+grep -qF 'void bgunHandChargeSound(struct hand *hand, f32 charge, bool charging)' "$ROOT/src/game/bondgun.c" \
+	|| fail "the shared charge loop helper is gone, so the Mauler's and the Rail-Laser's own cue has moved out from under this gate"
+grep -qF 'bgunHandChargeSound(hand, hand->matmot1, charging);' "$ROOT/src/game/bondgun.c" \
+	|| fail "the Mauler's own charge no longer sounds through the shared helper"
+grep -qF 'bgunHandChargeSound(hand, hand->matmot1 * 0.5f, charging);' "$ROOT/port/src/plasmapistol.c" \
+	|| fail "the pistol's charge is silent: the loop is not wired to its tick"
+grep -qF 'if (hand->inuse && plasmaPistolOwn(hand->gset.weaponnum)) {' "$ROOT/port/src/plasmapistol.c" \
+	|| fail "the pistol's charge loop no longer guards on the hand's gun: it would cut the Mauler's own loop off mid-charge"
 grep -qF 'plasmaPistolCharging(hand->gset.weaponnum' "$ROOT/src/game/bondgun.c" \
 	|| fail "the shot gate never asks the charge: the release would fire the moment it pressed"
 grep -qF '#define PLASMAPISTOL_DRAIN60 12' "$ROOT/port/src/plasmapistol.c" \

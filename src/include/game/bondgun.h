@@ -156,6 +156,14 @@ void bgun0f0a4e44(struct hand *hand, struct weapon *weapondef, struct modeldef *
 void bgunCreateFx(struct hand *hand, s32 handnum, struct weaponfunc *funcdef, s32 weaponnum, struct modeldef *modeldef, u8 *allocation);
 void bgun0f0a5550(s32 handnum);
 void bgunTickMaulerCharge(void);
+/**
+ * The charge loop at the hand (the Mauler's rising sample, pitched by a charge
+ * on the Mauler's 0..5 scale, cut off when `charging` goes false). The Mauler
+ * and the Rail-Laser get it from bgunTickMaulerCharge(); the plasma pistol's
+ * charge calls it from its own tick with its rounds scaled onto that scale
+ * (port/src/plasmapistol.c).
+ */
+void bgunHandChargeSound(struct hand *hand, f32 charge, bool charging);
 void bgunTickGameplay2(void);
 s32 bgunAllocateFireslot(void);
 void bgunRender(Gfx **gdl);

@@ -1627,20 +1627,34 @@ The orb is `WEAPON_PLASMAORB` (0x92), its own number so the Shock Rifle's
 detonation test in `objDamage()` - which names `WEAPON_SHOCKORB` only - cannot
 find it: a beam stops on a charge orb rather than popping it, and an orb whose
 timer runs out fizzles where the Shock's would explode. In flight it is the
-Shock's orb's picture (the hidden ball mesh under the boltbeam's blue glow,
-SFX_8073 on launch, the 45-unit sphere the beam's test and hits read), flying
-between the Shock's lob and the bolt's line (traveldist 14, timer60 240). While
-the charge builds, the same glow sprite waits at the muzzle and swells with it
-(10 units plus 2.5 a round, `plasmaPistolChargeGlow()`): drawn in
+Shock's orb's picture (the hidden ball mesh under the boltbeam's blue glow, the
+45-unit sphere the beam's test and hits read), flying between the Shock's lob and
+the bolt's line (traveldist 14, timer60 240), with the Laser's pulse as its
+flight voice. The release fires with the bolt's own voice (`SFX_8056`) rather
+than the orb's: the Shock's launch (`SFX_8073`, the Devastator's grenade)
+carries the weight of a full lob and reads wrong on the taps most charges are, so
+the row borrows the primary's crack until the sound is tuned per charge weight.
+While the charge builds, the same glow sprite waits at the muzzle and swells with
+it (10 units plus 2.5 a round, `plasmaPistolChargeGlow()`): drawn in
 `boltbeamsRender()` - the world's beam pass, where the camera matrices are the
 world's - through `gunfxOrbGlow()`, the wrapper around the static
 `orbGlowRender()`.
+
+The hold sounds as it builds. `bgunHandChargeSound()` in bondgun.c is the
+engine's own charge loop factored out of `bgunTickMaulerCharge()` - the Mauler's
+rising `SFX_MAULER_CHARGE` on the hand's audio handle, pitched by a charge on
+the Mauler's 0..5 scale with a tremolo, and its handle retired at the stop so the
+next press sounds at all. The pistol calls it with its rounds halved, so the
+tenth lands on the Mauler's top pitch; the loop runs the whole time the trigger
+is held, at the top of the range included, and the release cuts it off as the
+orb leaves. It is touched only while the pistol is the gun in the hand, because
+the handle is the Mauler's and the Rail-Laser's field too.
 
 The charge is the player's own press. The act layer keeps simulants on the
 primary (the botinv row asks for no secondary ammunition, and `bot.c` leaves a
 bot's gunfunc at the primary), the pistol's Combat Simulator row (0x59) stocks
 the shared pool, and a landed orb never becomes an inventory item (inv.c,
-activemenu.c). `--test-plasmapistol` (`tools/ci/plasmapistol.sh`) runs 38
+activemenu.c). `--test-plasmapistol` (`tools/ci/plasmapistol.sh`) runs 39
 runtime checks - the two rows, the gate in its states, the charge byte's
 arithmetic, the arena and bot rows, the Shock's side of the merger - and both
 widths of a saved setup (version 16, the pistol's curated-list bit); the gate
