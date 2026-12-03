@@ -24,6 +24,7 @@
 #include "mpweaponfilters.h"
 #include "raillaser.h"
 #include "shock.h"
+#include "plasmapistol.h"
 #include "forkbots.h"
 #include "dbshotgun.h"
 #include "dmr392.h"
@@ -117,6 +118,7 @@ s32 g_TestDmr392 = false; // --test-dmr392: the three aliases, one round to a pr
 s32 g_TestAm99 = false; // --test-am99: the three aliases, one round to a press, four damage, the five-round magazine, one round a second, no auto aim, the untouched sniper and AR34 and saved-setup width (am99SelfTest)
 s32 g_TestKar98 = false; // --test-kar98: the three aliases, one round to a press, four damage, the one-round magazine, no auto aim, the built-in Moonrailer aliases, the untouched sniper and AR34 and saved-setup width (kar98SelfTest)
 s32 g_TestHuntingrifle = false; // --test-huntingrifle: the three aliases, one round to a press, two damage, the five-round magazine, the 45-tick window, the ADS zoom, the untouched sniper and AR34 and saved-setup width (huntingrifleSelfTest)
+s32 g_TestPlasmapistol = false; // --test-plasmapistol: the tranquiliser-body pistol, its shared pool, the charge's gate and byte, the orb's identity, the arena and bot rows and saved-setup width (plasmaPistolSelfTest)
 s32 g_TestBoltVoid = false; // --test-boltvoid: no-floor bridge crossing log (boltvoid.sh)
 s32 g_BoltTrace = false; // --bolt-trace: Bowcaster hit, rejection and bounce log (propobj.c)
 s32 g_TestSprint = false; // --test-sprint: a sprint, a trigger inside it, and a switch (lvTestSprintTick)
@@ -489,6 +491,11 @@ int main(int argc, const char **argv)
 	// ready gate, the simulant's row and the saved-setup codec
 	// (port/src/gemodels.c).
 	g_TestHuntingrifle = sysArgCheck("--test-huntingrifle");
+	// The plasma pistol's own checks, beside the other fork guns' for the same
+	// reason: they ask the weapon table, the shared pool, the charge's gate and
+	// damage byte, the arena and bot rows and the saved-setup codec
+	// (port/src/plasmapistol.c).
+	g_TestPlasmapistol = sysArgCheck("--test-plasmapistol");
 	g_TestBoltVoid = sysArgCheck("--test-boltvoid");
 	g_BoltTrace = sysArgCheck("--bolt-trace");
 
@@ -510,6 +517,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestHuntingrifle) {
 		huntingrifleSelfTest();
+	}
+
+	if (g_TestPlasmapistol) {
+		plasmaPistolSelfTest();
 	}
 
 

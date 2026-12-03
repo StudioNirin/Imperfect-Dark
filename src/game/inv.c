@@ -665,7 +665,8 @@ bool invGiveSingleWeapon(s32 weaponnum)
 	// Projectile identities are not guns. A landed orb or bolt must never
 	// become an inventory item; its row exists only to carry flight flags and
 	// to index the bot and net tables.
-	if (weaponnum == WEAPON_SHOCKORB || weaponnum == WEAPON_BOWCASTERBOLT) {
+	if (weaponnum == WEAPON_SHOCKORB || weaponnum == WEAPON_BOWCASTERBOLT
+			|| weaponnum == WEAPON_PLASMAORB) {
 		return false;
 	}
 

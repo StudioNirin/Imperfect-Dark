@@ -213,6 +213,16 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// are its own pool's (AMMOTYPE_HUNTINGRIFLE, capacity 15): top up at
 	// fifteen, leave a barely-held hill at five.
 	[WEAPON_HUNTINGRIFLE]        = { 148, 176, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        15,            0,   5,  0,  2, 0 },
+	// The plasma pistol, for a bot: the bolt and nothing else. The charge
+	// is the player's press held in the hand - the act layer never asks for
+	// a secondary the bot cannot build (hassecammogoal 0, and the bot's
+	// gunfunc is the primary wherever the act layer gives it a gun, bot.c)
+	// - so no second score, no second distance config, and the goals read
+	// the shared plasma pool the bolt spends: top up at fifty of a hundred,
+	// a critical handful at ten. One damage on a flatter trajectory than the
+	// Bowcaster's and a quicker shot, so its preference sits just above the
+	// crossbow twin's and below the sniper family's two-damage rows.
+	[WEAPON_PLASMAPISTOL]        = { 132, 180, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        50,            0,   10, 0,  2, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)

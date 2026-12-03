@@ -18,6 +18,7 @@
 #include "data.h"
 #ifndef PLATFORM_N64
 #include "gegadgets.h"
+#include "plasmapistol.h"
 #endif
 #include "types.h"
 
@@ -1086,7 +1087,7 @@ void boltbeamSetGlow(s32 beamnum)
 	}
 }
 
-/** A plasma orb's trail: the same glow, in the Shock Rifle's blue. */
+/** The Shock Rifle's orb trail: the same glow, in the Shock Rifle's blue. */
 void boltbeamSetBlue(s32 beamnum)
 {
 	if (beamnum >= 0 && beamnum < ARRAYCOUNT(g_BoltBeams)) {
@@ -1094,9 +1095,30 @@ void boltbeamSetBlue(s32 beamnum)
 	}
 }
 
+/**
+ * The round glow sprite at a world position, for the port. The plasma
+ * pistol's charge draws the same ball as the orb's at its muzzle while the
+ * trigger holds it (port/src/plasmapistol.c); the orbGlowRender above is the
+ * one code that knows the sprite's texture and quad maths, and it is static
+ * because nothing in the ROM calls it from outside the beam list. This is
+ * that wrapper: same colour words, same radius meaning - the Shock orb's
+ * radius is also its hit sphere, a charge's is decoration.
+ */
+Gfx *gunfxOrbGlow(Gfx *gdl, struct coord *pos, f32 radius, u32 colour)
+{
+	return orbGlowRender(gdl, pos, radius, colour);
+}
+
 Gfx *boltbeamsRender(Gfx *gdl)
 {
 	s32 i;
+
+#ifndef PLATFORM_N64
+	// The plasma pistol's charge: the orb waiting at the muzzle, drawn before
+	// the shot trails so a trail spawned the same tick reads over it. Own
+	// gate inside - see port/src/plasmapistol.c.
+	gdl = plasmaPistolChargeGlow(gdl);
+#endif
 
 	for (i = 0; i < ARRAYCOUNT(g_BoltBeams); i++) {
 		if (g_BoltBeams[i].unk00 != -1) {

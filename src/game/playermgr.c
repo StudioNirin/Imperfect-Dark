@@ -923,6 +923,13 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		model = MODEL_CHRSNIPERRIFLE;
 #endif
 		break;
+	case WEAPON_PLASMAPISTOL:
+		// The tranquiliser's body, matching the first-person row it is posed
+		// for (invitem_plasmapistol): FILE_GDRUGGUN is in the executable, so
+		// the floor copy and the held copy are the same model the stock
+		// tranquiliser answers.
+		model = MODEL_CHRDRUGGUN;
+		break;
 	case WEAPON_COMBATKNIFE:      model = MODEL_CHRKNIFE; break;
 	case WEAPON_TRANQUILIZER:     model = MODEL_CHRDRUGGUN; break;
 	case WEAPON_PSYCHOSISGUN:     model = MODEL_CHRDRUGGUN; break;

@@ -202,7 +202,7 @@ s32 langpackIsCjk(void);
 // used in three files, and a header that has GoldenEye's numbers to name does not
 // necessarily have the weaponHost() side of the seam - see that macro's comment for
 // why the bound is what it is.
-#define INV_CYCLEABLE(weaponnum) ((weaponnum) < NUM_CYCLEABLE_WEAPONS || ((weaponnum) >= WEAPON_GE_FIRST && (weaponnum) < WEAPON_GE_FIRST + NUM_GE_GUNS) || (weaponnum) == WEAPON_GE_DETONATOR || (weaponnum) == WEAPON_GE_TANKSHELLS || ((weaponnum) >= WEAPON_GE_EXTRA1 && (weaponnum) <= WEAPON_GE_TASER) || (((weaponnum) > WEAPON_GE_TASER && (weaponnum) < NUM_WEAPONS) && (weaponnum) != WEAPON_SHOCKORB && (weaponnum) != WEAPON_BOWCASTERBOLT))
+#define INV_CYCLEABLE(weaponnum) ((weaponnum) < NUM_CYCLEABLE_WEAPONS || ((weaponnum) >= WEAPON_GE_FIRST && (weaponnum) < WEAPON_GE_FIRST + NUM_GE_GUNS) || (weaponnum) == WEAPON_GE_DETONATOR || (weaponnum) == WEAPON_GE_TANKSHELLS || ((weaponnum) >= WEAPON_GE_EXTRA1 && (weaponnum) <= WEAPON_GE_TASER) || (((weaponnum) > WEAPON_GE_TASER && (weaponnum) < NUM_WEAPONS) && (weaponnum) != WEAPON_SHOCKORB && (weaponnum) != WEAPON_BOWCASTERBOLT && (weaponnum) != WEAPON_PLASMAORB))
 #else
 #define INV_CYCLEABLE(weaponnum) ((weaponnum) < NUM_CYCLEABLE_WEAPONS)
 #endif
@@ -3571,7 +3571,10 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_KAR98            (MPWEAPON_AM99 + 1)
 // and the hunting rifle (WEAPON_HUNTINGRIFLE), the eighth.
 #define MPWEAPON_HUNTINGRIFLE     (MPWEAPON_KAR98 + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_HUNTINGRIFLE + 1)
+// and the plasma pistol (WEAPON_PLASMAPISTOL), the ninth. Its orb shot has
+// no row: the number fires, it is never held.
+#define MPWEAPON_PLASMAPISTOL     (MPWEAPON_HUNTINGRIFLE + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_PLASMAPISTOL + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5167,6 +5170,16 @@ enum weaponnum {
 	// built in, with its own numbers - two damage, a five-round magazine,
 	// a 45-tick window. Appended, so no existing weapon number moves.
 	/*0x90*/ WEAPON_HUNTINGRIFLE,
+	// The plasma pistol (invitems.c's invitem_plasmapistol): the tranquiliser
+	// gun's body firing Bowcaster bolts, with a hold-to-charge secondary that
+	// spits a fast Shock-orb-style ball on release, half a damage per round
+	// spent charging it. Appended, so no existing weapon number moves.
+	/*0x91*/ WEAPON_PLASMAPISTOL,
+	// The charge orb the pistol fires (invitems.c's invfunc_plasma_charge):
+	// its own number so the Shock Rifle's beam cannot detonate it, it is not
+	// a collectible, and its damage can be read off the shot rather than the
+	// row. Appended, so no existing weapon number moves.
+	/*0x92*/ WEAPON_PLASMAORB,
 #endif
 	NUM_WEAPONS
 };
@@ -5746,8 +5759,14 @@ enum weaponnum {
 // back selected.
 #define MPSETUP_VERSION_HUNTINGRIFLE 15
 
+// File format version that stores a bit for the plasma pistol's row too
+// (MPWEAPON_PLASMAPISTOL), one more bit shifting everything after it; an older
+// file is read at the width it was written at and the row it cannot name reads
+// back selected.
+#define MPSETUP_VERSION_PLASMAPISTOL 16
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_HUNTINGRIFLE
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PLASMAPISTOL
 
 #endif
 

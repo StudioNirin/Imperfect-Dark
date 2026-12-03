@@ -26,6 +26,7 @@ void boltbeamIncrementHeadPos(s32 beamnum, f32 newlength, bool arg2);
 void boltbeamSetAutomatic(s32 beamnum, f32 speed);
 void boltbeamSetGlow(s32 beamnum);
 void boltbeamSetBlue(s32 beamnum);
+Gfx *gunfxOrbGlow(Gfx *gdl, struct coord *pos, f32 radius, u32 colour);
 Gfx *boltbeamsRender(Gfx *gdl);
 void boltbeamsTick(void);
 

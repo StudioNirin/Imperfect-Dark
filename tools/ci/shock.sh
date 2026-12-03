@@ -154,8 +154,22 @@ if [ "$between" -lt 3 ]; then
 	fail "the Shock Rifle's ammunition hand-out is missing from $((3 - between)) of its 3 quantity tables"
 fi
 
-# The orb pool is a separate ammunition type with the same full set of words:
-# without any one of these a pickup says nothing, or says "cell" for an orb.
+# The merger's own seam: a Shock cell or orb crate fills the one plasma pool,
+# while the weapon the crate hands over stays the one its own type names (a
+# Shock crate tops up the Shock, not the crossbow twin).
+awk '/^void ammoHandlePickup/,/^}/' "$ROOT/src/game/propobj.c" \
+	| grep -q 'ammotype == AMMOTYPE_SHOCK || ammotype == AMMOTYPE_SHOCKORB' \
+	|| fail "a Shock crate no longer feeds the shared plasma pool: it would fill a dead type"
+awk '/^void ammoHandlePickup/,/^}/' "$ROOT/src/game/propobj.c" \
+	| grep -q 'give = AMMOTYPE_BOWCASTER;' \
+	|| fail "the Shock crate's re-key lost its target"
+awk '/^void ammoHandlePickup/,/^}/' "$ROOT/src/game/propobj.c" \
+	| grep -q 'ammotypeGetWeapon(ammotype);' \
+	|| fail "a Shock crate now hands over whatever the plasma pool names: the weapon must stay the crate's own"
+
+# The orb type is a dead pool kept for the lookups, with the same full set of
+# words as the Shock's: a raw lookup that misses a case names nothing, and the
+# pickup reads "Picked up ." on a crate the merger cannot remove from a level.
 awk '/^void ammotypeGetDeterminer/,/^}/' "$ROOT/src/game/propobj.c" | grep -q "case AMMOTYPE_SHOCKORB:" \
 	|| fail "ammotypeGetDeterminer has no case for the orb pool"
 awk '/^void ammotypeGetPickupName/,/^}/' "$ROOT/src/game/propobj.c" | grep -q "case AMMOTYPE_SHOCKORB:" \
@@ -357,9 +371,10 @@ grep -qF 'type >= NUM_EXPLOSIONTYPES || !netEvHostRecording()' "$ROOT/port/src/n
 grep -B2 'flags |= PROJECTILEFLAG_PROPHIT' "$ROOT/src/game/bondgun.c" \
 	| grep -q 'WEAPON_SHOCKORB' \
 	|| fail "an orb is launched through the plain collision again - its hits cannot name a hit part"
-grep -qF '|| weapon->weaponnum == WEAPON_SHOCKORB) {' "$ROOT/src/game/propobj.c" \
+grep -qF '|| weapon->weaponnum == WEAPON_SHOCKORB' "$ROOT/src/game/propobj.c" \
 	|| fail "the orb has no chr-hit branch: it would pass through bodies with its 2.5 damage unapplied"
-grep -qF '? WEAPON_SHOCKRIFLE : WEAPON_BOWCASTER;' "$ROOT/src/game/propobj.c" \
+grep -qF '? WEAPON_SHOCKRIFLE' "$ROOT/src/game/propobj.c" \
+	&& grep -qF '? WEAPON_PLASMAPISTOL : WEAPON_BOWCASTER);' "$ROOT/src/game/propobj.c" \
 	|| fail "a plasma hit does not ask the right gun for its damage"
 grep -q 'exp->type == EXPLOSIONTYPE_SHOCKFLASH' "$ROOT/src/game/explosions.c" \
 	&& fail "the orb's blast has a renderer of its own again, which is how it came to draw invisible"

@@ -447,9 +447,10 @@ void kar98SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 13 file names NUM_MPWEAPONS - 2 rows (the chain in
-		// mpsetupfileLoadWad), so only those come from the file.
-		for (i = 0; i < NUM_MPWEAPONS - 2; i++) {
+		// A version 12 file names NUM_MPWEAPONS - 3 rows (the chain in
+		// mpsetupfileLoadWad: the KAR-98's, the hunting rifle's and the plasma
+		// pistol's rows all postdate it), so only those come from the file.
+		for (i = 0; i < NUM_MPWEAPONS - 3; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -619,11 +620,12 @@ void huntingrifleSelfTest(void)
 	HUNTINGRIFLE_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own last row, its own floor model, nothing unlocking it.
-	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 1
+	// Combat Simulator: its own row - now one below the plasma pistol's - its
+	// own floor model, nothing unlocking it.
+	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 2
 			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].weaponnum == WEAPON_HUNTINGRIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_HUNTINGRIFLE].model == playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE),
-			"the Combat Simulator has its own last row, on the same floor model");
+			"the Combat Simulator has its own row, one below the pistol's, on the same floor model");
 	HUNTINGRIFLE_CHECK(g_MpWeapons[MPWEAPON_HUNTINGRIFLE].priammotype == AMMOTYPE_HUNTINGRIFLE
 			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].priammoqty == 15
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_HUNTINGRIFLE].unlockfeature)

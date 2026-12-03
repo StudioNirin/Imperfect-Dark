@@ -2826,7 +2826,8 @@ void objFree(struct defaultobj *obj, bool freeprop, bool canregen)
 
 		if (weaponHost(weapon->weaponnum) == WEAPON_BOLT
 				|| weapon->weaponnum == WEAPON_BOWCASTERBOLT
-				|| weapon->weaponnum == WEAPON_SHOCKORB) {
+				|| weapon->weaponnum == WEAPON_SHOCKORB
+				|| weapon->weaponnum == WEAPON_PLASMAORB) {
 			s32 beammnum = boltbeamFindByProp(obj->prop);
 
 			if (beammnum != -1) {
@@ -4979,7 +4980,8 @@ void objLand(struct prop *prop, struct coord *arg1, struct coord *arg2, bool *em
 	if (obj->type == OBJTYPE_WEAPON) {
 		struct weaponobj *weapon = (struct weaponobj *)obj;
 
-		if (weapon->weaponnum == WEAPON_BOWCASTERBOLT || weapon->weaponnum == WEAPON_SHOCKORB) {
+		if (weapon->weaponnum == WEAPON_BOWCASTERBOLT || weapon->weaponnum == WEAPON_SHOCKORB
+				|| weapon->weaponnum == WEAPON_PLASMAORB) {
 			// A spent plasma bolt or shock orb fizzles out instead of landing. Each
 			// has its own number, so neither reaches boltLand()'s embed or the
 			// collectible-bolt pickup; deleting it here keeps it from becoming a
@@ -5623,6 +5625,32 @@ void weaponTick(struct prop *prop)
 			// negative.
 			if (weapon->timer240 < 0) {
 				weapon->timer240 = 0;
+			}
+		}
+	} else if (weapon->weaponnum == WEAPON_PLASMAORB) {
+		struct projectile *projectile = obj->projectile;
+
+		// The pistol's charge orb: the same ball of light as the Shock
+		// Rifle's orb, in its own number so that gun's beam cannot find and
+		// pop it (the detonation test in objDamage names WEAPON_SHOCKORB
+		// only). Its glow tracks it the same way; what differs is the end of
+		// life. Nothing but its own timer takes this orb out, so the timer
+		// running out fizzles it where the Shock's would have exploded -
+		// a charged shot that misses dims out, it does not shell the room.
+		if (projectile && !(obj->hidden & OBJHFLAG_DELETING)) {
+			s32 beamnum = boltbeamFindByProp(prop);
+
+			if (beamnum != -1) {
+				boltbeamSetHeadPos(beamnum, &prop->pos);
+				boltbeamSetTailPos(beamnum, &prop->pos);
+			}
+		}
+
+		if (weapon->timer240 >= 0) {
+			weapon->timer240 -= g_Vars.lvupdate240;
+
+			if (weapon->timer240 < 0) {
+				obj->hidden |= OBJHFLAG_DELETING;
 			}
 		}
 	} else if (weaponHost(weapon->weaponnum) == WEAPON_BOLT) {
@@ -8264,7 +8292,8 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 							struct weaponobj *weapon = (struct weaponobj *) obj;
 
 							if (weapon->weaponnum == WEAPON_BOWCASTERBOLT
-								|| weapon->weaponnum == WEAPON_SHOCKORB) {
+								|| weapon->weaponnum == WEAPON_SHOCKORB
+								|| weapon->weaponnum == WEAPON_PLASMAORB) {
 								// Neither plasma shot has BLADEHIT so neither
 								// sticks or gets collected, but both have to
 								// hurt whatever they hit - otherwise they only
@@ -8295,7 +8324,9 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 										struct gset firegset = weapon->gset;
 
 										firegset.weaponnum = weapon->weaponnum == WEAPON_SHOCKORB
-																					? WEAPON_SHOCKRIFLE : WEAPON_BOWCASTER;
+																					? WEAPON_SHOCKRIFLE
+																					: (weapon->weaponnum == WEAPON_PLASMAORB
+																						? WEAPON_PLASMAPISTOL : WEAPON_BOWCASTER);
 #ifndef PLATFORM_N64
 										if (g_BoltTrace) {
 											struct gset identitygset = weapon->gset;
@@ -18323,9 +18354,14 @@ void func0f0859a0(struct prop *prop, struct shotdata *shotdata)
 	// borrows is hidden because its POSITION rest offset put the drawn ball
 	// away from the glow. Hit-test a sphere at the projectile's own position
 	// instead of the invisible triangles - otherwise a beam that looks right
-	// through the glow sails past a target a few units across.
+	// through the glow sails past a target a few units across. The pistol's
+	// charge orb is tested here too: the Shock Rifle's beam reaches it, spends
+	// itself on it and does not detonate it (the detonation test below names
+	// only the Shock's own orb) - light the shot stops at, rather than light
+	// that was never there.
 	if (obj->type == OBJTYPE_WEAPON
-			&& ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB) {
+			&& (((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB
+				|| ((struct weaponobj *) obj)->weaponnum == WEAPON_PLASMAORB)) {
 		struct coord centre;
 		struct coord oc;
 		struct coord hitpos;
@@ -19239,8 +19275,8 @@ struct nameinfo var8006a944pf[] = {
 	{ AMMOTYPE_KNIFE,        L_PROPOBJ_020, L_PROPOBJ_021, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } },
 	{ AMMOTYPE_CROSSBOW,     L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } },
 	{ AMMOTYPE_BOWCASTER,    L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
-	{ AMMOTYPE_SHOCK,        L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
-	{ AMMOTYPE_SHOCKORB,     L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
+	{ AMMOTYPE_SHOCK,        L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // dead type kept for the lookup; ammotypePortNames() gives it the plasma label
+	{ AMMOTYPE_SHOCKORB,     L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_AN,       DETERMINER_A        } }, // dead type kept for the lookup; ammotypePortNames() gives it the plasma label
 	{ AMMOTYPE_DMR,          L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
 	{ AMMOTYPE_AM99,         L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
 	{ AMMOTYPE_KAR98,        L_PROPOBJ_045, L_PROPOBJ_068, { DETERMINER_A,        DETERMINER_A,     DETERMINER_A,        DETERMINER_A,        DETERMINER_A        } }, // texts rewritten by ammotypePortNames()
@@ -19580,10 +19616,14 @@ void ammotypeGetDeterminer(char *dst, s32 ammotype, s32 qty)
 		}
 		break;
 	case AMMOTYPE_BOWCASTER:
-		// "a plasma bolt", "some plasma bolts". Its own case rather than the
-		// crossbow's "some" group above: a single one is "a plasma bolt", and
-		// the group would say "some plasma bolt". ammotypeGetPickupName()
-		// below has the other half of the message.
+	case AMMOTYPE_SHOCK:
+	case AMMOTYPE_SHOCKORB:
+		// "a plasma round", "some plasma rounds". Its own case rather than the
+		// crossbow's "some" group above: a single one is "a plasma round", and
+		// the group would say "some plasma round". ammotypeGetPickupName()
+		// below has the other half of the message. The Shock Rifle's two types
+		// share it: their crates fill the one plasma pool now
+		// (ammoHandlePickup), so they say what they give.
 		if (qty == 1) {
 			determiner_a = true;
 		} else {
@@ -19599,24 +19639,6 @@ void ammotypeGetDeterminer(char *dst, s32 ammotype, s32 qty)
 		// half of it).
 		if (qty == 1) {
 			determiner_a = true;
-		} else {
-			determiner_some = true;
-		}
-		break;
-	case AMMOTYPE_SHOCK:
-		// "a plasma cell", "some plasma cells" - the Shock Rifle's own type,
-		// and deliberately not the Bowcaster's plasma bolts: the two guns'
-		// ammunition is not interchangeable (AMMOTYPE_SHOCK, constants.h).
-		if (qty == 1) {
-			determiner_a = true;
-		} else {
-			determiner_some = true;
-		}
-		break;
-	case AMMOTYPE_SHOCKORB:
-		// "an orb", "some orbs" - the second pool, named by its own port text.
-		if (qty == 1) {
-			determiner_an = true;
 		} else {
 			determiner_some = true;
 		}
@@ -19747,43 +19769,6 @@ static u16 ammotypeBowcasterText(bool plural)
 }
 
 /**
- * The Shock Rifle's ammunition, in its own words.
- *
- * Its own type and its own name rather than a share of the Bowcaster's: two
- * guns drawing from one reserve would make a crate beside one gun fill the
- * other's, and the user-facing word for the Bowcaster's shot is already
- * "plasma bolt" (ammotypeBowcasterText), so a second gun firing "bolts" reads
- * like a third name for the same thing. "Cell" is the word for a contained
- * charge, which is what a crate of them holds; the shot itself, once fired, is
- * the orb. Port text as the two above, and the same singular-for-NTSC, plural
- * id-for-PAL/JPN split (ammotypePortNames()).
- */
-static u16 ammotypeShockText(bool plural)
-{
-	static u16 texts[2];
-	u16 *text = &texts[plural];
-
-	if (!*text) {
-		*text = langAddPortText(plural ? "plasma cells" : "plasma cell");
-	}
-
-	return *text;
-}
-
-/** The orb's own pool: an orb, not a cell, so a pickup says what it gives. */
-static u16 ammotypeShockOrbText(bool plural)
-{
-	static u16 texts[2];
-	u16 *text = &texts[plural];
-
-	if (!*text) {
-		*text = langAddPortText(plural ? "orbs" : "orb");
-	}
-
-	return *text;
-}
-
-/**
  * The DMR-392's rounds, in their own words.
  *
  * Its own type and its own name, as the Shock Rifle's are: the DMR-392 keeps
@@ -19897,9 +19882,9 @@ void ammotypeGetPickupName(char *dst, s32 ammotype2, s32 qty)
 
 		switch (ammotype) {
 		case AMMOTYPE_CROSSBOW:     textnum = L_PROPOBJ_045; break; // "bolt"
-		case AMMOTYPE_BOWCASTER:    textnum = ammotypeBowcasterText(false); break; // "plasma bolt"
-		case AMMOTYPE_SHOCK:        textnum = ammotypeShockText(false); break; // "plasma cell"
-		case AMMOTYPE_SHOCKORB:     textnum = ammotypeShockOrbText(false); break; // "orb"
+		case AMMOTYPE_BOWCASTER:    textnum = ammotypeBowcasterText(false); break; // "plasma round"
+		case AMMOTYPE_SHOCK:
+		case AMMOTYPE_SHOCKORB:     textnum = ammotypeBowcasterText(false); break; // the same, their own pool gone
 		case AMMOTYPE_DMR:          textnum = ammotypeDmrText(false); break; // "DMR round"
 		case AMMOTYPE_AM99:         textnum = ammotypeAm99Text(false); break; // "AM-99 round"
 		case AMMOTYPE_KAR98:        textnum = ammotypeKar98Text(false); break; // "KAR-98 round"
@@ -20098,13 +20083,12 @@ static void ammotypePortNames(void)
 			info->singulartext = ammotypeBowcasterText(false);
 			info->pluraltext = ammotypeBowcasterText(true);
 		}
-		else if (info->id == AMMOTYPE_SHOCK) {
-			info->singulartext = ammotypeShockText(false);
-			info->pluraltext = ammotypeShockText(true);
-		}
-		else if (info->id == AMMOTYPE_SHOCKORB) {
-			info->singulartext = ammotypeShockOrbText(false);
-			info->pluraltext = ammotypeShockOrbText(true);
+		else if (info->id == AMMOTYPE_SHOCK || info->id == AMMOTYPE_SHOCKORB) {
+			// The Shock Rifle's two pools, dead since the merger (constants.h):
+			// the rows stay so a raw lookup still resolves, and they read the
+			// one plasma label their crates now fill.
+			info->singulartext = ammotypeBowcasterText(false);
+			info->pluraltext = ammotypeBowcasterText(true);
 		}
 		else if (info->id == AMMOTYPE_DMR) {
 			info->singulartext = ammotypeDmrText(false);
@@ -20259,13 +20243,24 @@ s32 ammotypeGetWeapon(s32 ammotype)
 void ammoHandlePickup(s32 ammotype, s32 quantity, bool withsound, bool withhudmsg)
 {
 	s32 weapon;
+	s32 give = ammotype;
+
+	// The plasma merger (constants.h): a Shock Rifle's cell or orb crate fills
+	// the one pool that the Bowcaster's bolts, the Shock's beams and orbs and
+	// the plasma pistol's charges all draw, so a crate found beside a Shock
+	// Rifle is worth a Bowcaster's rounds too. Only the give is re-keyed - the
+	// weapon the crate hands over is still the one its own type names (below),
+	// so a Shock crate tops up the Shock and not the crossbow twin.
+	if (ammotype == AMMOTYPE_SHOCK || ammotype == AMMOTYPE_SHOCKORB) {
+		give = AMMOTYPE_BOWCASTER;
+	}
 
 	if (quantity > 0) {
-		if (bgunGetReservedAmmoCount(ammotype) < bgunGetCapacityByAmmotype(ammotype)) {
-			bgunSetAmmoQuantity(ammotype, bgunGetReservedAmmoCount(ammotype) + quantity);
+		if (bgunGetReservedAmmoCount(give) < bgunGetCapacityByAmmotype(give)) {
+			bgunSetAmmoQuantity(give, bgunGetReservedAmmoCount(give) + quantity);
 
 			if (withhudmsg) {
-				currentPlayerQueuePickupAmmoHudmsg(ammotype, quantity);
+				currentPlayerQueuePickupAmmoHudmsg(give, quantity);
 			}
 		}
 #ifndef PLATFORM_N64
@@ -20275,12 +20270,12 @@ void ammoHandlePickup(s32 ammotype, s32 quantity, bool withsound, bool withhudms
 			// only the count waits on it: a crate taken at full ammunition
 			// still says what was picked up, as it still gives the grenade,
 			// mine or knife (which Perfect Dark already does below)
-			currentPlayerQueuePickupAmmoHudmsg(ammotype, quantity);
+			currentPlayerQueuePickupAmmoHudmsg(give, quantity);
 		}
 #endif
 
 		if (withsound) {
-			ammotypePlayPickupSound(ammotype);
+			ammotypePlayPickupSound(give);
 		}
 
 		weapon = ammotypeGetWeapon(ammotype);
@@ -22551,6 +22546,8 @@ void weaponProjectileHideGlowMesh(struct weaponobj *weapon)
 		firingweapon = WEAPON_BOWCASTER;
 	} else if (weapon->weaponnum == WEAPON_SHOCKORB) {
 		firingweapon = WEAPON_SHOCKRIFLE;
+	} else if (weapon->weaponnum == WEAPON_PLASMAORB) {
+		firingweapon = WEAPON_PLASMAPISTOL;
 	} else {
 		return;
 	}

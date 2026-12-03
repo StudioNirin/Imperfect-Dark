@@ -25,6 +25,7 @@
 #ifndef PLATFORM_N64
 #include "dmr392flash.h"
 #include "huntingrifleflash.h"
+#include "plasmapistol.h"
 #endif
 #include "game/game_0b0fd0.h"
 #include "game/modeldef.h"
@@ -2907,6 +2908,20 @@ bool bgunTickIncAttackingShoot(struct handweaponinfo *info, s32 handnum, struct 
 				&& raillaserCharging(hand->matmot1, hand->primetimer60)) {
 			sp64 = 0;
 		}
+
+		// The plasma pistol's charge is the Rail-Laser's shape turned inside
+		// out: that gun fires itself mid-press when its charge tops out; this
+		// one holds the shot until the trigger lets go, however much charge
+		// the hold bought. While the trigger is down the press is charging,
+		// and the gate below lets the released shot through the frame it is
+		// released - the rounds are already spent (plasmaPistolTick), so an
+		// empty magazine with a charge in hand still fires, which is the whole
+		// idea of a full charge. The marker keeps a still-held trigger from
+		// firing twice. See port/src/plasmapistol.c.
+		if (plasmaPistolCharging(hand->gset.weaponnum, hand->gset.weaponfunc,
+				hand->triggeron, hand->matmot1, hand->primetimer60)) {
+			sp64 = 0;
+		}
 #endif
 
 		if (sp64) {
@@ -2937,6 +2952,13 @@ bool bgunTickIncAttackingShoot(struct handweaponinfo *info, s32 handnum, struct 
 				// shot costs - the magazine is one - the gun waits for the trigger to
 				// be let go and pressed again, which is what bgunSetTriggerOn() clears
 				// the marker for.
+				hand->primetimer60 = -1;
+			} else if (hand->gset.weaponnum == WEAPON_PLASMAPISTOL
+					&& hand->gset.weaponfunc == FUNC_SECONDARY) {
+				// The pistol's charge shot is the one shot its release bought;
+				// the marker tells plasmaPistolTick() to sweep the charge away
+				// and the gate to keep holding until the next press (which
+				// bgunSetTriggerOn() clears the marker for).
 				hand->primetimer60 = -1;
 			}
 #endif
@@ -5974,6 +5996,7 @@ void bgun0f09ebcc(struct defaultobj *obj, struct coord *coord, RoomNum *rooms, M
 		if (obj->type == OBJTYPE_WEAPON
 				&& (((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT
 					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB
+					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_PLASMAORB
 					|| weaponHost(((struct weaponobj *) obj)->weaponnum) == WEAPON_BOLT)) {
 			s32 beamnum = boltbeamFindByProp(objprop);
 
@@ -5985,7 +6008,8 @@ void bgun0f09ebcc(struct defaultobj *obj, struct coord *coord, RoomNum *rooms, M
 				boltbeamSetHeadPos(beamnum, pos);
 				boltbeamSetTailPos(beamnum, pos);
 
-				if (((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB) {
+				if (((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB
+						|| ((struct weaponobj *) obj)->weaponnum == WEAPON_PLASMAORB) {
 					boltbeamSetBlue(beamnum);
 				} else if (((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT) {
 					boltbeamSetGlow(beamnum);
@@ -6005,7 +6029,8 @@ void bgun0f09ebcc(struct defaultobj *obj, struct coord *coord, RoomNum *rooms, M
 			// this flag too once its own hits hurt: the plain collision cannot
 			// name a hit part, and chrEmitSparks and chrDamage both need one.
 			if (((struct weaponobj *) obj)->weaponnum == WEAPON_BOWCASTERBOLT
-					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB) {
+					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB
+					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_PLASMAORB) {
 				obj->projectile->flags |= PROJECTILEFLAG_PROPHIT;
 			} else {
 				projectileSetSticky(objprop);
@@ -6035,7 +6060,8 @@ void bgun0f09ed2c(struct defaultobj *obj, struct coord *newpos, Mtxf *arg2, stru
 		// mistake; the orb does not. The muzzle is the last argument, already
 		// handed in by bgunCreateFiredProjectile() from hand->muzzlepos.
 		if (obj->type == OBJTYPE_WEAPON
-				&& ((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB) {
+				&& (((struct weaponobj *) obj)->weaponnum == WEAPON_SHOCKORB
+					|| ((struct weaponobj *) obj)->weaponnum == WEAPON_PLASMAORB)) {
 			pos.x = newpos->x;
 			pos.y = newpos->y;
 			pos.z = newpos->z;
@@ -6853,6 +6879,28 @@ void bgunCreateFiredProjectile(s32 handnum)
 
 				if (weapon) {
 					weapon->gunfunc = hand->gset.weaponfunc;
+				}
+			} else if (hand->gset.weaponnum == WEAPON_PLASMAPISTOL) {
+				// Both of the pistol's shots are objects, and each wears its
+				// own identity: the bolt the Bowcaster's bolt number (same
+				// ball, same white glow, and the number that neither embeds
+				// nor comes back as somebody's ammunition), the charge orb
+				// its own (the Shock Rifle's beam detonates its own orbs, and
+				// this one is not its to pop). The orb carries the charge in
+				// the gset byte the projectile system already ferries -
+				// rounds spent building it, times ten - which
+				// gsetGetDamage() reads back for half a damage per round.
+				s32 plasmaNum = hand->gset.weaponfunc == FUNC_SECONDARY
+					? WEAPON_PLASMAORB : WEAPON_BOWCASTERBOLT;
+
+				weapon = weaponCreateProjectileFromWeaponNum(funcdef->projectilemodelnum, plasmaNum, g_Vars.currentplayer->prop->chr);
+
+				if (weapon) {
+					weapon->gunfunc = hand->gset.weaponfunc;
+
+					if (plasmaNum == WEAPON_PLASMAORB) {
+						weapon->unk5e = (u8) (hand->matmot1 * 10.0f);
+					}
 				}
 			} else if (funcdef->base.base.flags & FUNCFLAG_10000000) {
 				// a grenade launcher's function: the Devastator's two and
@@ -11160,6 +11208,13 @@ void bgunTickGameplay2(void)
 		bgunTickMaulerCharge();
 	}
 
+#ifndef PLATFORM_N64
+	// The plasma pistol's charge runs on the same field by its own rule: it
+	// spends the magazine as it fills, holds while the trigger does, and its
+	// shot waits in the gate for the release (port/src/plasmapistol.c).
+	plasmaPistolTick();
+#endif
+
 	if (g_Vars.lvupdate240 == 0) {
 		for (i = 0; i < 2; i++) {
 			hand = &player->hands[i];
@@ -14890,7 +14945,19 @@ void bgunSetTriggerOn(s32 handnum, bool on)
 	hand->triggerprev = hand->triggeron;
 	hand->triggeron = on;
 
-	if (!on) {
+	if (on) {
+#ifndef PLATFORM_N64
+		if (hand->gset.weaponnum == WEAPON_PLASMAPISTOL) {
+			// The pistol's marker is set when its release fires the orb, and
+			// lives until the NEXT press, so a trigger still held past the
+			// shot never starts a second one. Clearing it on the press is
+			// the honest edge: bgunSetTriggerOn() sees the press before the
+			// tick loop does, and plasmaPistolTick() charges from nothing
+			// the same tick (port/src/plasmapistol.c).
+			hand->primetimer60 = 0;
+		}
+#endif
+	} else {
 		hand->triggerreleased = true;
 #ifndef PLATFORM_N64
 		if (raillaserOwn(hand->gset.weaponnum)) {

@@ -603,6 +603,18 @@ void gsetPopulateFromCurrentPlayer(s32 handnum, struct gset *gset)
 		gset->unk063a = g_Vars.currentplayer->hands[handnum].matmot1 * 10.0f;
 	}
 
+#ifndef PLATFORM_N64
+	// The plasma pistol's charge rides the same byte: rounds spent building
+	// the shot, times ten, which the shot carries (weaponCreateProjectile
+	// ferries the gset bytes into the projectile) and gsetGetDamage() reads
+	// back as half a damage per round (port/src/plasmapistol.c). The mauler's
+	// is a multiplier on its row's damage; the pistol's *is* its damage, so
+	// the pistol names itself rather than borrowing the mauler's case.
+	if (gset->weaponnum == WEAPON_PLASMAPISTOL) {
+		gset->unk063a = g_Vars.currentplayer->hands[handnum].matmot1 * 10.0f;
+	}
+#endif
+
 	if (weaponHost(gset->weaponnum) == WEAPON_LASER) {
 		gset->unk063a = g_Vars.currentplayer->hands[handnum].burstbullets & 0xff;
 	}
@@ -694,6 +706,18 @@ f32 gsetGetDamage(struct gset *gset)
 	if (weaponHost(gset->weaponnum) == WEAPON_MAULER) {
 		damage = (gset->unk063a / 3.0f + 1.0f) * damage;
 	}
+
+#ifndef PLATFORM_N64
+	// The plasma pistol's charge orb: half a damage per round that built it,
+	// read off the byte the shot carried (the byte is matmot1 * 10 at launch,
+	// so 20 reads as two rounds and one damage). The row's damage answers
+	// only for a shot with no charge byte at all - a simulant's, which never
+	// charges - and the zero-charge player shot, which the gate never fires.
+	if (gset->weaponnum == WEAPON_PLASMAPISTOL && gset->weaponfunc == FUNC_SECONDARY
+			&& gset->unk063a > 0) {
+		damage = (f32) gset->unk063a * 0.05f;
+	}
+#endif
 
 #ifndef PLATFORM_N64
 	// A pair of GoldenEye's guns is not doubled: each bullet does its

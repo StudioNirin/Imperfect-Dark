@@ -12543,6 +12543,7 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 						|| weaponHost(gset.weaponnum) == WEAPON_DEVASTATOR
 						|| weaponHost(gset.weaponnum) == WEAPON_CROSSBOW
 						|| weaponHost(gset.weaponnum) == WEAPON_SHOCKRIFLE
+						|| weaponHost(gset.weaponnum) == WEAPON_PLASMAPISTOL
 						|| weaponHost(gset.weaponnum) == WEAPON_ROCKETLAUNCHER_34)
 						&& chrGetProjectileFunc(&gset) != NULL) {
 					makebeam = false;
@@ -12596,6 +12597,24 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 							// and is not an orb at all - no bounce, no expiry, and
 							// nothing for the detonation to find.
 							projectileobj = weaponCreateProjectileFromWeaponNum(func->projectilemodelnum, WEAPON_SHOCKORB, chr);
+
+							if (projectileobj) {
+								projectileobj->gunfunc = gset.weaponfunc;
+							}
+						} else if (weaponHost(gset.weaponnum) == WEAPON_PLASMAPISTOL) {
+							// The pistol, host of nothing like its plasma relations:
+							// the bolt as the Bowcaster's bolt, the charge orb as its
+							// own. Simulant pistols fire bolts - the act layer gives
+							// them the primary, whose one-round price they pay like
+							// any shot - but naming both keeps a secondary away from
+							// the beam-resolving default even if an act script ever
+							// asks for it. No charge byte: a simulant's orb carries
+							// the row's fallback damage, which the act layer never
+							// buys it a reason to fire.
+							s32 plasmaNum = gset.weaponfunc == FUNC_SECONDARY
+									? WEAPON_PLASMAORB : WEAPON_BOWCASTERBOLT;
+
+							projectileobj = weaponCreateProjectileFromWeaponNum(func->projectilemodelnum, plasmaNum, chr);
 
 							if (projectileobj) {
 								projectileobj->gunfunc = gset.weaponfunc;

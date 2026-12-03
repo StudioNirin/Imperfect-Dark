@@ -68,11 +68,18 @@
 
 s32 shockAmmoCostForFunc(s32 weaponnum, s32 funcnum)
 {
-	// Every mode spends one round of the shared plasma pool (AMMOTYPE_BOWCASTER)
-	// per shot fired; the orb's five-plasma price is a RELOAD cost (its ammo
-	// row's reloadcost, paid in bgun0f098df8), not a per-shot one. Keeping the
-	// helper at every call site means simulants pay the same price as the
-	// player.
+	// The Shock Rifle's two modes spend one round of the shared plasma pool
+	// (AMMOTYPE_BOWCASTER) per shot; the orb's five-plasma price is a RELOAD
+	// cost (its ammo row's reloadcost, paid in bgun0f098df8), not a per-shot
+	// one. The plasma pistol's charge orb spends nothing when it is fired -
+	// the charge already emptied the magazine round by round on the way up
+	// (port/src/plasmapistol.c) - which is what lets a full charge of ten
+	// fire from an empty clip. Keeping the helper at every call site means
+	// simulants pay the same prices as the player.
+	if (weaponnum == WEAPON_PLASMAPISTOL && funcnum == FUNC_SECONDARY) {
+		return 0;
+	}
+
 	(void) weaponnum;
 	(void) funcnum;
 	return 1;

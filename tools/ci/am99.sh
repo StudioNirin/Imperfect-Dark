@@ -171,8 +171,8 @@ grep -qF '#define MODEL_PD_AM99               (MODEL_PD_DMR392 + 1)' "$ROOT/src/
 	|| fail "the model state is not the one after the DMR-392's"
 grep -qF '_Static_assert(MODEL_PD_AM99 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the AM-99's model state below the remake's models"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 8' "$ROOT/port/src/geguns.c" \
-	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the eighth"
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 9' "$ROOT/port/src/geguns.c" \
+	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the ninth"
 
 # ---------------------------------------------------------------------------
 # The saved setup and the wire. The curated list gains one bit, so both readers

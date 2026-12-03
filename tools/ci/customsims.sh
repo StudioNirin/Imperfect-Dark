@@ -73,7 +73,7 @@ grep -q 'CUSTOMSIM types 13 14 15' "$log" || fail "types not patched (see $log)"
 grep -q 'CUSTOMSIM text .*ptrs=1,1,1' "$log" || fail "new simulant names do not resolve (see $log)"
 grep -q 'CUSTOMSIM tiers=75,45,23,8/1 label=Casual' "$log" \
 	|| fail "new difficulty tiers are not wired (see $log)"
-grep -q 'version=15' "$log" || fail "a new tier did not lift the setup version (see $log)"
+grep -q 'version=16' "$log" || fail "a new tier did not lift the setup version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"

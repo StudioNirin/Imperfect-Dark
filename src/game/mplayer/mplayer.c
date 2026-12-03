@@ -439,6 +439,13 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// state is built in (gemodels.c), so the gun draws with or without the
 	// GoldenEye release.
 	/*0x58*/ { WEAPON_HUNTINGRIFLE,      AMMOTYPE_HUNTINGRIFLE, 15,  0, 0, 1, 0,                   MODEL_PD_HUNTINGRIFLE,  256 },
+	// The plasma pistol, appended like the eight above. It draws from the
+	// shared plasma pool like the Shock Rifle row above it: the hand-out of
+	// fifty doubles to the whole hundred, so a spawned pistol arrives with
+	// the pool full and its ten-round magazine filled from it. The body is
+	// the tranquiliser's, in the executable, so the row names the tranquiliser's
+	// chr model rather than a model state of its own.
+	/*0x59*/ { WEAPON_PLASMAPISTOL,      AMMOTYPE_BOWCASTER,   50,  0, 0, 1, 0,                   MODEL_CHRDRUGGUN,       256 },
 #endif
 };
 
@@ -998,6 +1005,9 @@ void mpInit(bool resetplayers)
 
 	extern void huntingrifleInitNames(void);
 	huntingrifleInitNames();
+
+	extern void plasmaPistolInitNames(void);
+	plasmaPistolInitNames();
 
 	mpInitSimulantText();
 #endif
@@ -6762,14 +6772,15 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	}
 
 	if (version >= MPSETUP_VERSION_RANDOMFILTERS) {
-		const s32 numfilters = version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 6
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 7 : NUM_MPWEAPONS - 8;
+		const s32 numfilters = version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 7
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 8 : NUM_MPWEAPONS - 9;
 
 		for (i = 0; i < numfilters; i++) {
 			g_MpWeaponSetRandomFilters[i] = (u8) savebufferReadBits(buffer, 1);
@@ -6810,6 +6821,10 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 		if (version < MPSETUP_VERSION_HUNTINGRIFLE) {
 			g_MpWeaponSetRandomFilters[MPWEAPON_HUNTINGRIFLE] = 1;
+		}
+
+		if (version < MPSETUP_VERSION_PLASMAPISTOL) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_PLASMAPISTOL] = 1;
 		}
 	}
 	else {

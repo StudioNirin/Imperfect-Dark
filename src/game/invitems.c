@@ -5557,6 +5557,161 @@ void huntingrifleInitNames(void)
 		invfunc_huntingrifle_scope.base.base.name = name;
 	}
 }
+
+/**
+ * The plasma pistol (WEAPON_PLASMAPISTOL): the tranquiliser gun's own body -
+ * FILE_GDRUGGUN is in the executable, so no pack - with plasma work in it.
+ * The primary fires one Bowcaster-style bolt a round (the bolt shares the
+ * Bowcaster's number, glow and bounce; the Falcon 2's trigger shape, no
+ * FUNCFLAG_ONEPRESS, so a held trigger repeats and a tap answers quicker),
+ * one damage, from a ten-round magazine of the shared plasma pool. The
+ * secondary is the charge: pressing and holding spends the magazine a round
+ * at a time (port/src/plasmapistol.c owns the tick, the hold, the release and
+ * the gate that keeps the shot until the trigger lets go), and releasing
+ * spits a Shock-orb-style ball that flies faster than the Shock Rifle's,
+ * half a damage per round that built it. The orb carries its own number so
+ * the Shock Rifle's beam cannot detonate it.
+ */
+struct weaponfunc_shootprojectile invfunc_plasma_bolt = {
+	INVENTORYFUNCTYPE_SHOOT_PROJECTILE,
+	L_GUN_016, // name: replaced by "Plasma Bolt" in plasmaPistolInitNames
+	0, // unused
+	0, // ammoindex: invammo_plasma, the one magazine both modes share
+	&invnoisesettings_silenced,
+	NULL, // fire animation: the pistol's body names none for a shot
+	// POWERED so the bolt flies flat; NOMUZZLEFLASH because the glow is the
+	// shot's picture, as the Bowcaster's is.
+	FUNCFLAG_PROJECTILE_POWERED | FUNCFLAG_NOMUZZLEFLASH,
+	NULL,
+	16, // recoverytime60: the Falcon 2's - 3 + 5 + 16 makes the held-trigger
+		// cadence, and unk27 0 leaves the quicker re-press a tap gets
+	1, // damage
+	2, // spread: a ball, a touch looser than a bullet
+	3, 5, 2, 0,
+	10, // recoildist: the Falcon 2's kick for a one-handed shot
+	15, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	4, // duration60
+	SFX_8056, // shootsound: the crossbow's release, the Bowcaster's own voice
+	1, // penetration
+	MODEL_CHRFLASHBANG, // projectilemodelnum: the ball under the glow
+	0, // unused
+	0.01, // scale: hide the mesh; the white glow is the bolt
+	0, // speed: no continuous acceleration, a steady flight
+	0, // unk50
+	20, // traveldist: the Bowcaster's speed, about 330 units a second
+	180, // timer60: three seconds
+	0.9, // reflectangle: the near-perfect bounce
+	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
+};
+
+struct weaponfunc_shootprojectile invfunc_plasma_charge = {
+	INVENTORYFUNCTYPE_SHOOT_PROJECTILE,
+	L_GUN_016, // name: replaced by "Plasma Charge" in plasmaPistolInitNames
+	0, // unused
+	0, // ammoindex: the same magazine; the charge already spent the rounds
+	&invnoisesettings_silenced,
+	NULL, // fire animation
+	FUNCFLAG_PROJECTILE_POWERED | FUNCFLAG_NOMUZZLEFLASH,
+	NULL,
+	16, // recoverytime60: between released shots, as the bolt's
+	1.0f, // damage: a fallback only. The orb's real damage is half a point
+		// per round that built it, written into the shot's gset byte at launch
+		// and read back by gsetGetDamage for WEAPON_PLASMAPISTOL's secondary
+	0, // spread: the ball goes where the crosshair is
+	3, 5, 2, 0,
+	10, // recoildist
+	15, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	4, // duration60
+	SFX_8073, // shootsound: the Devastator's grenade launch, the orb's voice
+	1, // penetration
+	MODEL_CHRFLASHBANG, // projectilemodelnum: the ball under the glow
+	0, // unused
+	0.01, // scale: hide the mesh; the blue glow is the orb, as the Shock's
+	0, // speed
+	0, // unk50
+	14, // traveldist: about 230 units a second - quicker than the Shock
+		// Rifle's orb (8) so a charged shot closes on its target, short of
+		// the bolt's 20 so the ball is still readable in flight
+	240, // timer60: four seconds
+	0.9, // reflectangle
+	SFX_8043, // soundnum: the Laser's pulse, as the orb's flight voice
+};
+
+struct inventory_ammo invammo_plasma = {
+	AMMOTYPE_BOWCASTER, // the shared plasma pool (constants.h)
+	CASING_NONE,
+	10, // clip size: ten rounds - the full charge spends every one of them
+	invanim_tranquilizer_reload, // the worn body's own reload
+	0, // flags
+};
+
+struct weapon invitem_plasmapistol = {
+	FILE_GDRUGGUN, // hi model: the tranquiliser's, in the executable
+	FILE_GDRUGGUNLOD, // lo model
+	invanim_tranquilizer_shoot, // equip animation: the worn body's
+	NULL, // unequip animation
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_plasma_bolt, &invfunc_plasma_charge }, // functions
+	&invammo_plasma, // pri ammo: one magazine serves both modes
+	NULL, // sec ammo
+	&invaimsettings_default,
+	1, // muzzlez: the worn body's
+	10, // posx
+	-15.2, // posy
+	-24, // posz
+	1, // sway
+	gunviscmds_tranquilizer, // gunviscmds: the worn body's
+	invpartvisibility_tranquilizer, // part visibility: likewise
+	L_GUN_034, // short name: replaced by "Plasma Pistol" in plasmaPistolInitNames
+	L_GUN_034, // name: likewise
+	L_GUN_000, // manufacturer
+	L_GUN_181, // description: the tranquiliser's, until one of its own
+	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS,
+	WEAPONFLAG2_NOWALLHIT, // flags2: the worn body's
+	0, // unequipped reload index
+	0, // pickup sound
+	WEAPONFLAG3_NOSPARKS, // flags3: no darts are ejected and no sparks fly
+};
+
+/**
+ * The charge orb's identity (WEAPON_PLASMAORB): the same shape as the Shock
+ * Rifle's orb row - a number to carry flight flags and index bot/net tables,
+ * nothing a player can equip. Its own number, not the Shock's: the Shock
+ * Rifle's beam detonates its own orbs and this one is not its to pop.
+ */
+struct weapon invitem_plasmaorb = {
+	FILE_GCYCLONE, // hi model: the dropped-item stand-in, as the Bolt's
+	FILE_GCYCLONELOD,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	{ NULL, NULL }, // functions
+	NULL, // pri ammo
+	NULL,
+	&invaimsettings_default,
+	1, // muzzlez
+	12.5, // posx
+	-17, // posy
+	-27.5, // posz
+	1, // sway
+	NULL,
+	NULL,
+	L_GUN_048, // short name
+	L_GUN_048, // name
+	L_GUN_000,
+	L_GUN_000,
+	0, // flags
+	// No STICKSTOWALL, no BLADEHIT, no EXPLODESWHENSHOT: it never embeds,
+	// never becomes ammunition, and nothing detonates it - it lives its time
+	// out and fizzles (propobj.c's tick case).
+	WEAPONFLAG2_NOPICKUPINFLIGHT, // flags2: a spent orb is never a pickup
+};
 #endif
 
 struct modelpartvisibility invpartvisibility_classic[] = {
@@ -7651,6 +7806,8 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_AM99             ] = &invitem_am99,
 	[WEAPON_KAR98            ] = &invitem_kar98,
 	[WEAPON_HUNTINGRIFLE     ] = &invitem_huntingrifle,
+	[WEAPON_PLASMAPISTOL     ] = &invitem_plasmapistol,
+	[WEAPON_PLASMAORB        ] = &invitem_plasmaorb,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,
