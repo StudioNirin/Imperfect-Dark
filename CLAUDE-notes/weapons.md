@@ -1495,17 +1495,17 @@ otherwise the triangles draw with whatever combiner the mesh left behind and
 come out black. A screenshot at the shot frame is still the only thing that
 catches all three, which is why the debug aid below exists.
 
-`--test-flash N` (`g_ModTestFlash`/`g_ModTestFlashFrame`, `pdmain.c` parsing,
-`bondmove.c` injecting it) is the aid: the DMR-392 is equipped in the right hand
-at frame N-6 - six frames so the switch lands, with the reserve ammo the spawn
-would have put in it - and the trigger is held for one frame at frame N. A
+`--test-flash N` (`g_ModTestFlash`/`g_ModTestFrame60`, `bondmove.c`'s per-frame
+hook) is the aid: from thirty frames before N until N plus the hold, every frame
+re-equips the named gun - `bgunEquipWeapon()` is idempotent, so the equip sticks
+even through a scenario that hands the player something else - and the trigger
+is held at frame N for `--test-flash-hold K` frames (one by default). A
 `--screenshot-frame N` at the same frame is the picture of the shot. The flash
 itself fires off the same shot path as any other gun, so in game the flash
 follows the shot; the flag only gives the shot a known frame to be looked at.
 `--test-flash-weapon 0x87` names another gun to equip and fire (the Moonrailer's
-lance was photographed this way) and `--test-flash-hold K` holds the press for
-K frames, since a charging gun only fires once the charge completes - six in
-Instagib, which is the harness that arms the player and lets the equip stick.
+lance and the battle rifle's burst were both photographed this way, the latter
+with a hold past the burst's three rounds).
 
 `--test-dmr392` (`tools/ci/dmr392.sh`) runs 43 checks: the rule read off the
 engine's own ready gate in five trigger states with the stock sniper and the
@@ -1532,7 +1532,7 @@ over the sniper files, `port/src/am99.c`), with its own model state
 the executable (`model-packs/am99/xbla`, compiled in by `tools/modelpack/embed.py`
 beside the DMR-392's), so a player never has to find a pack to see the gun.
 
-`--test-am99` (`tools/ci/am99.sh`) runs 45 checks: the rule read off the
+`--test-am99` (`tools/ci/am99.sh`) runs 46 checks: the rule read off the
 engine's own ready gate in five trigger states with the stock sniper and the
 AR34 as controls, the three aliases and the model state, the built-in meshes
 resolving with model packs off, the scope and the firing numbers (four damage,
@@ -1586,7 +1586,7 @@ gunshot (SFX_8049), and a slight 1.5x zoom on the secondary (zoomfov 40) named
 "ADS" rather than the ROM's "Use Scope". The muzzle flash is the code-drawn
 starburst (`port/src/huntingrifleflash.c`), as the sniper body has no flash nodes.
 
-`--test-huntingrifle` (`tools/ci/huntingrifle.sh`) runs 45 checks: the one-press
+`--test-huntingrifle` (`tools/ci/huntingrifle.sh`) runs 46 checks: the one-press
 rule read off the engine's own ready gate, the three aliases and the model state,
 the built-in view mesh resolving with model packs off, the ADS zoom and the firing
 numbers (two damage, five-round magazine, fifteen in reserve, 45-tick window, no
@@ -1751,3 +1751,51 @@ cap) and `raillaser.sh` pins the asks, the three key branches, and that the
 shared figures - the tracer's 50, the Shock's 85, the laser's 0.25 flight -
 are still in the file untouched. What it does not pin is the picture: there is
 no PNG gate for a beam yet, and the look is checked by hand.
+
+## The battle rifle: the AR53's own M16, fired as a burst rifle (2026-12-03)
+
+`WEAPON_BATTLERIFLE` (0x93) is this fork's tenth own gun, and the first that
+needs no mesh at all: it names `FILE_GM16`, Perfect Dark's own M16 file - the
+one the stock AR53 wears (its row, `playermgrGetModelOfWeapon`'s AR53 answer
+`MODEL_CHRM16`, the held-file swap, all reused untouched). A first attempt put
+the GoldenEye XBLA AR33's own mesh in as a built-in pack fitted to the AR34's
+rest space, and it worked; it was dropped because the native file does what the
+pack was bent to do without any of it: the XBLA look's HD `Gm16Z` swap keys on
+the file number, so the gun draws high-resolution wherever the AR53 does and
+classic everywhere else, the ROM's own muzzle-flash parts light on the M16's
+file (the AR33 pack had none and left a dark sprite at the muzzle), a body
+holds it at the AR53's grip, and no alias, model state or embedded pack rides
+along. `MODEL_PD_BATTLERIFLE` and the `model-packs/battle-rifle` pack are gone
+with the attempt. One real edit to the ROM's file order came with it:
+`invpartvisibility_classic`, which the AR53's row names, sat under the new
+row's place in `invitems.c` and moved above it - C wants a definition before
+the use, and the mingw build was the one to catch what the Linux objects had
+dined out on.
+
+The numbers are a burst rifle's: the primary (`invfunc_battlerifle_burst`) is
+the engine's own single-shot type with `FUNCFLAG_BURST3 | FUNCFLAG_ONEPRESS`,
+so the burst gate counts 1-0-1-2 and stops - three rounds to a press at the
+gate's own three-tick gap, and the trigger has to be let go before the next
+burst (a press with fewer than three rounds left spends what is left, the
+gate's `-1` answer). 1.5 damage a round on the AR34's spread, penetration and
+report (SFX_8059), inside a thirty-tick one-press window (unk24 6 + unk25 10 +
+recovery 14). The magazine is thirty-six rounds of its own pool
+(`AMMOTYPE_BATTLERIFLE`, 0x29, a hundred and twenty carried - and the Combat
+Simulator's doubled sixty is the whole reserve); a floor pickup hands over
+thirty-six with it, which took naming the new type in all three of
+`propobj.c`'s quantity tables. The secondary is the hunting rifle's slight 1.5x
+ADS (zoomfov 40, no manual zoom, `bondmove.c` winds it in while held), named
+"ADS". A simulant's or a remote player's burst draws its tracers:
+`WEAPONFLAG3_CHRSHOTBEAM`, and explicit `WEAPON_BATTLERIFLE` cases beside the
+AR34-keyed `bgunCreateFx()` and `chraction` beam sites, since `weaponHost()` is
+the identity for a fork gun.
+
+`--test-battlerifle` (`tools/ci/battlerifle.sh`) runs 39 checks: the burst and
+ready gates read in the trigger states that make a held trigger buy nothing,
+with the AR34's automatic row - whose BURST3 flag sits where the gate never
+sees it - as the control; the file the rows name and the held model; the ADS
+zoom; the scorer's row; both widths of a saved setup (version 17, protocol 52,
+`NETLP_NUMAMMO` 42); and the AR34 itself unchanged. Because three other guns'
+self-tests pinned "the newest row/type" to their own generation, those pins
+moved with it: the hunting rifle's CS-row distance, the AM-99's version-12
+read-back width, and the Moonrailer's newest-ammunition-type bound.
