@@ -30,6 +30,12 @@
  * beam that reaches an orb already in the air detonates it, once, in a single
  * burst rather than the rocket's two seconds of flame.
  *
+ * Both modes draw from the shared plasma pool (AMMOTYPE_BOWCASTER) since the
+ * merger that brought in the plasma pistol: twenty beams or five orbs to a
+ * magazine, the orbs costing five plasma each to load, a hundred plasma in
+ * reserve beside a Bowcaster's or a pistol's. AMMOTYPE_SHOCK and
+ * AMMOTYPE_SHOCKORB are dead numbers kept so nothing later moves (constants.h).
+ *
  * The row lives in invitems.c and the gun borrows the AR34's body, pose, reload
  * and name text until it has any of them of its own. What belongs here instead
  * is what a static initialiser cannot carry: the detonation's rules (stage 3),
@@ -62,10 +68,11 @@
 
 s32 shockAmmoCostForFunc(s32 weaponnum, s32 funcnum)
 {
-	// The orb has its own pool now, the way the SuperDragon's grenades do, so
-	// one orb costs one round in that pool. The beam still spends one cell of
-	// AMMOTYPE_SHOCK. Keeping the helper at every call site means simulants
-	// pay the same price as the player.
+	// Every mode spends one round of the shared plasma pool (AMMOTYPE_BOWCASTER)
+	// per shot fired; the orb's five-plasma price is a RELOAD cost (its ammo
+	// row's reloadcost, paid in bgun0f098df8), not a per-shot one. Keeping the
+	// helper at every call site means simulants pay the same price as the
+	// player.
 	(void) weaponnum;
 	(void) funcnum;
 	return 1;
@@ -137,23 +144,24 @@ void shockSelfTest(void)
 	SHOCK_CHECK(shockAmmoCostForFunc(WEAPON_CROSSBOW, FUNC_PRIMARY) == 1,
 			"and no other gun's price has moved");
 
-	// Two pools on one weapon, as the SuperDragon has: the beam's cells in
-	// ammoindex 0 and the orbs in ammoindex 1. The HUD follows the function's
-	// ammoindex, so switching to Orb now shows the other count.
+	// Two magazines on one weapon - and since the plasma merger, two
+	// magazines on one POOL: the beam's in ammoindex 0 and the orbs in ammo
+	// index 1, both drawing AMMOTYPE_BOWCASTER. The HUD follows the function's
+	// ammoindex, so switching to Orb shows the other magazine's count over the
+	// same reserve.
 	SHOCK_CHECK(beam->base.base.ammoindex == 0 && ball->base.base.ammoindex == 1
 			&& gun->ammos[0] != NULL && gun->ammos[1] != NULL
-			&& gun->ammos[0]->type == AMMOTYPE_SHOCK
-			&& gun->ammos[1]->type == AMMOTYPE_SHOCKORB,
-			"the beam and the orb draw from two pools on one gun");
-	SHOCK_CHECK(bgunGetAmmoTypeForWeapon(WEAPON_SHOCKRIFLE, FUNC_PRIMARY) == AMMOTYPE_SHOCK,
-			"and the game finds the beam's type from the gun");
-	SHOCK_CHECK(bgunGetAmmoTypeForWeapon(WEAPON_SHOCKRIFLE, FUNC_SECONDARY) == AMMOTYPE_SHOCKORB,
-			"the secondary now names its own reserve, as the SuperDragon's does");
-	SHOCK_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_SHOCK) == 100, "a hundred cells carried");
-	SHOCK_CHECK(gun->ammos[0]->clipsize == 50, "and fifty in the magazine");
-	SHOCK_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_SHOCKORB) == 20
-			&& gun->ammos[1]->clipsize == 10,
-			"twenty orbs carried, ten to the magazine");
+			&& gun->ammos[0]->type == AMMOTYPE_BOWCASTER
+			&& gun->ammos[1]->type == AMMOTYPE_BOWCASTER,
+			"the beam and the orb draw from one plasma pool through two magazines");
+	SHOCK_CHECK(bgunGetAmmoTypeForWeapon(WEAPON_SHOCKRIFLE, FUNC_PRIMARY) == AMMOTYPE_BOWCASTER,
+			"and the game finds the pool from the gun");
+	SHOCK_CHECK(bgunGetAmmoTypeForWeapon(WEAPON_SHOCKRIFLE, FUNC_SECONDARY) == AMMOTYPE_BOWCASTER,
+			"the secondary names the same pool - a plasma crate feeds both modes");
+	SHOCK_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_BOWCASTER) == 100, "a hundred plasma carried");
+	SHOCK_CHECK(gun->ammos[0]->clipsize == 20, "twenty beams to the magazine");
+	SHOCK_CHECK(gun->ammos[1]->clipsize == 5 && gun->ammos[1]->reloadcost == 5,
+			"five orbs to theirs, and the pool pays five plasma for each one loaded");
 
 	// A declared second pool is only worth having if something fills it when
 	// the gun is handed out. Both rows declared one and both spawn sites read
@@ -163,14 +171,11 @@ void shockSelfTest(void)
 			== AMMOTYPE_DEVASTATOR
 			&& bgunGetCapacityByAmmotype(AMMOTYPE_DEVASTATOR) > 0,
 			"the other two-pool gun has a second magazine a spawn can fill");
-	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].secammoqty > 0,
-			"the arena row names the orbs it hands out, rather than the code inventing a number");
-	SHOCK_CHECK(bgunGetSpawnAmmoQuantity(&g_MpWeapons[MPWEAPON_SHOCKRIFLE], AMMOTYPE_SHOCKORB,
-			false) > 0,
-			"and the spawn helper reads the secondary the same way it reads the primary");
-	SHOCK_CHECK(bgunGetSpawnAmmoQuantity(&g_MpWeapons[MPWEAPON_SHOCKRIFLE], AMMOTYPE_SHOCKORB,
-			false) == bgunGetCapacityByAmmotype(AMMOTYPE_SHOCKORB),
-			"and the orbs it asks for are capped by the carrying capacity, not past it");
+	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].priammoqty > 0,
+			"the arena row names the plasma it hands out, rather than the code inventing a number");
+	SHOCK_CHECK(bgunGetSpawnAmmoQuantity(&g_MpWeapons[MPWEAPON_SHOCKRIFLE], AMMOTYPE_BOWCASTER,
+			false) == bgunGetCapacityByAmmotype(AMMOTYPE_BOWCASTER),
+			"and a spawned rifle asks for the whole pool, capped by the carrying capacity");
 
 	// The number, and the tables keyed by it. WEAPON_IS_FORK is deliberately
 	// anchored on the end of the enum rather than on the first fork gun, so the
@@ -238,11 +243,10 @@ void shockSelfTest(void)
 	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].weaponnum == WEAPON_SHOCKRIFLE
 			&& g_MpWeapons[MPWEAPON_SHOCKRIFLE].model == playermgrGetModelOfWeapon(WEAPON_SHOCKRIFLE),
 			"the Combat Simulator's row is the gun, and its floor model is the model a body holds");
-	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].priammotype == AMMOTYPE_SHOCK
+	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].priammotype == AMMOTYPE_BOWCASTER
 			&& g_MpWeapons[MPWEAPON_SHOCKRIFLE].priammoqty == 50
-			&& g_MpWeapons[MPWEAPON_SHOCKRIFLE].secammotype == AMMOTYPE_SHOCKORB
-			&& g_MpWeapons[MPWEAPON_SHOCKRIFLE].secammoqty == 10,
-			"its spot stocks both pools, one magazine of each");
+			&& g_MpWeapons[MPWEAPON_SHOCKRIFLE].secammotype == 0,
+			"its spot stocks the shared pool, one hand-out of fifty doubled to the full hundred");
 	SHOCK_CHECK(g_MpWeapons[MPWEAPON_SHOCKRIFLE].hasweapon
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_SHOCKRIFLE].unlockfeature)
 			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_SHOCKRIFLE]),
@@ -259,11 +263,11 @@ void shockSelfTest(void)
 	// what once put a canary on the stack.
 	SHOCK_CHECK(gun->flags & WEAPONFLAG_AICANUSE,
 			"a simulant is handed it, as with both other fork guns");
-	SHOCK_CHECK(botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_PRIMARY) == AMMOTYPE_SHOCK
+	SHOCK_CHECK(botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_PRIMARY) == AMMOTYPE_BOWCASTER
 			&& botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_PRIMARY) < NUM_AMMOTYPES
-			&& botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_SECONDARY) == AMMOTYPE_SHOCKORB
+			&& botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_SECONDARY) == AMMOTYPE_BOWCASTER
 			&& botactGetAmmoTypeByFunction(WEAPON_SHOCKRIFLE, FUNC_SECONDARY) < NUM_AMMOTYPES,
-			"and both ammunition types fit the arrays a bot indexes by type");
+			"and both modes' ammunition type fits the arrays a bot indexes by type");
 	// The other half of the same class, and the one the ROM's own source warned
 	// about: a simulant scores the guns on the floor by indexing a preference
 	// table by weapon number, and that table was a literal 128 rows - below every
@@ -289,17 +293,13 @@ void shockSelfTest(void)
 	{
 		char nm[64];
 
-		*nm = '\0';
-		ammotypeGetPickupName(nm, AMMOTYPE_SHOCK, 1);
-		SHOCK_CHECK(strstr(nm, "plasma cell") != NULL,
-				"a crate of them is named, in the gun's own words, and not left blank");
-
-		// Not the Bowcaster's plasma bolts: two guns on one word read as one
-		// ammunition that happens to be usable by both, which it is not.
+		// One word for the one pool, as the merger intended: the Shock Rifle's
+		// crate and the Bowcaster's are the same ammunition now, and the
+		// singular reads "a plasma round" whichever gun will spend it.
 		*nm = '\0';
 		ammotypeGetPickupName(nm, AMMOTYPE_BOWCASTER, 1);
-		SHOCK_CHECK(strstr(nm, "plasma bolt") != NULL,
-				"while the Bowcaster still fires plasma bolts, its own separate reserve");
+		SHOCK_CHECK(strstr(nm, "plasma round") != NULL,
+				"a crate of plasma is named, in the pool's own words, and not left blank");
 	}
 #endif
 

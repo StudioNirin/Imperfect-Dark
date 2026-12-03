@@ -3386,6 +3386,10 @@ struct inventory_ammo {
 	s16 clipsize;
 	struct guncmd *reload_animation;
 	u8 flags;
+	// Reserve rounds spent per round reloaded: 0 (the default) means one, and
+	// only the Shock Rifle's orb row says otherwise - five of the shared
+	// plasma pool for each of its five orbs (bgun0f098df8(), bondgun.c).
+	u8 reloadcost;
 };
 
 struct modelpartvisibility {

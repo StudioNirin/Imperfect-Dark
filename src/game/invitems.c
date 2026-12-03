@@ -4708,9 +4708,10 @@ struct invaimsettings invaimsettings_shockrifle = {
 };
 
 struct inventory_ammo invammo_shockrifle = {
-	AMMOTYPE_SHOCK,
+	AMMOTYPE_BOWCASTER, // the shared plasma pool: bolts, beams, orbs and charges
+	// all draw from it (constants.h)
 	CASING_NONE,
-	50, // clip size: half the carry cap, so a refill is two crates' worth
+	20, // clip size: twenty beams to a magazine, a fifth of the shared pool
 	invanim_ar34_reload, // the borrowed model's own reload (invitem_ar34)
 	0, // flags
 };
@@ -4720,11 +4721,12 @@ struct inventory_ammo invammo_shockrifle = {
 // twenty per shot. Both are still loaded by the AR34 animation the borrowed
 // body uses.
 struct inventory_ammo invammo_shockorb = {
-	AMMOTYPE_SHOCKORB,
+	AMMOTYPE_BOWCASTER, // the same shared pool the beam and the bolts draw from
 	CASING_NONE,
-	10, // clip size: ten orbs per magazine
+	5, // clip size: five orbs per magazine
 	invanim_ar34_reload,
 	0, // flags
+	5, // reloadcost: the pool pays five plasma for each orb loaded (bondgun.c)
 };
 
 struct weaponfunc_shootsingle invfunc_shockrifle_beam = {

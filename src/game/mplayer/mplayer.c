@@ -407,9 +407,10 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// The Shock Rifle (invitems.c). Same standing as the two above: nothing
 	// unlocks it. It is drawn on the AR34's model, which is also the first-person
 	// body it borrows (playermgrGetModelOfWeapon), until it has one of its own.
-	// Fifty cells in the magazine, so the hand-out is one magazine and
-	// bgunGetSpawnAmmoQuantity() tops it up to the cap.
-	/*0x53*/ { WEAPON_SHOCKRIFLE,        AMMOTYPE_SHOCK,       50,  AMMOTYPE_SHOCKORB, 10, 1, 0,                   MODEL_CHRAR34,          256 },
+	// Both its modes draw from the shared plasma pool now (AMMOTYPE_BOWCASTER):
+	// the row's hand-out of fifty doubles to the whole hundred, so a spawned
+	// Shock Rifle arrives with the pool full and the magazines filled from it.
+	/*0x53*/ { WEAPON_SHOCKRIFLE,        AMMOTYPE_BOWCASTER,   50,  0, 0, 1, 0,                   MODEL_CHRAR34,          256 },
 	// The DB-Shotgun (invitems.c). Appended like the three above, with no
 	// unlock feature. It fires the existing shotgun ammunition and wears the
 	// alias model state, which falls back to FILE_GSHOTGUN until the pack's

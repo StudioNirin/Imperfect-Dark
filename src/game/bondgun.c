@@ -1502,8 +1502,21 @@ void bgun0f098df8(s32 weaponfunc, struct handweaponinfo *info, struct hand *hand
 				amount = reloadamount;
 			}
 
-			if (amount > g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]]) {
-				amount = g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]];
+			// A row can price its rounds dearer than one reserve each: the
+			// Shock Rifle's orb is five of the shared plasma pool per orb, the
+			// way a hand-thrown's cost is more than its clip count suggests.
+			// The reserve pays amount * cost, and a short purse buys only the
+			// rounds it can afford (bgunReloadIfPossible keeps the player from
+			// starting a reload even that cannot pay for).
+			s32 cost = 1;
+
+			if (info->definition && info->definition->ammos[ammoindex]
+					&& info->definition->ammos[ammoindex]->reloadcost > 1) {
+				cost = info->definition->ammos[ammoindex]->reloadcost;
+			}
+
+			if (amount * cost > g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]]) {
+				amount = g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]] / cost;
 			}
 
 			// In most versions of the game, reloading the shotgun while going
@@ -1516,7 +1529,7 @@ void bgun0f098df8(s32 weaponfunc, struct handweaponinfo *info, struct hand *hand
 			}
 
 			hand->loadedammo[ammoindex] += amount;
-			g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]] -= amount;
+			g_Vars.currentplayer->ammoheldarr[hand->ammotypes[ammoindex]] -= amount * cost;
 
 #ifndef PLATFORM_N64
 			// The hand's function is the gset's gun, the definition is the
@@ -15558,9 +15571,9 @@ struct ammotype g_AmmoTypes[] = {
 	{ 200,          0, 0  }, // AMMOTYPE_1F
 	{ 10,           0, 0  }, // AMMOTYPE_ECM_MINE
 	{ 5,            0, 0  }, // AMMOTYPE_RAIL: the Rail-Laser's five charged shots (invitems.c)
-	{ 100,          0, 0  }, // AMMOTYPE_BOWCASTER: a hundred spare bolts (invitems.c)
-	{ 100,          0, 0  }, // AMMOTYPE_SHOCK: a hundred spare cells (invitems.c)
-	{ 20,           0, 0  }, // AMMOTYPE_SHOCKORB: the Shock Rifle's own orb pool (invitems.c)
+	{ 100,          0, 0  }, // AMMOTYPE_BOWCASTER: a hundred spare plasma, shared by the Bowcaster, both Shock Rifle modes and the plasma pistol (invitems.c)
+	{ 100,          0, 0  }, // AMMOTYPE_SHOCK: dead since the plasma merger - the Shock Rifle beams draw from AMMOTYPE_BOWCASTER now. The row stays so no later type number moves (constants.h)
+	{ 20,           0, 0  }, // AMMOTYPE_SHOCKORB: dead since the plasma merger - the orbs cost five of AMMOTYPE_BOWCASTER each. The row stays for the same reason (constants.h)
 	{ 75,           0, 0  }, // AMMOTYPE_DMR: the DMR-392's own rounds, fifteen in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_AM99: the AM-99's own rounds, five in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_KAR98: the KAR-98's own rounds, one in the clip (invitems.c)

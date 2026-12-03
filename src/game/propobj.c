@@ -19723,16 +19723,16 @@ static u16 ammotypeRailText(void)
 }
 
 /**
- * The Bowcaster's ammunition, in its own words.
+ * The plasma pool, in its own words.
  *
- * The crossbow's L_PROPOBJ_045 and _068 say "bolt" and "bolts", which is a
- * wooden bolt from a crossbow and not what the Bowcaster fires: a crate beside
- * the gun that reads "some bolts" reads like crossbow supplies, and the two
- * guns' ammunition are not interchangeable (AMMOTYPE_BOWCASTER, constants.h).
- * Port text, as the Rail-Laser's above. The NTSC name appends the language
- * file's "s" for two or more, so the caller asks for the singular; the PAL and
- * JPN name table picks a plural id instead, and asks for that one
- * (ammotypePortNames()).
+ * One word for the one pool the Bowcaster's bolts, the Shock Rifle's beams
+ * and orbs, and the plasma pistol's charges all draw from (constants.h): a
+ * crate says "some plasma rounds" whichever of the four guns it will feed.
+ * "Bolt" was the Bowcaster's own word while the guns had separate reserves;
+ * "round" is the single unit of all of them. Port text, as the Rail-Laser's
+ * above. The NTSC name appends the language file's "s" for two or more, so
+ * the caller asks for the singular; the PAL and JPN name table picks a
+ * plural id instead, and asks for that one (ammotypePortNames()).
  */
 static u16 ammotypeBowcasterText(bool plural)
 {
@@ -19740,7 +19740,7 @@ static u16 ammotypeBowcasterText(bool plural)
 	u16 *text = &texts[plural];
 
 	if (!*text) {
-		*text = langAddPortText(plural ? "plasma bolts" : "plasma bolt");
+		*text = langAddPortText(plural ? "plasma rounds" : "plasma round");
 	}
 
 	return *text;
@@ -20776,16 +20776,10 @@ s32 propPickupByPlayer(struct prop *prop, bool showhudmsg)
 				}
 			}
 
-			// The Shock Rifle has two pools, as the SuperDragon does: make a
-			// pickup of the gun hand over a magazine of orbs as well as the
-			// beam cells, or the secondary would be empty on first use.
-			if (weaponHost(weapon->weaponnum) == WEAPON_SHOCKRIFLE) {
-				if (bgunGetReservedAmmoCount(AMMOTYPE_SHOCKORB) < bgunGetCapacityByAmmotype(AMMOTYPE_SHOCKORB)) {
-					bgunSetAmmoQuantity(AMMOTYPE_SHOCKORB,
-							bgunGetReservedAmmoCount(AMMOTYPE_SHOCKORB) + 10);
-				}
-			}
-
+			// The Shock Rifle's second-pool top-up used to live here: with the
+			// merger its beam and its orbs draw from the one plasma pool
+			// (AMMOTYPE_BOWCASTER, constants.h), which the grant above already
+			// refilled - a second hand-out would just be the same number twice.
 			if (weaponHost(weapon->weaponnum) == WEAPON_SUPERDRAGON) {
 				s32 pickupqty = weaponGetPickupAmmoQty(weapon);
 

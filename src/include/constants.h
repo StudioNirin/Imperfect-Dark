@@ -396,11 +396,17 @@ s32 langpackIsCjk(void);
 #define AMMOTYPE_1F           0x1f
 #define AMMOTYPE_ECM_MINE     0x20
 #define AMMOTYPE_RAIL         0x21
+// The plasma pool: the Bowcaster's bolts, both Shock Rifle modes and the
+// plasma pistol's charge all draw from it (invitems.c). A crate of plasma
+// tops up one number for all of them.
 #define AMMOTYPE_BOWCASTER    0x22
+// Dead since the plasma merger: the Shock Rifle's beams moved to
+// AMMOTYPE_BOWCASTER. The number stays so no later type moves and the net
+// ammo width holds (netsnap.h).
 #define AMMOTYPE_SHOCK        0x23
-// The Shock Rifle's orb has its own pool, the way the SuperDragon's grenades
-// do: the beam and the orb are two modes with two magazines, not one reserve
-// split by an artificial five-cell price.
+// Dead since the plasma merger: the Shock Rifle's orbs cost five of
+// AMMOTYPE_BOWCASTER each instead of keeping their own pool. The number
+// stays for the same reason.
 #define AMMOTYPE_SHOCKORB     0x24
 // The DMR-392's own rounds: fifteen in the magazine, seventy-five in reserve,
 // and its own pool so a rifle crate does not fill it (invitems.c).
