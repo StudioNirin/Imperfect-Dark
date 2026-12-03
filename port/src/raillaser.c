@@ -20,6 +20,7 @@
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
 #include "system.h"
+#include "ammopickup.h"
 #include "raillaser.h"
 
 #ifndef PLATFORM_N64
@@ -312,6 +313,22 @@ void raillaserSelfTest(void)
 	}
 	RAILLASER_CHECK(bgunGetAmmoTypeForWeapon(WEAPON_RAILLASER, FUNC_PRIMARY) == AMMOTYPE_RAIL, "its ammunition is the Rail-Laser's own type");
 	RAILLASER_CHECK(bgunGetAmmoCapacityForWeapon(WEAPON_RAILLASER, FUNC_PRIMARY) == 5, "five of them, which is its own type's capacity");
+
+	// What a crate of rail charges and a Moonrailer left on the floor hand over.
+	// propobj.c's three pickup tables each start at one round and name only the
+	// types they know, so a type this fork appended gave a single shot per crate
+	// until it was named (ammopickup.h). Two of the five-charge reserve is the
+	// figure: three crates to fill from nothing, and every one of them a shot.
+	{
+		s32 crateqty = 0;
+		s32 missionqty = 0;
+		s32 matchqty = 0;
+
+		ammopickupRead(AMMOTYPE_RAIL, WEAPON_RAILLASER, &crateqty, &missionqty, &matchqty);
+
+		RAILLASER_CHECK(crateqty == 2 && missionqty == 2 && matchqty == 2,
+				"a crate of rail charges is two, and so is a Moonrailer off the floor, in a mission and in a match");
+	}
 	RAILLASER_CHECK(gun->flags & WEAPONFLAG_AICANUSE, "a simulant can be given it, and held to the same charge");
 	RAILLASER_CHECK(!(gun->flags3 & WEAPONFLAG3_FREESHOTS), "it runs out of ammunition, unlike the Moonraker");
 	RAILLASER_CHECK((gun->aimsettings->flags & INVAIMFLAG_MANUALZOOM)

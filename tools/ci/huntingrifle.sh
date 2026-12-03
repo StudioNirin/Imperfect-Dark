@@ -163,6 +163,16 @@ grep -qF '{ 15,           0, 0  }, // AMMOTYPE_HUNTINGRIFLE' "$ROOT/src/game/bon
 	|| fail "the hunting rifle's pool does not hold fifteen rounds"
 grep -qF '{ WEAPON_HUNTINGRIFLE,      AMMOTYPE_HUNTINGRIFLE, 15,' "$ROOT/src/game/mplayer/mplayer.c" \
 	|| fail "the Combat Simulator's row does not hand out the fifteen-round reserve"
+# The hand-out at a pickup, which is a different thing again: propobj.c's three
+# quantity tables each start at one round and name only the types they know, so a
+# type added after the ROM's gives a single round per crate until it is named in
+# all three. That is exactly how this gun shipped.
+between=$(grep -Ec "case AMMOTYPE_HUNTINGRIFLE *: *qty = " "$ROOT/src/game/propobj.c")
+if [ "$between" -lt 3 ]; then
+	fail "the hunting rifle's ammunition hand-out is missing from $((3 - between)) of its 3 quantity tables"
+fi
+grep -qF 'ammopickupRead(AMMOTYPE_HUNTINGRIFLE, WEAPON_HUNTINGRIFLE,' "$ROOT/port/src/gemodels.c" \
+	|| fail "nothing asks what a hunting-rifle pickup actually hands over, so a table row can go missing in silence"
 grep -qF '#define MODEL_PD_HUNTINGRIFLE       (MODEL_PD_KAR98 + 1)' "$ROOT/src/include/constants.h" \
 	|| fail "the model state is not the one after the KAR-98's"
 grep -qF '_Static_assert(MODEL_PD_HUNTINGRIFLE < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \

@@ -18,6 +18,7 @@
 #include "romdata.h"
 #include "modelpack.h"
 #include "modelpackembed.h"
+#include "ammopickup.h"
 #include "am99.h"
 
 #ifndef PLATFORM_N64
@@ -213,6 +214,20 @@ void am99SelfTest(void)
 			"the magazine holds five rounds of the AM-99's own ammunition");
 	AM99_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_AM99) == 10,
 			"the reserve is ten rounds, the pool's own capacity");
+
+	// What a pickup hands over, from all three of propobj.c's tables. A type those
+	// tables never named kept the `qty = 1` they start at, so a box of AM-99 rounds
+	// was a single round (ammopickup.h); a box is a magazine now.
+	{
+		s32 crateqty = 0;
+		s32 missionqty = 0;
+		s32 matchqty = 0;
+
+		ammopickupRead(AMMOTYPE_AM99, WEAPON_AM99, &crateqty, &missionqty, &matchqty);
+
+		AM99_CHECK(crateqty == 5 && missionqty == 5 && matchqty == 5,
+				"a crate is one magazine of five rounds, and an AM-99 off the floor comes with five in a mission and in a match");
+	}
 
 	// The scope. The stock sniper's own zoom is manual and stepped: its row
 	// carries INVAIMFLAG_MANUALZOOM and a zero fixed angle. The AM-99 takes the

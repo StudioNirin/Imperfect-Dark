@@ -571,7 +571,13 @@ been proved to fail by mutation.
   initialiser cannot carry, so `ammotypePortNames()` rewrites it at run time - a
   loop now, since it has more than one fork row to fill and stopped at the first
   until the second arrived. A type missing from a name switch is a pickup message
-  that reads "Picked up .".
+  that reads "Picked up ."; a type missing from the quantity tables is quieter
+  and worse - all three start at `qty = 1`, so the gun simply refuses to be
+  resupplied one round at a time, which is how the Moonrailer, the AM-99, the
+  KAR-98 and the hunting rifle all shipped until `ammopickupRead()`
+  (`port/src/ammopickup.c`) started asking them in their self-tests. The mod's
+  `g_ModPickupQty` override cannot cover it: both guards stop at the ROM's last
+  type.
 - **Combat Simulator presence** (`g_MpWeapons[]`, `mplayer.c`), the curated random
   list's two width ternaries (`mplayer.c:6544`, `:6754`) with a new
   `MPSETUP_VERSION_*`, and a `port/include/net/netproto.h` bump: the row appends one
@@ -1710,3 +1716,4 @@ slowball at 8 for the shock.sh pin and the plasma charge sits between at 14
 as before. boltduel.sh lands its hits at the new segment length (5 units
 owned beyond a tick's segment stock, 8 with the meshes on; a head hit still
 registers, so the hit part rides the faster bolt unchanged).
+

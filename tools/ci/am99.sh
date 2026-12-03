@@ -167,6 +167,14 @@ grep -qF '{ 10,           0, 0  }, // AMMOTYPE_AM99' "$ROOT/src/game/bondgun.c" 
 	|| fail "the AM-99's pool does not hold ten rounds"
 grep -qF '{ WEAPON_AM99,              AMMOTYPE_AM99,        10,' "$ROOT/src/game/mplayer/mplayer.c" \
 	|| fail "the Combat Simulator's row does not hand out the ten-round reserve"
+# The hand-out at a pickup: propobj.c's three quantity tables each start at one
+# round, so a type they never named gave a single round per crate.
+between=$(grep -Ec "case AMMOTYPE_AM99 *: *qty = " "$ROOT/src/game/propobj.c")
+if [ "$between" -lt 3 ]; then
+	fail "the AM-99's ammunition hand-out is missing from $((3 - between)) of its 3 quantity tables"
+fi
+grep -qF 'ammopickupRead(AMMOTYPE_AM99, WEAPON_AM99,' "$ROOT/port/src/am99.c" \
+	|| fail "nothing asks what an AM-99 pickup actually hands over, so a table row can go missing in silence"
 grep -qF '#define MODEL_PD_AM99               (MODEL_PD_DMR392 + 1)' "$ROOT/src/include/constants.h" \
 	|| fail "the model state is not the one after the DMR-392's"
 grep -qF '_Static_assert(MODEL_PD_AM99 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \

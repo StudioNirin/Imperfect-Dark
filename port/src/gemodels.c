@@ -18,6 +18,7 @@
 #include "romdata.h"
 #include "modelpack.h"
 #include "modelpackembed.h"
+#include "ammopickup.h"
 #include "gemodels.h"
 
 #ifndef PLATFORM_N64
@@ -277,6 +278,22 @@ void kar98SelfTest(void)
 			"the magazine holds one round of the KAR-98's own ammunition");
 	KAR98_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_KAR98) == 10,
 			"the reserve is ten rounds, the pool's own capacity");
+
+	// What a pickup hands over. propobj.c's three tables - an ammunition crate, a
+	// rifle off the floor in a mission, and the same in the Combat Simulator -
+	// each start at one round and say otherwise only for the types they name, so a
+	// type added after the ROM's shipped handing out a single shot per crate
+	// (ammopickup.h). Half the reserve here, where the magazine is one round.
+	{
+		s32 crateqty = 0;
+		s32 missionqty = 0;
+		s32 matchqty = 0;
+
+		ammopickupRead(AMMOTYPE_KAR98, WEAPON_KAR98, &crateqty, &missionqty, &matchqty);
+
+		KAR98_CHECK(crateqty == 5 && missionqty == 5 && matchqty == 5,
+				"a crate is five rounds, and a KAR-98 off the floor comes with five in a mission and in a match");
+	}
 
 	// The scope. The stock sniper's own zoom is manual and stepped: its row
 	// carries INVAIMFLAG_MANUALZOOM and a zero fixed angle. The KAR-98 takes the
@@ -544,6 +561,21 @@ void huntingrifleSelfTest(void)
 			"the magazine holds five rounds of the hunting rifle's own ammunition");
 	HUNTINGRIFLE_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_HUNTINGRIFLE) == 15,
 			"the reserve is fifteen rounds, the pool's own capacity");
+
+	// What a pickup hands over, from all three of propobj.c's tables: ten, which
+	// is a box you would stop for, rather than the single round a type the tables
+	// do not name falls back to (ammopickup.h). Two boxes and a bit fill the
+	// reserve, and the magazine holds five of them.
+	{
+		s32 crateqty = 0;
+		s32 missionqty = 0;
+		s32 matchqty = 0;
+
+		ammopickupRead(AMMOTYPE_HUNTINGRIFLE, WEAPON_HUNTINGRIFLE, &crateqty, &missionqty, &matchqty);
+
+		HUNTINGRIFLE_CHECK(crateqty == 10 && missionqty == 10 && matchqty == 10,
+				"a crate is ten rounds, and a hunting rifle off the floor comes with ten in a mission and in a match");
+	}
 
 	// The ADS. The stock sniper's own zoom is manual and stepped; the hunting
 	// rifle takes the AR34's arrangement, one fixed angle held while the

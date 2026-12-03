@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 156 2026-12-03
+Ammunition pickups: the Moonrailer, the AM-99, the KAR-98 and the hunting rifle no longer hand over a single round. Their pools were missing from the pickup tables, so a crate or a gun off the floor gave one shot however empty the reserve was. A crate is ten hunting-rifle rounds, five AM-99, five KAR-98, and two rail charges; a gun off the floor brings the same.
+
 notes 155 2026-12-03
 DB-Shotgun: the Double Blast now sounds like two barrels. Its one twelve-pellet shot plays the shotgun report twice, the second copy a minor third lower and quieter, so the heavier blast reads as the same gun fired harder. The single blast is unchanged, and so is the stock Shotgun.
 

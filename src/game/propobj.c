@@ -20298,6 +20298,16 @@ s32 ammocrateGetPickupAmmoQty(struct ammocrateobj *crate)
 	case AMMOTYPE_SHOCK    : qty = 10;            break;
 	case AMMOTYPE_SHOCKORB : qty = 10;            break;
 	case AMMOTYPE_DMR      : qty = 15;            break;
+	// The ammunition this fork added after the ROM's table was written. Missing
+	// row here means the `qty = 1` above: a Moonrailer crate, a box of KAR-98 or
+	// hunting-rifle rounds and an AM-99 magazine each handed over a single round
+	// however full the reserve was, and the `qty > 1` test below kept even the
+	// difficulty's generosity away. A box is about what the gun's magazine holds,
+	// or half the reserve where that magazine is one shot.
+	case AMMOTYPE_RAIL     : qty = 2;             break;
+	case AMMOTYPE_AM99     : qty = 5;             break;
+	case AMMOTYPE_KAR98    : qty = 5;             break;
+	case AMMOTYPE_HUNTINGRIFLE: qty = 10;         break;
 	case AMMOTYPE_RIFLE    : qty = 10;            break;
 	case AMMOTYPE_SHOTGUN  : qty = 5;             break;
 	case AMMOTYPE_MAGNUM   : qty = 5;             break;
@@ -20347,6 +20357,12 @@ s32 weaponGetPickupAmmoQty(struct weaponobj *weapon)
 		case AMMOTYPE_SHOCK:        qty = 10;          break;
 		case AMMOTYPE_SHOCKORB:     qty = 10;          break;
 		case AMMOTYPE_DMR:          qty = 15;          break;
+		// The fork's own four, whose absence left a pickup at one round; the
+		// figures and the reason for them are at ammocrateGetPickupAmmoQty().
+		case AMMOTYPE_RAIL:         qty = 2;           break;
+		case AMMOTYPE_AM99:         qty = 5;           break;
+		case AMMOTYPE_KAR98:        qty = 5;           break;
+		case AMMOTYPE_HUNTINGRIFLE: qty = 10;          break;
 		case AMMOTYPE_RIFLE:        qty = 20;          break;
 		case AMMOTYPE_SHOTGUN:      qty = 10;          break;
 		case AMMOTYPE_FARSIGHT:     qty = 4;           break;
@@ -20375,6 +20391,10 @@ s32 weaponGetPickupAmmoQty(struct weaponobj *weapon)
 		case AMMOTYPE_SHOCK:      qty = 10;          break;
 		case AMMOTYPE_SHOCKORB:   qty = 10;          break;
 		case AMMOTYPE_DMR:        qty = 15;          break;
+		case AMMOTYPE_RAIL:      qty = 2;           break;
+		case AMMOTYPE_AM99:      qty = 5;           break;
+		case AMMOTYPE_KAR98:     qty = 5;           break;
+		case AMMOTYPE_HUNTINGRIFLE: qty = 10;       break;
 		case AMMOTYPE_RIFLE:      qty = 10;          break;
 		case AMMOTYPE_SHOTGUN:    qty = 5;           break;
 		case AMMOTYPE_FARSIGHT:   qty = 4;           break;

@@ -180,6 +180,15 @@ grep -qF 'f32 ammodistlist[NUM_AMMOTYPES]' "$ROOT/src/game/bot.c" || fail "botFi
 grep -qF 'ammoproplist[33]' "$ROOT/src/game/bot.c" && fail "a bot's ammo-type array is sized by the pre-Rail-Laser count again"
 grep -qF 'ammotype < ARRAYCOUNT(ammoproplist)' "$ROOT/src/game/bot.c" || fail "a bot's ammo type indexes those arrays unbounded"
 grep -qF 'ammoheldarr[NUM_AMMOTYPES]' "$ROOT/src/include/types.h" || fail "a player's held-ammo array is not NUM_AMMOTYPES wide"
+# What a pickup hands over, which is not the same table: propobj.c's three pickup
+# quantity switches each start at one round and name only the types they know, so
+# AMMOTYPE_RAIL gave a single charge per crate until it was named in all three.
+between=$(grep -Ec "case AMMOTYPE_RAIL *: *qty = " "$ROOT/src/game/propobj.c")
+if [ "$between" -lt 3 ]; then
+	fail "the Rail-Laser's ammunition hand-out is missing from $((3 - between)) of its 3 quantity tables"
+fi
+grep -qF 'ammopickupRead(AMMOTYPE_RAIL, WEAPON_RAILLASER,' "$ROOT/port/src/raillaser.c" \
+	|| fail "nothing asks what a Moonrailer pickup actually hands over, so a table row can go missing in silence"
 
 # The same count on the wire. The local-player block carried only the ROM's 33
 # ammo types, so a client's ammoheldarr[AMMOTYPE_RAIL] was never compared with
