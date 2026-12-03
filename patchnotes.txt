@@ -40,6 +40,10 @@
 #
 # mod-base 69
 
+notes 151 2026-12-03
+New weapon: the Plasma Pistol, the tranquiliser gun's body firing plasma. The primary fires a bolt a round from a ten-round magazine; on the secondary, holding the trigger spends the magazine a round at a time, and letting go spits a ball worth half a damage for every round that built it, five at the full. A charge cut short by a reload, a switch or death is spent. Bolts, beams and orbs all draw from the one plasma pool.
+Shock Rifle: both modes now draw that shared pool - the beam magazine is 20, the orb magazine is 5, and reloading an orb costs five plasma. The ammunition reads plasma rounds everywhere now.
+
 notes 150 2026-12-02
 New weapon: the hunting rifle, the GoldenEye sniper rifle's mesh with the scope removed, built in, with its own numbers - two damage a shot, no auto aim on the unscoped shot, five rounds in the magazine and fifteen in reserve, a 45-tick window, one round to a press, with the DMR-392's gunshot, and a slight 1.5x ADS on the secondary.
 

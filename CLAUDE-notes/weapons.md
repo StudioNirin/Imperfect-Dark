@@ -1554,3 +1554,95 @@ the built-in view mesh resolving with model packs off, the ADS zoom and the firi
 numbers (two damage, five-round magazine, fifteen in reserve, 45-tick window, no
 auto aim), the simulant's row through the scorer, both widths of a saved setup,
 and the stock sniper and AR34 unchanged.
+
+## One plasma pool: the Bowcaster and both Shock Rifle modes (2026-12-03)
+
+The three plasma shots in the game drew three pools; they draw one now. The
+Shock Rifle's beam and orb both name `AMMOTYPE_BOWCASTER` in their ammo rows, so
+the Bowcaster's hundred-round pool is the Shock's reserve too, and the two
+ammunition types the Shock used to carry (`AMMOTYPE_SHOCK`, `AMMOTYPE_SHOCKORB`)
+are dead holes kept for the arrays that are indexed by type. The type's word is
+the same in both languages now ("plasma round" / "plasma rounds"), so the HUD
+reads the same whether the bolt or the beam spent it.
+
+The Shock's magazines moved with the merger: the beam's is 20 (was 50 - half
+the pool a shot used to be able to spend in one clip) and the orb's is 5, and
+an orb costs five of the shared plasma to reload. The per-round reload price is
+new: `struct inventory_ammo` gained a `reloadcost` field, and `bgun0f098df8()`
+(the reload's take-from-reserve) reads it instead of the fixed one it used to
+move. Everything else pays one; only the orb row prices up. `--test-shock`
+(`tools/ci/shock.sh`) runs 50 checks, the merged rows and the priced reload
+among them.
+
+The level's own ammunition crates follow the pool: `ammoHandlePickup()` re-keys
+a Shock cell or orb crate onto `AMMOTYPE_BOWCASTER`, so the box beside a Shock
+Rifle fills the same hundred rounds as the Bowcaster's and the pistol's, and it
+says "some plasma rounds" doing it (`ammotypePortNames()` gives the two dead
+types the one plasma label, and the determiner switch folds them into the
+Bowcaster's case). The re-key is only the give: the weapon the crate hands over
+is still the one its own type names, so a Shock crate tops up the Shock rather
+than the crossbow twin.
+
+## The plasma pistol: the tranquiliser's body, plasma bolts, and a charge you hold (2026-12-03)
+
+`WEAPON_PLASMAPISTOL` (0x91) is this fork's ninth own gun: the tranquiliser
+gun's body (`FILE_GDRUGGUN`, which is in the executable - the first fork gun
+that needs no model pack at all) with plasma work in it. The primary
+(`invfunc_plasma_bolt`) fires the Bowcaster's bolt - one damage, the Bowcaster's
+speed (traveldist 20) and voice (SFX_8056), the Falcon 2's trigger (recovery 16
+with unk24 3 and unk25 5, and unk27 0, no `FUNCFLAG_ONEPRESS`: a held trigger
+repeats and a quick tap re-presses sooner than the sniper family allows). Both
+modes draw the shared plasma pool the merger put under the Bowcaster and the
+Shock Rifle: `invammo_plasma`, a ten-round magazine, a hundred carried.
+
+The secondary (`invfunc_plasma_charge`) is a Mauler-shaped hold with the
+Rail-Laser's gate turned inside out. `plasmaPistolTick()`
+(`port/src/plasmapistol.c`, called beside `bgunTickMaulerCharge()`) spends the
+magazine from the press: the first round at once, one more every 12 ticks to
+the clip's ten, so a full charge is a hold just under two seconds.
+`plasmaPistolCharging()` holds the shot in `bgunTickIncAttackingShoot()`'s
+SHOOT_0 while the trigger is down - the Rail-Laser fires mid-press at the top
+of its charge; the pistol holds to the release, so the press buys exactly the
+charge the hold got, however little. Letting go passes the shot. The shot-start
+sets `hand->primetimer60 = -1` as its marker - a trigger still held past the
+shot must not start a second one - and `bgunSetTriggerOn()` clears the marker on
+the next press, with the tick sweeping the field and the marker back to zero
+after the shot. A charge interrupted by reload, switch or death is spent, not
+refunded. A shot started by the dedicated alt-fire button selecting the charge
+without a trigger press is a tap: the tick buys its one round there, so the
+selection never fires the row's fallback damage for free.
+
+The charge rides to the shot in `hand->matmot1` in whole rounds (1..10, the
+Mauler's field but not the Mauler's continuous scale) and through the gset byte
+the Mauler's charge rides on: `unk5e`/`unk063a` carry rounds * 10 (written in
+`gsetPopulateFromCurrentPlayer()` and at the orb's spawn in bondgun.c), and
+`gsetGetDamage()` reads the byte back at a twentieth a point - half a damage a
+round, so a tap is 0.5 and the full ten are 5, the Shock orb's direct figure.
+A byte of nothing - a simulant's orb, which never charges - falls back to the
+row's 1. The release bills nothing: `shockAmmoCostForFunc()` answers 0 for this
+gun's secondary, because the magazine paid on the way up, and a cost of 0 is
+what lets a full charge fire from the empty clip the draining left.
+
+The orb is `WEAPON_PLASMAORB` (0x92), its own number so the Shock Rifle's
+detonation test in `objDamage()` - which names `WEAPON_SHOCKORB` only - cannot
+find it: a beam stops on a charge orb rather than popping it, and an orb whose
+timer runs out fizzles where the Shock's would explode. In flight it is the
+Shock's orb's picture (the hidden ball mesh under the boltbeam's blue glow,
+SFX_8073 on launch, the 45-unit sphere the beam's test and hits read), flying
+between the Shock's lob and the bolt's line (traveldist 14, timer60 240). While
+the charge builds, the same glow sprite waits at the muzzle and swells with it
+(10 units plus 2.5 a round, `plasmaPistolChargeGlow()`): drawn in
+`boltbeamsRender()` - the world's beam pass, where the camera matrices are the
+world's - through `gunfxOrbGlow()`, the wrapper around the static
+`orbGlowRender()`.
+
+The charge is the player's own press. The act layer keeps simulants on the
+primary (the botinv row asks for no secondary ammunition, and `bot.c` leaves a
+bot's gunfunc at the primary), the pistol's Combat Simulator row (0x59) stocks
+the shared pool, and a landed orb never becomes an inventory item (inv.c,
+activemenu.c). `--test-plasmapistol` (`tools/ci/plasmapistol.sh`) runs 38
+runtime checks - the two rows, the gate in its states, the charge byte's
+arithmetic, the arena and bot rows, the Shock's side of the merger - and both
+widths of a saved setup (version 16, the pistol's curated-list bit); the gate
+additionally pins where the byte is written and read and that nothing near the
+detonation names the pistol's orb.
