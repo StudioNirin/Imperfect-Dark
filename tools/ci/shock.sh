@@ -362,6 +362,14 @@ FLASHSPEED=$(awk -F',' '/^[[:space:]]*\/\*26\*\// { v = $10; gsub(/[^0-9.]/, "",
 # The sender's bound must stay the table's own size, as on the receiver.
 grep -qF 'type >= NUM_EXPLOSIONTYPES || !netEvHostRecording()' "$ROOT/port/src/net/netevents.c" \
 	|| fail "the net sender bounds explosions by a stale maximum, so a Shockflash burst never reaches clients"
+# And the receiver's PARSE gate, which b38830f10's message claimed already
+# accepted the table (it checked the apply gate and missed this one): a second
+# live game found the blast still dropped, malformed, at this literal. Both
+# wire bounds must be the table's own size; no gate may use a stale maximum.
+grep -qF 'e->s0 >= NUM_EXPLOSIONTYPES || e->s0 == EXPLOSIONTYPE_BULLETHOLE' "$ROOT/port/src/net/netevents.c" \
+	|| fail "the net receiver parses explosions by a stale maximum, so a Shockflash burst is dropped as malformed on every client"
+! grep -q 'EXPLOSIONTYPE_HUGE25 ||' "$ROOT/port/src/net/netevents.c" \
+	|| fail "a stale EXPLOSIONTYPE_HUGE25 bound is back on the wire, and type 26 dies on it"
 # And the orb must hurt what it touches. Its row carries 2.5 direct-hit damage
 # from the start, but the chr-hit branch it described ("stage 2") was never
 # written: orbs passed through bodies and spent nothing. The orb now launches

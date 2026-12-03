@@ -5066,3 +5066,37 @@ projectile is made (and that path is the only one a remote player's shot
 ever reaches - a client makes no projectiles, C11 - so online the panel's
 shot column was structurally empty for them before). The gate's client
 row showing shots 0 through its first run was this bug, not the wire.
+
+## Every event type is bounded three times, and a fix must say so three times (2026-12-03)
+
+The report was the 2026-11-28 one again: a Shock Rifle orb's blast showed on
+the host and nothing on any client, after the fix that was supposed to have
+ended it. It had fixed one of the three places a NETEV_EXPLOSION type passes:
+
+- the sender, `netEvExplosion()` - its stale `EXPLOSIONTYPE_HUGE25` became
+  `NUM_EXPLOSIONTYPES` (b38830f10);
+- the receiver's parse, `netEvParse()` - a type outside the range makes the
+  whole event read as malformed and it dies before the queue. This one still
+  bounded at HUGE25, and the commit message's "the receiver already accepts
+  the table" was checked against the wrong gate;
+- the apply, the `NETEV_EXPLOSION` case - which was the gate the message
+  looked at, and it was and is the table's own size.
+
+So the blast recorded and shipped again, and 26 still failed to parse on
+every client. The parse gate bounds by `NUM_EXPLOSIONTYPES` now too. Both
+bounds sit in the shock.sh gate (each condition grepped by its exact form,
+plus a grep that no `EXPLOSIONTYPE_HUGE25 ||` survives on the wire): a
+numbered table shared by two machines is three gates, and pinning the one
+you just fixed is how the second one stays stale for a week.
+
+The reproduction worth keeping: stage 0x32, both seats given a Shock Rifle
+with the shared pool filled (`--net-test-give "200,0x8a,-0x88"` - the orb's
+pool is AMMOTYPE_BOWCASTER, so the Bowcaster's row carries it), the script
+taps the alt button (raw 0x20 - CONT_L, not the 0x1000 a libultra reflex
+would reach for; the button names are in include/PR/os_cont.h) for four
+ticks to put the right hand on the orb, then holds the trigger (0x2000 =
+CONT_G). Orbs burst on their own timer, and the two summary lines say the
+whole story: the host's events line counts them recorded (8 in a 1500-frame
+run), the client's line shows them applied and the malformed counter. That
+run read `explosion 0/0, malformed 24` before the parse bound and
+`explosion 8/8, malformed 0` after it.

@@ -1677,7 +1677,13 @@ static s32 netEvParse(struct netbuf *b, struct netevc *e)
 			netReadPos(b, e->p2);
 		}
 
-		if (e->s0 <= EXPLOSIONTYPE_NONE || e->s0 > EXPLOSIONTYPE_HUGE25 || e->s0 == EXPLOSIONTYPE_BULLETHOLE
+		// The same bound the sender (netEvExplosion) and the apply below use.
+		// It used to be EXPLOSIONTYPE_HUGE25, and b38830f10 fixed that stale
+		// literal on the sender while claiming this one already accepted the
+		// table - it named the apply gate, which does, and missed this one.
+		// The fork's EXPLOSIONTYPE_SHOCKFLASH (26) parsed as malformed here,
+		// so an orb's blast was still dropped on every client.
+		if (e->s0 <= EXPLOSIONTYPE_NONE || e->s0 >= NUM_EXPLOSIONTYPES || e->s0 == EXPLOSIONTYPE_BULLETHOLE
 				|| e->s1 < 0 || e->s1 >= g_Vars.roomcount || e->a < -1 || e->a >= MAX_MPCHRS
 				|| ((e->flags & 1) && (e->flags & 6) != 6)) {
 			return 0;

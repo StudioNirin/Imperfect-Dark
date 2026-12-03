@@ -1646,3 +1646,16 @@ arithmetic, the arena and bot rows, the Shock's side of the merger - and both
 widths of a saved setup (version 16, the pistol's curated-list bit); the gate
 additionally pins where the byte is written and read and that nothing near the
 detonation names the pistol's orb.
+
+## The blast dropped again: the net receiver's parse gate still knew only 25 types (2026-12-03)
+
+The 2026-11-28 fix above widened the sender and claimed the receiver already
+accepted the table - true of the apply gate, missed of the parse gate in
+`netEvParse()`, which refused the whole event as malformed before it was
+queued. A live game found the blast invisible again exactly as before the
+fix. The parse gate bounds by `NUM_EXPLOSIONTYPES` now, and the shock.sh
+gate pins both wire bounds, not just the sender's; the full story and the
+headless reproduction (give 0x8a with the -0x88 ammo carry, alt-tap 0x20 to
+arm the orb, and read the client's applied/malformed counters) are in
+netplay.md "Every event type is bounded three times".
+
