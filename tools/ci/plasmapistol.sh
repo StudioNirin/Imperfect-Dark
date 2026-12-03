@@ -80,11 +80,11 @@ grep -qF '#define MPWEAPON_PLASMAPISTOL     (MPWEAPON_HUNTINGRIFLE + 1)' "$ROOT/
 	|| fail "the pistol's arena row is not the row after the hunting rifle's"
 grep -qF '#define MPSETUP_VERSION_PLASMAPISTOL 16' "$ROOT/src/include/constants.h" \
 	|| fail "the saved-setup version for the pistol's curated-list bit is not 16"
-grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PLASMAPISTOL' "$ROOT/src/include/constants.h" \
+grep -qF '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_BATTLERIFLE' "$ROOT/src/include/constants.h" \
 	|| fail "the newest setup format is not the one that stores the pistol's bit"
 grep -qF '&& (weaponnum) != WEAPON_PLASMAORB))' "$ROOT/src/include/constants.h" \
 	|| fail "the charge orb is cycleable: a landed shot could become a held gun"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 9' "$ROOT/port/src/geguns.c" \
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 10' "$ROOT/port/src/geguns.c" \
 	|| fail "the fork-gun count the GE table asserts against did not follow the pistol's row"
 
 # ---------------------------------------------------------------------------

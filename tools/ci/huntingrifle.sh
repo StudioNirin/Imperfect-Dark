@@ -177,7 +177,7 @@ grep -qF '#define MODEL_PD_HUNTINGRIFLE       (MODEL_PD_KAR98 + 1)' "$ROOT/src/i
 	|| fail "the model state is not the one after the KAR-98's"
 grep -qF '_Static_assert(MODEL_PD_HUNTINGRIFLE < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the hunting rifle's model state below the remake's models"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 9' "$ROOT/port/src/geguns.c" \
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 10' "$ROOT/port/src/geguns.c" \
 	|| fail "the assert on how many fork rows follow GoldenEye's did not follow the ninth"
 
 # ---------------------------------------------------------------------------
@@ -195,9 +195,9 @@ grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/i
 	|| fail "a saved setup is not written at the newest width"
 grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 51' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 52' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new curated-list bit"
-grep -qE '^#define NETLP_NUMAMMO +41' "$ROOT/port/include/net/netsnap.h" \
+grep -qE '^#define NETLP_NUMAMMO +42' "$ROOT/port/include/net/netsnap.h" \
 	|| fail "the local-player block does not carry every ammo type there is"
 
 # ---------------------------------------------------------------------------

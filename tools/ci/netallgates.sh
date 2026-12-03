@@ -28,7 +28,12 @@ GATES=${GATES:-"netclocktest netsessiontest netplayertest netsnaptest netammotes
 rungate() {
 	local t=$1 s0 rc
 	s0=$(date +%s)
-	SDL_VIDEODRIVER=offscreen timeout 3600 tools/ci/$t.sh > build/gate-$t.log 2>&1
+	# 1200 s, not the hour this used to allow: the slowest gate here
+	# (netscenariotest, netcontenttest) finishes inside 25 min even when the
+	# box is busy, and a gate that passes that is stuck, not slow - the old
+	# 3600 cap let one hung gate burn an hour of a sweep that already takes
+	# hours.
+	SDL_VIDEODRIVER=offscreen timeout 1200 tools/ci/$t.sh > build/gate-$t.log 2>&1
 	rc=$?
 	echo "exit $rc ($(( $(date +%s) - s0 )) s)"
 	return $rc

@@ -151,7 +151,7 @@ between=$(grep -cF 'version >= MPSETUP_VERSION_WIDEDIFFICULTY ? 4 : 3' "$ROOT/sr
 if [ "$between" -lt 2 ]; then
 	fail "only $between of the 2 difficulty widths weigh the new version, so a saved set is read shifted"
 fi
-grep -qF '#define NET_PROTOCOL_VERSION 51' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 52' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new difficulty tiers"
 
 # ---------------------------------------------------------------------------

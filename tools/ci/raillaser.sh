@@ -220,7 +220,7 @@ grep -qF 'sp130 = 85.0f;' "$ROOT/src/game/gunfx.c" \
 # 41: the ROM's 33 plus Rail, Bowcaster, Shock, the Shock Rifle's orb, the
 # DMR-392's rounds, the AM-99's, the KAR-98's and the hunting rifle's.
 # netents.c asserts this equals NUM_AMMOTYPES.
-grep -qE '^#define NETLP_NUMAMMO +41' "$ROOT/port/include/net/netsnap.h" \
+grep -qE '^#define NETLP_NUMAMMO +42' "$ROOT/port/include/net/netsnap.h" \
 	|| fail "the local-player block does not carry every ammo type there is"
 grep -qF '_Static_assert(NETLP_NUMAMMO == NUM_AMMOTYPES' "$ROOT/port/src/net/netents.c" \
 	|| fail "nothing keeps the wire's ammo width equal to the game's"

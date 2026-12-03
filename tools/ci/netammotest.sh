@@ -86,11 +86,12 @@ fi
 
 # The other appended types travel in the same array, and the respawn sweep must
 # not zero them as types nobody is recorded as holding. The width is the game's
-# whole ammo table (netsnap.h: 41 since the AM-99, KAR-98 and hunting rifle
-# pools were appended), so a block cut back to the ROM's count would leave a
+# whole ammo table (netsnap.h: 42 since the battle rifle's pool was appended
+# on top of the AM-99's, KAR-98's and hunting rifle's), so a block cut back to
+# the ROM's count would leave a
 # client's HUD reading zero for every fork reserve.
-grep -qE '^#define NETLP_NUMAMMO +41' "$ROOT/port/include/net/netsnap.h" \
-	|| fail 'the local-player block no longer carries the game\'s whole ammo table'
+grep -qE '^#define NETLP_NUMAMMO +42' "$ROOT/port/include/net/netsnap.h" \
+	|| fail "the local-player block no longer carries the game's whole ammo table"
 grep -qF 'bool ammotypesheld[NUM_AMMOTYPES]' "$ROOT/src/game/player.c" \
 	|| fail 'a respawn still wipes the fork reserves'
 
