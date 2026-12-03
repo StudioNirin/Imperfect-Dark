@@ -2387,28 +2387,38 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		}
 	}
 
-	// --test-flash N (pdmain.c): the DMR-392 equipped in the right hand at
-	// frame N-6 and held for one frame at frame N, so a headless run fires a
-	// fork gun at a known frame - a --screenshot-frame at the same frame is
-	// the picture of the shot. The equip six frames ahead lets the switch
-	// land before the press, and the reserve ammo fill is what the spawn does.
-	// Debug aid only, off without the flag.
+	// --test-flash N (pdmain.c): a gun equipped in the right hand at frame N-6
+	// and pressed from frame N for --test-flash-hold frames, so a headless run
+	// fires a fork gun at a known frame - a --screenshot-frame at the shot's
+	// frame is the picture of the shot. The gun is the DMR-392 the aid was
+	// written for unless --test-flash-weapon names another; the hold is one
+	// frame unless told, and a charging gun wants a hold past its charge - the
+	// Moonrailer's own shot in Instagib completes six frames in. The equip six
+	// frames ahead lets the switch land before the press, and the reserve ammo
+	// fill is what the spawn does. Debug aid only, off without the flag.
 	if (g_ModTestFlash && g_Vars.lvframenum == g_ModTestFlashFrame - 6
 			&& g_Vars.currentplayernum == 0
 			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {
-		invGiveSingleWeapon(WEAPON_DMR392);
-		bgunSetAmmoQuantity(AMMOTYPE_DMR,
-				bgunGetAmmoCapacityForWeapon(WEAPON_DMR392, 0));
-		bgunEquipWeapon2(HAND_RIGHT, WEAPON_DMR392);
-		sysLogPrintf(LOG_NOTE, "test-flash: DMR-392 equipped at %d", g_Vars.lvframenum);
+		const s32 flashwpn = g_ModTestFlashWeapon >= 0 ? g_ModTestFlashWeapon : WEAPON_DMR392;
+		const s32 flashammo = bgunGetAmmoTypeForWeapon(flashwpn, FUNC_PRIMARY);
+
+		invGiveSingleWeapon(flashwpn);
+		if (flashammo >= 0) {
+			bgunSetAmmoQuantity(flashammo, bgunGetAmmoCapacityForWeapon(flashwpn, 0));
+		}
+		bgunEquipWeapon2(HAND_RIGHT, flashwpn);
+		sysLogPrintf(LOG_NOTE, "test-flash: weapon 0x%x equipped at %d", flashwpn, g_Vars.lvframenum);
 	}
 
 	if (g_ModTestFlash && g_Vars.currentplayernum == 0
 			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED
-			&& g_Vars.lvframenum == g_ModTestFlashFrame) {
+			&& g_Vars.lvframenum >= g_ModTestFlashFrame
+			&& g_Vars.lvframenum < g_ModTestFlashFrame + g_ModTestFlashHold) {
 		movedata.triggeron = true;
-		sysLogPrintf(LOG_NOTE, "test-flash: trigger at %d (wpn %d)",
-				g_Vars.lvframenum, bgunGetWeaponNum(HAND_RIGHT));
+		if (g_Vars.lvframenum == g_ModTestFlashFrame) {
+			sysLogPrintf(LOG_NOTE, "test-flash: trigger at %d (wpn %d, hold %d)",
+					g_Vars.lvframenum, bgunGetWeaponNum(HAND_RIGHT), g_ModTestFlashHold);
+		}
 	}
 #endif
 	bgunTickGameplay(movedata.triggeron);

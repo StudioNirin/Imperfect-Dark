@@ -450,8 +450,13 @@ extern bool g_ModFalconDebug; // autopunch and lunge trace for the gates
 // --test-flash N: hold the trigger in for one frame at level frame N, so a
 // headless run fires the gun it is holding and a --screenshot-frame can be
 // taken of it. Debug aid only; reads the frame like --test-sprint does.
+// --test-flash-weapon names the gun equipped for it (default the DMR-392 the
+// aid was written for) and --test-flash-hold says how many frames the press is
+// held, so a gun that charges has room to reach full before the shot.
 extern bool g_ModTestFlash;
 extern s32 g_ModTestFlashFrame;
+extern s32 g_ModTestFlashWeapon;
+extern s32 g_ModTestFlashHold;
 #endif
 s32 modGetSpawnWeapon(void);
 bool modCanChrSpawnArmed(void);

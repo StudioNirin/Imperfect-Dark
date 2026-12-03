@@ -1502,6 +1502,10 @@ would have put in it - and the trigger is held for one frame at frame N. A
 `--screenshot-frame N` at the same frame is the picture of the shot. The flash
 itself fires off the same shot path as any other gun, so in game the flash
 follows the shot; the flag only gives the shot a known frame to be looked at.
+`--test-flash-weapon 0x87` names another gun to equip and fire (the Moonrailer's
+lance was photographed this way) and `--test-flash-hold K` holds the press for
+K frames, since a charging gun only fires once the charge completes - six in
+Instagib, which is the harness that arms the player and lets the equip stick.
 
 `--test-dmr392` (`tools/ci/dmr392.sh`) runs 43 checks: the rule read off the
 engine's own ready gate in five trigger states with the stock sniper and the

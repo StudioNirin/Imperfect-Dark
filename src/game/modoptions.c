@@ -258,6 +258,8 @@ bool modIsMeleeComboEnabled(void)
 bool g_ModFalconDebug = false; // --falcon-debug: autopunch + lunge tracing, see pdmain.c
 bool g_ModTestFlash = false;   // --test-flash N: fire once at level frame N, see pdmain.c
 s32 g_ModTestFlashFrame = -1;
+s32 g_ModTestFlashWeapon = -1; // --test-flash-weapon N: the gun, -1 the DMR-392
+s32 g_ModTestFlashHold = 1;    // --test-flash-hold N: frames the press is held
 #endif
 
 /**
