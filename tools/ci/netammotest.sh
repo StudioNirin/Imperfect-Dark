@@ -84,10 +84,13 @@ else
 	fail "the client's Rail reserve was never reconciled: ${line:-no local-block line for 0x21}"
 fi
 
-# The other two appended types travel in the same array, and the respawn
-# sweep must not zero them as types nobody is recorded as holding.
-grep -qE '^#define NETLP_NUMAMMO +37' "$ROOT/port/include/net/netsnap.h" \
-	|| fail 'the local-player block is back to the ROM ammo count'
+# The other appended types travel in the same array, and the respawn sweep must
+# not zero them as types nobody is recorded as holding. The width is the game's
+# whole ammo table (netsnap.h: 41 since the AM-99, KAR-98 and hunting rifle
+# pools were appended), so a block cut back to the ROM's count would leave a
+# client's HUD reading zero for every fork reserve.
+grep -qE '^#define NETLP_NUMAMMO +41' "$ROOT/port/include/net/netsnap.h" \
+	|| fail 'the local-player block no longer carries the game\'s whole ammo table'
 grep -qF 'bool ammotypesheld[NUM_AMMOTYPES]' "$ROOT/src/game/player.c" \
 	|| fail 'a respawn still wipes the fork reserves'
 
