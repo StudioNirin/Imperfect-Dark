@@ -13055,6 +13055,7 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 			case WEAPON_DRAGON:
 			case WEAPON_K7AVENGER:
 			case WEAPON_AR34:
+			case WEAPON_BATTLERIFLE: // hosts itself, so named beside the AR34 (data.h)
 			case WEAPON_SUPERDRAGON:
 			case WEAPON_REAPER:
 			case WEAPON_FARSIGHT:

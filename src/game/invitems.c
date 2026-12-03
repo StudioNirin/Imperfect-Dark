@@ -5715,12 +5715,165 @@ struct weapon invitem_plasmaorb = {
 	// out and fizzles (propobj.c's tick case).
 	WEAPONFLAG2_NOPICKUPINFLIGHT, // flags2: a spent orb is never a pickup
 };
-#endif
 
+/*
+ * The Battle Rifle: Perfect Dark's own M16 file (FILE_GM16 - the model the
+ * stock AR53 wears, complete with its rigged muzzle-flash parts), fired as a
+ * burst rifle with its own numbers - a three-round burst at a press (what is
+ * left of the magazine when fewer than three are), 1.5 damage a round, a
+ * thirty-tick window before the next, a thirty-six-round magazine and a
+ * hundred-and-twenty reserve, and a 1.5x ADS on the secondary. The GoldenEye
+ * XBLA AR33 is the same model; drawing the PD file gives it without a mesh
+ * pack, without a fit, and with a muzzle flash that is the ROM's own rather
+ * than one a pack has to replace. The primary is a three-round burst
+ * (FUNCFLAG_BURST3) that fires one burst to a press (FUNCFLAG_ONEPRESS, so the
+ * trigger has to be let go before the next); with fewer than three rounds in
+ * the magazine it fires what is left - the burst gate spends one round at a
+ * time and ends the burst on the third. The gate is a SHOOT_SINGLE rule: the
+ * AR53's own BURST3 sits on an automatic row and does nothing there
+ * (bondgun.c returns before the burst logic for automatics). Rounds inside a
+ * burst fall three ticks apart by the gate's own spacing; the half-second wait
+ * belongs between bursts, and the row's window carries it - unk24 6 + unk25 10
+ * + recoverytime60 14 = 30 ticks, and with ONEPRESS that window is exactly the
+ * press-to-press wait. The secondary is ADS: the hunting rifle's slight 1.5x
+ * zoom (zoomfov 40) held while it is selected, no scope overlay -
+ * INVAIMFLAG_MANUALZOOM stays off. Thirty-six rounds of its own pool
+ * (AMMOTYPE_BATTLERIFLE) in the magazine, a hundred and twenty in reserve.
+ */
+struct invaimsettings invaimsettings_battlerifle = {
+	40, // zoomfov: the hunting rifle's slight 1.5x zoom, held while selected
+	3,
+	8,
+	15,
+	0.9721,
+	0.9767,
+	SIGHTTRACKTYPE_DEFAULT,
+	5,
+	INVAIMFLAG_AUTOAIM | INVAIMFLAG_ACCURATESINGLESHOT, // the AR34's aim: auto aim on, accurate single
+};
+
+struct weaponfunc_shootsingle invfunc_battlerifle_burst = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_128, // name: the MagSec's "3 Shot Burst", kept: it is what it does
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_BURST3 | FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	14, // recoverytime60: with unk24 6 + unk25 10, a 30-tick window (0.5 s)
+	1.5f, // damage: per round, so a clean burst carries four and a half
+	8, // spread: the AR34's
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8059, // shootsound: the AR34's own report
+	1, // penetration
+};
+
+struct weaponfunc_shootsingle invfunc_battlerifle_ads = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_103, // name: replaced by "ADS" in battlerifleInitNames
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	NULL, // fire animation
+	FUNCFLAG_BURST3 | FUNCFLAG_ONEPRESS, // the same burst, fired while zoomed
+	&invrecoilsettings_default,
+	14, // recoverytime60: the same 30-tick window
+	1.5f, // damage
+	8, // spread
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8059, // shootsound: the AR34's own report
+	1, // penetration
+};
+
+struct inventory_ammo invammo_battlerifle = {
+	AMMOTYPE_BATTLERIFLE,
+	CASING_RIFLE,
+	36, // clip size: thirty-six rounds
+	NULL, // reload animation: none, as the AR53's own row has none
+	0, // flags
+};
+
+/*
+ * The AR53's own part visibility list. The ROM defines it below, beside the
+ * rows that name it; the battle rifle's row above them names the same list -
+ * it wears the same file - so the definition moves up here, where C wants it
+ * before the use. One array, one definition.
+ */
 struct modelpartvisibility invpartvisibility_classic[] = {
 	{ MODELPART_GUN_MUZZLEFLASH1, false },
 	{ 255 },
 };
+
+struct weapon invitem_battlerifle = {
+	FILE_GM16, // hi model: the PD M16 file, as the AR53 wears it
+	FILE_GM16, // lo model: the same file - the AR53 has no separate distant one
+	NULL, // equip animation: the AR53 has none either
+	NULL, // unequip animation
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_battlerifle_burst, &invfunc_battlerifle_ads }, // functions
+	&invammo_battlerifle, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_battlerifle,
+	6, // muzzlez: the M16 file's own, as the AR53 row has it
+	11, // posx
+	-19.2, // posy
+	-21.5, // posz
+	1, // sway
+	NULL, // gunviscmds
+	invpartvisibility_classic, // part visibility: the M16 file's parts, as the AR53's
+	L_GUN_056, // short name: replaced by "Battle Rifle" in battlerifleInitNames
+	L_GUN_056, // name: replaced by "Battle Rifle" in battlerifleInitNames
+	L_GUN_000, // manufacturer
+	L_GUN_000, // description: replaced by one of its own in battlerifleInitNames
+	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_DUALWIELD | WEAPONFLAG_00008000 | WEAPONFLAG_DETERMINER_S_AN | WEAPONFLAG_DETERMINER_F_AN,
+	0, // flags2
+	0, // unequipped reload index
+	0, // pickup sound
+	WEAPONFLAG3_CHRSHOTBEAM, // flags3: a simulant's or a remote player's burst draws its tracers
+};
+
+/**
+ * Give the battle rifle its own name and description, and its secondary the
+ * name "ADS" rather than the ROM's "Use Scope" the row starts with.
+ */
+void battlerifleInitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	// No bare `return` here: commands.h redefines it as an AI-script macro.
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("Battle Rifle\n");
+		g_Weapons[WEAPON_BATTLERIFLE]->name = name;
+		g_Weapons[WEAPON_BATTLERIFLE]->shortname = name;
+
+		name = langAddPortText("Perfect Dark's own M16 - the model the AR53 "
+				"wears - fired as a burst rifle. It fires a three-round burst "
+				"to a press, and the trigger has to be let go before the next; "
+				"a burst spends what is left of the magazine when fewer than "
+				"three rounds remain. The secondary mode is a slight zoom "
+				"(ADS), held while it is selected.\n");
+		g_Weapons[WEAPON_BATTLERIFLE]->description = name;
+
+		name = langAddPortText("ADS");
+		invfunc_battlerifle_ads.base.base.name = name;
+	}
+}
+#endif
 
 struct gunviscmd gunviscmds_classicpistol[] = {
 	gunviscmd_sethidden(MODELPART_HAND_LEFT)
@@ -7811,6 +7964,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_HUNTINGRIFLE     ] = &invitem_huntingrifle,
 	[WEAPON_PLASMAPISTOL     ] = &invitem_plasmapistol,
 	[WEAPON_PLASMAORB        ] = &invitem_plasmaorb,
+	[WEAPON_BATTLERIFLE      ] = &invitem_battlerifle,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,

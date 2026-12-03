@@ -45,6 +45,14 @@ void kar98SelfTest(void);
  */
 void huntingrifleSelfTest(void);
 
+/**
+ * The battle rifle's own checks: its number and burst flags read off the
+ * engine's own burst and ready gates, 1.5 damage, the thirty-tick window, the
+ * thirty-six-round magazine of its own pool, the ADS zoom, the M16 file it
+ * wears as the AR53's, the untouched AR34 and the saved-setup width.
+ */
+void battlerifleSelfTest(void);
+
 
 #ifdef __cplusplus
 }

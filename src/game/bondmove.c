@@ -2387,37 +2387,44 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		}
 	}
 
-	// --test-flash N (pdmain.c): a gun equipped in the right hand at frame N-6
-	// and pressed from frame N for --test-flash-hold frames, so a headless run
-	// fires a fork gun at a known frame - a --screenshot-frame at the shot's
-	// frame is the picture of the shot. The gun is the DMR-392 the aid was
-	// written for unless --test-flash-weapon names another; the hold is one
+	// --test-flash N (pdmain.c): a gun equipped in the right hand from frame
+	// N-30 and pressed from frame N for --test-flash-hold frames, so a headless
+	// run fires a fork gun at a known frame - a --screenshot-frame at the
+	// shot's frame is the picture of the shot. The gun is the DMR-392 the aid
+	// was written for unless --test-flash-weapon names another; the hold is one
 	// frame unless told, and a charging gun wants a hold past its charge - the
-	// Moonrailer's own shot in Instagib completes six frames in. The equip six
-	// frames ahead lets the switch land before the press, and the reserve ammo
-	// fill is what the spawn does. Debug aid only, off without the flag.
-	if (g_ModTestFlash && g_Vars.lvframenum == g_ModTestFlashFrame - 6
-			&& g_Vars.currentplayernum == 0
-			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {
-		const s32 flashwpn = g_ModTestFlashWeapon >= 0 ? g_ModTestFlashWeapon : WEAPON_DMR392;
-		const s32 flashammo = bgunGetAmmoTypeForWeapon(flashwpn, FUNC_PRIMARY);
-
-		invGiveSingleWeapon(flashwpn);
-		if (flashammo >= 0) {
-			bgunSetAmmoQuantity(flashammo, bgunGetAmmoCapacityForWeapon(flashwpn, 0));
-		}
-		bgunEquipWeapon2(HAND_RIGHT, flashwpn);
-		sysLogPrintf(LOG_NOTE, "test-flash: weapon 0x%x equipped at %d", flashwpn, g_Vars.lvframenum);
-	}
-
+	// Moonrailer's own shot in Instagib completes six frames in. The equip runs
+	// every frame of the window rather than once, and the window starts thirty
+	// frames ahead rather than six: the gun switch is an animation of its own,
+	// and a scenario re-arms its players on respawn (Instagib hands the
+	// Moonrailer), so a single early ask lands too late and a sim's bullet
+	// undoes it besides. The engine's own switch is idempotent once landed, so
+	// asking repeatedly costs nothing. Debug aid only, off without the flag.
 	if (g_ModTestFlash && g_Vars.currentplayernum == 0
 			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED
-			&& g_Vars.lvframenum >= g_ModTestFlashFrame
+			&& g_Vars.lvframenum >= g_ModTestFlashFrame - 30
 			&& g_Vars.lvframenum < g_ModTestFlashFrame + g_ModTestFlashHold) {
-		movedata.triggeron = true;
-		if (g_Vars.lvframenum == g_ModTestFlashFrame) {
-			sysLogPrintf(LOG_NOTE, "test-flash: trigger at %d (wpn %d, hold %d)",
-					g_Vars.lvframenum, bgunGetWeaponNum(HAND_RIGHT), g_ModTestFlashHold);
+		const s32 flashwpn = g_ModTestFlashWeapon >= 0 ? g_ModTestFlashWeapon : WEAPON_DMR392;
+
+		if (bgunGetWeaponNum(HAND_RIGHT) != flashwpn) {
+			const s32 flashammo = bgunGetAmmoTypeForWeapon(flashwpn, FUNC_PRIMARY);
+
+			invGiveSingleWeapon(flashwpn);
+			if (flashammo >= 0) {
+				bgunSetAmmoQuantity(flashammo, bgunGetAmmoCapacityForWeapon(flashwpn, 0));
+			}
+			bgunEquipWeapon2(HAND_RIGHT, flashwpn);
+			if (g_Vars.lvframenum == g_ModTestFlashFrame - 30) {
+				sysLogPrintf(LOG_NOTE, "test-flash: weapon 0x%x wanted at %d", flashwpn, g_Vars.lvframenum);
+			}
+		}
+
+		if (g_Vars.lvframenum >= g_ModTestFlashFrame) {
+			movedata.triggeron = true;
+			if (g_Vars.lvframenum == g_ModTestFlashFrame) {
+				sysLogPrintf(LOG_NOTE, "test-flash: trigger at %d (wpn %d, hold %d)",
+						g_Vars.lvframenum, bgunGetWeaponNum(HAND_RIGHT), g_ModTestFlashHold);
+			}
 		}
 	}
 #endif
@@ -2488,15 +2495,16 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 			zoomfov = currentPlayerGetGunZoomFov();
 		}
 
-		// The AR34, the Moonrailer, the DMR-392, the AM-99, the KAR-98 and
-		// the hunting rifle all put their zoom on the secondary function:
-		// selecting it winds the view in to the aim setting's zoomfov, while
-		// the aim input stays a plain aim.
+		// The AR34, the Moonrailer, the DMR-392, the AM-99, the KAR-98, the
+		// hunting rifle and the battle rifle all put their zoom on the
+		// secondary function: selecting it winds the view in to the aim
+		// setting's zoomfov, while the aim input stays a plain aim.
 		if ((weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_AR34
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_DMR392
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_AM99
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_KAR98
 					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_HUNTINGRIFLE
+					|| weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_BATTLERIFLE
 					|| raillaserOwn(bgunGetWeaponNum(HAND_RIGHT)))
 				&& g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_SECONDARY) {
 			zoomfov = currentPlayerGetGunZoomFov();

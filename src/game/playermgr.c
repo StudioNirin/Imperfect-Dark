@@ -930,6 +930,13 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		// tranquiliser answers.
 		model = MODEL_CHRDRUGGUN;
 		break;
+	case WEAPON_BATTLERIFLE:
+		// The battle rifle rides with the AR53's held model, straight above:
+		// both name Perfect Dark's own M16 file, so this is exactly what a
+		// remote player grips when they hold it, and the hands grip it at the
+		// same scale.
+		model = MODEL_CHRM16;
+		break;
 	case WEAPON_COMBATKNIFE:      model = MODEL_CHRKNIFE; break;
 	case WEAPON_TRANQUILIZER:     model = MODEL_CHRDRUGGUN; break;
 	case WEAPON_PSYCHOSISGUN:     model = MODEL_CHRDRUGGUN; break;

@@ -104,6 +104,11 @@ void gemodelsRefresh(void)
 		g_Weapons[WEAPON_HUNTINGRIFLE]->hi_model = (u16) huntingrifleviewfileid;
 		g_Weapons[WEAPON_HUNTINGRIFLE]->lo_model = (u16) huntingriflelodfileid;
 	}
+
+	// The battle rifle needs no alias: it wears FILE_GM16 directly, Perfect
+	// Dark's own M16 file - the model the AR53 carries, in the ROM, in the
+	// XBLA look's HD swap, and in every mod. Its checks live in
+	// battlerifleSelfTest() below.
 }
 
 #define KAR98_CHECK(cond, what) \
@@ -464,10 +469,11 @@ void kar98SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 12 file names NUM_MPWEAPONS - 3 rows (the chain in
-		// mpsetupfileLoadWad: the KAR-98's, the hunting rifle's and the plasma
-		// pistol's rows all postdate it), so only those come from the file.
-		for (i = 0; i < NUM_MPWEAPONS - 3; i++) {
+		// A version 13 file names NUM_MPWEAPONS - 4 rows (the chain in
+		// mpsetupfileLoadWad: the KAR-98's, the hunting rifle's, the plasma
+		// pistol's and the battle rifle's rows all postdate it), so only those
+		// come from the file; the rest are the loader's selected-by-default.
+		for (i = 0; i < NUM_MPWEAPONS - 4; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -652,9 +658,9 @@ void huntingrifleSelfTest(void)
 	HUNTINGRIFLE_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own row - now one below the plasma pistol's - its
-	// own floor model, nothing unlocking it.
-	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 2
+	// Combat Simulator: its own row - one below the plasma pistol's, and two
+	// below the newest row - its own floor model, nothing unlocking it.
+	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 3
 			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].weaponnum == WEAPON_HUNTINGRIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_HUNTINGRIFLE].model == playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE),
 			"the Combat Simulator has its own row, one below the pistol's, on the same floor model");
@@ -719,7 +725,11 @@ void huntingrifleSelfTest(void)
 	{
 		bool shifted = false;
 
-		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+		// A version 14 file names NUM_MPWEAPONS - 3 rows (the chain in
+		// mpsetupfileLoadWad); only those come from the file, and the three
+		// rows after them - the hunting rifle's own included - read back as
+		// the loader's selected-by-default.
+		for (i = 0; i < NUM_MPWEAPONS - 3; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -735,6 +745,344 @@ void huntingrifleSelfTest(void)
 		sysLogPrintf(LOG_NOTE, "huntingrifle test: %d of %d checks failed", failed, checks);
 	} else {
 		sysLogPrintf(LOG_NOTE, "huntingrifle test: all %d checks as expected", checks);
+	}
+}
+
+#define BATTLERIFLE_CHECK(cond, what) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "battlerifle test: ok   %s", what); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "battlerifle test: FAIL %s", what); \
+			failed++; \
+		} \
+	} while (0)
+
+/**
+ * The burst gate, asked directly: how many rounds the engine will take before
+ * it ends this press's burst. `beforeshots` is the engine's own counter of
+ * rounds already out of this press; `sinceprev` is the frames since the last
+ * round, which the gate's own three-tick gap checks against; `cliprounds` is
+ * what the magazine holds. The answers: 1 fire, 0 wait, 2 the burst is over,
+ * -1 the magazine cannot pay.
+ */
+static s32 battlerifleBurst(s32 weaponnum, s32 funcnum, s32 beforeshots, s32 sinceprev, s32 cliprounds)
+{
+	struct hand hand;
+	static struct player fake;
+	struct player *realscene = g_Vars.currentplayer;
+	const struct weapon *gun = g_Weapons[weaponnum];
+	struct weaponfunc *func;
+
+	if (gun == NULL || gun->functions[funcnum] == NULL) {
+		return -99;
+	}
+
+	func = gun->functions[funcnum];
+
+	memset(&hand, 0, sizeof(hand));
+	hand.gset.weaponnum = weaponnum;
+	hand.gset.weaponfunc = funcnum;
+	hand.burstbullets = beforeshots;
+	hand.stateframes = sinceprev;
+	hand.triggeron = true;
+	hand.stateflags = HANDSTATEFLAG_00000010;
+	hand.loadedammo[0] = cliprounds;
+	hand.ammotypes[0] = gun->ammos[0] != NULL ? gun->ammos[0]->type : -1;
+
+	// The gate reads the scene for two things - whether the shot is aimed and
+	// whose gun controller to time - and the self-test runs before a level has
+	// made one. A zeroed player answers both innocently: not aiming, no
+	// controller state. It is put back before the call returns.
+	if (realscene == NULL) {
+		memset(&fake, 0, sizeof(fake));
+		g_Vars.currentplayer = &fake;
+	}
+
+	{
+		const s32 verdict = bgun0f09a3f8(&hand, func);
+
+		g_Vars.currentplayer = realscene;
+		return verdict;
+	}
+}
+
+/**
+ * Is the gun ready to take a shot? The same question huntingrifleGate() asks
+ * of the ready gate, for this gun's window: 30 ticks between presses, with
+ * the trigger's release as the price of the next one.
+ */
+static bool battlerifleGate(s32 weaponnum, s32 funcnum, s32 afterframes, bool released, bool on)
+{
+	struct hand hand;
+	struct handweaponinfo info;
+	const struct weapon *gun = g_Weapons[weaponnum];
+	struct weaponfunc_shoot *func;
+
+	if (gun == NULL || gun->functions[funcnum] == NULL) {
+		return false;
+	}
+
+	func = (struct weaponfunc_shoot *) gun->functions[funcnum];
+
+	memset(&hand, 0, sizeof(hand));
+	memset(&info, 0, sizeof(info));
+	info.definition = (struct weapon *) gun;
+	hand.gset.weaponnum = weaponnum;
+	hand.stateframes = afterframes;
+	hand.triggerreleased = released;
+	hand.triggeron = on;
+
+	return bgun0f09aba4(&hand, &info, HAND_RIGHT, func);
+}
+
+// The AR53's part visibility list, defined in invitems.c beside the rows that
+// name it; the battle rifle's self-test checks that its row names the same one.
+extern struct modelpartvisibility invpartvisibility_classic[];
+
+void battlerifleSelfTest(void)
+{
+	const struct weapon *gun = g_Weapons[WEAPON_BATTLERIFLE];
+	const struct weapon *ar34 = g_Weapons[WEAPON_AR34];
+	const struct weapon *ar53 = g_Weapons[WEAPON_AR53];
+	const struct weaponfunc_shoot *burst;
+	const struct weaponfunc_shoot *ads;
+	const struct weaponfunc_shoot *ar34auto;
+	struct aibotweaponpreference pref;
+	struct savebuffer written;
+	struct savebuffer readback;
+	s32 pri1;
+	s32 pri2;
+	s32 ar34pri1;
+	s32 ar34pri2;
+	u8 keep[NUM_MPWEAPONS];
+	s32 checks = 0;
+	s32 failed = 0;
+	s32 i;
+
+	BATTLERIFLE_CHECK(gun != NULL && gun->functions[FUNC_PRIMARY] != NULL
+			&& gun->functions[FUNC_SECONDARY] != NULL && ar34 != NULL
+			&& ar34->functions[FUNC_PRIMARY] != NULL && ar53 != NULL,
+			"the battle rifle exists with two firing modes, and the AR34 and AR53 have rows");
+
+	if (gun == NULL || gun->functions[FUNC_PRIMARY] == NULL
+			|| gun->functions[FUNC_SECONDARY] == NULL || ar34 == NULL
+			|| ar34->functions[FUNC_PRIMARY] == NULL || ar53 == NULL) {
+		sysLogPrintf(LOG_NOTE, "battlerifle test: %d of %d checks failed", failed + 1, checks);
+		return;
+	}
+
+	burst = (const struct weaponfunc_shoot *) gun->functions[FUNC_PRIMARY];
+	ads = (const struct weaponfunc_shoot *) gun->functions[FUNC_SECONDARY];
+	ar34auto = (const struct weaponfunc_shoot *) ar34->functions[FUNC_PRIMARY];
+	pref = AIBOTPREF(WEAPON_BATTLERIFLE);
+
+	// The number: the fork's tenth gun, appended past the plasma pistol's, and
+	// its own host rather than an alias of the AR34's - which is why every
+	// site that keys the AR34 names this one too.
+	BATTLERIFLE_CHECK(WEAPON_BATTLERIFLE == 0x93 && weaponHost(WEAPON_BATTLERIFLE) == WEAPON_BATTLERIFLE
+			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 1,
+			"the number is 0x93, it hosts itself, and its Combat Simulator row is last");
+
+	// What the gun is: a three-round burst (FUNCFLAG_BURST3) to one press of
+	// the trigger (FUNCFLAG_ONEPRESS), on both modes. The burst rule lives in
+	// the single-shot machinery - the gate returns before it for automatics,
+	// which is why the AR34's own BURST3 flag does nothing on its row.
+	BATTLERIFLE_CHECK(burst->base.type == INVENTORYFUNCTYPE_SHOOT_SINGLE
+			&& ads->base.type == INVENTORYFUNCTYPE_SHOOT_SINGLE,
+			"both modes are the engine's single shot: the burst gate only counts on this type");
+	BATTLERIFLE_CHECK((burst->base.flags & FUNCFLAG_BURST3) != 0
+			&& (ads->base.flags & FUNCFLAG_BURST3) != 0,
+			"both modes carry the three-round burst flag");
+	BATTLERIFLE_CHECK((burst->base.flags & FUNCFLAG_ONEPRESS) != 0
+			&& (ads->base.flags & FUNCFLAG_ONEPRESS) != 0,
+			"and both carry the one-press flag: the trigger has to be let go");
+
+	// The burst itself, off the engine's own gate. Rounds go three ticks
+	// apart; the third ends the burst; a short magazine spends what is left.
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 0, 30, 36) == 1
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 3, 36) == 1,
+			"the first round fires, and the second fires once the gate's three ticks are out");
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 0, 36) == 0,
+			"the second round waits while the gap is still running");
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, 3, 36) == 2,
+			"the third round ends the burst: a held trigger takes no fourth");
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 0, 30, 2) == 1
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 3, 1) == 1
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, 3, 0) == -1,
+			"a burst of two rounds left spends two and stops, and an empty clip is refused");
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_AR34, FUNC_PRIMARY, 2, 30, 30) == 1,
+			"and the AR34's row, being an automatic, is past the burst gate altogether: its own cadence is untouched");
+
+	// The window between presses: unk24 6 + unk25 10 + recoverytime60 14 = 30
+	// ticks, a half second at 60; and with ONEPRESS that window is the price
+	// of the next press, which only a released trigger pays.
+	BATTLERIFLE_CHECK(burst->unk24 + burst->unk25 + burst->recoverytime60 == 30
+			&& ads->unk24 + ads->unk25 + ads->recoverytime60 == 30,
+			"a 30-tick window (0.5 s) between presses, on both modes");
+	BATTLERIFLE_CHECK(battlerifleGate(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 60, true, true),
+			"a fresh press past the window is ready");
+	BATTLERIFLE_CHECK(!battlerifleGate(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 60, false, true),
+			"the same trigger still held from the last burst is not: it has to be let go");
+	BATTLERIFLE_CHECK(!battlerifleGate(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 10000, false, true),
+			"and holding it forever never takes the next burst either");
+	BATTLERIFLE_CHECK(battlerifleGate(WEAPON_BATTLERIFLE, FUNC_SECONDARY, 60, true, true)
+			&& !battlerifleGate(WEAPON_BATTLERIFLE, FUNC_SECONDARY, 10000, false, true),
+			"the ADS mode follows the same rule");
+	BATTLERIFLE_CHECK((ar34auto->base.flags & FUNCFLAG_ONEPRESS) == 0,
+			"and the AR34 carries no one-press flag of its own");
+
+	// The shot's numbers: 1.5 damage a round, the AR34's spread and
+	// penetration, and the AR34's own report.
+	BATTLERIFLE_CHECK(burst->damage == 1.5f && ads->damage == 1.5f
+			&& burst->spread == ar34auto->spread && burst->penetration == ar34auto->penetration,
+			"the round is the AR34's with 1.5 damage: a clean burst carries four and a half");
+	BATTLERIFLE_CHECK(burst->shootsound == SFX_8059 && ads->shootsound == SFX_8059
+			&& burst->shootsound == ar34auto->shootsound,
+			"and its report is the AR34's own");
+
+	// The ammunition: thirty-six rounds of its own pool in the magazine, a
+	// hundred and twenty in reserve, and a crate of a full magazine.
+	BATTLERIFLE_CHECK(gun->ammos[0] != NULL && gun->ammos[1] == NULL
+			&& gun->ammos[0]->type == AMMOTYPE_BATTLERIFLE && gun->ammos[0]->clipsize == 36,
+			"the magazine holds thirty-six rounds of the battle rifle's own ammunition");
+	BATTLERIFLE_CHECK(bgunGetCapacityByAmmotype(AMMOTYPE_BATTLERIFLE) == 120,
+			"the reserve is a hundred and twenty rounds, the pool's own capacity");
+	{
+		s32 crateqty = 0;
+		s32 missionqty = 0;
+		s32 matchqty = 0;
+
+		ammopickupRead(AMMOTYPE_BATTLERIFLE, WEAPON_BATTLERIFLE, &crateqty, &missionqty, &matchqty);
+
+		BATTLERIFLE_CHECK(crateqty == 36 && missionqty == 36 && matchqty == 36,
+				"a crate is a magazine of thirty-six rounds, and a battle rifle off the floor comes with thirty-six in a mission and in a match");
+	}
+
+	// The ADS: the hunting rifle's slight 1.5x (zoomfov 40), held while the
+	// secondary is selected, with no scope overlay - and the AR34's auto aim,
+	// which the hunting rifle deliberately dropped and this gun keeps.
+	BATTLERIFLE_CHECK(gun->aimsettings != NULL && ar34->aimsettings != NULL
+			&& gun->aimsettings->zoomfov == 40
+			&& (gun->aimsettings->flags & INVAIMFLAG_MANUALZOOM) == 0,
+			"the zoom is a slight 1.5x (zoomfov 40), with no scope overlay");
+	BATTLERIFLE_CHECK((gun->aimsettings->flags & INVAIMFLAG_AUTOAIM) != 0,
+			"and the shot keeps the AR34's auto aim");
+	BATTLERIFLE_CHECK((gun->flags3 & WEAPONFLAG3_CHRSHOTBEAM) != 0,
+			"the row carries the flag that lets a remote player's burst draw tracers");
+
+	// The reload: nothing at all - the M16 file has no magazine node to swap,
+	// and the AR53 equips without an animation either. The pose is the AR53's
+	// own, since it is the AR53's file.
+	BATTLERIFLE_CHECK(gun->ammos[0]->reload_animation == NULL
+			&& gun->equip_animation == NULL && gun->unequip_animation == NULL
+			&& gun->pritosec_animation == NULL && gun->sectopri_animation == NULL
+			&& gun->gunviscmds == NULL && gun->partvisibility == invpartvisibility_classic,
+			"no reload, no equip animation, no visibility script - as the AR53's row has them");
+	BATTLERIFLE_CHECK(gun->posx == ar53->posx && gun->posy == ar53->posy
+			&& gun->posz == ar53->posz && gun->muzzlez == ar53->muzzlez,
+			"the pose is the AR53's own, since it is the AR53's file");
+
+	// The model: Perfect Dark's own M16 file, the one the AR53 wears - no
+	// alias, no pack, no model state of its own. What the XBLA look swaps in
+	// for the AR53 it swaps in for this gun too, because they name one file.
+	BATTLERIFLE_CHECK((s32) gun->hi_model == FILE_GM16 && (s32) gun->lo_model == FILE_GM16,
+			"the first-person and distant rows name the PD M16 file, as the AR53's do");
+	BATTLERIFLE_CHECK(playermgrGetModelOfWeapon(WEAPON_BATTLERIFLE) == MODEL_CHRM16,
+			"a body holding the battle rifle holds the M16's held model");
+
+	// Simulants: AICANUSE for the third-person pose, and a preference row.
+	BATTLERIFLE_CHECK((gun->flags & WEAPONFLAG_AICANUSE) != 0,
+			"a simulant can hold it");
+	BATTLERIFLE_CHECK(botinvGetNumWeaponPreferences() > WEAPON_BATTLERIFLE
+			&& pref.unk00 > 0 && pref.unk01 > 0 && pref.haspriammogoal,
+			"a simulant's preference table reaches it and gives its shot a score");
+	botinvScoreWeaponByItself(NULL, WEAPON_BATTLERIFLE, FUNC_PRIMARY, -1, false, &pri1, &pri2);
+	botinvScoreWeaponByItself(NULL, WEAPON_AR34, FUNC_PRIMARY, -1, false, &ar34pri1, &ar34pri2);
+	BATTLERIFLE_CHECK(pri1 > 0 && pri1 == ar34pri1,
+			"a simulant's scorer wants it, on the AR34's figures rather than a borrowed case");
+	BATTLERIFLE_CHECK(pref.targetammopri <= bgunGetCapacityByAmmotype(AMMOTYPE_BATTLERIFLE)
+			&& pref.criticalammopri > 0
+			&& pref.criticalammopri <= pref.targetammopri,
+			"its ammunition goals sit inside the hundred-and-twenty-round reserve, the critical one below the goal");
+
+	// Combat Simulator: its own row, last, its own floor model, and half the
+	// reserve at the spawn.
+	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 1
+			&& g_MpWeapons[MPWEAPON_BATTLERIFLE].weaponnum == WEAPON_BATTLERIFLE
+			&& (s32) g_MpWeapons[MPWEAPON_BATTLERIFLE].model == playermgrGetModelOfWeapon(WEAPON_BATTLERIFLE),
+			"the Combat Simulator has its own row, last, on the same floor model");
+	BATTLERIFLE_CHECK(g_MpWeapons[MPWEAPON_BATTLERIFLE].priammotype == AMMOTYPE_BATTLERIFLE
+			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_BATTLERIFLE].unlockfeature)
+			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_BATTLERIFLE]),
+			"its spot stocks its own pool and nothing unlocks it");
+	BATTLERIFLE_CHECK(g_MpWeapons[MPWEAPON_BATTLERIFLE].priammoqty == 60
+			&& bgunGetSpawnAmmoQuantity(&g_MpWeapons[MPWEAPON_BATTLERIFLE], AMMOTYPE_BATTLERIFLE, false)
+					== bgunGetCapacityByAmmotype(AMMOTYPE_BATTLERIFLE),
+			"a spawn hands over the row's sixty doubled to the whole hundred-and-twenty-round reserve, which the magazine then fills itself from");
+
+	// Its host is the control: the AR34 keeps its own files, its clip, the
+	// shared rifle pool and its automatic row.
+	BATTLERIFLE_CHECK((s32) ar34->hi_model == FILE_GAR34 && (s32) ar34->lo_model == FILE_GAR34LOD
+			&& ar34->ammos[0]->clipsize == 30 && ar34->ammos[0]->type == AMMOTYPE_RIFLE,
+			"the AR34 keeps its own two files, its thirty-round clip and the shared rifle pool");
+	BATTLERIFLE_CHECK((ar34auto->base.type & 0xff00) == (INVENTORYFUNCTYPE_SHOOT_AUTOMATIC & 0xff00),
+			"and its primary is still the automatic the burst gate ignores");
+
+	// Saved setup: the curated list is one bit per row, this one newest.
+	memcpy(keep, g_MpWeaponSetRandomFilters, sizeof(keep));
+
+	for (i = 0; i < NUM_MPWEAPONS; i++) {
+		g_MpWeaponSetRandomFilters[i] = (i % 3) != 0;
+	}
+
+	savebufferClear(&written);
+	mpsetupfileSaveWad(&written, MPSETUP_VERSION_LATEST);
+	savebufferClear(&readback);
+	memcpy(readback.bytes, written.bytes, MPSETUP_BLOCKSIZE);
+	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
+	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_LATEST);
+
+	{
+		bool shifted = false;
+
+		for (i = 0; i < NUM_MPWEAPONS; i++) {
+			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
+				shifted = true;
+			}
+		}
+
+		BATTLERIFLE_CHECK(!shifted,
+				"a current setup saves and reads every row back at its own place");
+	}
+
+	savebufferClear(&written);
+	mpsetupfileSaveWad(&written, MPSETUP_VERSION_BATTLERIFLE - 1);
+	savebufferClear(&readback);
+	memcpy(readback.bytes, written.bytes, MPSETUP_BLOCKSIZE);
+	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
+	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_BATTLERIFLE - 1);
+
+	{
+		bool shifted = false;
+
+		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
+				shifted = true;
+			}
+		}
+
+		BATTLERIFLE_CHECK(!shifted && g_MpWeaponSetRandomFilters[MPWEAPON_BATTLERIFLE] != 0,
+				"a version 16 setup reads its own rows back unshifted, with the battle rifle's selected");
+	}
+
+	memcpy(g_MpWeaponSetRandomFilters, keep, sizeof(keep));
+
+	if (failed) {
+		sysLogPrintf(LOG_NOTE, "battlerifle test: %d of %d checks failed", failed, checks);
+	} else {
+		sysLogPrintf(LOG_NOTE, "battlerifle test: all %d checks as expected", checks);
 	}
 }
 

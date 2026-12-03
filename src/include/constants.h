@@ -420,10 +420,13 @@ s32 langpackIsCjk(void);
 // The hunting rifle's own rounds: five in the magazine, fifteen in reserve,
 // its own pool for the same reason (invitems.c).
 #define AMMOTYPE_HUNTINGRIFLE 0x28
+// The battle rifle's own rounds: thirty-six in the magazine, a hundred and
+// twenty in reserve, its own pool for the same reason (invitems.c).
+#define AMMOTYPE_BATTLERIFLE  0x29
 // Every ammo type the game can hold: g_AmmoTypes (bondgun.c), the player's
 // ammoheldarr (types.h) and the randomizer's carry-over copy (modrun.c) all
 // have to be this wide, and the _Static_assert by g_AmmoTypes says so
-#define NUM_AMMOTYPES         (AMMOTYPE_HUNTINGRIFLE + 1)
+#define NUM_AMMOTYPES         (AMMOTYPE_BATTLERIFLE + 1)
 
 // GoldenEye's golden bullets (its AMMO_GGUN), which only its Golden Gun
 // fires, in the port. The dart row is GoldenEye's leftover AMMO_DARTS, which
@@ -3574,7 +3577,9 @@ s32 langpackIsCjk(void);
 // and the plasma pistol (WEAPON_PLASMAPISTOL), the ninth. Its orb shot has
 // no row: the number fires, it is never held.
 #define MPWEAPON_PLASMAPISTOL     (MPWEAPON_HUNTINGRIFLE + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_PLASMAPISTOL + 1)
+// and the battle rifle (WEAPON_BATTLERIFLE), the tenth.
+#define MPWEAPON_BATTLERIFLE      (MPWEAPON_PLASMAPISTOL + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_BATTLERIFLE + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5180,6 +5185,13 @@ enum weaponnum {
 	// a collectible, and its damage can be read off the shot rather than the
 	// row. Appended, so no existing weapon number moves.
 	/*0x92*/ WEAPON_PLASMAORB,
+	// The battle rifle (invitems.c): Perfect Dark's own M16 file, the model
+	// the stock AR53 wears - with its own numbers. A three-round burst at a
+	// press (what is left of the magazine when fewer than three are), 1.5
+	// damage a round, a thirty-tick window before the next, a thirty-six-round
+	// magazine and a hundred-and-twenty reserve, and a 1.5x ADS on the
+	// secondary. Appended, so no existing weapon number moves.
+	/*0x93*/ WEAPON_BATTLERIFLE,
 #endif
 	NUM_WEAPONS
 };
@@ -5765,8 +5777,14 @@ enum weaponnum {
 // back selected.
 #define MPSETUP_VERSION_PLASMAPISTOL 16
 
+// File format version that stores a bit for the battle rifle's row too
+// (MPWEAPON_BATTLERIFLE), one more bit shifting everything after it; an older
+// file is read at the width it was written at and the row it cannot name reads
+// back selected.
+#define MPSETUP_VERSION_BATTLERIFLE 17
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PLASMAPISTOL
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_BATTLERIFLE
 
 #endif
 

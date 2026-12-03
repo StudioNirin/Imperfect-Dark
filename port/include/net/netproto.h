@@ -302,7 +302,12 @@
 //    pool (AMMOTYPE_HUNTINGRIFLE, 0x28), so ammoheld[] grows from 40 entries
 //    to all 41 and the block is 752 rather than 750 bytes; two more bytes after
 //    byte 68 move every later field again. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 51
+// 52 (the battle rifle): its own ammunition pool (AMMOTYPE_BATTLERIFLE, 0x29)
+//    grows ammoheld[] from 41 entries to all 42 - the block is 754 and the
+//    bytes after it move again - and its Combat Simulator row appends one bit
+//    to RULES' randomfilters, whose width a peer reads first. Same refusal
+//    for older peers.
+#define NET_PROTOCOL_VERSION 52
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2

@@ -10124,6 +10124,9 @@ void bgunCreateFx(struct hand *hand, s32 handnum, struct weaponfunc *funcdef, s3
 		case WEAPON_DRAGON:
 		case WEAPON_K7AVENGER:
 		case WEAPON_AR34:
+		case WEAPON_BATTLERIFLE:
+			// The battle rifle hosts itself (data.h), so its number has to be
+			// named where the AR34's is - the tracer the local player sees.
 		case WEAPON_SUPERDRAGON:
 		case WEAPON_REAPER:
 		case WEAPON_SNIPERRIFLE:
@@ -15682,6 +15685,7 @@ struct ammotype g_AmmoTypes[] = {
 	{ 10,           0, 0  }, // AMMOTYPE_AM99: the AM-99's own rounds, five in the clip (invitems.c)
 	{ 10,           0, 0  }, // AMMOTYPE_KAR98: the KAR-98's own rounds, one in the clip (invitems.c)
 	{ 15,           0, 0  }, // AMMOTYPE_HUNTINGRIFLE: the hunting rifle's own rounds, five in the clip (invitems.c)
+	{ 120,          0, 0  }, // AMMOTYPE_BATTLERIFLE: the battle rifle's own rounds, thirty-six in the clip (invitems.c)
 };
 
 _Static_assert(ARRAYCOUNT(g_AmmoTypes) == NUM_AMMOTYPES,

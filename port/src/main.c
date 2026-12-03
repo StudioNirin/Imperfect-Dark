@@ -119,6 +119,7 @@ s32 g_TestAm99 = false; // --test-am99: the three aliases, one round to a press,
 s32 g_TestKar98 = false; // --test-kar98: the three aliases, one round to a press, four damage, the one-round magazine, no auto aim, the built-in Moonrailer aliases, the untouched sniper and AR34 and saved-setup width (kar98SelfTest)
 s32 g_TestHuntingrifle = false; // --test-huntingrifle: the three aliases, one round to a press, two damage, the five-round magazine, the 45-tick window, the ADS zoom, the untouched sniper and AR34 and saved-setup width (huntingrifleSelfTest)
 s32 g_TestPlasmapistol = false; // --test-plasmapistol: the tranquiliser-body pistol, its shared pool, the charge's gate and byte, the orb's identity, the arena and bot rows and saved-setup width (plasmaPistolSelfTest)
+s32 g_TestBattlerifle = false; // --test-battlerifle: the burst gate's 1-1-1-2, the 30-tick one-press window, 1.5 damage, the thirty-six-round magazine, the ADS zoom, the M16 file it wears, the untouched AR34 and saved-setup width (battlerifleSelfTest)
 s32 g_TestBoltVoid = false; // --test-boltvoid: no-floor bridge crossing log (boltvoid.sh)
 s32 g_BoltTrace = false; // --bolt-trace: Bowcaster hit, rejection and bounce log (propobj.c)
 s32 g_TestSprint = false; // --test-sprint: a sprint, a trigger inside it, and a switch (lvTestSprintTick)
@@ -496,6 +497,11 @@ int main(int argc, const char **argv)
 	// damage byte, the arena and bot rows and the saved-setup codec
 	// (port/src/plasmapistol.c).
 	g_TestPlasmapistol = sysArgCheck("--test-plasmapistol");
+	// The battle rifle's own checks, beside the other fork guns' for the same
+	// reason: they ask the weapon table, the engine's own burst and ready
+	// gates, the M16 file it wears, the simulant's row and the saved-setup
+	// codec (port/src/gemodels.c).
+	g_TestBattlerifle = sysArgCheck("--test-battlerifle");
 	g_TestBoltVoid = sysArgCheck("--test-boltvoid");
 	g_BoltTrace = sysArgCheck("--bolt-trace");
 
@@ -521,6 +527,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestPlasmapistol) {
 		plasmaPistolSelfTest();
+	}
+
+	if (g_TestBattlerifle) {
+		battlerifleSelfTest();
 	}
 
 
