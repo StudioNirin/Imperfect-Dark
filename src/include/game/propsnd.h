@@ -25,6 +25,13 @@ void psStopOneShootChannel(struct prop *prop);
 // set by chrUpdateFireslot() around its shot sound: a shot replaces the chr's
 // oldest past the cap on sounds playing (propsnd.c psCreate())
 extern s32 g_PsShootReplaces;
+/**
+ * One channel's level, as a percentage of full, with the distance curve worked
+ * out again from that level. psSetVolume() takes a prop and so moves every sound
+ * the body is making; psCreate()'s vol argument does not survive the tick that
+ * psCreate itself runs. (propsnd.c: why this one clears PSFLAG2_0010.)
+ */
+void psSetChannelVolume(s32 channelnum, s32 volpercentage);
 #endif
 s16 psCreate(struct pschannel *channel, struct prop *prop, s16 soundnum, s16 padnum, s32 vol, u16 flags, u16 flags2, s32 type, struct coord *pos, f32 pitch, RoomNum *rooms, s32 room, f32 dist1, f32 dist2, f32 dist3);
 s32 psPlayFromProp(s32 channelnum, s16 soundnum, s32 vol, struct prop *prop, s16 type, u16 flags);

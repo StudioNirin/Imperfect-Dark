@@ -159,6 +159,20 @@ stops one of those hit sounds for its place (`bgunStopOneHitSound()`). A
 something "got worse since the online rooms". The player's own shot is
 `sndStart()` direct (two handles a hand), not capped by psCreate().
 
+A second copy of one shot's report - the DB-Shotgun's double, one blast of twelve
+whose two barrels have to be layered by hand (weapons.md) - lives under these same
+rules, with two things to know about it. `psCreate()`'s `vol` argument is no use
+for a sound with a position: psCreate ticks the channel once itself, and that tick
+reworks the volume from the channel's own full-level figure, so the number passed
+in is never heard. And the `PSFLAG_0400` a shot starts with turns into
+`PSFLAG2_0010`, "never work the volume out again", so a level given afterwards
+needs that flag off. `psSetChannelVolume()` does both for the one channel
+psCreate's return number named; `psSetVolume()`, the game's own, is by *prop* and
+would quiet the shot's own crack along with its body. Two shot channels from one
+shot are safe to start: `psStopOneShootChannel()` cuts one only once two are
+playing, so a crack and its body stand together and the next shot retires the
+older of the pair.
+
 ## A sequence's reads stay inside it (2026-10-11)
 
 The compact-MIDI reader (`n_csq.c`) follows whatever the data says: a loop's

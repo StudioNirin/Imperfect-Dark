@@ -639,6 +639,58 @@ void psSetVolume(struct prop *prop, s32 volpercentage)
 #ifndef PLATFORM_N64
 s32 g_PsShootReplaces = 0;
 
+/**
+ * One channel's level, as a percentage of full, with the distance curve worked
+ * out again from it.
+ *
+ * psSetVolume() is the game's own and takes a prop, so it moves every sound that
+ * body is making at once; the DB-Shotgun's double needs the second copy of its
+ * report under the first and the first left where it is (dbshotgun.h). And
+ * psCreate()'s vol argument is no use for a sound with a position: the channel is
+ * ticked once inside psCreate itself, and that tick recomputes the volume from
+ * the channel's own full-level figure (vol10), so the number passed in is gone
+ * before the sound is heard. This sets that figure and ticks again, which is how
+ * psModify() takes a GoldenEye volume for a sound that was started nowhere
+ * (below, and the comment there).
+ *
+ * The PSFLAG2_0010 that PSFLAG_0400 leaves behind means "never work the volume
+ * out again", so it comes off: the level has to be worked out once more, and what
+ * it gains on the way back is a pan that keeps up with the listener.
+ */
+void psSetChannelVolume(s32 channelnum, s32 volpercentage)
+{
+	struct pschannel *channel;
+
+	if (channelnum < 0 || channelnum >= CHANNELCOUNT()) {
+		return;
+	}
+
+	channel = &g_PsChannels[channelnum];
+
+	if (channel->flags & PSFLAG_FREE) {
+		return;
+	}
+
+	if (volpercentage > 100) {
+		volpercentage = 100;
+	}
+
+	channel->vol10 = volpercentage * AL_VOL_FULL / 100;
+	channel->flags2 &= ~PSFLAG2_0010;
+
+#if VERSION >= VERSION_NTSC_1_0
+	{
+		OSPri prevpri = osGetThreadPri(0);
+
+		osSetThreadPri(0, osGetThreadPri(&g_AudioManager.thread) + 1);
+		psTickChannel(channelnum);
+		osSetThreadPri(0, prevpri);
+	}
+#else
+	psTickChannel(channelnum);
+#endif
+}
+
 /** Whether psStopOneShootChannel() would stop one of prop's shot sounds now. */
 static bool psShootChannelToStop(struct prop *prop)
 {
