@@ -20,6 +20,7 @@
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
 #include "game/mplayer/setup.h"
+#include "game/player.h"
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
 #include "raillaser.h"
@@ -107,8 +108,11 @@ s32 g_PosePush = 0; // --test-anim-push FWD|BACK|LEFT|RIGHT: shove the body alon
 s32 g_TestDodge = false; // --test-dodge: the crouch double tap put through every direction (lvTestDodgeTick)
 s32 g_TestMpWeaponSets = false; // --test-mpweaponsets: the saved weapon sets' store (mpWeaponSetsSelfTest)
 s32 g_TestRandomGroups = false; // --test-randomgroups: the random weapon groups' store and the roll they steer (mpweaponfilters.c, mplayer.c)
+s32 g_TestSimList = false; // --test-simlist: the Add/Change Simulant list's interleaved difficulty order (setup.c)
+s32 g_TestDeathMenu = false; // --test-deathmenu: the death phase boundary (player.c)
 s32 g_TestStartArmed = false; // --test-startarmed: what a Start Armed spawn is handed, and how many of it (mpStartArmedSelfTest)
 s32 g_TestFixedLoadout = false; // --test-fixed-loadout: fixed-loadout mode locks and restore (fixedLoadoutSelfTest)
+s32 g_TestGunGame = false; // --test-gungame: the gun game ladder and its clamps (gungameSelfTest)
 s32 g_TestLoadout = false; // --test-loadout: Loadout mode's two rows and their defaults (mpLoadoutSelfTest)
 s32 g_TestRailLaser = false; // --test-raillaser: the Rail-Laser's row, number, charge and saved-setup width (raillaserSelfTest)
 s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, saved-setup width (shockSelfTest)
@@ -371,6 +375,8 @@ int main(int argc, const char **argv)
 	// the test's scratch file has to be the one it finds
 	g_TestMpWeaponSets = sysArgCheck("--test-mpweaponsets");
 	g_TestRandomGroups = sysArgCheck("--test-randomgroups");
+	g_TestSimList = sysArgCheck("--test-simlist");
+	g_TestDeathMenu = sysArgCheck("--test-deathmenu");
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsTestFile();
@@ -402,6 +408,14 @@ int main(int argc, const char **argv)
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsSelfTest();
+	}
+
+	if (g_TestDeathMenu) {
+		deathMenuSelfTest();
+	}
+
+	if (g_TestSimList) {
+		mpSimListSelfTest();
 	}
 
 	if (g_TestRandomGroups) {
@@ -448,6 +462,15 @@ int main(int argc, const char **argv)
 
 	if (g_TestRailLaser) {
 		raillaserSelfTest();
+	}
+
+	// The Gun Game ladder's checks: the table is a const, so nothing is
+	// restored - the checks are the feature's whole reach, read here for the
+	// same reason as the other --test-* flags (scenarios.c).
+	g_TestGunGame = sysArgCheck("--test-gungame");
+
+	if (g_TestGunGame) {
+		gungameSelfTest();
 	}
 
 	// The Shock Rifle's own checks, read beside the Rail-Laser's for the same

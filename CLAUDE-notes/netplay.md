@@ -1093,6 +1093,17 @@ progression").
     every player's pass, so the dead camera returns at once for any pass
     but this machine's own - resetting its state there put the host's
     watcher back on the floor's death camera every frame.
+- **The pause menu is open before the death prompt, too** (2026-12-04):
+  the prompt used to lock START for the whole sequence - the animation and
+  the black screen alike - so a dead player could read nothing while the
+  match went on. Both gates (the ESC injection and the pause body) now ask
+  `playerDeathRespawnPromptOn()` (player.c), the one phase boundary: off
+  while the death is unfinished and for netspec watchers, on exactly when
+  "Press START" renders - so a pause pressed during the fall opens the menu
+  and the same START does not respawn when the prompt appears (the
+  respawn's START check also refuses while a dialog is up). The prompt's
+  own condition went with it, and `mpRenderModalText` still renders it
+  verbatim; `deathmenutest.sh` pins both and runs `--test-deathmenu`.
   - *The last death.* On the host, the death that leaves nobody in play
     alive loses the mission (`netCoopPlayerDied` from
     `playerDieByShooter`; a seat being emptied is never it); the mission
@@ -3858,10 +3869,21 @@ there anyway. Packed commands grew from 32 to 36 bytes. Gate:
   decremented by `lvupdate60` never ran out for anyone but the local player.
   Charge it from the advance in `g_Vars.lvframe60` instead (`s_DeathClockFrame`
   in player.c), once per frame; Challenge inherited the fix.
+- **The trap, second one** (2026-12-04): at expiry `deadtimer` was left
+  negative, but the arm condition (`< 0`) is the same one that starts the
+  clock, so the next pass re-armed it into a fresh countdown and the client
+  showed 3/2/1 -> 3/2/1 for as long as it waited for the host to revive it.
+  Hosts never saw it - lv.c consumes `dostartnewlife` the same frame, and
+  `playerLoadDefaults()` resets the timer - but a client's own seat stays
+  dead until the host revives it ("a respawn is the host's"), so its loop
+  was the visible symptom. `deadtimer` is now `-2` once expired (`-1` is
+  not running, `-2` is expired and doing nothing), the arm checks `== -1`,
+  and a fresh life still resets to `-1`.
 - `tools/ci/lmsrespawntest.sh` runs two loopback pairs with
   `--net-test-scenario 7 --net-test-kill 1,600 --net-test-lives N` and checks
   the host's clock expires three seconds after it starts, the client follows,
-  and a one-life death starts no clock and gets no respawn.
+  the client logs exactly one `lms: death clock started` (no re-arm), and a
+  one-life death starts no clock and gets no respawn.
 
 ## A thrown Laptop Gun online (protocol 31, 2026-10-12)
 

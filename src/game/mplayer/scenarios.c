@@ -60,6 +60,32 @@ s32 g_InstagibCharge60 = TICKS(90);
 s32 g_LmsStartingLives = 3;
 
 /**
+ * The Gun Game ladder: the weapon each seat is on, bottom to top. ONE place to
+ * edit the weapon order. Every row is a WEAPON_* id from enum weaponnum in
+ * constants.h (not an MPWEAPON_* row index - this mode hands guns directly,
+ * not through the floor tables). The final row must be the unarmed punch: a
+ * kill with it wins the match.
+ */
+static const u8 g_GunGameLadder[] = {
+	WEAPON_FALCON2,        // 1  pistol
+	WEAPON_PLASMAPISTOL,   // 2  plasma pistol
+	WEAPON_MAGSEC4,        // 3  smg
+	WEAPON_HUNTINGRIFLE,   // 4  hunting rifle
+	WEAPON_BOWCASTER,      // 5  bowcaster
+	WEAPON_GESHOTGUN,      // 6  DB Shotgun
+	WEAPON_DMR392,         // 7  DMR
+	WEAPON_DEVASTATOR,     // 8  devastator
+	WEAPON_BATTLERIFLE,    // 9  battle rifle
+	WEAPON_AM99,           // 10  AM-99
+	WEAPON_RAILLASER,      // 11  Moonrailer
+	WEAPON_SHOCKRIFLE,     // 12  Shock Rifle
+	WEAPON_SHOTGUN,        // 13  shotgun
+	WEAPON_PLASMAPISTOL,   // 14  plasma pistol again
+	WEAPON_UNARMED,        // 15 final: fists
+};
+const s32 g_GunGameLadderLength = ARRAYCOUNT(g_GunGameLadder);
+
+/**
  * A fixed-loadout scenario dictates the guns: it clears the weapon slots (and
  * in Plasma Tag's case forces a movement option) when it is selected, and its
  * Weapons tab is greyed out. A player's own choices are kept here so leaving
@@ -80,7 +106,8 @@ static struct {
  */
 bool mpScenarioHasFixedLoadout(s32 scenario)
 {
-	return scenario == MPSCENARIO_INSTAGIB || scenario == MPSCENARIO_PLASMATEST;
+	return scenario == MPSCENARIO_INSTAGIB || scenario == MPSCENARIO_PLASMATEST
+		|| scenario == MPSCENARIO_GUNGAME;
 }
 
 /**
@@ -289,6 +316,7 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/lastmanstanding.inc"
 #include "scenarios/plasmaTag.inc"
 #include "scenarios/zombies.inc"
+#include "scenarios/gungame.inc"
 
 // Define the scenario callbacks
 struct mpscenario g_MpScenarios[] = {
@@ -441,6 +469,25 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		zombiesReadSave,
 		zombiesWriteSave,
+	}, {
+		&g_GunGameOptionsMenuDialog,
+		gungameInit,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		gungameRenderHud,
+		gungameCalculatePlayerScore,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
 	},
 };
 
@@ -456,6 +503,7 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, false }, // "One Shall Stand...", "One Shall Stand..." - patched by lmsInitNames()
 	{ 0, 0, 0, false }, // "Plasma Tag", "Plasma Tag" - patched by plasmaTagInitNames()
 	{ 0, 0, 0, false }, // "Zombies", "Zombies" - patched by zombiesInitNames()
+	{ 0, 0, 0, false }, // "Gun Game", "Gun Game" - patched by gungameInitNames()
 };
 
 // Both tables are indexed by scenario id, so a row added to one and not the
@@ -520,6 +568,20 @@ static void zombiesInitNames(void)
 	g_MpScenarioOverviews[MPSCENARIO_ZOMBIES].shortname = langAddPortText("Zombies\n");
 }
 
+/**
+ * Patch the Gun Game names with port text IDs. Called with the other fork
+ * modes' names before the scenario menu reads them.
+ */
+static void gungameInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_GUNGAME].name = langAddPortText("Gun Game\n");
+	g_MpScenarioOverviews[MPSCENARIO_GUNGAME].shortname = langAddPortText("Gun Game\n");
+}
+
 // The menu's own order of the scenarios. The list walks this rather than the
 // tables' indices, so a row selects the scenario g_ScenarioListOrder[i] names
 // and not i: the ids are what saved setups, challenge records and the rooms'
@@ -538,6 +600,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_LASTMANSTANDING,
 	MPSCENARIO_PLASMATEST,
 	MPSCENARIO_ZOMBIES,
+	MPSCENARIO_GUNGAME,
 	MPSCENARIO_KINGOFTHEHILL,
 	MPSCENARIO_CAPTURETHECASE,
 };
@@ -606,6 +669,7 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 	lmsInitNames();
 	plasmaTagInitNames();
 	zombiesInitNames();
+	gungameInitNames();
 
 #ifndef PLATFORM_N64
 	// GE Plus: GoldenEye's scenarios, one group (gexplus.c)
@@ -1185,6 +1249,11 @@ void scenarioReset(void)
 		// anyone was watching; start the mode's state from scratch with the
 		// stage.
 		zombiesStageReset();
+		break;
+	case MPSCENARIO_GUNGAME:
+		// Same stage-load race as Zombies: level ticks can run on a stage
+		// that is about to be set up again, so the mode's state starts fresh.
+		gungameStageReset();
 		break;
 	case MPSCENARIO_CAPTURETHECASE:
 		for (i = 0; i < ARRAYCOUNT(g_ScenarioData.ctc.spawnpadsperteam); i++) {
@@ -1866,7 +1935,10 @@ void scenarioHandleActivatedProp(struct chrdata *chr, struct prop *prop)
 void fixedLoadoutSelfTest(void)
 {
 	struct mpsetup saved = g_MpSetup;
+	struct menuitem item;
+	union handlerdata d;
 	u32 savedweaponflags = g_MpAdvancedSetupMenuItems[3].flags;
+	u32 savednorm = g_Vars.normmplayerisrunning;
 	s32 failed = 0;
 	s32 checks = 0;
 	s32 i;
@@ -1920,6 +1992,22 @@ void fixedLoadoutSelfTest(void)
 			"Zombies keeps the Weapons tab open");
 	FIXED_CHECK(g_MpSetup.weapons[2] == MPWEAPON_NONE,
 			"Zombies clears the floor-pickup slots");
+
+	// The per-slot grey-out is asked of the row's own handler with
+	// normmplayerisrunning false: that is the setup menu, before a match
+	// starts, which is the only place a player can edit these rows.
+	g_Vars.normmplayerisrunning = false;
+	for (i = 0; i < NUM_MPWEAPONSLOTS; i++) {
+		char text[80];
+
+		memset(&item, 0, sizeof(item));
+		memset(&d, 0, sizeof(d));
+		item.param3 = i;
+		sprintf(text, "Zombies slot %d is %s", i + 1, i < 2 ? "selectable" : "greyed out");
+		FIXED_CHECK(menuhandlerMpWeaponSlot(MENUOP_CHECKDISABLED, &item, &d) == (u32) (i >= 2), text);
+	}
+	g_Vars.normmplayerisrunning = savednorm;
+
 	scenarioSelect(MPSCENARIO_COMBAT);
 	FIXED_CHECK(g_MpSetup.weapons[0] == 1 && g_MpSetup.weapons[5] == 6,
 			"leaving Zombies restores the player's own weapons");

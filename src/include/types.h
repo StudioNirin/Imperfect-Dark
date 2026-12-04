@@ -4751,6 +4751,13 @@ struct scenariodata_zombies {
 	s32 homehead[MAX_MPCHRS];
 };
 
+struct scenariodata_gungame {
+	/* current ladder index per chr slot, bounded by the ladder's length */
+	u8 level[MAX_MPCHRS];
+	/* chr slot that landed the winning punch, 0xff = nobody yet */
+	u8 winner;
+};
+
 struct scenariodata {
 	union {
 		struct scenariodata_htb htb;
@@ -4759,6 +4766,7 @@ struct scenariodata {
 		struct scenariodata_koh koh;
 		struct scenariodata_ctc ctc;
 		struct scenariodata_zombies zombies;
+		struct scenariodata_gungame gungame;
 	};
 };
 

@@ -15539,6 +15539,22 @@ void bgunTickGameplay(bool triggeron)
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
 			bgunSetAmmoQuantity(AMMOTYPE_BOWCASTER, bgunGetAmmoCapacityForWeapon(WEAPON_BOWCASTER, FUNC_PRIMARY));
 		}
+
+		// Gun Game: the current ladder gun's ammunition, kept full. The seat's
+		// ladder position is whatever the mode says it is - first gun for a
+		// new life, the next gun after a kill - so the tick never reads a
+		// magazine that does not belong to the hand.
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+			const s32 weapon = gungameWeaponAt(gungameSeatLevel(g_Vars.currentplayernum));
+			const struct weapon *def = weaponFindById(weapon);
+			s32 pool;
+
+			for (pool = 0; def && pool < ARRAYCOUNT(def->ammos); pool++) {
+				if (def->ammos[pool]) {
+					bgunSetAmmoQuantity(def->ammos[pool]->type, bgunGetAmmoCapacityForWeapon(weapon, pool));
+				}
+			}
+		}
 	}
 
 	bgunDecreaseNoiseRadius();

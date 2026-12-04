@@ -1343,6 +1343,23 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 						| (u32) ((infections << 8) | (0xff - tiedeaths));
 			}
 
+			// Gun Game: the ladder level decides; ties go to the fewest deaths.
+			// Ladder level is bounded by the ladder's own length, so it fits a byte.
+			if (g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+				s32 level = gungameSeatLevel(i);
+				s32 tiedeaths = deaths;
+
+				if (level > 0xff) {
+					level = 0xff;
+				}
+				if (tiedeaths > 0xff) {
+					tiedeaths = 0xff;
+				}
+
+				rankablescore = ((score + 0x8000) << 16)
+						| (u32) ((level << 8) | (0xff - tiedeaths));
+			}
+
 			dstindex = 0;
 			found = false;
 
@@ -1866,7 +1883,8 @@ s32 mpGetSpawnWeapon(void)
 	if (g_Vars.normmplayerisrunning
 			&& (g_MpSetup.scenario == MPSCENARIO_ZOMBIES
 				|| g_MpSetup.scenario == MPSCENARIO_INSTAGIB
-				|| g_MpSetup.scenario == MPSCENARIO_PLASMATEST)) {
+				|| g_MpSetup.scenario == MPSCENARIO_PLASMATEST
+				|| g_MpSetup.scenario == MPSCENARIO_GUNGAME)) {
 		return -1;
 	}
 

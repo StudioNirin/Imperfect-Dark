@@ -96,6 +96,12 @@ if [ -n "$cs" ] && [ -n "$hr" ] && [ "$((hr - cs))" -ge 150 ] && [ "$((hr - cs))
 else
 	fail "lives3: no forced respawn in the three-second window after the clock started"
 fi
+if [ "$(grep -c 'lms: death clock started' "$C")" = 1 ]; then
+	pass "lives3: the client's clock started once and did not re-arm"
+else
+	fail "lives3: the client's clock re-armed (or never started): it should start once per life"
+fi
+
 if [ -n "$hd" ] && [ -n "$cd" ] && [ -n "$hr" ] && [ -n "$cr" ] \
 		&& [ "$((cd - hd))" -le 30 ] && [ "$((hd - cd))" -le 30 ] \
 		&& [ "$((cr - hr))" -le 30 ] && [ "$((hr - cr))" -le 30 ]; then
@@ -113,6 +119,8 @@ H=$OUT/lives1-host.log; C=$OUT/lives1-client.log
 	|| fail "lives1: the host forced a respawn with no lives left"
 [ "$(grep -c 'deathlog: slot 1 respawned' "$C")" = 0 ] && pass "lives1: an eliminated player is not forced back in (client)" \
 	|| fail "lives1: the client respawned with no lives left"
+[ "$(grep -c 'lms: death clock started' "$C")" = 0 ] && pass "lives1: the client started no death clock" \
+	|| fail "lives1: the client started a clock with no lives left"
 
 # Source pins: the clock is LMS's when lives remain, the countdown is still
 # the shared whole-second renderer, and a new life clears the clock.

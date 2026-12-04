@@ -55,6 +55,22 @@ extern bool g_ZombiesNetBlockSeen;
 extern bool g_ZombiesTrace; // --zombies-trace: role, body and conversion log lines
 #endif
 
+// Gun Game: the ladder every seat climbs, per-seat progress and the win.
+// Defined in scenarios/gungame.inc (included into scenarios.c).
+s32 gungameWeaponAt(s32 level);
+s32 gungameSeatLevel(s32 playernum);
+void gungameEquipLevel(s32 playernum, s32 level);
+void gungameEquipBot(struct chrdata *chr, s32 level);
+void gungameHandleKill(s32 attackernum, s32 victimnum);
+void gungameStageReset(void);
+s32 gungameMatchOver(void);
+void gungameSelfTest(void);
+#ifndef PLATFORM_N64
+extern u8 g_GunGameNetLevel[MAX_MPCHRS];
+extern u8 g_GunGameNetWinner;
+extern bool g_GunGameNetBlockSeen;
+#endif
+
 // Zombies: rounds, roles, scoring and the body rebuild request.
 // Defined in scenarios/zombies.inc (included into scenarios.c).
 extern s32 g_ZombiesRounds;

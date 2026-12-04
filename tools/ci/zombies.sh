@@ -24,7 +24,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_ZOMBIES *9' "$SRC/include/constants.h" || fail 'missing scenario id 9'
-grep -q '#define NUM_MPSCENARIOS *10' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *11' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/zombies.inc' "$SRC/game/mplayer/scenarios.c" || fail 'zombies.inc not included'
 grep -q 'zombiesInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_ZOMBIES,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'
@@ -32,7 +32,9 @@ grep -q 'MPSCENARIO_ZOMBIES,' "$SRC/game/mplayer/scenarios.c" || fail 'missing f
 
 # The engine's match timer and score limits must leave the mode alone.
 grep -q 'g_MpTimeLimit60 > 0 && g_MpSetup.scenario != MPSCENARIO_ZOMBIES' "$SRC/game/lv.c" || fail 'match clock not suppressed'
-[ "$(grep -c 'scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES' "$SRC/game/lv.c")" -eq 2 ] || fail 'score limits not suppressed'
+[ "$(grep -c 'MPSCENARIO_ZOMBIES' "$SRC/game/lv.c")" -ge 2 ] || fail 'score limits not suppressed'
+[ "$(grep -c 'MPSCENARIO_GUNGAME' "$SRC/game/lv.c")" -eq 2 ] || fail 'gun game not excluded from score limits'
+
 grep -q 'zombiesMatchOver()' "$SRC/game/lv.c" || fail 'match end not polled'
 pass 'scenario plumbing'
 
@@ -98,7 +100,9 @@ grep -q 'zombiesSeedLoadout' "$INC" || fail 'Zombies does not seed the survivor 
 grep -qF 'mpLoadoutRowForWeapon(WEAPON_SHOTGUN, 0)' "$INC" || fail 'survivor gun one is not the Shotgun'
 grep -qF 'mpLoadoutRowForWeapon(WEAPON_FALCON2, 0)' "$INC" || fail 'survivor gun two is not the Falcon 2'
 ! grep -q 'Survivor Gun' "$INC" || fail 'the duplicate Survivor Gun Options rows are still there'
-grep -qF 'item->param3 >= 2' "$SRC/game/mplayer/setup.c" || fail 'the floor-pickup weapon slots are not greyed out in Zombies'
+slotsdisable=$(awk '/case MENUOP_CHECKDISABLED:/{n++} n==1{print} n==1 && /case MENUOP_GETOPTIONCOUNT:/{exit}' "$SRC/game/mplayer/setup.c")
+echo "$slotsdisable" | grep -qF 'return g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item && item->param3 >= 2;' \
+	|| fail 'the floor-pickup weapon slots are not greyed out in Zombies (the scenario alone must gate them, before a match starts)'
 # Mid-round conversion must mark the victim's body stale so the respawn
 # rebuilds them as Skedar, not their old human body.
 grep -q 'data->bodystale\[victimindex\] = true' "$INC" || fail 'conversion does not rebuild victim body'

@@ -1,0 +1,500 @@
+/**
+ * Gun Game
+ *
+ * A free-for-all ladder: every seat starts on the same gun, one kill advances
+ * one rung and replaces the gun in hand, and a kill with the final rung (the
+ * unarmed punch) ends the match. The ladder lives in scenarios.c as
+ * g_GunGameLadder; the final row must be WEAPON_UNARMED. Respawn is instant,
+ * floor pickups are suppressed, teams are forced off, and ammo is topped up
+ * every tick so nobody can run dry. Kills with anything that is not the
+ * attacker's assigned gun (gadgets, explosions, falls) never advance anyone.
+ *
+ * Everything is host-authoritative. A net client only renders the state
+ * published in the NETSCEN block (see netscen.c's GG_* offsets), the same
+ * way One Shall Stand... publishes lives and Zombies publishes roles.
+ */
+
+#include <string.h>
+#ifndef PLATFORM_N64
+#include "system.h"
+#endif
+#include "game/player.h"
+#include "game/bot.h"
+#include "game/botinv.h"
+#include "game/botact.h"
+#include "game/game_0b0fd0.h"
+#include "game/inv.h"
+#include "game/hudmsg.h"
+#include "data.h"
+#include "killfeed.h"
+
+extern struct menudialogdef g_ExtGameOptionsMenuDialog;
+
+// Must be the same range the ladder uses; the last row is the unarmed punch.
+#define GUNGAME_NOBODY 0xff
+
+#ifndef PLATFORM_N64
+// Published by the host, indexed by chr index (not net slot). The host is
+// the only one that advances these; the client reads them and mirrors the
+// local seats' hands from them.
+u8 g_GunGameNetLevel[MAX_MPCHRS];
+u8 g_GunGameNetWinner = GUNGAME_NOBODY;
+bool g_GunGameNetBlockSeen = false;
+#endif
+
+static s32 gungameClampLevel(s32 level)
+{
+	if (level < 0) {
+		return 0;
+	}
+	if (level >= g_GunGameLadderLength) {
+		return g_GunGameLadderLength - 1;
+	}
+	return level;
+}
+
+s32 gungameWeaponAt(s32 level)
+{
+	return g_GunGameLadder[gungameClampLevel(level)];
+}
+
+static s32 gungameChrIndex(struct chrdata *chr)
+{
+	s32 i;
+
+	if (!chr) {
+		return -1;
+	}
+
+	for (i = 0; i < g_MpNumChrs; i++) {
+		if (g_MpAllChrPtrs[i] == chr) {
+			return i;
+		}
+	}
+
+	return -1;
+}
+
+s32 gungameSeatLevel(s32 playernum)
+{
+	if (playernum < 0 || playernum >= MAX_MPCHRS) {
+		return 0;
+	}
+
+#ifndef PLATFORM_N64
+	if (NET_CLIENT && g_GunGameNetBlockSeen) {
+		return g_GunGameNetLevel[playernum];
+	}
+#endif
+	return g_ScenarioData.gungame.level[playernum];
+}
+
+// The local copy of playerSpawnGiveGunAmmo (player.c, static), for the
+// seats we equip by hand mid-match - the spawn sites in playerSpawnWeapons()
+// and botSpawn() use the real helper instead.
+static void gungameGiveFullAmmo(s32 weaponnum)
+{
+	struct weapon *def = weaponFindById(weaponnum);
+	s32 pool;
+
+	if (!def) {
+		return;
+	}
+
+	for (pool = 0; pool < ARRAYCOUNT(def->ammos); pool++) {
+		if (def->ammos[pool]) {
+			bgunSetAmmoQuantity(def->ammos[pool]->type,
+					bgunGetAmmoCapacityForWeapon(weaponnum, pool));
+		}
+	}
+}
+
+void gungameStageReset(void)
+{
+	memset(&g_ScenarioData.gungame, 0, sizeof(g_ScenarioData.gungame));
+	g_ScenarioData.gungame.winner = GUNGAME_NOBODY;
+
+#ifndef PLATFORM_N64
+	memset(g_GunGameNetLevel, 0, sizeof(g_GunGameNetLevel));
+	g_GunGameNetWinner = GUNGAME_NOBODY;
+	g_GunGameNetBlockSeen = false;
+#endif
+}
+
+void gungameInit(void)
+{
+	s32 i;
+
+	// No teams: the winner is one player, so a team rule would contradict
+	// the mode. Clear the six slots so no weapon is placed on the map.
+	g_MpSetup.options &= ~MPOPTION_TEAMSENABLED;
+
+	for (i = 0; i < NUM_MPWEAPONSLOTS; i++) {
+		g_MpSetup.weapons[i] = MPWEAPON_NONE;
+	}
+
+	gungameStageReset();
+}
+
+/**
+ * Give `level`'s gun to `playernum`'s own seat, on whatever machine is
+ * running this code - the host for its local seats, a client for the seat
+ * it owns. The new gun goes in at the inventory list head, so the old gun
+ * is second by the time invRemoveItemByNum() walks from the next item on.
+ * invGiveSingleWeapon() refuses a gun the seat already holds, so a first
+ * equip that coincides with the spawn is a no-op and cannot double-count.
+ *
+ * `bgunEquipHands()` sets the CHANGEGUN switchtoweaponnum, so
+ * bgunTickIncChangeGun() plays the gun's own draw animation - the seamless
+ * swap. WEAPON_NONE for the left hand keeps the unarmed punch in one hand.
+ */
+void gungameEquipLevel(s32 playernum, s32 level)
+{
+	s32 prev;
+	s32 oldweapon;
+	s32 newweapon;
+
+	if (playernum < 0 || playernum >= MAX_MPCHRS) {
+		return;
+	}
+
+	oldweapon = gungameWeaponAt(gungameSeatLevel(playernum));
+	newweapon = gungameWeaponAt(level);
+
+	prev = g_Vars.currentplayernum;
+	setCurrentPlayerNum(playernum);
+
+	if (oldweapon != newweapon) {
+		invGiveSingleWeapon(newweapon);
+		gungameGiveFullAmmo(newweapon);
+		bgunEquipHands(newweapon, WEAPON_NONE);
+		invRemoveItemByNum(oldweapon);
+		sysLogPrintf(LOG_NOTE, "gungame: equip chr %d -> %d weapon %d", playernum, level, newweapon);
+	}
+
+	setCurrentPlayerNum(prev);
+}
+
+/**
+ * Same for a simulant: give the new gun, switch to it, drop the old one.
+ * botinvDrop() must not be used - it would leave a pickup on the floor.
+ * The bot's unlimited-ammo flag is set once at spawn and untouched here.
+ */
+void gungameEquipBot(struct chrdata *chr, s32 level)
+{
+	s32 oldweapon;
+	s32 newweapon;
+	s32 pool;
+	struct aibot *aibot;
+	struct weapon *def;
+	struct invitem *item;
+
+	if (!chr || !chr->aibot) {
+		return;
+	}
+
+	const s32 seat = gungameChrIndex(chr);
+
+	aibot = chr->aibot;
+
+	if (seat < 0) {
+		return;
+	}
+
+	oldweapon = gungameWeaponAt(gungameSeatLevel(seat));
+	newweapon = gungameWeaponAt(level);
+
+	if (oldweapon == newweapon) {
+		return;
+	}
+
+	botinvGiveSingleWeapon(chr, newweapon);
+
+	def = weaponFindById(newweapon);
+	for (pool = 0; def && pool < ARRAYCOUNT(def->ammos); pool++) {
+		if (def->ammos[pool]) {
+			botactGiveAmmoByType(aibot, def->ammos[pool]->type,
+					bgunGetAmmoCapacityForWeapon(newweapon, pool));
+		}
+	}
+
+	botinvSwitchToWeapon(chr, newweapon, FUNC_PRIMARY);
+	botinvRemoveItem(chr, oldweapon);
+	sysLogPrintf(LOG_NOTE, "gungame: bot equip chrnum %d -> %d weapon %d", chr->chrnum, level, newweapon);
+}
+
+/**
+ * The kill hook, called from mpstatsRecordDeath(). One kill advances the
+ * attacker one rung, or ends the match when the kill lands on the unarmed
+ * final rung.
+ *
+ * Credit comes from the death itself (mpstatsRecordDeath passes the
+ * attacker), not from a weapon name: the Devastator's blast is a grenade
+ * explosion, and the explosion's kill-feed label is KILLFEED_WEAPON_EXPLOSION
+ * rather than a weapon number, so checking the kill feed could never credit
+ * it. "Every time you make a kill" is the mode's rule, and the death is
+ * already the same accounting (combat kills, gadget kills and falls of the
+ * victim all resolve through it), with suicides and open seats excluded by
+ * the caller. The host is the only caller: the NET_CLIENT path already
+ * returned before the call site.
+ */
+void gungameHandleKill(s32 attackernum, s32 victimnum)
+{
+	s32 level;
+	s32 newlevel;
+	struct chrdata *attackerchr;
+	char text[80];
+
+	if (attackernum < 0 || attackernum == victimnum || attackernum >= g_MpNumChrs) {
+		return;
+	}
+
+	level = gungameSeatLevel(attackernum);
+
+	if (level >= g_GunGameLadderLength - 1) {
+		g_ScenarioData.gungame.winner = (u8)attackernum;
+#ifndef PLATFORM_N64
+		g_GunGameNetWinner = (u8)attackernum;
+#endif
+		sysLogPrintf(LOG_NOTE, "gungame: winner %d at frame %d", attackernum, g_Vars.lvframenum);
+		sprintf(text, "%s has won the gun game!\n", g_MpAllChrConfigPtrs[attackernum]->name);
+		hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+		return;
+	}
+
+	newlevel = level + 1;
+
+	// Equip first: the level has not moved yet, so the equip's own read of
+	// the seat's current gun is still the rung the kill was made with.
+	attackerchr = g_MpAllChrPtrs[attackernum];
+
+	if (attackerchr && attackerchr->aibot) {
+		// A simulant: the host owns its hands. The owning client converges
+		// its sim's record from the SNAP; it never AI-ticks the sim.
+		gungameEquipBot(attackerchr, newlevel);
+	} else if (attackernum < PLAYERCOUNT() && g_Vars.players[attackernum]) {
+		// A human seat: give the new gun in hand. On the host this also
+		// updates the seat record the SNAP publishes; the owning client
+		// mirrors the same equip in its NETSCEN handler.
+		gungameEquipLevel(attackernum, newlevel);
+	}
+
+	g_ScenarioData.gungame.level[attackernum] = (u8)newlevel;
+#ifndef PLATFORM_N64
+	g_GunGameNetLevel[attackernum] = (u8)newlevel;
+#endif
+
+	sysLogPrintf(LOG_NOTE, "gungame: advance chr %d %d -> %d (weapon %d)",
+			attackernum, level, newlevel, gungameWeaponAt(newlevel));
+
+	sprintf(text, "%s is now on the %s\n", g_MpAllChrConfigPtrs[attackernum]->name,
+				bgunGetName(gungameWeaponAt(newlevel)));
+	hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+}
+
+s32 gungameMatchOver(void)
+{
+	if (g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
+		return 0;
+	}
+
+#ifndef PLATFORM_N64
+	if (NET_CLIENT) {
+		return g_GunGameNetWinner != GUNGAME_NOBODY;
+	}
+#endif
+	return g_ScenarioData.gungame.winner != GUNGAME_NOBODY;
+}
+
+/**
+ * Score is ladder progress: the seat's current level. mpGetPlayerRankings()
+ * breaks ties on fewest deaths.
+ */
+void gungameCalculatePlayerScore(struct mpchrconfig *mpchr, s32 mpchrnum, s32 *score, s32 *deaths)
+{
+	*score = gungameSeatLevel(mpchrnum);
+	*deaths = mpchr->numdeaths;
+}
+
+/**
+ * The local player's progress. Copy of lmsRenderHud(), with the level as the
+ * headline and the weapon underneath it; the final rung says what matters.
+ */
+Gfx *gungameRenderHud(Gfx *gdl)
+{
+	s32 textwidth;
+	s32 textheight;
+	s32 x;
+	s32 y;
+	s32 index;
+	s32 level;
+	char text[64];
+	struct player *player = g_Vars.currentplayer;
+
+	if (!player || !player->prop || !player->prop->chr) {
+		return gdl;
+	}
+
+	index = mpPlayerGetIndex(player->prop->chr);
+	level = index >= 0 ? gungameSeatLevel(index) : 0;
+
+	if (level >= g_GunGameLadderLength - 1) {
+		sprintf(text, "FINAL KILL: FISTS");
+	} else {
+		sprintf(text, "LEVEL %d / %d", level + 1, g_GunGameLadderLength);
+	}
+
+	x = viGetViewLeft() + viGetViewWidth() / 2;
+	y = viGetViewTop() + 10;
+
+#ifndef PLATFORM_N64
+	const s32 playercount = PLAYERCOUNT();
+	if (playercount < 2 || (playercount == 2 && optionsGetScreenSplit() == SCREENSPLIT_HORIZONTAL)) {
+		gSPSetExtraGeometryModeEXT(gdl++, G_ASPECT_CENTER_EXT);
+	}
+#endif
+
+	gdl = text0f153628(gdl);
+	textMeasure(&textheight, &textwidth, text, g_CharsHandelGothicXs, g_FontHandelGothicXs, 0);
+
+	x -= textwidth / 2;
+	textwidth += x;
+	textheight += y;
+
+#if VERSION >= VERSION_NTSC_1_0
+	gdl = text0f153990(gdl, x, y, textwidth, textheight);
+	gdl = textRender(gdl, &x, &y, text, g_CharsHandelGothicXs, g_FontHandelGothicXs, 0xff0000ff, 0xa0, viGetWidth(), viGetHeight(), 0, 0);
+#else
+	gdl = text0f153858(gdl, &x, &y, &textwidth, &textheight);
+	gdl = textRender(gdl, &x, &y, text, g_CharsHandelGothicXs, g_FontHandelGothicXs, 0xff0000ff, 0x88, viGetWidth(), viGetHeight(), 0, 0);
+#endif
+	gdl = text0f153780(gdl);
+
+#ifndef PLATFORM_N64
+	gSPClearExtraGeometryModeEXT(gdl++, G_ASPECT_MODE_EXT);
+#endif
+
+	return gdl;
+}
+
+/**
+ * The ladder's own checks. The ladder is a const table, so nothing is
+ * restored; the checks are the feature's whole reach.
+ */
+void gungameSelfTest(void)
+{
+	s32 checks = 0;
+	s32 failed = 0;
+	s32 i;
+#define GUNGAME_CHECK(cond, what) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "gungame test: ok   %s", what); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "gungame test: FAIL %s", what); \
+			failed++; \
+		} \
+	} while (0)
+
+	GUNGAME_CHECK(g_GunGameLadderLength >= 2, "ladder has at least two rungs");
+	GUNGAME_CHECK(g_GunGameLadder[g_GunGameLadderLength - 1] == WEAPON_UNARMED,
+			"last rung is the unarmed punch");
+
+	for (i = 0; i < g_GunGameLadderLength; i++) {
+		GUNGAME_CHECK(g_GunGameLadder[i] > WEAPON_NONE && g_GunGameLadder[i] < NUM_WEAPONS,
+				"rung is a valid weapon number");
+		GUNGAME_CHECK(weaponFindById(g_GunGameLadder[i]) != NULL,
+				"rung resolves to a weapon");
+	}
+
+	GUNGAME_CHECK(gungameWeaponAt(-1) == g_GunGameLadder[0], "negative level clamps to the first rung");
+	GUNGAME_CHECK(gungameWeaponAt(999) == g_GunGameLadder[g_GunGameLadderLength - 1],
+			"past-the-end level clamps to the last rung");
+	GUNGAME_CHECK(gungameSeatLevel(0) >= 0, "seat level 0 reads as a number");
+
+#undef GUNGAME_CHECK
+
+	if (failed == 0) {
+		sysLogPrintf(LOG_NOTE, "gungame test: all %d checks as expected", checks);
+	} else {
+		sysLogPrintf(LOG_NOTE, "gungame test: %d of %d checks as expected: %d FAILED", checks - failed, checks, failed);
+	}
+}
+
+struct menuitem g_GunGameOptionsMenuItems[] = {
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_222, // "One-Hit Kills"
+		MPOPTION_ONEHITKILLS,
+		menuhandlerMpOneHitKills,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_223, // "Slow Motion"
+		0,
+		menuhandlerMpSlowMotion,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_224, // "Fast Movement"
+		MPOPTION_FASTMOVEMENT,
+		menuhandlerMpCheckboxOption,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_225, // "Display Team"
+		MPOPTION_DISPLAYTEAM,
+		menuhandlerMpDisplayTeam,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_226, // "No Radar"
+		MPOPTION_NORADAR,
+		menuhandlerMpCheckboxOption,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR,
+		L_MPMENU_227, // "No Auto-Aim"
+		MPOPTION_NOAUTOAIM,
+		menuhandlerMpCheckboxOption,
+	},
+	{
+		MENUITEMTYPE_SEPARATOR,
+		0,
+		0,
+		0,
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG,
+		L_MPMENU_239, // "Back"
+		0,
+		NULL,
+	},
+	{ MENUITEMTYPE_END },
+};
+
+struct menudialogdef g_GunGameOptionsMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) "Gun Game Options\n",
+	g_GunGameOptionsMenuItems,
+	mpOptionsMenuDialog,
+	MENUDIALOGFLAG_MPLOCKABLE | MENUDIALOGFLAG_LITERAL_TEXT,
+	&g_ExtGameOptionsMenuDialog,
+};

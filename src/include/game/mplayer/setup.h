@@ -197,6 +197,9 @@ MenuItemHandlerResult menuhandlerMpOneHitKills(s32 operation, struct menuitem *i
 // --test-randomgroups: the Random Weapons page, driven through its handlers
 // (setup.c, tools/ci/randomgroupstest.sh)
 void mpRandomGroupMenuSelfTest(void);
+// --test-simlist: the Add/Change Simulant list's row order and its mapping back
+// to profile numbers (setup.c, tools/ci/simlisttest.sh)
+void mpSimListSelfTest(void);
 // --test-startarmed: the spawn's shape and its ammunition, through the functions
 // the two spawn sites ask (setup.c, tools/ci/startarmedtest.sh)
 void mpStartArmedSelfTest(void);

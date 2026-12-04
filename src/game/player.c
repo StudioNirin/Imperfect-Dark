@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include <string.h>
 #include "constants.h"
 #ifndef PLATFORM_N64
 #include "geblood.h"
@@ -1344,6 +1345,22 @@ static void playerSpawnWeapons(void)
 			}
 			return;
 		}
+	}
+
+	// Gun Game: the current ladder gun, handed out with full ammunition. The
+	// mode owns the loadout, so the weapon slots are empty here and nothing
+	// else is spawned. The ladder is the same on every machine, so this runs
+	// identically on the host and on each client.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+		const s32 weapon = gungameWeaponAt(gungameSeatLevel(g_Vars.currentplayernum));
+
+		invGiveSingleWeapon(weapon);
+		playerSpawnGiveGunAmmo(weapon, 1.0f);
+
+		g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = WEAPON_NONE;
+		g_Vars.currentplayer->spawnweaponnums[HAND_RIGHT] = weapon;
+		bgunEquipHands(weapon, WEAPON_NONE);
+		return;
 	}
 
 	// Loadout: the two configured guns go to everyone in the match - human
@@ -3642,6 +3659,117 @@ void playerSetFadeFrac(f32 maxfadetime, f32 frac)
 bool playerIsFadeComplete(void)
 {
 	return g_Vars.currentplayer->colourfadetimemax60 < 0;
+}
+
+/**
+ * The player-local half of the phase boundary: true while the death is
+ * still unfinished (falling, splashing, fading). Read by the pause gate so
+ * everything before the black "Press START" screen is the menu's, not the
+ * respawn's. A pure player-state check, so it can be tested without a live
+ * match.
+ */
+bool playerDeathUnfinished(const struct player *pl)
+{
+	if (!pl || !pl->isdead) {
+		return false;
+	}
+
+	if (!pl->redbloodfinished || !pl->deathanimfinished) {
+		return true;
+	}
+
+	return pl->colourfadetimemax60 >= 0;
+}
+
+/**
+ * The phase of the death sequence in which START is the respawn again: the
+ * death is done, the fade is complete, and nothing else holds the view and
+ * refuses a restart. Before that, START opens the pause menu instead. Dead
+ * players whose death comes back as a spectator camera - a co-op or
+ * eliminated One Shall Stand... player - are not at the prompt either.
+ */
+bool playerDeathRespawnPromptOn(struct player *pl)
+{
+	if (playerDeathUnfinished(pl)) {
+		return false;
+	}
+
+	if (!pl->isdead) {
+		return false;
+	}
+
+#ifndef PLATFORM_N64
+	// A player watching the others has no respawn prompt; its menu is the
+	// only way out.
+	if (netSpecDeadOn()) {
+		return false;
+	}
+#endif
+
+	if (g_MainIsEndscreen) {
+		return false;
+	}
+
+	if (g_MpSetup.paused != MPPAUSEMODE_UNPAUSED) {
+		return false;
+	}
+
+#ifndef PLATFORM_N64
+	if (geDeathCamHolds()) {
+		return false;
+	}
+#endif
+
+	if (g_Vars.coopplayernum >= 0 && !coopIsAnti(pl)
+			&& (coopAllDead() || !pl->coopcanrestart || g_InCutscene)) {
+		return false;
+	}
+
+	if (g_Vars.antiplayernum >= 0 && (!coopIsAnti(pl) || g_InCutscene)) {
+		return false;
+	}
+
+	if (g_NumReasonsToEndMpMatch != 0) {
+		return false;
+	}
+
+	return true;
+}
+
+void deathMenuSelfTest(void)
+{
+	struct player fake;
+	s32 checks = 0;
+	s32 failed = 0;
+
+#define DEATHMENU_CHECK(cond, message) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "deathmenu test: ok   %s", message); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "deathmenu test: FAIL %s", message); \
+			failed++; \
+		} \
+	} while (0)
+
+	memset(&fake, 0, sizeof(fake));
+
+	DEATHMENU_CHECK(!playerDeathUnfinished(&fake), "a living player is not at the prompt");
+
+	fake.isdead = true;
+	fake.colourfadetimemax60 = 1;
+	DEATHMENU_CHECK(playerDeathUnfinished(&fake), "a falling player is not at the prompt");
+
+	fake.colourfadetimemax60 = -1;
+	DEATHMENU_CHECK(playerDeathUnfinished(&fake), "a dead player with an unfinished fall is not at the prompt");
+
+	fake.redbloodfinished = true;
+	fake.deathanimfinished = true;
+	DEATHMENU_CHECK(!playerDeathUnfinished(&fake), "a finished death is at the prompt");
+
+	sysLogPrintf(LOG_NOTE, "deathmenu test: %d of %d checks as expected", checks - failed, checks);
+#undef DEATHMENU_CHECK
 }
 
 void playerUpdateColourScreenProperties(void)
@@ -8050,7 +8178,9 @@ Gfx *playerRenderHud(Gfx *gdl)
 #endif
 
 							if (timedrestart) {
-								if (g_Vars.currentplayer->deadtimer < 0) {
+								// -1 means the clock is not running. A deadtimer left at -2 is an expired
+								// clock waiting for the respawn, and must not re-arm into a fresh countdown.
+								if (g_Vars.currentplayer->deadtimer == -1) {
 									g_Vars.currentplayer->deadtimer = delay;
 
 #ifndef PLATFORM_N64
@@ -8081,6 +8211,9 @@ Gfx *playerRenderHud(Gfx *gdl)
 
 									if (g_Vars.currentplayer->deadtimer < 0) {
 										canrestart = true;
+										// latch the expiry: the clock has done its work. A client cannot start the new life itself (lv.c), so without this
+										// the next pass would see a negative deadtimer and re-arm it into a fresh countdown.
+										g_Vars.currentplayer->deadtimer = -2;
 
 #ifndef PLATFORM_N64
 										if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING) {
@@ -8104,6 +8237,8 @@ Gfx *playerRenderHud(Gfx *gdl)
 #endif
 						if (joyGetButtons(optionsGetContpadNum1(g_Vars.currentplayerstats->mpindex), 0xb000)
 								&& !mpIsPaused()
+								// do not respawn out of the pause menu: the START that opened it was not meant as a respawn
+								&& !g_Menus[g_Vars.currentplayerstats->mpindex].curdialog
 #ifndef PLATFORM_N64
 								// not the press that answers F3's Report a Problem
 								&& !traceReportHoldsInput()

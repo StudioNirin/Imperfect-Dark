@@ -666,9 +666,10 @@ MenuItemHandlerResult menuhandlerMpWeaponSlot(s32 operation, struct menuitem *it
 	case MENUOP_CHECKDISABLED:
 		// Zombies uses only the first two slots (the survivors' guns); slots
 		// 3-6 are the floor pickups this mode never places, so grey them out
-		// rather than let a player set guns that do nothing.
-		return g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-				&& item && item->param3 >= 2;
+		// rather than let a player set guns that do nothing. The scenario is
+		// the authority here: the Weapons page is reached before a match
+		// starts, while normmplayerisrunning is still false.
+		return g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item && item->param3 >= 2;
 	case MENUOP_GETOPTIONCOUNT:
 		data->dropdown.value = numoptions;
 		break;
@@ -5151,6 +5152,113 @@ struct menudialogdef g_MpReadyMenuDialog = {
 	NULL,
 };
 
+/**
+ * The "Normal Simulants" group lists the ten difficulty profiles in the same
+ * interleaved order as the difficulty dropdown. The four appended tiers sit
+ * after Dark in the profile table (so saved setups and RULES keep their
+ * numbers), which reads as an afterthought here. Translate between a list
+ * position and a profile number; both count only unlocked rows, so a locked
+ * tier leaves no hole in the list.
+ */
+static s32 mpSimListProfileAt(s32 position)
+{
+	s32 i;
+	s32 count = 0;
+
+	for (i = 0; i < ARRAYCOUNT(g_BotProfiles); i++) {
+		s32 profile = i < NUM_BOTDIFFS ? mpGetDifficultyFromOrderIndex(i) : i;
+
+		if (challengeIsFeatureUnlocked(g_BotProfiles[profile].requirefeature)) {
+			if (count == position) {
+				return profile;
+			}
+
+			count++;
+		}
+	}
+
+	return 0;
+}
+
+static s32 mpSimListPositionOf(s32 profile)
+{
+	s32 i;
+	s32 count = 0;
+	s32 ordered = profile < NUM_BOTDIFFS ? mpGetDifficultyOrderIndex(profile) : profile;
+
+	for (i = 0; i < ordered; i++) {
+		s32 prev = i < NUM_BOTDIFFS ? mpGetDifficultyFromOrderIndex(i) : i;
+
+		if (challengeIsFeatureUnlocked(g_BotProfiles[prev].requirefeature)) {
+			count++;
+		}
+	}
+
+	return count;
+}
+
+/**
+ * The Add/Change Simulant list's order, checked without opening a menu: the
+ * ten difficulty rows read Meat, Casual, Easy, Novice, Normal, Intermediate,
+ * Hard, Elite, Perfect, Dark, then the special sims in profile order. Both
+ * directions of the position/profile mapping are checked so picking a row
+ * cannot open a different simulant's page. Locked tiers leave no hole.
+ */
+void mpSimListSelfTest(void)
+{
+	static const u8 expected[NUM_BOTDIFFS] = {
+		BOTDIFF_MEAT, BOTDIFF_CASUAL, BOTDIFF_EASY, BOTDIFF_NOVICE, BOTDIFF_NORMAL,
+		BOTDIFF_INTERMEDIATE, BOTDIFF_HARD, BOTDIFF_ELITE, BOTDIFF_PERFECT, BOTDIFF_DARK,
+	};
+	s32 checks = 0;
+	s32 failed = 0;
+	s32 position = 0;
+	s32 i;
+
+#define SIMLIST_CHECK(cond, message) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "simlist test: ok   %s", message); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "simlist test: FAIL %s", message); \
+			failed++; \
+		} \
+	} while (0)
+
+	for (i = 0; i < NUM_BOTDIFFS; i++) {
+		char name[80];
+		s32 diff = expected[i];
+
+		if (!challengeIsFeatureUnlocked(g_BotProfiles[diff].requirefeature)) {
+			continue;
+		}
+
+		sprintf(name, "position %d is difficulty %d", position, diff);
+		SIMLIST_CHECK(mpSimListProfileAt(position) == diff, name);
+		sprintf(name, "difficulty %d is at position %d", diff, position);
+		SIMLIST_CHECK(mpSimListPositionOf(diff) == position, name);
+		position++;
+	}
+
+	for (i = NUM_BOTDIFFS; i < ARRAYCOUNT(g_BotProfiles); i++) {
+		char name[80];
+
+		if (!challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
+			continue;
+		}
+
+		sprintf(name, "position %d is special simulant %d", position, i);
+		SIMLIST_CHECK(mpSimListProfileAt(position) == i, name);
+		sprintf(name, "special simulant %d is at position %d", i, position);
+		SIMLIST_CHECK(mpSimListPositionOf(i) == position, name);
+		position++;
+	}
+
+	sysLogPrintf(LOG_NOTE, "simlist test: %d of %d checks as expected", checks - failed, checks);
+#undef SIMLIST_CHECK
+}
+
 MenuItemHandlerResult mpAddChangeSimulantMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	s32 i;
@@ -5175,16 +5283,7 @@ MenuItemHandlerResult mpAddChangeSimulantMenuHandler(s32 operation, struct menui
 		data->list.value = count;
 		break;
 	case MENUOP_GETOPTIONTEXT:
-		for (i = 0; i < ARRAYCOUNT(g_BotProfiles); i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
-				if (count == data->list.value) {
-					return (uintptr_t)langGet(g_BotProfiles[i].name);
-				}
-
-				count++;
-			}
-		}
-		break;
+		return (uintptr_t) langGet(g_BotProfiles[mpSimListProfileAt(data->list.value)].name);
 	case MENUOP_SET:
 		botnum = g_Menus[g_MpPlayerNum].mpsetup.slotindex;
 		creating = false;
@@ -5196,15 +5295,7 @@ MenuItemHandlerResult mpAddChangeSimulantMenuHandler(s32 operation, struct menui
 			creating = 1;
 		}
 
-		for (i = 0; i < ARRAYCOUNT(g_BotProfiles); i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
-				if (count == data->list.value) {
-					break;
-				}
-
-				count++;
-			}
-		}
+		i = mpSimListProfileAt(data->list.value);
 
 		if (creating) {
 			mpCreateBotFromProfile(botnum, i);
@@ -5220,17 +5311,7 @@ MenuItemHandlerResult mpAddChangeSimulantMenuHandler(s32 operation, struct menui
 		g_Menus[g_MpPlayerNum].mpsetup.slotcount = data->list.value;
 		break;
 	case MENUOP_LISTITEMFOCUS:
-		for (i = 0; i < ARRAYCOUNT(g_BotProfiles); i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
-				if (count == data->list.value) {
-					break;
-				}
-
-				count++;
-			}
-		}
-
-		g_Menus[g_MpPlayerNum].mpsetup.unke24 = i;
+		g_Menus[g_MpPlayerNum].mpsetup.unke24 = mpSimListProfileAt(data->list.value);
 		// fall-through
 	case MENUOP_GETSELECTEDINDEX:
 		data->list.value = g_Menus[g_MpPlayerNum].mpsetup.slotcount;
@@ -5436,19 +5517,11 @@ char *mpMenuTitleEditSimulant(struct menudialogdef *dialogdef)
 MenuItemHandlerResult menuhandlerMpChangeSimulantType(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	if (operation == MENUOP_SET) {
-		s32 i;
-		s32 count = 0;
 		s32 profilenum = mpFindBotProfile(
 				g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].type,
 				g_BotConfigsArray[g_Menus[g_MpPlayerNum].mpsetup.slotindex].difficulty);
 
-		for (i = 0; i < profilenum; i++) {
-			if (challengeIsFeatureUnlocked(g_BotProfiles[i].requirefeature)) {
-				count++;
-			}
-		}
-
-		g_Menus[g_MpPlayerNum].mpsetup.slotcount = count;
+		g_Menus[g_MpPlayerNum].mpsetup.slotcount = mpSimListPositionOf(profilenum);
 
 		menuPushDialog(&g_MpChangeSimulantMenuDialog);
 	}

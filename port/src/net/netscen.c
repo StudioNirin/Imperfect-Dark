@@ -113,6 +113,10 @@
 // The round clock only runs in the fight; scenarios/zombies.inc's phase id.
 #define NETZOM_PHASE_FIGHT 1
 
+// Gun Game overlays the same region: only one scenario is active at a time.
+#define GG_LEVEL    (OFF_BODY + 0)
+#define GG_WINNER   (GG_LEVEL + MAX_MPCHRS)
+
 #define NETSCEN_TERMINALS 1 // HTM_NUM_TERMINALS (hackthatmac.inc)
 #define NETSCEN_RING      64
 #define NETSCEN_HOLDMAX   120 // ticks a block waits for its events past its tick at most
@@ -124,7 +128,8 @@
 
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
-		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && ZOM_TIME + 2 <= NETSCEN_SIZE) ? 1 : -1];
+		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && ZOM_TIME + 2 <= NETSCEN_SIZE
+		&& GG_WINNER + 1 <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
 static u8 s_HostBlock[NETSCEN_SIZE];
@@ -555,6 +560,20 @@ static void netScenCapture(u8 *out)
 
 			put16(out + ZOM_TIME, (u16)(time60 > 0 ? (time60 > 65535 ? 65535 : time60) : 0));
 		}
+		break;
+	}
+	case MPSCENARIO_GUNGAME: {
+		// Every block: netScenCapture memsets the block first, so the winner
+		// byte is written every time (GUNGAME_NOBODY downstream is 0xff).
+		for (i = 0; i < g_MpNumChrs; i++) {
+			const s32 slot = netScenSlotOf(i);
+
+			if (slot >= 0) {
+				out[GG_LEVEL + slot] = (u8)gungameSeatLevel(i);
+			}
+		}
+
+		out[GG_WINNER] = g_ScenarioData.gungame.winner;
 		break;
 	}
 	default:
@@ -1360,6 +1379,35 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 				}
 			}
 		}
+		break;
+	}
+	case MPSCENARIO_GUNGAME: {
+		// Set the block-seen marker before the loop: the first block can
+		// publish a level neither machine has in its own state yet.
+		g_GunGameNetBlockSeen = true;
+
+		for (i = 0; i < g_MpNumChrs; i++) {
+			const s32 slot = netScenSlotOf(i);
+
+			if (slot >= 0) {
+				const u8 newlevel = b[GG_LEVEL + slot];
+				const bool changed = newlevel != g_GunGameNetLevel[i];
+
+				if (changed && i < PLAYERCOUNT() && g_Vars.players[i]) {
+					// A local seat: the owning machine owns its hands. The
+					// spawn already gave it the gun for its first life, and
+					// the give is a no-op when it coincides. The mirror array
+					// stays at the old value while the equip runs, so the
+					// equip's own read of the seat's current gun is the rung
+					// the kill was made with.
+					gungameEquipLevel(i, newlevel);
+				}
+
+				g_GunGameNetLevel[i] = newlevel;
+			}
+		}
+
+		g_GunGameNetWinner = b[GG_WINNER];
 		break;
 	}
 	case MPSCENARIO_KINGOFTHEHILL: {

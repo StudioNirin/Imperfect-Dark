@@ -1057,8 +1057,9 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		}
 	}
 	// always pause with ESC (netplay: a dead co-op player watching the
-	// others too, netspec.c)
-	if (allowc1buttons && (g_Vars.currentplayer->isdead == false || NET_DEAD_WATCHING()) && g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {
+	// others too, netspec.c), and any time the death is not at the
+	// respawn prompt yet - the black screen is START's, not the menu's
+	if (allowc1buttons && !playerDeathRespawnPromptOn(g_Vars.currentplayer) && g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {
 		// (netplay: this machine's ESC is its own player's, never spent by another's)
 		if (!g_NetReplaying && netIsLocalSlot(g_Vars.currentplayernum) && inputKeyJustPressed(VK_ESCAPE)) {
 			c1buttonsthisframe |= START_BUTTON;
@@ -1066,14 +1067,8 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 	}
 #endif
 
-	// Pausing
-	if (g_Vars.currentplayer->isdead == false
-#ifndef PLATFORM_N64
-			// netplay: a dead co-op player watching the others has the rest
-			// of the mission to sit out, and its pause to leave by (netspec.c)
-			|| NET_DEAD_WATCHING()
-#endif
-			) {
+	// Pausing: the prompt is START's, everything else is the menu's
+	if (!playerDeathRespawnPromptOn(g_Vars.currentplayer)) {
 		if (g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED && (c1buttonsthisframe & START_BUTTON)) {
 #ifndef PLATFORM_N64
 			if (gexPlusExitPending()) {

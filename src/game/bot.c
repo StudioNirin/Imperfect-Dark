@@ -703,6 +703,35 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 #endif
 		}
 
+		// Gun Game: every seat starts on the ladder's first gun. The same
+		// given-first-flag-second order as the two one-gun modes: giving
+		// ammo is a no-op under the flag, and an empty reserve is refused a
+		// reload even with it.
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+			const s32 weapon = gungameWeaponAt(gungameSeatLevel(mpPlayerGetIndex(chr)));
+
+			botinvGiveSingleWeapon(chr, weapon);
+			{
+				const struct weapon *def = weaponFindById(weapon);
+				s32 pool;
+
+				for (pool = 0; def && pool < ARRAYCOUNT(def->ammos); pool++) {
+					if (def->ammos[pool]) {
+						botactGiveAmmoByType(aibot, def->ammos[pool]->type,
+								bgunGetAmmoCapacityForWeapon(weapon, pool));
+					}
+				}
+			}
+			botinvSwitchToWeapon(chr, weapon, FUNC_PRIMARY);
+			aibot->flags |= BOTFLAG_UNLIMITEDAMMO;
+#ifndef PLATFORM_N64
+			if (g_BotWeaponTrace) {
+				sysLogPrintf(LOG_NOTE, "bot: kit scenario %d chrnum %d weapon %d flags %x",
+						g_MpSetup.scenario, chr->chrnum, weapon, (u32) aibot->flags);
+			}
+#endif
+		}
+
 		const s32 spawnweapon = modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1;
 
 		if (spawnweapon >= 0) {

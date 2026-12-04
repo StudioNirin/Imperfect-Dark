@@ -3291,9 +3291,10 @@ void lvTick(void)
 				}
 			}
 
-			// One Shall Stand...'s score is remaining lives, so a score limit
-			// has no meaning there; its own match-over rule ends the match.
-			if (g_MpScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+			// One Shall Stand...'s score is remaining lives, and Gun
+			// Game's is ladder progress, so a score limit has no meaning there;
+			// their own match-over rules end the match.
+			if (g_MpScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
 				struct ranking rankings[MAX_MPCHRS];
 				s32 count = mpGetPlayerRankings(rankings);
 
@@ -3304,7 +3305,7 @@ void lvTick(void)
 				}
 			}
 
-			if (g_MpTeamScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+			if (g_MpTeamScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
 				struct ranking rankings[MAX_MPCHRS];
 				s32 count = mpGetTeamRankings(rankings);
 
@@ -3328,6 +3329,11 @@ void lvTick(void)
 
 			// Zombies: the match ends once the last round is over.
 			if (zombiesMatchOver()) {
+				g_NumReasonsToEndMpMatch++;
+			}
+
+			// Gun Game: the match ends when the winning punch lands.
+			if (gungameMatchOver()) {
 				g_NumReasonsToEndMpMatch++;
 			}
 #endif

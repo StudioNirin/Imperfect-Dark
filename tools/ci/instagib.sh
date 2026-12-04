@@ -47,8 +47,8 @@ for scen in MPSCENARIO_INSTAGIB MPSCENARIO_PLASMATEST; do
 		END { exit !ordered }
 	' "$BOT" || fail "$scen: ammo hand-out and unlimited flag out of order"
 done
-[ "$(grep -c 'aibot->flags |= BOTFLAG_UNLIMITEDAMMO' "$BOT")" -eq 2 ] \
-	|| fail 'both scenario kits must set the bot flag'
+[ "$(grep -c 'aibot->flags |= BOTFLAG_UNLIMITEDAMMO' "$BOT")" -eq 3 ] \
+	|| fail 'every scenario kit must set the bot flag'
 
 # Start Armed = Random must not hand these modes a second gun the player
 # never gets (mpGetSpawnWeapon's early return already does this for Zombies).

@@ -751,6 +751,13 @@ files and rooms name a different difficulty. Two consequences cost real time:
   botcmd.c. Ordered checks that must really rank them (Perfect's zero-error aim
   treatment) use the order index instead. The speed switch keeps using the raw
   value and gained four cases.
+- **The Add/Change Simulant list had the same mistake** (2026-12-04): its
+  "Normal Simulants" group walked `g_BotProfiles[]` directly, so the four tiers
+  sat below Dark. `mpSimListProfileAt()` / `mpSimListPositionOf()` in setup.c
+  now translate list positions through the order helpers, counting only
+  unlocked rows, and are used for the row text, selection, focus and the
+  description page as well as for reopening an existing simulant on its row.
+  `tools/ci/simlisttest.sh` (`--test-simlist`) checks both directions.
 - **An encoded value changed meaning.** The ROM and challenge records use 6 for
   "simulant switched off"; that is Casual now. `challengeDecodeRomConfig()`
   remaps raw 6+ to `BOTDIFF_DISABLED`, the setup file grows difficulty to four

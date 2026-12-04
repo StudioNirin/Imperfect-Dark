@@ -1268,8 +1268,8 @@ the two guns every player starts with each round (single wield, first equipped,
 full magazine). Those two slots place no map pickup - the players already have
 them - while the spare slots do spawn and take TICKS(4800) to come back instead
 of the usual 1200. Zombies uses the same mechanism: its survivors get the two
-guns (default Falcon 2 + PD Shotgun, half ammo), host-customisable from two new
-rows in its Options page; infected players and sims keep fists and cannot pick
+guns (default Falcon 2 + PD Shotgun, half ammo), host-customisable from the
+Weapons page's first two slots; infected players and sims keep fists and cannot pick
 up guns (the existing role guards). In every other mode, Loadout is for all
 players and sims on every machine.
 
@@ -1292,6 +1292,18 @@ selecting it saves the player's own six slots and leaving it hands them back,
 so a later Combat match does not inherit the zombie pair. The Weapons tab
 itself stays open in Zombies (slots 1-2 are editable) - only the whole-tab
 grey of Instagib and Plasma Tag is not applied.
+
+The per-row grey is a `MENUOP_CHECKDISABLED` case in
+`menuhandlerMpWeaponSlot` (`src/game/mplayer/setup.c`); the six rows carry
+their slot index in `param3`, and the handler disables the ones at 2 and up.
+It used to also require `g_Vars.normmplayerisrunning`, but that flag is set
+only in `mpReset()` at match boot and is false while a player sits in the
+Weapons page choosing Zombies - so in the one place that matters all six
+rows stayed selectable and slots 3-6 merely showed "Nothing" (2026-12-04).
+The scenario field alone now gates the check. `fixedLoadoutSelfTest()`
+(`scenarios.c`) calls the handler with the running flag false and checks all
+six rows, so `tools/ci/raillaser.sh`'s fixed-loadout run catches a return of
+the old guard; `tools/ci/zombies.sh` pins the return statement itself.
 
 mpGetMpWeaponByLocation() counts the nth enabled slot with wraparound - a
 location is not a slot index - so placement now asks for the chosen slot via
