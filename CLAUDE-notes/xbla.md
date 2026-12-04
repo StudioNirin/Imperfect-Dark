@@ -4663,7 +4663,10 @@ XBLA release, because testers could not keep straight which of `data/` and
 `xbla/` took what. It is made at startup with a `WHAT GOES HERE.txt` in it;
 `xbla/` is still searched behind it (`FS_ADDED_CONTENT_SEARCH` first in each
 loader's list) and is never made again, the GoldenEye ROM is still found in
-`data/`, and mods, packs and Perfect Dark's own ROM stay where they were. **An
+`data/`, and mods, packs and Perfect Dark's own ROM stay where they were. The
+two XBLA loaders also read `data/` (`"$B"` in `xblaDetect()` and
+`gebeanLocate()`), so a player who keeps the releases beside the Perfect Dark
+ROM is found too; the Perfect Menu shows a line while either is missing. **An
 old layout is moved on the first start** (user's ask the same day): `fsAddedContentDir()`
 renames every non-dot entry of `$E/xbla`, `$S/xbla`, `$H/xbla` and `./xbla`
 into the new folder (`fsMoveIntoAddedContent()`, names already there and

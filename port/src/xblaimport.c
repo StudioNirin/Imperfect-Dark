@@ -428,6 +428,7 @@ static void xblaDetect(void)
 	// before it existed, so an install that was already working keeps working.
 	static const char *const dirs[] = {
 		FS_ADDED_CONTENT_SEARCH,
+		"$B", // data/: where the release went before added-content/ existed
 		"$E/" XBLAIMPORT_XBLA_DIR,
 		"$H/" XBLAIMPORT_XBLA_DIR,
 		"./" XBLAIMPORT_XBLA_DIR,

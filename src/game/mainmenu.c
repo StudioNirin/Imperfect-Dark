@@ -43,6 +43,7 @@
 #include "modborrow.h"
 #include "geintro.h"
 #include "gebean.h"
+#include "xblaimport.h"
 #include "mod.h"
 #include "modmode.h"
 #include "game/mplayer/setup.h"
@@ -5409,6 +5410,21 @@ static MenuItemHandlerResult menuhandlerMainMenuPdModsBack(s32 operation, struct
 
 	return 0;
 }
+
+/**
+ * The Perfect Menu's missing-content line. The two XBLA releases are optional,
+ * but without them the release's skins, characters and levels are missing and
+ * the game falls back to the N64 look. The line is static and hides when both
+ * are present; it is a label, so it never takes focus.
+ */
+static MenuItemHandlerResult menuhandlerMainMenuContentNotice(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_CHECKHIDDEN) {
+		return xblaImportIsAvailable() && gebeanGetEnabled();
+	}
+
+	return 0;
+}
 #endif
 
 char *mainMenuTextLabel(struct menuitem *item)
@@ -5435,6 +5451,17 @@ char *mainMenuTextLabel(struct menuitem *item)
 }
 
 struct menuitem g_MainMenuMenuItems[] = {
+#ifndef PLATFORM_N64
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"Missing added content: Perfect Dark XBLA.7z or GoldenEye_007_XBLA.7z\n"
+			"put one or both in added-content/ or data/ for full functionality.",
+		0,
+		menuhandlerMainMenuContentNotice,
+	},
+#endif
 	{
 		MENUITEMTYPE_SELECTABLE,
 		0,

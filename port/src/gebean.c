@@ -2973,6 +2973,7 @@ static s32 gebeanLocate(s32 mayUnpack)
 {
 	static const char *const dirs[] = {
 		FS_ADDED_CONTENT_SEARCH,
+		"$B", // data/: where the release went before added-content/ existed
 		"$E/" GEBEAN_XBLA_DIR,
 		"$H/" GEBEAN_XBLA_DIR,
 		"./" GEBEAN_XBLA_DIR,

@@ -1394,6 +1394,8 @@ s32 fsAddedContentDir(char *dst, u32 dstSize)
 		"                                 is, or its folder unpacked\n"
 		"\n"
 		"Each is found by its contents, so a file keeps whatever name it came with.\n"
+		"The two XBLA releases are also read from data/ beside the Perfect Dark\n"
+		"ROM, but added-content/ is the one folder to keep them in.\n"
 		"Restart the game after adding one.\n"
 		"\n"
 		"What does NOT go here:\n"

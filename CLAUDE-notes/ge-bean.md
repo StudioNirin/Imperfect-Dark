@@ -96,7 +96,9 @@ the long form.
 > below that says "with the switch on" is now "with the release in
 > `added-content/` (or GoldenEye X installed)" - `gebeanGetEnabled()`. And the
 > release goes in `added-content/`, not `xbla/` (xbla.md, "Where the player puts
-> it"), where an old install's copy is moved on the first start.
+> it"), where an old install's copy is moved on the first start. **2026-12-04:**
+> `gebeanLocate()` also reads `data/` (`"$B"`) beside the Perfect Dark ROM, and
+> the Perfect Menu shows a line while either XBLA release is missing.
 
 `port/src/gebean.c`, `Mod.XblaGoldenEye`, "Enable GoldenEye Characters" on
 the Xbox 360 (XBLA) page, default off.

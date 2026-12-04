@@ -486,6 +486,11 @@ starts: the GoldenEye ROM comes out of `data/` and the releases out of `xbla/`
 into `added-content/`, and the log says what moved. Anything that could not be
 moved is still found where it was.
 
+The two XBLA releases are also read from `data/` beside the Perfect Dark ROM,
+so an install that keeps everything in one folder works too; `added-content/`
+is still the one folder to use. While either release is missing, the Perfect
+Menu shows a line saying so.
+
 Everything found there is used - there is nothing to switch on.
 
 ## Mods
