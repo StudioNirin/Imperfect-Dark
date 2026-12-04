@@ -709,7 +709,7 @@ second rifle into a pair that the wheel and the hands disagree about.
 The orb's row `scale` is 0.01, which hides its borrowed flashbang mesh; it is
 not a hitbox knob. `objTestHit()` special-cases the orb with a 45-unit sphere,
 so the round light aimed at and the light hit are one figure. It travels about
-130 units a second, bounces at 0.9 restitution, and frees itself after five
+130 units a second, bounces at full restitution (1.0, no speed lost), and frees itself after five
 seconds.
 
 Two things that look like bugs in a self-test and are not. The ROM's language

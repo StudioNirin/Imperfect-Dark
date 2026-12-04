@@ -217,7 +217,7 @@ void shockSelfTest(void)
 	// that passes straight through the thing it is meant to detonate.
 	SHOCK_CHECK((ball->base.base.flags & FUNCFLAG_PROJECTILE_POWERED) != 0,
 			"the orb flies flat rather than arcing to the floor");
-	SHOCK_CHECK(ball->reflectangle > 0.8f, "and it keeps bouncing off surfaces");
+	SHOCK_CHECK(ball->reflectangle == 1.0f, "and it bounces with no speed lost");
 	SHOCK_CHECK(bowcasterbolt != NULL && ball->traveldist < bowcasterbolt->traveldist,
 			"it travels slower than the Bowcaster's bolt, so it hangs in the air");
 	SHOCK_CHECK(ball->timer60 >= 240, "and it lives long enough to be shot at");

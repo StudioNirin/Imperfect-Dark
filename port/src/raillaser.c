@@ -788,6 +788,8 @@ void raillaserSelfTest(void)
 			"the bolt's identity row has no damage of its own");
 		RAILLASER_CHECK(firefunc && firefunc->damage == 1,
 			"the firing function carries the bolt's one point of damage");
+		RAILLASER_CHECK(firefunc && ((const struct weaponfunc_shootprojectile *) firefunc)->reflectangle == 1.0f,
+			"the Bowcaster bolt bounces with no speed lost");
 		RAILLASER_CHECK(firefunc && ((const struct weaponfunc_shootprojectile *) firefunc)->scale == 0.01f,
 			"the firing function hides the borrowed mesh under the glow");
 	}

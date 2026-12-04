@@ -391,6 +391,8 @@ void plasmaPistolSelfTest(void)
 			&& (bolt->base.base.flags & FUNCFLAG_NOMUZZLEFLASH) != 0,
 			"the bolt flies flat and keeps the glow as its muzzle picture");
 	PLASMA_CHECK(bolt->base.damage == 1.0f, "a bolt is one damage, a rifle shot, not a sniper's two");
+	PLASMA_CHECK(bolt->reflectangle == 1.0f, "the bolt bounces with no speed lost");
+	PLASMA_CHECK(charge->reflectangle == 1.0f, "the charge orb bounces with no speed lost");
 
 	// The Falcon 2's trigger: the timed repeat answers a held trigger, and
 	// unk27 = 0 leaves the quicker re-press a tap gets. No ONEPRESS: that is

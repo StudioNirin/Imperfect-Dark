@@ -4480,7 +4480,7 @@ struct weapon invitem_raillaser = {
  * (boltLand's embed, the ammo pickup, the embedded-bolt wobble) cannot fire.
  *
  * The projectile is POWERED so it flies straight instead of arcing to the
- * floor, with a high reflectangle for a direct bounce and a three second life
+ * floor, with a perfect reflectangle for a direct bounce and a three second life
  * after which its own weaponTick branch frees it. The bolt's beam trail is
  * made in bgun0f09ebcc() alongside the crossbow's.
  */
@@ -4521,7 +4521,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_shoot = {
 	0, // unk50
 	30, // traveldist: 50 units a tick, up from 20 (playtest: the bolt read slow)
 	180, // timer60: three seconds (the field counts 60ths)
-	0.9, // reflectangle: restitution, a near-perfect bounce
+	1.0, // reflectangle: full bounce, no speed lost on impact
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
 };
 
@@ -4561,7 +4561,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_burst = {
 	0, // unk50
 	45, // traveldist: the burst bolt's own faster flight, against the primary's 30
 	180, // timer60: three seconds (the field counts 60ths)
-	0.9, // reflectangle: restitution, a near-perfect bounce
+	1.0, // reflectangle: full bounce, no speed lost on impact
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
 };
 
@@ -4677,7 +4677,7 @@ void bowcasterInitNames(void)
  * Rail-Laser's charge is what makes that gun slow to fire, and this one is meant
  * to answer instantly.
  *
- * The orb reuses the Bowcaster bolt's flight (POWERED so it does not arc, a high
+ * The orb reuses the Bowcaster bolt's flight (POWERED so it does not arc, a perfect
  * reflectangle so it keeps bouncing, its own weapon number so it is never a
  * collectible) but is a real, scaled model rather than the bolt's near-invisible
  * stand-in: it has to be big enough to be a target, both to the eye and to the
@@ -4800,7 +4800,7 @@ struct weaponfunc_shootprojectile invfunc_shockrifle_ball = {
 	8, // traveldist: slow against the Bolt's 30 (about 130 units a second), so the
 		// orb hangs in the air long enough to be shot at
 	300, // timer60: five seconds, then its own weaponTick branch frees it
-	0.9, // reflectangle: restitution, a near-perfect bounce off surfaces
+	1.0, // reflectangle: full bounce, no speed lost on impact off surfaces
 	SFX_8043, // soundnum: the Laser's pulse, as the orb's flight voice
 };
 
@@ -5602,7 +5602,7 @@ struct weaponfunc_shootprojectile invfunc_plasma_bolt = {
 	0, // unk50
 	20, // traveldist: the Bowcaster's speed when this row was written (its own is 30 now)
 	180, // timer60: three seconds
-	0.9, // reflectangle: the near-perfect bounce
+	1.0, // reflectangle: full bounce, no speed lost on impact
 	SFX_8043, // soundnum: the Laser's pulse, as the bolt's flight voice
 };
 
@@ -5640,7 +5640,7 @@ struct weaponfunc_shootprojectile invfunc_plasma_charge = {
 		// Rifle's orb (8) so a charged shot closes on its target, short of
 		// the bolt's 20 so the ball is still readable in flight
 	240, // timer60: four seconds
-	0.9, // reflectangle
+	1.0, // reflectangle: full bounce, no speed lost on impact
 	SFX_8043, // soundnum: the Laser's pulse, as the orb's flight voice
 };
 
