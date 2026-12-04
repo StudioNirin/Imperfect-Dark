@@ -13,21 +13,21 @@
 
 ## Rules / limits
 
-| Field | Stored value | Shown in game |
-|-------|--------------|---------------|
-| Time limit | 4 | 5 minutes |
-| Start armed | none | - |
-| Score limit (1p/2p/3p/4p) | `7, 15, 19, 23` | shown = value + 1 (400 = none) |
-| Options | `MPOPTION_TEAMSENABLED` | see MPOPTION_* in constants.h |
-| chrslots (sim bits) | `0` | filled from difficulty table at match start |
+| Field                     | Stored value            | Shown in game                               |
+|---------------------------|-------------------------|---------------------------------------------|
+| Time limit                | 4                       | 5 minutes                                   |
+| Start armed               | none                    |                                          |
+| Score limit (1p/2p/3p/4p) | `7, 15, 19, 23`         | shown = value + 1 (400 = none)              |
+| Options                   | `MPOPTION_TEAMSENABLED` | see MPOPTION* in constants.h              |
+| chrslots (sim bits)       | `0`                     | filled from difficulty table at match start |
 
 ## Bonus requirement
 
-| Field | Value |
-|-------|-------|
-| bonus_requirement | `NONE` |
-| silver (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| gold (1p/2p/3p/4p) | `0, 0, 0, 0` |
+| Field                 | Value        |
+|-----------------------|--------------|
+| bonus_requirement     | `NONE`       |
+| silver (1p/2p/3p/4p)  | `0, 0, 0, 0` |
+| gold (1p/2p/3p/4p)    | `0, 0, 0, 0` |
 | perfect (1p/2p/3p/4p) | `0, 0, 0, 0` |
 
 Valid `bonus_requirement` tags (all 17, no others):
@@ -44,29 +44,29 @@ read playerstat fields that this build never fills, so avoid them for now.
 
 ## Weapons (fixed six-slot loadout)
 
-| Slot | Weapon |
-|------|--------|
-| 1 | `MPWEAPON_MAGSEC4` |
-| 2 | `MPWEAPON_CMP150` |
-| 3 | `MPWEAPON_TIMEDMINE` |
-| 4 | `MPWEAPON_DRAGON` |
-| 5 | `MPWEAPON_AR34` |
-| 6 | `MPWEAPON_DISABLED` |
+| Slot | Weapon               |
+|------|----------------------|
+| 1    | `MPWEAPON_MAGSEC4`   |
+| 2    | `MPWEAPON_CMP150`    |
+| 3    | `MPWEAPON_TIMEDMINE` |
+| 4    | `MPWEAPON_DRAGON`    |
+| 5    | `MPWEAPON_AR34`      |
+| 6    | `MPWEAPON_DISABLED`  |
 
 ## Simulants
 
 Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p). **Off** = simulant absent at that tier; the star you earn is the same player count, so more stars = more/harder sims. Up to 16 sims may be listed; the row number is the sim slot.
 
-| # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
-|---|------|------|------|------|--------------------------|----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DARLING` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat` | TechSim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_VD` | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat` | TechSim:2 |
-| 3 | `BOTTYPE_GENERAL` | `MPHEAD_MARK2` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Meat, Meat` | TechSim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_VD` | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Meat` | TechSim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off` | TechSim:5 |
-| 6 | `BOTTYPE_GENERAL` | `MPHEAD_VD` | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off` | TechSim:6 |
-| 7 | `BOTTYPE_GENERAL` | `MPHEAD_BRIAN` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off` | TechSim:7 |
-| 8 | `BOTTYPE_GENERAL` | `MPHEAD_VD` | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off` | TechSim:8 |
+| # | Type              | Head             | Body               | Team       | Difficulties (1p/2p/3p/4p) | Bot name  |
+|---|-------------------|------------------|--------------------|------------|----------------------------|-----------|
+| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DARLING` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat`   | TechSim:1 |
+| 2 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat`   | TechSim:2 |
+| 3 | `BOTTYPE_GENERAL` | `MPHEAD_MARK2`   | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Meat, Meat`     | TechSim:3 |
+| 4 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Meat`      | TechSim:4 |
+| 5 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS`    | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:5 |
+| 6 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:6 |
+| 7 | `BOTTYPE_GENERAL` | `MPHEAD_BRIAN`   | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:7 |
+| 8 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:8 |
 
 ## Goals / how it is won
 

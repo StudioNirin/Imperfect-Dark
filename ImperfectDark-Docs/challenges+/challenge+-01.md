@@ -27,8 +27,8 @@
 |-------|-------|
 | bonus_requirement | `FINISH_TIME` |
 | silver (1p/2p/3p/4p) | `180, 180, 180, 180` |
-| gold (1p/2p/3p/4p) | `150, 150, 150, 150` |
-| perfect (1p/2p/3p/4p) | `120, 120, 120, 120` |
+| gold (1p/2p/3p/4p) | `120, 120, 120, 120` |
+| perfect (1p/2p/3p/4p) | `90, 90, 90, 90` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
