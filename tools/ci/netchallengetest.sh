@@ -154,16 +154,19 @@ won)
 	check "$C" "net: the room's challenge: " "won: the client named it from RULES"
 	check "$H" "net: challenge 0 \(.*\): won at 2 players, completions\[1\] now 3$" "won: the host's verdict and byte"
 	check "$C" "net: challenge 0: the host's verdict marked this machine's record at 2 players, completions\[1\] now 3$" "won: the client marked from the verdict"
+	check "$C" "mp: challenge end screen \(stock\): award awarded, medal " "won: the client screen matches the host's verdict"
 	;;
 notwon)
 	run_case notwon --net-test-challenge 0 --net-test-challenge-abort 1
 	check "$H" "net: challenge 0 \(.*\): not won at 2 players, completions\[1\] now 0$" "notwon: the host's verdict"
 	check "$C" "net: challenge 0: this machine marks nothing: the host's verdict says lost$" "notwon: the client marked nothing"
+	check "$C" "mp: challenge end screen \(stock\): award unfinished" "notwon: the client screen does not pretend the challenge was won"
 	;;
 cheated)
 	run_case cheated --net-test-challenge 0 --net-test-challenge-cheat 1
 	check "$H" "net: challenge 0 \(.*\): not won at 2 players, the host cheated, completions\[1\] now 0$" "cheated: the host's verdict"
 	check "$C" "net: challenge 0: this machine marks nothing: the host's verdict says lost$" "cheated: the client marked nothing too"
+	check "$C" "mp: challenge end screen \(stock\): award unfinished" "cheated: the client screen does not pretend the challenge was won"
 	;;
 clamped)
 	run_case clamped --net-test-challenge 0 --net-test-challenge-players 6
@@ -216,6 +219,7 @@ plus)
 		"plus: the standard record was left untouched"
 	check "$C" "net: challenge 14: the host's verdict marked this machine's record at 2 players, completions\[1\] now 3$" \
 		"plus: the client marked the Plus record too"
+	check "$C" "mp: challenge end screen \(plus\): award awarded, medal " "plus: the client screen matches the host's verdict"
 	;;
 plain)
 	run_case plain

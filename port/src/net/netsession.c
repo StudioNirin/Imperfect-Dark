@@ -2900,46 +2900,43 @@ void netChallengeMatchEnded(void)
 			return;
 		}
 
-		// mark into the dataset the host judged (protocol 39), then restore
-		// this machine's own menu mode on every path out
 		{
 			s32 prev_mode = g_ChallengeMode;
+			s32 medal = (s_End.challenge >> 2) & 3;
+			bool aborted = false;
+
+			for (i = 0; i < PLAYERCOUNT(); i++) {
+				if (g_Vars.players[i]->aborted) {
+					aborted = true;
+					break;
+				}
+			}
 
 			g_ChallengeMode = s_End.challengemode;
+			// the end screen describes the host's verdict, not this machine's
+			// locally graded copy of it (which an early quit makes a perfect star)
+			g_ChallengeMedalLevel = (s_End.challenge & 1) ? medal : 0;
+			g_ChallengeClientVerdict = ((s_End.challenge & 1) && !aborted && !g_CheatsActiveBank0 && !g_CheatsActiveBank1) ? 1 : 0;
 
 			if (!(s_End.challenge & 1) || g_CheatsActiveBank0 || g_CheatsActiveBank1) {
 				sysLogPrintf(LOG_NOTE, "net: challenge %d: this machine marks nothing: %s",
 						s_End.challengeindex,
 						(g_CheatsActiveBank0 || g_CheatsActiveBank1) ? "it cheated" : "the host's verdict says lost");
+			} else if (aborted) {
+				sysLogPrintf(LOG_NOTE, "net: the host won the room's challenge, but this machine aborted: no mark");
 			} else {
-				bool aborted = false;
+				// the record's tier is the human count, not PLAYERCOUNT():
+				// a challenge's sims are players on each machine (protocol
+				// 38), so numplayers would tick a higher tier than the host
+				tier = challengeRecordTier(s_End.challengehumans ? s_End.challengehumans : s_End.numplayers);
 
-				for (i = 0; i < PLAYERCOUNT(); i++) {
-					if (g_Vars.players[i]->aborted) {
-						aborted = true;
-						break;
-					}
-				}
-
-				if (aborted) {
-					sysLogPrintf(LOG_NOTE, "net: the host won the room's challenge, but this machine aborted: no mark");
-				} else {
-					// the record's tier is the human count, not PLAYERCOUNT():
-					// a challenge's sims are players on each machine (protocol
-					// 38), so numplayers would tick a higher tier than the host
-					tier = challengeRecordTier(s_End.challengehumans ? s_End.challengehumans : s_End.numplayers);
-
-					if (s_End.challengeindex < (u16) ARRAYCOUNT(g_MpChallenges)) {
-						challengeSetCompletedByAnyPlayerWithNumPlayers(s_End.challengeindex, tier, true);
-						challengeSetCompletedByPlayerWithNumPlayers(0, s_End.challengeindex, tier, true);
-						challengeSetMedal(s_End.challengeindex, tier, (s_End.challenge >> 2) & 3);
-						// the end screen describes the host's verdict, not this
-						// machine's locally graded copy of it
-						g_ChallengeMedalLevel = (s_End.challenge >> 2) & 3;
-						sysLogPrintf(LOG_NOTE, "net: challenge %d: the host's verdict marked this machine's record at %d players, completions[%d] now %d",
-								s_End.challengeindex, tier, tier - 1,
-								challengeActiveList()[s_End.challengeindex].completions[tier - 1]);
-					}
+				if (s_End.challengeindex < (u16) ARRAYCOUNT(g_MpChallenges)) {
+					challengeSetCompletedByAnyPlayerWithNumPlayers(s_End.challengeindex, tier, true);
+					challengeSetCompletedByPlayerWithNumPlayers(0, s_End.challengeindex, tier, true);
+					challengeSetMedal(s_End.challengeindex, tier, medal);
+					sysLogPrintf(LOG_NOTE, "net: challenge %d: the host's verdict marked this machine's record at %d players, completions[%d] now %d",
+							s_End.challengeindex, tier, tier - 1,
+							challengeActiveList()[s_End.challengeindex].completions[tier - 1]);
 				}
 			}
 

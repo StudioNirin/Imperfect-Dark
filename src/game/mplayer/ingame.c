@@ -24,6 +24,7 @@
 #ifndef PLATFORM_N64
 #include "net/net.h"
 #include "modloader.h"
+#include "system.h"
 #endif
 
 // read only by the Japanese layout (JPNLAYOUT), which a CJK pack selects
@@ -1143,13 +1144,21 @@ void mpPushEndscreenDialog(u32 arg0, u32 playernum)
 			if (g_CheatsActiveBank0 || g_CheatsActiveBank1) {
 				g_ChallengeEndscreenAward = CHALEND_VOID;
 				menuPushRootDialog(&g_MpEndscreenChallengeCheatedMenuDialog, MENUROOT_MPENDSCREEN);
-			} else if (challengeIsCompleteForEndscreen()) {
+			} else if (challengeIsChallengeComplete()) {
 				g_ChallengeEndscreenAward = CHALEND_AWARDED;
 				menuPushRootDialog(&g_MpEndscreenChallengeCompletedMenuDialog, MENUROOT_MPENDSCREEN);
 			} else {
 				g_ChallengeEndscreenAward = CHALEND_UNFINISHED;
 				menuPushRootDialog(&g_MpEndscreenChallengeFailedMenuDialog, MENUROOT_MPENDSCREEN);
 			}
+#ifndef PLATFORM_N64
+			// a gate can read this award rather than infer it from the dialog
+			sysLogPrintf(LOG_NOTE, "mp: challenge end screen (%s): award %s, medal %d",
+					g_ChallengeMode ? "plus" : "stock",
+					g_ChallengeEndscreenAward == CHALEND_AWARDED ? "awarded" :
+					g_ChallengeEndscreenAward == CHALEND_VOID ? "void" : "unfinished",
+					g_ChallengeMedalLevel);
+#endif
 		} else {
 			menuPushRootDialog(&g_MpEndscreenTeamGameOverMenuDialog, MENUROOT_MPENDSCREEN);
 		}

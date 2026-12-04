@@ -1382,6 +1382,7 @@ s32 g_ChallengeMedalLevel;
 s32 g_ChallengeAchievedValue;
 u8 g_ChallengeAchievedRequirement;
 s32 g_ChallengeEndscreenAward = CHALEND_UNFINISHED;
+s32 g_ChallengeClientVerdict = -1;
 
 /**
  * Display strings for the end-screen challenge result panel. The format code
@@ -1537,6 +1538,7 @@ void challengeEvaluateBonus(s32 numplayers)
 	bool lowerisbetter = false;
 
 	g_ChallengeMedalLevel = 0;
+	g_ChallengeClientVerdict = -1;
 	g_ChallengeAchievedValue = 0;
 	g_ChallengeAchievedRequirement = CHALBONUS_NONE;
 
@@ -1646,6 +1648,17 @@ void challengeEvaluateBonus(s32 numplayers)
 			}
 		}
 	}
+}
+
+bool challengeIsChallengeComplete(void)
+{
+	// A client screens the host's verdict, not its own local copy of it - see
+	// netchallengetest.sh for the early-quit case that made this false
+	if (g_ChallengeClientVerdict >= 0) {
+		return g_ChallengeClientVerdict != 0;
+	}
+
+	return challengeIsCompleteForEndscreen();
 }
 
 bool challengeIsCompleteForEndscreen(void)

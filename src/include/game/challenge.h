@@ -87,6 +87,11 @@ enum challengeendscreenaward {
 	CHALEND_VOID
 };
 extern s32 g_ChallengeEndscreenAward;
+// The net host's verdict for this machine as the end screen reads it: -1 when
+// this machine has not heard a challenge verdict yet, 0 lost, 1 won. Only
+// clients set it; offline and the host use the local result instead.
+extern s32 g_ChallengeClientVerdict;
+bool challengeIsChallengeComplete(void);
 void challengeEvaluateBonus(s32 numplayers);
 const char *challengeBonusName(u8 requirement);
 s32 challengeBonusFormat(u8 requirement);

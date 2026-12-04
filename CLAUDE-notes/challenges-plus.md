@@ -62,6 +62,12 @@ a missing or damaged file reads as blank progress.
   four is gone - it was there for rooms with more than four humans - and the
   per-player bits are now written only for slots that fit in the byte, since
   `2 << mpindex` would otherwise spill into the next tier and the medal bits.
+- In a net challenge the client shows the host's verdict on its end screen,
+  not its own local copy of it. `g_ChallengeClientVerdict` carries that verdict
+  from `netChallengeMatchEnded()` to `mpPushEndscreenDialog()`, so an early quit
+  cannot produce a green success screen for a challenge the host judged lost.
+  The local `challengeEvaluateBonus()` still runs, but it only feeds the values
+  on the result line; a lost verdict awards nothing either way.
 - A Plus completion ticks the Plus record for the number of human players
   (1-4 stars) and grants NO shared feature unlocks: `challengeDetermineUnlockedFeatures()`
   is skipped for Plus in both the offline (`challengeConsiderMarkingComplete`)

@@ -164,6 +164,9 @@ Multiplayer: the Longest life stat works now; it always read 0s, and it counts t
 Multiplayer: Bowcaster bolts and Shock orbs finally count as shots for accuracy, which they never had anywhere - only the hits counted, so their accuracy could not be right even on the host.
 Multiplayer: sim rows on the stats screen no longer repeat the host's numbers; what a sim is not tracked on shows as a dash, and their K/D ratio works as elsewhere.
 
+notes 124 2026-11-28
+Online Challenges+: the client now shows the same end-screen verdict as the host, so quitting early can no longer show a green success screen for a challenge that was not completed.
+
 notes 123 2026-11-28
 Challenges+: the online lobby's Challenge picker now has the same player-count tabs and full description panel as the offline list.
 
