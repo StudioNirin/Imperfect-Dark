@@ -2373,6 +2373,15 @@ s32 bgun0f09a3f8(struct hand *hand, struct weaponfunc *func)
 					delay = TICKS(13);
 				}
 
+				if (weaponHost(hand->gset.weaponnum) == WEAPON_BATTLERIFLE) {
+					// The AR53's own pace: an automatic at 550 rpm, so its spacing is
+					// about 6.5 ticks - the nearest whole tick is seven. The engine's
+					// fractional accumulator would alternate 6 and 7, which a burst has no room for.
+					const struct weaponfunc_shootauto *ar53 = (const struct weaponfunc_shootauto *) g_Weapons[WEAPON_AR53]->functions[FUNC_PRIMARY];
+
+					delay = (s32)(3600.0f / ar53->maxrpm + 0.5f);
+				}
+
 				if (hand->stateframes < delay) {
 					return 0;
 				}

@@ -6,8 +6,8 @@
 # This fork's tenth own gun is Perfect Dark's own M16 - the model the stock
 # AR53 carries (FILE_GM16) - on a burst rifle's numbers: a three-round burst
 # (FUNCFLAG_BURST3) to one press of the trigger (FUNCFLAG_ONEPRESS), 1.5 damage
-# a round, a 30-tick window (0.5 s) before the next press, the AR34's own
-# report, a thirty-six-round magazine of its own pool (AMMOTYPE_BATTLERIFLE, a
+# a round, a 30-tick window (0.5 s) before the next press, the AR53's own
+# report and the AR53's own fire rate, a thirty-six-round magazine of its own pool (AMMOTYPE_BATTLERIFLE, a
 # hundred and twenty in reserve), and the hunting rifle's slight 1.5x ADS on
 # the secondary. Because it names the AR53's own file it needs no mesh pack and
 # no alias: the XBLA look's HD swap keys on the file number, so this gun is
@@ -88,7 +88,11 @@ grep -qF 'if ((func->flags & FUNCFLAG_BURST3) && hand->burstbullets == 2) {' "$R
 grep -qF 'if ((func->type & 0xff00) == 0x100) {' "$ROOT/src/game/bondgun.c" \
 	|| fail "the burst gate no longer returns early for automatics - which is why the AR34 row works as it does"
 grep -qF 's32 delay = 3;' "$ROOT/src/game/bondgun.c" \
-	|| fail "the rounds inside a burst no longer fall on the gate's own three-tick gap"
+	|| fail "the gate's own three-tick gap is gone: the AR34 would fire on the wrong rhythm"
+grep -qF 'weaponHost(hand->gset.weaponnum) == WEAPON_BATTLERIFLE' "$ROOT/src/game/bondgun.c" \
+	|| fail "the battle rifle's rounds no longer fall at the AR53's pace"
+grep -qF '3600.0f / ar53->maxrpm' "$ROOT/src/game/bondgun.c" \
+	|| fail "the battle rifle's cadence is not derived from the AR53's own rpm"
 grep -qF '} else if (func->base.flags & FUNCFLAG_ONEPRESS) {' "$ROOT/src/game/bondgun.c" \
 	|| fail "the one-press release branch is gone: the hand would be stuck in ATTACK after every burst"
 grep -qF 'func->flags & FUNCFLAG_ONEPRESS) && hand->lastshootframe60 > 0' "$ROOT/src/game/bondgun.c" \
@@ -97,7 +101,7 @@ grep -qF 'u24 + u25 + r60' "$ROOT/src/game/bondgun.c" \
 	|| fail "the one-press rate limit is not the round's recovery window"
 
 # Both rows: the single-shot type (the burst gate is a no-op on the automatic),
-# both flags, the AR34's report, and 1.5 damage inside the 30-tick window.
+# both flags, the AR53's report, and 1.5 damage inside the 30-tick window.
 for fn in invfunc_battlerifle_burst invfunc_battlerifle_ads; do
 	ROW=$(awk "/^struct weaponfunc_shootsingle $fn = \{/,/^\};/" "$ROOT/src/game/invitems.c")
 	[ -n "$ROW" ] || fail "$fn is missing from invitems.c"
@@ -105,8 +109,8 @@ for fn in invfunc_battlerifle_burst invfunc_battlerifle_ads; do
 		|| fail "$fn is not the single-shot function: the burst gate only counts on that type"
 	echo "$ROW" | sed 's://.*::' | grep -qE 'FUNCFLAG_BURST3 \| FUNCFLAG_ONEPRESS' \
 		|| fail "$fn lost the burst-and-one-press pair"
-	echo "$ROW" | grep -qF 'SFX_8059' \
-		|| fail "$fn does not carry the AR34's own report"
+	echo "$ROW" | grep -qF 'SFX_806F' \
+		|| fail "$fn does not carry the AR53's own report"
 	echo "$ROW" | sed 's://.*::' | grep -qE '^	1.5f, *$' \
 		|| fail "$fn's round is no longer 1.5 damage"
 	echo "$ROW" | sed 's://.*::' | grep -qE '^	14, *$' \

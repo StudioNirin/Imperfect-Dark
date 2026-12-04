@@ -5770,7 +5770,7 @@ struct weaponfunc_shootsingle invfunc_battlerifle_burst = {
 	0, // slidemax
 	4, // impactforce
 	5, // duration60
-	SFX_8059, // shootsound: the AR34's own report
+	SFX_806F, // shootsound: the AR53's own report
 	1, // penetration
 };
 
@@ -5792,7 +5792,7 @@ struct weaponfunc_shootsingle invfunc_battlerifle_ads = {
 	0, // slidemax
 	4, // impactforce
 	5, // duration60
-	SFX_8059, // shootsound: the AR34's own report
+	SFX_806F, // shootsound: the AR53's own report
 	1, // penetration
 };
 

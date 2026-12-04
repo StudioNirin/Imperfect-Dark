@@ -859,6 +859,7 @@ void battlerifleSelfTest(void)
 	u8 keep[NUM_MPWEAPONS];
 	s32 checks = 0;
 	s32 failed = 0;
+	s32 burstgap = 7;
 	s32 i;
 
 	BATTLERIFLE_CHECK(gun != NULL && gun->functions[FUNC_PRIMARY] != NULL
@@ -876,6 +877,19 @@ void battlerifleSelfTest(void)
 	burst = (const struct weaponfunc_shoot *) gun->functions[FUNC_PRIMARY];
 	ads = (const struct weaponfunc_shoot *) gun->functions[FUNC_SECONDARY];
 	ar34auto = (const struct weaponfunc_shoot *) ar34->functions[FUNC_PRIMARY];
+
+	// The cadence the battle rifle fires at: the AR53's own 550 rpm, rounded
+	// to the nearest whole tick, same as bondgun.c.
+	{
+		const struct weaponfunc_shootauto *ar53shot = (const struct weaponfunc_shootauto *) ar53->functions[FUNC_PRIMARY];
+		if (ar53shot != NULL && ar53shot->maxrpm > 0.0f) {
+			burstgap = (s32)(3600.0f / ar53shot->maxrpm + 0.5f);
+		}
+	}
+
+	BATTLERIFLE_CHECK(burstgap == 7,
+			"the gap is the AR53's own pace: 550 rpm rounds to seven ticks");
+
 	pref = AIBOTPREF(WEAPON_BATTLERIFLE);
 
 	// The number: the fork's tenth gun, appended past the plasma pistol's, and
@@ -899,18 +913,19 @@ void battlerifleSelfTest(void)
 			&& (ads->base.flags & FUNCFLAG_ONEPRESS) != 0,
 			"and both carry the one-press flag: the trigger has to be let go");
 
-	// The burst itself, off the engine's own gate. Rounds go three ticks
-	// apart; the third ends the burst; a short magazine spends what is left.
+	// The burst itself, off the engine's own gate. Rounds go the AR53's own
+	// spacing apart (burstgap); the third ends the burst; a short magazine
+	// spends what is left.
 	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 0, 30, 36) == 1
-			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 3, 36) == 1,
-			"the first round fires, and the second fires once the gate's three ticks are out");
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, burstgap, 36) == 1,
+			"the first round fires, and the second fires once the gap is out");
 	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 0, 36) == 0,
 			"the second round waits while the gap is still running");
-	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, 3, 36) == 2,
+	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, burstgap, 36) == 2,
 			"the third round ends the burst: a held trigger takes no fourth");
 	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 0, 30, 2) == 1
-			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, 3, 1) == 1
-			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, 3, 0) == -1,
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 1, burstgap, 1) == 1
+			&& battlerifleBurst(WEAPON_BATTLERIFLE, FUNC_PRIMARY, 2, burstgap, 0) == -1,
 			"a burst of two rounds left spends two and stops, and an empty clip is refused");
 	BATTLERIFLE_CHECK(battlerifleBurst(WEAPON_AR34, FUNC_PRIMARY, 2, 30, 30) == 1,
 			"and the AR34's row, being an automatic, is past the burst gate altogether: its own cadence is untouched");
@@ -934,13 +949,13 @@ void battlerifleSelfTest(void)
 			"and the AR34 carries no one-press flag of its own");
 
 	// The shot's numbers: 1.5 damage a round, the AR34's spread and
-	// penetration, and the AR34's own report.
+	// penetration, and the AR53's own report.
 	BATTLERIFLE_CHECK(burst->damage == 1.5f && ads->damage == 1.5f
 			&& burst->spread == ar34auto->spread && burst->penetration == ar34auto->penetration,
 			"the round is the AR34's with 1.5 damage: a clean burst carries four and a half");
-	BATTLERIFLE_CHECK(burst->shootsound == SFX_8059 && ads->shootsound == SFX_8059
-			&& burst->shootsound == ar34auto->shootsound,
-			"and its report is the AR34's own");
+	BATTLERIFLE_CHECK(burst->shootsound == SFX_806F && ads->shootsound == SFX_806F
+			&& burst->shootsound == ((const struct weaponfunc_shoot *) ar53->functions[FUNC_PRIMARY])->shootsound,
+			"and its report is the AR53's own");
 
 	// The ammunition: thirty-six rounds of its own pool in the magazine, a
 	// hundred and twenty in reserve, and a crate of a full magazine.

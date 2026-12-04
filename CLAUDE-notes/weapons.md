@@ -1774,12 +1774,13 @@ dined out on.
 
 The numbers are a burst rifle's: the primary (`invfunc_battlerifle_burst`) is
 the engine's own single-shot type with `FUNCFLAG_BURST3 | FUNCFLAG_ONEPRESS`,
-so the burst gate counts 1-0-1-2 and stops - three rounds to a press at the
-gate's own three-tick gap, and the trigger has to be let go before the next
-burst (a press with fewer than three rounds left spends what is left, the
-gate's `-1` answer). 1.5 damage a round on the AR34's spread, penetration and
-report (SFX_8059), inside a thirty-tick one-press window (unk24 6 + unk25 10 +
-recovery 14). The magazine is thirty-six rounds of its own pool
+so the burst gate counts 1-0-1-2 and stops - three rounds to a press, each
+about seven ticks apart to match the AR53's own 550-rpm automatic cadence (the
+engine rounds 3600 / 550 to 7), and the trigger has to be let go before the
+next burst (a press with fewer than three rounds left spends what is left, the
+gate's `-1` answer). 1.5 damage a round on the AR34's spread and penetration
+and the AR53's own report (`SFX_806F`), inside a thirty-tick one-press window
+(unk24 6 + unk25 10 + recovery 14). The magazine is thirty-six rounds of its own pool
 (`AMMOTYPE_BATTLERIFLE`, 0x29, a hundred and twenty carried - and the Combat
 Simulator's doubled sixty is the whole reserve); a floor pickup hands over
 thirty-six with it, which took naming the new type in all three of
@@ -1790,7 +1791,7 @@ ADS (zoomfov 40, no manual zoom, `bondmove.c` winds it in while held), named
 AR34-keyed `bgunCreateFx()` and `chraction` beam sites, since `weaponHost()` is
 the identity for a fork gun.
 
-`--test-battlerifle` (`tools/ci/battlerifle.sh`) runs 39 checks: the burst and
+`--test-battlerifle` (`tools/ci/battlerifle.sh`) runs 40 checks: the burst and
 ready gates read in the trigger states that make a held trigger buy nothing,
 with the AR34's automatic row - whose BURST3 flag sits where the gate never
 sees it - as the control; the file the rows name and the held model; the ADS
