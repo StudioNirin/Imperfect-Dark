@@ -1994,6 +1994,11 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 			player->meleefalconanimstarted = true;
 		}
 
+		// The dash landed on nobody, so that swing whiffs: the punch's own
+		// miss sound. A lunge that connects has already played its hit sound
+		// where it landed, and returns before this.
+		weaponPlayWhooshSound(WEAPON_UNARMED, player->prop);
+
 		player->meleelungeprop = NULL;
 		player->bondforcespeed.x = 0;
 		player->bondforcespeed.y = 0;
@@ -2080,11 +2085,22 @@ void handTickAttack(s32 handnum)
 
 			if (!locked) {
 				meleeFalconStartPunchAnim(handnum, &punch);
+				// handInflictMeleeDamage marks a swing that reached nobody by
+				// setting unk0d0f_02 - the fire button's punch's own miss marker,
+				// which that punch turns into a whoosh down the shot path. This
+				// button's swing does not walk that path, for a gun in hand
+				// would loose a real bullet from it with no ammo spent, so its
+				// whoosh is played here. The flag is cleared before the swing so
+				// the marker reads as this swing's alone - a fire-button punch
+				// could have left one behind - and cleared after, as ever, so
+				// only the punch stands.
+				player->hands[handnum].unk0d0f_02 = false;
 				handInflictMeleeDamage(handnum, &punch, false);
-				// A missed melee swing sets unk0d0f_02, which triggers the shot
-				// path below - with a gun in hand that would fire a real bullet,
-				// out of the held gun, with no ammo spent. The melee is a punch,
-				// not a shot: clear the flag so only the punch stands.
+
+				if (player->hands[handnum].unk0d0f_02) {
+					weaponPlayWhooshSound(WEAPON_UNARMED, player->prop);
+				}
+
 				player->hands[handnum].unk0d0f_02 = false;
 			}
 		}
