@@ -9,7 +9,7 @@
 #   host: create a room from its Combat Simulator setup (0x32, 2 sims),
 #         wait for a member to be READY, LAUNCH
 #   join: list the rooms, find it by name, join, READY
-#   both: the 5 s countdown runs out; the host's session (open since the
+#   both: the 3 s countdown runs out; the host's session (open since the
 #         room was made, lobby tickets required) admits the joiner, whose
 #         CONNECT carries its ticket - the host logs it verified (HMAC,
 #         room, expiry on the lobby's clock, roster, nonce) - and the 0x32

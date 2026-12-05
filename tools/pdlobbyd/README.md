@@ -196,7 +196,7 @@ after launch. `time` is the lobby's unix clock: the host keeps the offset to
 its own and checks ticket expiry in lobby time.
 
 **Launch**: host only. Refused (`409`, with `waiting: [names]`) unless every
-non-spectator, non-host member is ready, or `force: true`. Starts a 5 s
+non-spectator, non-host member is ready, or `force: true`. Starts a 3 s
 countdown; an unready, a leave or a kick cancels it unless forced; `cancel:
 true` cancels it; settings cancel it. When it runs out the room is `launched`.
 

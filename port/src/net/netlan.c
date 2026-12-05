@@ -50,7 +50,7 @@
 
 #define LAN_ASK_MS        3000 // the finder asks again this often while it is up
 #define LAN_KEEP_ROUNDS   2    // a LAN room not heard for this many rounds is gone
-#define LAN_COUNTDOWN_MS  5000 // pdlobbyd's countdown
+#define LAN_COUNTDOWN_MS  3000 // pdlobbyd's countdown
 #define LAN_CHAT_WINDOW_MS 10000 // pdlobbyd's chat_window: 6 lines in 10 s
 #define LAN_CHAT_BURST    6
 #define LAN_MAXKICKED     16

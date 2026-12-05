@@ -132,7 +132,7 @@ class Config:
         self.shutdown_notice = env("PDLOBBYD_SHUTDOWN_NOTICE",
                                    "Restarting Server for Update, apologies for the inconvenience!")
         self.shutdown_grace = 2.0
-        self.countdown = 5.0
+        self.countdown = 3.0
         self.host_timeout = 15.0
         # Host migration: a host silent this long (no heartbeat, nothing on
         # its rendezvous socket either), and reported lost (hostlost) within

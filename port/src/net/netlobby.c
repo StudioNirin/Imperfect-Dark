@@ -5377,7 +5377,7 @@ static void lobbyScriptTick(void)
 				}
 			}
 
-			// the Game Lobby as the joiner sees it, before the 5 s countdown is out
+			// the Game Lobby as the joiner sees it, before the 3 s countdown is out
 			if (s_ScriptShots && s_ScriptShotStep == 1 && !netLobbyMenuPageUp(1) && !netSessionMatchLoading()) {
 				netLobbyMenuPushRoom();
 				s_ScriptShotAt = now;

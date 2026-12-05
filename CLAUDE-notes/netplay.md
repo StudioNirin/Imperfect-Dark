@@ -4307,7 +4307,7 @@ space and no colon). Create Room has a Port row in Direct Connect (`Net.Port`).
 
 **The server built into the game (netlan.c).** The host's game keeps the room
 as pdlobbyd keeps a lobby room (members, teams, ready marks, chat with
-pdlobbyd's 6-in-10 s limit, the 5 s countdown, kicked names, wrong passwords
+pdlobbyd's 6-in-10 s limit, the 3 s countdown, kicked names, wrong passwords
 per address) and sends each member ROOM, the room as pdlobbyd's state reply
 has it, member by member (`you`, `youslot`). A member's actions come back as
 ROOMACT. netlobby.c is the switch: with `lobbyLocal()` its list, create, join,
@@ -4752,11 +4752,11 @@ everyone else. Two things were already there and one was not.
   the Chat page, where the answer would be read through a page about something
   else. It is asked when it comes back.
 - **Force does not skip the countdown.** `pdlobbyd`: "Force is not a skip of
-  the notice either: the five seconds still run, so a forced launch cannot
+  the notice either: the countdown still runs, so a forced launch cannot
   strand a player who has no dialog buttons at all" - the countdown carries
-  `NET_OPT_COUNTDOWN_MS` (5000) in `netlan.c` too. The five seconds are also
-  why a forced host sees `state 1` and its page's own line reads
-  `The match starts in 5 s.` rather than the refusal.
+  `LAN_COUNTDOWN_MS` (3000) in `netlan.c` too. The countdown is also why a
+  forced host sees `state 1` and its page's own line reads
+  `Launching in 3...` rather than the refusal.
 
 Tested by `tools/ci/netlantest.sh`'s `force` case (the script runs five cases
 now, not the four the note below counts): the joiner never ticks Ready
