@@ -20623,11 +20623,12 @@ s32 propPickupByPlayer(struct prop *prop, bool showhudmsg)
 		return TICKOP_NONE;
 	}
 
-	// Instagib and Dodge This: no weapon or ammo pickups. The scenario sets
+	// Instagib, Plasma Tag, Gun Game and Dodge This: no weapon or ammo
+	// pickups. The scenario sets
 	// the weapon slots so nothing spawns, but this guards against any
 	// leftover pickups in converted maps or mods, and against what a death
 	// or a disarm leaves on the floor.
-	if (g_MpSetup.scenario == MPSCENARIO_INSTAGIB || g_MpSetup.scenario == MPSCENARIO_ZOMBIES || g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+	if (g_MpSetup.scenario == MPSCENARIO_INSTAGIB || g_MpSetup.scenario == MPSCENARIO_ZOMBIES || g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
 		if (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE) {
 			// Zombies splits this one by role: the mode spawns no guns, but

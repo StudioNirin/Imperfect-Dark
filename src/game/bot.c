@@ -822,9 +822,11 @@ u32 botPickupProp(struct prop *prop, struct chrdata *chr)
 	}
 #endif
 
-	// Dodge This: no guns or ammunition are ever taken up - what a death or
-	// a disarm leaves on the floor stays there, and no simulant walks to it.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+	// Dodge This, Gun Game, Plasma Tag: no guns or ammunition are ever
+	// taken up - what a death or a disarm leaves on the floor stays there,
+	// and no simulant walks to it.
+	if (g_Vars.normmplayerisrunning
+			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return 0;
@@ -1052,9 +1054,11 @@ bool botTestPropForPickup(struct prop *prop, struct chrdata *chr)
 	}
 #endif
 
-	// Dodge This: no guns or ammunition are ever taken up - what a death or
-	// a disarm leaves on the floor stays there, and no simulant walks to it.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+	// Dodge This, Gun Game, Plasma Tag: no guns or ammunition are ever
+	// taken up - what a death or a disarm leaves on the floor stays there,
+	// and no simulant walks to it.
+	if (g_Vars.normmplayerisrunning
+			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return false;
