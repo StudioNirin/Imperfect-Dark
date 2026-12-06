@@ -2534,6 +2534,13 @@ struct hand {
 	// double, because handsTickAttack() creates the pellets later in the frame
 	// with the clip already spent. Only read for WEAPON_GESHOTGUN.
 	s32 dbshotgunShotClip;
+
+	// DB-Shotgun: the double's body copy, queued by the shot and started
+	// DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind the crack by bgunTickHand().
+	// -1 due frame is none pending; the sound is the shot's own, already
+	// mapped by gsetGetSingleShootSound() when it was queued.
+	s32 dbshotgunBodyDue60;
+	u16 dbshotgunBodySound;
 };
 
 struct texpool {
@@ -4121,6 +4128,16 @@ struct fireslot {
 	struct sndstate *unk08nb;
 #endif
 	/*0x04*/ struct beam beam;
+#ifndef PLATFORM_N64
+	// DB-Shotgun: a double's body copy queued by chrUpdateFireslot() and
+	// started DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind the crack by
+	// fireslotTickDbShotgunBody(). -1 due frame is none pending. The weapon
+	// number is kept for the shot-replaces guard the immediate copy ran
+	// under (chraction.c).
+	s32 dbbodydue60;
+	u16 dbbodysound;
+	s16 dbbodyweaponnum;
+#endif
 };
 
 struct menulayer {

@@ -8925,10 +8925,16 @@ s32 playerTickBeams(struct prop *prop)
 
 		if (chr->fireslots[0] >= 0) {
 			beamTick(&g_Fireslots[chr->fireslots[0]].beam);
+#ifndef PLATFORM_N64
+			fireslotTickDbShotgunBody(prop, chr->fireslots[0]);
+#endif
 		}
 
 		if (chr->fireslots[1] >= 0) {
 			beamTick(&g_Fireslots[chr->fireslots[1]].beam);
+#ifndef PLATFORM_N64
+			fireslotTickDbShotgunBody(prop, chr->fireslots[1]);
+#endif
 		}
 	}
 

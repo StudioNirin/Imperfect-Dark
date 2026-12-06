@@ -2633,17 +2633,19 @@ void bgun0f09a6f8(struct handweaponinfo *info, s32 handnum, struct hand *hand, s
 				// report would be a single barrel's voice for a two-barrel hit: the
 				// stock gun's second report comes from the engine's two-frame burst,
 				// which this gun deliberately does not have (invitems.c). The second
-				// copy is made here, the same sample a minor third down and under the
-				// crack, so the report thickens rather than changing instrument. Off
-				// the hand's two handles on purpose: a new shot cuts the last shot's
-				// crack, and the body behind it may ring out. The clip is the one this
+				// copy is the same sample a minor third down and under the crack,
+				// so the report thickens rather than changing instrument - but
+				// started DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind the crack
+				// (bgunTickHand), so the second barrel has its own onset inside
+				// the first's ring instead of merely fattening it. Off the hand's
+				// two handles on purpose: a new shot cuts the last shot's crack,
+				// and the body behind it may ring out. The clip is the one this
 				// shot was priced from, captured above the deduction.
 				if (handle != NULL
 						&& dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,
 								hand->dbshotgunShotClip) > 1) {
-					sndStart(var80095200, gsetGetSingleShootSound(&hand->gset), NULL,
-							DBSHOTGUN_REPORT_BODY_VOL * AL_VOL_FULL / 100, -1,
-							DBSHOTGUN_REPORT_BODY_PITCH, -1, -1);
+					hand->dbshotgunBodySound = gsetGetSingleShootSound(&hand->gset);
+					hand->dbshotgunBodyDue60 = g_Vars.lvframe60 + DBSHOTGUN_REPORT_BODY_DELAY60;
 				}
 #endif
 
@@ -4578,6 +4580,21 @@ void bgunTickHand(s32 handnum)
 #ifndef PLATFORM_N64
 	// GoldenEye's slap, swung whole like its knife (geslappers.c)
 	geslappersTick(hand, handnum, g_Vars.lvupdate60freal);
+
+	// The DB-Shotgun double's body copy, due DBSHOTGUN_REPORT_BODY_DELAY60
+	// ticks after its crack (queued where the shot sounded, above): off
+	// the hand's handles, so it rings over the next shot's crack if one
+	// somehow came first. A zeroed hand has a zero due frame, which the
+	// guard excludes; the queue only ever writes a frame in the future.
+	if (hand->dbshotgunBodyDue60 > 0 && (s32) g_Vars.lvframe60 >= hand->dbshotgunBodyDue60) {
+		hand->dbshotgunBodyDue60 = -1;
+
+		if (hand->dbshotgunBodySound != 0) {
+			sndStart(var80095200, hand->dbshotgunBodySound, NULL,
+					DBSHOTGUN_REPORT_BODY_VOL * AL_VOL_FULL / 100, -1,
+					DBSHOTGUN_REPORT_BODY_PITCH, -1, -1);
+		}
+	}
 #endif
 
 #ifndef PLATFORM_N64
@@ -11392,10 +11409,16 @@ s8 bgunFreeFireslot(s32 fireslot_id)
 #if VERSION >= VERSION_NTSC_1_0
 	if (fireslot_id >= 0 && fireslot_id < ARRAYCOUNT(g_Fireslots)) {
 		g_Fireslots[fireslot_id].endlvframe = -1;
+#ifndef PLATFORM_N64
+		g_Fireslots[fireslot_id].dbbodydue60 = -1;
+#endif
 	}
 #else
 	if (fireslot_id >= 0) {
 		g_Fireslots[fireslot_id].endlvframe = -1;
+#ifndef PLATFORM_N64
+		g_Fireslots[fireslot_id].dbbodydue60 = -1;
+#endif
 	}
 #endif
 
@@ -11410,6 +11433,10 @@ s32 bgunAllocateFireslot(void)
 	for (i = 0; i < ARRAYCOUNT(g_Fireslots); i++) {
 		if (g_Fireslots[i].endlvframe < 0) {
 			g_Fireslots[i].endlvframe = 0;
+
+#ifndef PLATFORM_N64
+			g_Fireslots[i].dbbodydue60 = -1;
+#endif
 
 #if VERSION < VERSION_NTSC_1_0
 			g_Fireslots[i].unk04nb = 0;

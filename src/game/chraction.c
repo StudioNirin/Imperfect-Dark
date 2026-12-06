@@ -11103,6 +11103,45 @@ void chrTickSurprised(struct chrdata *chr)
 	}
 }
 
+#ifndef PLATFORM_N64
+/**
+ * A queued DB-Shotgun body copy, due DBSHOTGUN_REPORT_BODY_DELAY60 ticks after
+ * its crack (queued in chrUpdateFireslot, below): started here, from the beam
+ * ticks (chrTickBeams, playerTickBeams) that already run every frame for a
+ * sim, a player and a client's puppet alike. The shot-replaces guard is the
+ * one the immediate copy ran under, rebuilt from the queued weapon number.
+ */
+void fireslotTickDbShotgunBody(struct prop *prop, s32 fireslotnum)
+{
+	struct fireslot *fireslot;
+
+	if (!prop || fireslotnum < 0 || fireslotnum >= (s32) ARRAYCOUNT(g_Fireslots)) {
+		return;
+	}
+
+	fireslot = &g_Fireslots[fireslotnum];
+
+	if (fireslot->dbbodydue60 > 0 && (s32) g_Vars.lvframe60 >= fireslot->dbbodydue60) {
+		const s16 soundnum = fireslot->dbbodysound;
+		const s32 weaponnum = fireslot->dbbodyweaponnum;
+		s16 body;
+
+		fireslot->dbbodydue60 = -1;
+
+		if (soundnum == 0) {
+			return;
+		}
+
+		g_PsShootReplaces = WEAPON_IS_GE(weaponnum) || modloaderStageIsRemake(g_Vars.stagenum);
+		body = psCreate(NULL, prop, soundnum, -1, -1,
+				PSFLAG_0400, 0, PSTYPE_CHRSHOOT, NULL,
+				DBSHOTGUN_REPORT_BODY_PITCH, NULL, -1, -1, -1, -1);
+		psSetChannelVolume(body, DBSHOTGUN_REPORT_BODY_VOL);
+		g_PsShootReplaces = 0;
+	}
+}
+#endif
+
 void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool withbeam, struct coord *from, struct coord *to)
 {
 	if (g_NetMode == NETMODE_SERVER) netEvChrFireslot(chr, handnum, withsound, withbeam, from, to); // netplay E1
@@ -11174,16 +11213,16 @@ void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool wi
 				// so this shot's pair stands together and the next shot retires the
 				// older. Not PSFLAG2_PRINTABLE - one subtitle per shot - and inside the
 				// same g_PsShootReplaces guard, so a crowded fight treats it as gunfire
-				// rather than as a sound that may silence the crack it belongs to. Its
-				// level is set on the channel, because psCreate's vol argument is
-				// reworked by the tick inside psCreate.
+				// rather than as a sound that may silence the crack it belongs to. The
+				// copy is queued, not started: fireslotTickDbShotgunBody starts it
+				// DBSHOTGUN_REPORT_BODY_DELAY60 ticks later, inside the crack's ring,
+				// and sets its level on the channel then, because psCreate's vol
+				// argument is reworked by the tick inside psCreate.
 				if (dbShotgunReportLayers(weapon->gset.weaponnum, weapon->gset.weaponfunc,
 						DBSHOTGUN_CLIP_UNKNOWN) > 1) {
-					s16 body = psCreate(NULL, chr->prop, soundnum, -1, -1,
-							PSFLAG_0400, 0, PSTYPE_CHRSHOOT, NULL,
-							DBSHOTGUN_REPORT_BODY_PITCH, NULL, -1, -1, -1, -1);
-
-					psSetChannelVolume(body, DBSHOTGUN_REPORT_BODY_VOL);
+					fireslot->dbbodysound = soundnum;
+					fireslot->dbbodyweaponnum = (s16) weapon->gset.weaponnum;
+					fireslot->dbbodydue60 = (s32) g_Vars.lvframe60 + DBSHOTGUN_REPORT_BODY_DELAY60;
 				}
 
 				g_PsShootReplaces = 0;

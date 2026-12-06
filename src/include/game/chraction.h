@@ -139,6 +139,11 @@ void chrTickJumpOut(struct chrdata *chr);
 void chrTickStartAlarm(struct chrdata *chr);
 void chrTickSurprised(struct chrdata *chr);
 void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool withbeam, struct coord *from, struct coord *to);
+#ifndef PLATFORM_N64
+// A queued DB-Shotgun body copy coming due (chrUpdateFireslot queues it, the
+// beam ticks call this): starts the delayed second barrel behind the crack.
+void fireslotTickDbShotgunBody(struct prop *prop, s32 fireslotnum);
+#endif
 f32 chrGetInverseTheta(struct chrdata *chr);
 f32 chrGetAimAngle(struct chrdata *chr);
 f32 chrGetPitchAngle(struct chrdata *chr);

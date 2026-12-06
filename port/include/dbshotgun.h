@@ -42,7 +42,10 @@ s32 dbShotgunAmmoCost(s32 weaponnum, s32 funcnum, s32 loadedammo);
  * rings twice by accident of the burst. This gun fires one blast of twelve from
  * two shells, so the row's single report would be one barrel's voice for a
  * two-barrel hit. The extra copy is the same sample a minor third down and kept
- * under the crack: a thicker report of the same gun rather than another gun.
+ * under the crack, started DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind it: the
+ * two attacks overlap heavily (the sample rings on for half a second) but the
+ * second onset is audible as its own barrel, a thicker report of the same gun
+ * rather than another gun.
  *
  * `loadedammo` is the clip the shot was fired from, the figure the pellets and
  * the price are read from; DBSHOTGUN_CLIP_UNKNOWN assumes the double, which is
@@ -52,11 +55,17 @@ s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo);
 
 /**
  * The body behind the crack: the same report a minor third down, at seven parts
- * in ten. The level is a percentage, the unit propsnd's psSetChannelVolume takes;
- * sndStart wants it of full, so the first-person site scales it by AL_VOL_FULL.
+ * in ten, started this many 60ths behind the crack so the double reads as two
+ * overlapping barrels rather than one thickened blast (playtest: with no
+ * separation it "still sounds like a single blast"). The level is a percentage,
+ * the unit propsnd's psSetChannelVolume takes; sndStart wants it of full, so
+ * the first-person site scales it by AL_VOL_FULL. The delay is counted on
+ * lvframe60 like the fireslot durations; it is the one tuning knob for the
+ * separation - five ticks (83 ms) with the sample ringing on past it.
  */
 #define DBSHOTGUN_REPORT_BODY_PITCH 0.84f
 #define DBSHOTGUN_REPORT_BODY_VOL 72
+#define DBSHOTGUN_REPORT_BODY_DELAY60 5
 
 /**
  * Register the PpdDbShotgunZ alias over the stock PD Shotgun's file and point

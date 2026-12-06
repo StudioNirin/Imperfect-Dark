@@ -30,6 +30,9 @@ void casingsReset(void)
 
 	for (i = 0; i < ARRAYCOUNT(g_Fireslots); i++) {
 		g_Fireslots[i].endlvframe = -1;
+#ifndef PLATFORM_N64
+		g_Fireslots[i].dbbodydue60 = -1;
+#endif
 	}
 
 	g_Vars.killcount = 0;
