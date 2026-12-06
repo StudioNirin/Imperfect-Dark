@@ -5125,3 +5125,22 @@ whole story: the host's events line counts them recorded (8 in a 1500-frame
 run), the client's line shows them applied and the malformed counter. That
 run read `explosion 0/0, malformed 24` before the parse bound and
 `explosion 8/8, malformed 0` after it.
+
+## A player's projectile shot is heard too (2026-12-06, no wire change)
+
+PLAYERSHOT was hitscan-only: `handTickAttack` called `netEvPlayerShot` in the
+`HANDATTACKTYPE_SHOOT` case and not in `HANDATTACKTYPE_SHOOTPROJECTILE`, so a
+remote player's Bowcaster, Plasma Pistol, Crossbow or rocket made no launch
+sound on any other machine (and the host, whose remote pass mutes the
+first-person `sndStart`, heard only the bolt's flight sound at the projectile).
+Sims were unaffected - their `chrUpdateFireslot` records FIRESLOT, sound and
+all. The projectile case emits PLAYERSHOT now, after the projectile is made;
+`netEvPlayerShot` keeps the beam flag off for that attack type (the Shock
+Rifle and SuperDragon hosts are on the tracer list for their hitscan modes,
+and an orb drawing a beam would be wrong), so clients sound the held gun's
+report on the puppet and the host sounds a client's shot through
+`netEvHostRemoteShotSound`, exactly as for a hitscan gun. The shooter hears
+nothing twice: a client drops its own PLAYERSHOT by command match and the
+host excludes its own slot. `netstats.sh` pins both halves at the source;
+`neteventtest`'s audio counts still classify a playershot line as a sound
+applied, which is what it now also is for a bolt.

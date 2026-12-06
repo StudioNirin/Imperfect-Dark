@@ -1627,7 +1627,9 @@ than the crossbow twin.
 gun's body (`FILE_GDRUGGUN`, which is in the executable - the first fork gun
 that needs no model pack at all) with plasma work in it. The primary
 (`invfunc_plasma_bolt`) fires the Bowcaster's bolt - one damage, the Bowcaster's
-speed (traveldist 20) and voice (SFX_8056), the Falcon 2's trigger (recovery 16
+speed (traveldist 20) and the Laser's pulse for its voice (SFX_8043; it wore
+the crossbow's release until a playtest asked for the laser's, 2026-12-06),
+the Falcon 2's trigger (recovery 16
 with unk24 3 and unk25 5, and unk27 0, no `FUNCFLAG_ONEPRESS`: a held trigger
 repeats and a quick tap re-presses sooner than the sniper family allows). Both
 modes draw the shared plasma pool the merger put under the Bowcaster and the
@@ -1668,10 +1670,14 @@ timer runs out fizzles where the Shock's would explode. In flight it is the
 Shock's orb's picture (the hidden ball mesh under the boltbeam's blue glow, the
 45-unit sphere the beam's test and hits read), flying between the Shock's lob and
 the bolt's line (traveldist 14, timer60 240), with the Laser's pulse as its
-flight voice. The release fires with the bolt's own voice (`SFX_8056`) rather
-than the orb's: the Shock's launch (`SFX_8073`, the Devastator's grenade)
-carries the weight of a full lob and reads wrong on the taps most charges are, so
-the row borrows the primary's crack until the sound is tuned per charge weight.
+flight voice. The release fires with the bolt's own voice (`SFX_8043`, the
+Laser's pulse) rather than the orb's: the Shock's launch (`SFX_8073`, the
+Devastator's grenade) carries the weight of a full lob and reads wrong on the
+taps most charges are, so the row borrows the primary's crack until the sound
+is tuned per charge weight. Online a player's projectile shots now emit
+PLAYERSHOT like a hitscan shot does (beam suppressed in `netEvPlayerShot`),
+so the launch is heard at the shooter on every machine; before, only the
+shooter's own report existed and every other player heard nothing.
 While the charge builds, the same glow sprite waits at the muzzle and swells with
 it (10 units plus 2.5 a round, `plasmaPistolChargeGlow()`): drawn in
 `boltbeamsRender()` - the world's beam pass, where the camera matrices are the
@@ -1692,7 +1698,7 @@ The charge is the player's own press. The act layer keeps simulants on the
 primary (the botinv row asks for no secondary ammunition, and `bot.c` leaves a
 bot's gunfunc at the primary), the pistol's Combat Simulator row (0x59) stocks
 the shared pool, and a landed orb never becomes an inventory item (inv.c,
-activemenu.c). `--test-plasmapistol` (`tools/ci/plasmapistol.sh`) runs 39
+activemenu.c). `--test-plasmapistol` (`tools/ci/plasmapistol.sh`) runs 42
 runtime checks - the two rows, the gate in its states, the charge byte's
 arithmetic, the arena and bot rows, the Shock's side of the merger - and both
 widths of a saved setup (version 16, the pistol's curated-list bit); the gate
