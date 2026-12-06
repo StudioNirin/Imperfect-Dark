@@ -16,7 +16,7 @@
  * Zombies
  *
  * A free-for-all in which the infected wear Skedar bodies and fight with
- * their fists, while the survivors carry a PD Shotgun and a Falcon 2. The
+ * their fists, while the survivors carry a DB Shotgun and a Falcon 2 Scope. The
  * infected chase at half again the walking speed - the survivors' own
  * sprint, permanently, and sprint adds nothing on top of it. About one chr
  * in four starts infected each round (players and simulants alike),
@@ -1237,6 +1237,6 @@ Gfx *zombiesRenderHud(Gfx *gdl)
  */
 void zombiesSeedLoadout(void)
 {
-	g_MpSetup.weapons[0] = (u8) mpLoadoutRowForWeapon(WEAPON_SHOTGUN, 0);
-	g_MpSetup.weapons[1] = (u8) mpLoadoutRowForWeapon(WEAPON_FALCON2, 0);
+	g_MpSetup.weapons[0] = (u8) mpLoadoutRowForWeapon(WEAPON_GESHOTGUN, 0);
+	g_MpSetup.weapons[1] = (u8) mpLoadoutRowForWeapon(WEAPON_FALCON2_SCOPE, 0);
 }

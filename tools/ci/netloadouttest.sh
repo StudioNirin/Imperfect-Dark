@@ -168,9 +168,9 @@ wait "$zc" 2>/dev/null
 
 # At least one survivor on each machine gets the configured pair.
 # Zombies seeds its first two weapon slots with the stock survivor pair:
-# Shotgun (19) and Falcon 2 (2), the order the Weapons page shows them.
-grep -q 'net: zombies survivor loadout seat .* guns 19 2' "$ZH" || fail "no zombies survivor on the host got the default pair: $(grep -i 'survivor loadout' "$ZH" | head -2)"
-grep -q 'net: zombies survivor loadout seat .* guns 19 2' "$ZC" || fail "no zombies survivor on the client got the default pair: $(grep -i 'survivor loadout' "$ZC" | head -2)"
+# DB Shotgun (140) and Falcon 2 Scope (4), the order the Weapons page shows them.
+grep -q 'net: zombies survivor loadout seat .* guns 140 4' "$ZH" || fail "no zombies survivor on the host got the default pair: $(grep -i 'survivor loadout' "$ZH" | head -2)"
+grep -q 'net: zombies survivor loadout seat .* guns 140 4' "$ZC" || fail "no zombies survivor on the client got the default pair: $(grep -i 'survivor loadout' "$ZC" | head -2)"
 pass 'zombies survivors get the configured pair on both machines'
 
 # And the kit stays in the survivors' hands: the seeded pair's floor pickups
@@ -178,7 +178,7 @@ pass 'zombies survivors get the configured pair on both machines'
 # same rule Loadout runs (setup.c). Slots 3-6 hold nothing in this mode, so
 # every crate the arena stacks lands beside the pair's spots.
 for m in zh-host zh-client; do
-	for gun in 19 2; do
+	for gun in 140 4; do
 		grep -qF "setup: kit gun $gun floor pickup at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun on the floor"
 		grep -qF "setup: kit gun $gun crate at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun's ammunition"
 	done

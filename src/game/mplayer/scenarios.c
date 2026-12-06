@@ -2028,7 +2028,7 @@ void fixedLoadoutSelfTest(void)
 	// survivor pair, keeps the Weapons tab open, and hands the player's own
 	// slots back on leaving - the same revert as the two fixed modes.
 	scenarioSelect(MPSCENARIO_ZOMBIES);
-	FIXED_CHECK(mpLoadoutWeaponNum(0) == WEAPON_SHOTGUN && mpLoadoutWeaponNum(1) == WEAPON_FALCON2,
+	FIXED_CHECK(mpLoadoutWeaponNum(0) == WEAPON_GESHOTGUN && mpLoadoutWeaponNum(1) == WEAPON_FALCON2_SCOPE,
 			"Zombies seeds the survivor pair in slots 1 and 2");
 	FIXED_CHECK(!(g_MpAdvancedSetupMenuItems[3].flags & MENUITEMFLAG_ALWAYSDISABLED),
 			"Zombies keeps the Weapons tab open");

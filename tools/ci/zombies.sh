@@ -84,7 +84,7 @@ grep -q 'MPSCENARIO_ZOMBIES' "$SRC/game/player.c" || fail 'fists-only spawn not 
 grep -q 'MPSCENARIO_ZOMBIES' "$SRC/game/mplayer/mplayer.c" || fail 'spawn weapon not suppressed'
 grep -q 'attackerinfected && victiminfected' "$SRC/game/chraction.c" || fail 'zombie-on-zombie damage not skipped'
 grep -q 'damage = 1000.0f' "$SRC/game/chraction.c" || fail 'zombie punch not lethal'
-# Starting kit: the two Loadout guns (default PD Shotgun + Falcon 2) in
+# Starting kit: the two Loadout guns (default DB Shotgun + Falcon 2 Scope) in
 # inventory, single wield (no forced akimbo), both with half their spare ammo,
 # for survivors, players and sims alike. The infected get fists (below).
 grep -q 'invGiveSingleWeapon(weapon1)' "$SRC/game/player.c" || fail 'player loadout gun one not spawned'
@@ -97,8 +97,8 @@ grep -q 'botinvGiveSingleWeapon(chr, weapon2)' "$SRC/game/bot.c" || fail 'bot lo
 # The survivor pair is set in the first two weapon slots (the Weapons page),
 # seeded when Zombies is selected. There are no separate Options rows for it.
 grep -q 'zombiesSeedLoadout' "$INC" || fail 'Zombies does not seed the survivor pair'
-grep -qF 'mpLoadoutRowForWeapon(WEAPON_SHOTGUN, 0)' "$INC" || fail 'survivor gun one is not the Shotgun'
-grep -qF 'mpLoadoutRowForWeapon(WEAPON_FALCON2, 0)' "$INC" || fail 'survivor gun two is not the Falcon 2'
+grep -qF 'mpLoadoutRowForWeapon(WEAPON_GESHOTGUN, 0)' "$INC" || fail 'survivor gun one is not the DB Shotgun'
+grep -qF 'mpLoadoutRowForWeapon(WEAPON_FALCON2_SCOPE, 0)' "$INC" || fail 'survivor gun two is not the Falcon 2 Scope'
 ! grep -q 'Survivor Gun' "$INC" || fail 'the duplicate Survivor Gun Options rows are still there'
 slotsdisable=$(awk '/case MENUOP_CHECKDISABLED:/{n++} n==1{print} n==1 && /case MENUOP_GETOPTIONCOUNT:/{exit}' "$SRC/game/mplayer/setup.c")
 echo "$slotsdisable" | grep -qF 'g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item->param3 >= 2' \
