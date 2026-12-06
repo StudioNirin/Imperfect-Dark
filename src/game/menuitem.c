@@ -71,6 +71,28 @@ u8 g_KeyboardKeys[5][10] = {
 
 static s32 deferredindex = -1;
 
+#ifndef PLATFORM_N64
+// An open list/dropdown popup's on-screen box, recorded each time
+// menuitemListRender() draws it so menuitemListTick() can put the option the
+// pointer is over under the highlight - the mouse the tabs give themselves with
+// g_MenuTabsDrawn(). The pointer's Y is mapped back to an option with
+// menuitem0f0e5d2c(), the renderer's own inverse of menuitemListGetOffsetY(),
+// so group headers come out accounted for. One entry per pad, as the tabs'.
+static struct menulistdrawn {
+	struct menuitem *item; // the list/dropdown the box belongs to; NULL for none
+	s16 x1, y1, x2, y2;    // the popup's box on screen
+} g_MenuListDrawn[MAX_PLAYERS];
+
+// while the pointer drives an open dropdown's highlight, the stick and wheel
+// take the scroll over again: a dropdown re-centres its option at the top of
+// every tick, which is right for those and wrong for the pointer (it would
+// scroll on every option the highlight passes). The pointer sets this when it
+// moves the highlight, the dropdown's re-centring skips while it is set, and
+// the stick and wheel clear it - so hovering leaves the list still and the
+// regular scrolling still works.
+static u8 g_MenuListPointerScroll[MAX_PLAYERS];
+#endif
+
 s32 func0f0e5ce0(s32 value)
 {
 	if (value < var800711a4) {
@@ -299,6 +321,16 @@ Gfx *menuitemListRender(Gfx *gdl, struct menurendercontext *context)
 	// GoldenEye gun, " [GE]") cut the row at the dialog's width
 	if (context->item->type == MENUITEMTYPE_DROPDOWN && context->width > width) {
 		width = context->width;
+	}
+
+	// the popup's box on screen, for menuitemListTick()'s pointer: recorded
+	// here, as it is drawn, the way the tabs record theirs (g_MenuTabsDrawn)
+	if (g_MpPlayerNum >= 0 && g_MpPlayerNum < MAX_PLAYERS) {
+		g_MenuListDrawn[g_MpPlayerNum].item = context->item;
+		g_MenuListDrawn[g_MpPlayerNum].x1 = context->x;
+		g_MenuListDrawn[g_MpPlayerNum].y1 = context->y;
+		g_MenuListDrawn[g_MpPlayerNum].x2 = context->x + width;
+		g_MenuListDrawn[g_MpPlayerNum].y2 = context->y + context->height;
 	}
 #endif
 
@@ -775,7 +807,16 @@ bool menuitemListTick(struct menuitem *item, struct menuinputs *inputs, u32 tick
 		min = min / g_LineHeight;
 		min *= g_LineHeight;
 
-		data->list.targetoffsety = menuitemListGetOffsetY(data->list.index, item);
+#ifndef PLATFORM_N64
+		// not while the pointer holds the scroll: it leaves the list where the
+		// pointer put it (menuitemListTick()'s pointer block), re-centring the
+		// option under the highlight on every tick would scroll the list on
+		// every option the highlight passes. The clamp below still applies.
+		if (!(g_MpPlayerNum >= 0 && g_MpPlayerNum < MAX_PLAYERS && g_MenuListPointerScroll[g_MpPlayerNum]))
+#endif
+		{
+			data->list.targetoffsety = menuitemListGetOffsetY(data->list.index, item);
+		}
 
 		if (data->list.targetoffsety < min) {
 			data->list.targetoffsety = min;
@@ -834,6 +875,12 @@ bool menuitemListTick(struct menuitem *item, struct menuinputs *inputs, u32 tick
 			if (!leave && (inputs->updown || inputs->mousescroll)) {
 				prev2 = data->list.index;
 				data->list.index += inputs->updown + inputs->mousescroll;
+
+				// the stick and the wheel scroll it again: they take the scroll
+				// back from the pointer, so the dropdown re-centres as it did
+				if (g_MpPlayerNum >= 0 && g_MpPlayerNum < MAX_PLAYERS) {
+					g_MenuListPointerScroll[g_MpPlayerNum] = 0;
+				}
 #endif
 
 				if (data->list.index < 0) {
@@ -853,6 +900,71 @@ bool menuitemListTick(struct menuitem *item, struct menuinputs *inputs, u32 tick
 					menuPlaySound(MENUSOUND_SUBFOCUS);
 				}
 			}
+
+#ifndef PLATFORM_N64
+			// the pointer over the open popup puts the option under it under the
+			// highlight, as the dialog's rows do with dialogChangeItemFocusWithMouse()
+			// and the tabs with g_MenuTabsDrawn(): the box menuitemListRender()
+			// recorded, the pointer's Y mapped back to an option with the renderer's
+			// own inverse (menuitem0f0e5d2c()), so group headers come out accounted
+			// for. It runs after the stick and wheel above - a pointer over the popup
+			// wins over them, and they have read the option count by now, which this
+			// block's focus call would otherwise leave where the wrap reads it. A
+			// click then selects the hovered option through the select below. Only
+			// while the pointer itself moved (not the wheel) and the list has come to
+			// rest - re-mapping mid-scroll would chase the options sliding under it.
+			if (g_MenuUsingMouse && inputs->mousemoved && inputs->mousescroll == 0
+					&& data->list.viewheight > 0
+					&& data->list.curoffsety == data->list.targetoffsety
+					&& g_MpPlayerNum >= 0 && g_MpPlayerNum < MAX_PLAYERS
+					&& g_MenuListDrawn[g_MpPlayerNum].item == item
+					&& inputs->mousey >= g_MenuListDrawn[g_MpPlayerNum].y1
+					&& inputs->mousey < g_MenuListDrawn[g_MpPlayerNum].y2
+					&& inputs->mousex >= g_MenuListDrawn[g_MpPlayerNum].x1
+					&& inputs->mousex < g_MenuListDrawn[g_MpPlayerNum].x2) {
+				const s32 halfheight = data->list.viewheight / 2 / g_LineHeight * g_LineHeight;
+				const s32 listpos = inputs->mousey - g_MenuListDrawn[g_MpPlayerNum].y1
+						+ data->list.curoffsety - halfheight;
+				s32 hover = menuitem0f0e5d2c(listpos, item);
+
+				if (hover < 0) {
+					hover = 0;
+				}
+
+				if (hover > last) {
+					hover = last;
+				}
+
+				if (hover != data->list.index) {
+					const s32 off = menuitemListGetOffsetY(hover, item);
+					const s32 wtop = data->list.curoffsety - halfheight;
+
+					data->list.index = hover;
+
+					// the pointer drives this dropdown's scroll from here: the
+					// re-centring at the top of the tick skips while this is set,
+					// until the stick or wheel takes it back over below
+					g_MenuListPointerScroll[g_MpPlayerNum] = 1;
+
+					// the list moves only to bring an option off the window into it,
+					// and then by the least that reveals it - its top to the window's
+					// top, or its bottom to the window's bottom - not centred as the
+					// stick and wheel centre it. Hovering the options already in view
+					// highlights them and leaves the list still; re-centring on every
+					// hover is what made it chase the pointer and never sit still.
+					if (off < wtop) {
+						data->list.targetoffsety = off + halfheight;
+					} else if (off + g_LineHeight > wtop + data->list.viewheight) {
+						data->list.targetoffsety = off + g_LineHeight + halfheight - data->list.viewheight;
+					}
+
+					handlerdata.list.value = hover;
+					item->handler(MENUOP_LISTITEMFOCUS, item, &handlerdata);
+
+					menuPlaySound(MENUSOUND_SUBFOCUS);
+				}
+			}
+#endif
 
 			if (inputs->select) {
 				handlerdata.list.value = data->list.index;
