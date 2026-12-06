@@ -2575,7 +2575,11 @@ static s32 lobbySettingsJson(char *out, s32 size, s32 withcompat)
 			lobbyStageKey(key, sizeof(key));
 		}
 
-		snprintf(extra, sizeof(extra), ",\"challenge\":%d", g_NetChallengeSetup.index);
+		// the dataset with it: the lobby's Game dropdown is the host's, so
+		// clients would otherwise read the index from the stock list (their
+		// g_ChallengeMode is still 0 until the match's RULES step)
+		snprintf(extra, sizeof(extra), ",\"challenge\":%d,\"challenge_mode\":%d",
+				g_NetChallengeSetup.index, g_ChallengeMode ? 1 : 0);
 	} else {
 		lobbyCleanName(mpMenuTextArenaName(NULL), stage, 33);
 		lobbyCleanName(mpMenuTextScenarioShortName(NULL), scenario, 33);

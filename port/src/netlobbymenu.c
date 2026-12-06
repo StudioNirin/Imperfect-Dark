@@ -496,6 +496,112 @@ static u32 lobbyAlpha(u32 colour, u32 alpha)
 	return (colour & 0xffffff00) | alpha;
 }
 
+static const char *ruleValueOf(const struct netlobbyroom *room, const char *key);
+
+// The Challenge+ medal colours, as the offline challenge list tints its four
+// star icons (mpChallengeStarColour in mplayer/setup.c). Stock challenges stay
+// gold whatever their completion bits hold.
+static const u32 s_LobbyMedalColours[4] = {
+	0x9a5a1e00, // bronze
+	0xc0c0c000, // silver
+	0xffe56500, // gold
+	0xd070ff00, // perfect (a static purple; the list's shimmer is left out)
+};
+
+/**
+ * This machine's own Challenge / Challenge+ stars for the room's selected
+ * challenge: one icon per player-count tier (1, 2, 3, 4), earned tiers coloured
+ * by their medal, the rest dim. Drawn in the Game Lobby's Room window under the
+ * settings block, so every player sees their own awards for what the room is
+ * about to play.
+ *
+ * The challenge index and its dataset come from the room's rules, which the
+ * host publishes with its settings (lobbySettingsJson in net/netlobby.c): the
+ * lobby's Game dropdown is the host's, and a joining client's own g_ChallengeMode
+ * is still 0 until the match's RULES step, so the client cannot read either of
+ * them locally. The stars themselves are this machine's save, looked up in the
+ * dataset the room plays from - nothing crosses the wire.
+ */
+static Gfx *lobbyChallengeStars(Gfx *gdl, struct menudialog *dialog, s32 x, s32 *y, s32 inner, u32 alpha)
+{
+	const struct netlobbyroom *room = netLobbyGetRoom();
+	const char *cs = ruleValueOf(room, "challenge");
+	const char *ms = ruleValueOf(room, "challenge_mode");
+	const s32 index = cs ? atoi(cs) : -1;
+	const bool plus = ms && atoi(ms) != 0;
+	struct challenge *list = plus ? g_MpChallengesPlus : g_MpChallenges;
+	s32 labelw;
+	s32 i;
+
+	if (index < 0 || index >= ARRAYCOUNT(g_MpChallenges)) {
+		return gdl; // no challenge: the roster keeps the settings block's line
+	}
+
+	gdl = text0f153628(gdl);
+
+	gdl = lobbyText(gdl, x, *y, "Your stars:", LOBBYFONT_XS,
+			MIXCOLOUR(dialog, listgroup_headerfg), inner);
+	labelw = lobbyTextWidth("Your stars:", LOBBYFONT_XS);
+
+	// end text mode before the quads, as the offline list does: emitting the
+	// texture rectangles while the text pipeline is still open leaves state
+	// that crops the next line drawn (the roster's "Players:" header)
+	gdl = text0f153780(gdl);
+
+	// the four stars as texture quads, the way mpChallengesListMenuHandler
+	// draws them in the offline list, but at half its size (6 units on a
+	// 7-unit pitch, not 11 on 13): the lobby's line has no room to spare, and
+	// the x is scaled as the rest of the menus scale it
+	gDPPipeSync(gdl++);
+	gDPSetTexturePersp(gdl++, G_TP_NONE);
+	gDPSetAlphaCompare(gdl++, G_AC_NONE);
+	gDPSetTextureLOD(gdl++, G_TL_TILE);
+	gDPSetTextureConvert(gdl++, G_TC_FILT);
+
+	texSelect(&gdl, &g_TexGeneralConfigs[35], 2, 0, 2, 1, NULL);
+
+	gDPSetCycleType(gdl++, G_CYC_1CYCLE);
+	gDPSetTextureFilter(gdl++, G_TF_POINT);
+
+	for (i = 0; i < 4; i++) {
+		const s32 tier = i + 1;
+		const bool done = challengeIsCompletedByAnyPlayerIn(list, index, tier) != 0;
+		const u32 medal = challengeGetMedalIn(list, index, tier);
+		const u32 col = done
+				? (plus && medal < ARRAYCOUNT(s_LobbyMedalColours) ? s_LobbyMedalColours[medal] : s_LobbyMedalColours[2])
+				: lobbyAlpha(0x43430000, alpha);
+
+		gDPSetEnvColorViaWord(gdl++, col);
+		gDPSetCombineLERP(gdl++,
+				TEXEL0, 0, ENVIRONMENT, 0,
+				TEXEL0, 0, ENVIRONMENT, 0,
+				TEXEL0, 0, ENVIRONMENT, 0,
+				TEXEL0, 0, ENVIRONMENT, 0);
+
+		// dsdx/dtdy are the texture step per screen pixel, so shrinking the
+		// quad from the list's 11 units to 6 needs the step raised by 11/6 or
+		// only part of the star's texels get sampled and it renders clipped;
+		// 1024 * 11 / 6 = 1877, rounded up to 1878 for a hair of margin
+		gSPTextureRectangle(gdl++,
+				((x + labelw + 4 + i * 7) << 2) * g_ScaleX, (*y + 1) << 2,
+				((x + labelw + 4 + i * 7 + 6) << 2) * g_ScaleX, (*y + 7) << 2,
+				G_TX_RENDERTILE, 0, 0x0160, 1878 / g_ScaleX, -1878);
+	}
+
+	// the half-size icons are no taller than the "Your stars:" text's own
+	// small-font row, but keep a clear gap below them so the header can't
+	// collide with the icons at any text scale
+	*y += LOBBY_SMROW + 4;
+
+	// back into text mode for the line the window draws next: the star loop
+	// left the combine sampling the environment colour and the env colour at
+	// the last star's, and the roster's "Players:" header - drawn through
+	// textRenderProjected(), which sets only the primitive colour - would
+	// come out in that leftover, the dim olive of an empty star, instead of
+	// its own yellow
+	return text0f153628(gdl);
+}
+
 /**
  * A window as the dialog draws itself (dialogRender()): the title bar's
  * gradient and shimmer, the title, the body and its borders, all in the
@@ -4313,6 +4419,11 @@ static Gfx *lobbyRoomWindow(Gfx *gdl, struct menudialog *dialog, s32 x1, s32 y1,
 	gdl = lobbySettingsBlock(gdl, dialog, room, tx, y, inner, 4, &i);
 	y += i * LOBBY_XSROW + 4;
 
+	// this machine's stars for the room's challenge, directly under the
+	// settings block (whose rows end with "Mode: <challenge>"); nothing is
+	// drawn when the room is not playing a challenge
+	gdl = lobbyChallengeStars(gdl, dialog, tx, &y, inner, alpha);
+
 	// the players: one list (the owner, 2026-10-11: no team columns), in a
 	// team match grouped by team, each name in its team's colour; the
 	// spectators on a line of their own at the foot
@@ -4332,7 +4443,7 @@ static Gfx *lobbyRoomWindow(Gfx *gdl, struct menudialog *dialog, s32 x1, s32 y1,
 		s32 f;
 
 		gdl = lobbyRosterHeader(gdl, dialog, tx, y, inner, order, nplayers, teams);
-		y += LOBBY_SMROW + 1;
+		y += LOBBY_SMROW + 4;
 		avail = y2 - 3 - y - (specs > 0 ? LOBBY_XSROW : 0);
 
 		// the bigger font while every name is whole in it, in as few
