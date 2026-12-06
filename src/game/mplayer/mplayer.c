@@ -6312,25 +6312,66 @@ void mpGenerateBotNames(void)
 			profilenum = mpFindBotProfile(g_BotConfigsArray[i - MAX_PLAYERS].type, g_BotConfigsArray[i - MAX_PLAYERS].difficulty);
 
 			if (profilenum >= 0 && profilenum < ARRAYCOUNT(g_BotProfiles)) {
+				// The profile name as the list shows it, without its trailing
+				// newline. The stock names carry none, but the port-added
+				// ones end with one (textMeasure needs it there to give the
+				// row its height), and copying it into the middle of the
+				// generated name put the ":2" suffix on a second line of
+				// the row, where the next row drew over it. The generated
+				// name puts exactly one newline back at its end.
+				char *profilename = langGet(g_BotProfiles[profilenum].name);
+				s32 namelen;
+
+				// A name looked up before its bank is in comes back NULL;
+				// the "%.*s" this replaces printed "(null)" for it. Empty
+				// is better, and the next regeneration fills it in.
+				if (profilename == NULL) {
+					profilename = "";
+				}
+
+				namelen = (s32)strlen(profilename);
+
+				while (namelen > 0 && profilename[namelen - 1] == '\n') {
+					namelen--;
+				}
+
 				if (counts[profilenum] >= 0) {
 					// Multiple bots using this profile - append the number
 					counts[profilenum]++;
 
-					// The field is 15 bytes and "PacifistSim:8\n" filled it
-					// exactly, which was the most stock could ask of it. With
-					// 80 simulants the counter reaches two digits, so the
-					// name gives up letters rather than the number and the
-					// newline: the number is what tells two of them apart,
-					// and the newline is what makes the text measure.
+					// The field is 20 bytes, wide enough for the longest
+					// profile name with a two-digit counter
+					// ("IntermediateSim:80\n" fills it). Anything longer
+					// still gives up letters rather than the number and
+					// the newline: the number is what tells two of them
+					// apart, and the newline is what makes the text measure.
 					snprintf(suffix, sizeof(suffix), ":%d\n", counts[profilenum]);
 					room = (s32)sizeof(g_BotConfigsArray[i - MAX_PLAYERS].base.name) - 1 - (s32)strlen(suffix);
+
+					if (room < 0) {
+						room = 0;
+					}
+
+					if (namelen > room) {
+						namelen = room;
+					}
+
 					snprintf(g_BotConfigsArray[i - MAX_PLAYERS].base.name, sizeof(g_BotConfigsArray[i - MAX_PLAYERS].base.name),
-							"%.*s%s", room, langGet(g_BotProfiles[profilenum].name), suffix);
+							"%.*s%s", namelen, profilename, suffix);
 				} else {
 					// One bots using this profile - just use the profile name
 					room = (s32)sizeof(g_BotConfigsArray[i - MAX_PLAYERS].base.name) - 2;
+
+					if (room < 0) {
+						room = 0;
+					}
+
+					if (namelen > room) {
+						namelen = room;
+					}
+
 					snprintf(g_BotConfigsArray[i - MAX_PLAYERS].base.name, sizeof(g_BotConfigsArray[i - MAX_PLAYERS].base.name),
-							"%.*s\n", room, langGet(g_BotProfiles[profilenum].name));
+							"%.*s\n", namelen, profilename);
 				}
 			}
 		}

@@ -40,6 +40,10 @@
 #
 # mod-base 69
 
+notes 159 2026-12-06
+Simulant names: adding a second Casual, Novice, Elite or Intermediate sim no longer puts its number on a line of its own under the row.
+Simulant names: IntermediateSim now fits in full in the game list instead of losing its last letters.
+
 notes 158 2026-12-06
 Death screen: the standings now sit below the Press START prompt while you wait to come back, and a long board scrolls with the stick or D-pad.
 Multiplayer scoreboards: empty seats nobody plays no longer take a row as "(open)" with a cleared score.

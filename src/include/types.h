@@ -4481,20 +4481,23 @@ struct gamefile {
 };
 
 struct mpchrconfig {
-	/*0x00*/ char name[15];
-	/*0x0f*/ u8 mpheadnum;
-	/*0x10*/ u8 mpbodynum;
-	/*0x11*/ u8 team;
-	/*0x14*/ u32 displayoptions;
-	/*0x18*/ u16 unk18;
-	/*0x1a*/ u16 unk1a;
-	/*0x1c*/ u16 unk1c;
-	/*0x1e*/ s8 placement; // 0 = winner, 1 = second place etc
-	/*0x20*/ s32 rankablescore;
-	/*0x24*/ s16 killcounts[MAX_MPCHRS]; // per player - each index is a chrslot
-	/*0x3c*/ s16 numdeaths;
-	/*0x3e*/ s16 numpoints;
-	/*0x40*/ s16 unk40;
+	// 20 bytes, not the stock 15: the longest simulant name,
+	// "IntermediateSim", with a two-digit counter ("IntermediateSim:80\n")
+	// needs 20. Player names are capped well under it (MPSETUP_MAXNAME).
+	/*0x00*/ char name[20];
+	/*0x14*/ u8 mpheadnum;
+	/*0x15*/ u8 mpbodynum;
+	/*0x16*/ u8 team;
+	/*0x18*/ u32 displayoptions;
+	/*0x1c*/ u16 unk18;
+	/*0x1e*/ u16 unk1a;
+	/*0x20*/ u16 unk1c;
+	/*0x22*/ s8 placement; // 0 = winner, 1 = second place etc
+	/*0x24*/ s32 rankablescore;
+	/*0x28*/ s16 killcounts[MAX_MPCHRS]; // per player - each index is a chrslot
+	/*0xe0*/ s16 numdeaths;
+	/*0xe2*/ s16 numpoints;
+	/*0xe4*/ s16 unk40;
 };
 
 /**

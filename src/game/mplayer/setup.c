@@ -5198,6 +5198,39 @@ static s32 mpSimListPositionOf(s32 profile)
 }
 
 /**
+ * A generated simulant name sits on one line of its row: exactly one newline,
+ * at the very end, with the expected ending (a ":2" counter, say) before it.
+ * The port-added profile names carry a trailing newline of their own, and
+ * copying that into the middle of the generated name put the counter on a
+ * second line, half covered by the next row.
+ */
+static bool mpGeneratedBotNameIsSingleLine(const char *name, const char *endwith)
+{
+	s32 len;
+	s32 elen;
+	s32 i;
+
+	if (name == NULL || endwith == NULL) {
+		return false;
+	}
+
+	len = (s32)strlen(name);
+	elen = (s32)strlen(endwith);
+
+	if (len < 1 || len < elen || name[len - 1] != '\n') {
+		return false;
+	}
+
+	for (i = 0; i < len - 1; i++) {
+		if (name[i] == '\n') {
+			return false;
+		}
+	}
+
+	return strcmp(name + len - elen, endwith) == 0;
+}
+
+/**
  * The Add/Change Simulant list's order, checked without opening a menu: the
  * ten difficulty rows read Meat, Casual, Easy, Novice, Normal, Intermediate,
  * Hard, Elite, Perfect, Dark, then the special sims in profile order. Both
@@ -5253,6 +5286,52 @@ void mpSimListSelfTest(void)
 		sprintf(name, "special simulant %d is at position %d", i, position);
 		SIMLIST_CHECK(mpSimListPositionOf(i) == position, name);
 		position++;
+	}
+
+	// The names those rows show: two Novice and two Intermediate sims get
+	// their counters on the name's own line, and a lone Elite keeps its whole
+	// name. Made in empty slots, and put back off again after.
+	{
+		s32 slots[5];
+		s32 nslots = 0;
+		s32 s;
+
+		for (s = 0; s < MAX_BOTS && nslots < 5; s++) {
+			if (!mpIsSimSlotOn(s)) {
+				slots[nslots++] = s;
+			}
+		}
+
+		if (nslots == 5) {
+			mpCreateBotFromProfile(slots[0], BOTDIFF_NOVICE);
+			mpCreateBotFromProfile(slots[1], BOTDIFF_NOVICE);
+			mpCreateBotFromProfile(slots[2], BOTDIFF_INTERMEDIATE);
+			mpCreateBotFromProfile(slots[3], BOTDIFF_INTERMEDIATE);
+			mpCreateBotFromProfile(slots[4], BOTDIFF_ELITE);
+			mpGenerateBotNames();
+
+			SIMLIST_CHECK(mpGeneratedBotNameIsSingleLine(g_BotConfigsArray[slots[0]].base.name, ":1\n"),
+					"first of two Novice sims keeps its number on its own line");
+			SIMLIST_CHECK(mpGeneratedBotNameIsSingleLine(g_BotConfigsArray[slots[1]].base.name, ":2\n"),
+					"second of two Novice sims keeps its number on its own line");
+			SIMLIST_CHECK(mpGeneratedBotNameIsSingleLine(g_BotConfigsArray[slots[2]].base.name, ":1\n"),
+					"first of two Intermediate sims keeps its number on its own line");
+			SIMLIST_CHECK(mpGeneratedBotNameIsSingleLine(g_BotConfigsArray[slots[3]].base.name, ":2\n"),
+					"second of two Intermediate sims keeps its number on its own line");
+			// No check on the names' contents here: the self-tests run
+			// before langInit/mpInit (main.c, ahead of pdmain's mainInit),
+			// so every profile name resolves empty at this stage and only
+			// the generated suffix's placement can be pinned.
+
+			for (s = 0; s < 5; s++) {
+				mpSetSimSlotOn(slots[s], false);
+				g_BotConfigsArray[slots[s]].base.name[0] = '\0';
+			}
+
+			mpGenerateBotNames();
+		} else {
+			SIMLIST_CHECK(false, "five empty sim slots to test generated names in");
+		}
 	}
 
 	sysLogPrintf(LOG_NOTE, "simlist test: %d of %d checks as expected", checks - failed, checks);
