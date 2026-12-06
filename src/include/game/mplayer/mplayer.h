@@ -80,6 +80,7 @@ void mpLoadoutSelfTest(void);
 bool mpIsPaused(void);
 void mpSetPaused(u8 mode);
 Gfx *mpRenderModalText(Gfx *gdl);
+void mpDeathScoreboardReset(void); // the death screen's leaderboard starts at the top of a new life
 s32 mpFindMaxIntN(s32 numplayers, struct awardmetrics *m, u32 off);
 s32 mpFindMinIntN(s32 numplayers, struct awardmetrics *m, u32 off);
 s32 mpFindMaxFloatN(s32 numplayers, struct awardmetrics *m, u32 off);

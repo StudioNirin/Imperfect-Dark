@@ -653,6 +653,9 @@ void playerStartNewLife(void)
 
 	g_Vars.currentplayer->dostartnewlife = false;
 
+	// The death screen's leaderboard starts at the top of the new life.
+	mpDeathScoreboardReset();
+
 #ifndef PLATFORM_N64
 	// Zombies: a seat the infected caught starts its new life with a banner
 	// saying so.

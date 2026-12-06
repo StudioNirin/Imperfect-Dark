@@ -6498,6 +6498,28 @@ s32 netPlayerOutOfPlay(s32 playernum)
 	return netSessionSeatOutOfPlay(g_Vars.playerstats[playernum].mpindex);
 }
 
+// A seat by slot that nobody plays (NETSEAT_OPEN): the host from its own
+// seats, a client from the last ROSTER (which carries the host's states). A
+// held seat is not open - its player may come back to its score - and a
+// client that has had no ROSTER yet answers 0, as netSessionSeatInfo() does
+// not dare call a seat open before the host has said who sits where.
+s32 netSeatIsOpen(s32 slot)
+{
+	if (g_NetMode == NETMODE_NONE || !s_MatchActive || slot < 0 || slot >= MAX_PLAYERS) {
+		return 0;
+	}
+
+	if (s_Role == NETROLE_HOST) {
+		return netSessionSeatOutOfPlay(slot);
+	}
+
+	if (s_Role == NETROLE_CLIENT && s_ClSeatValid) {
+		return s_ClSeat[slot] == NETSEAT_OPEN;
+	}
+
+	return 0;
+}
+
 // The host: the slot of the joined client called `user`, or -1
 s32 netSessionHostSlotOf(const char *user)
 {

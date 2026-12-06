@@ -33,7 +33,10 @@
 #include "bss.h"
 #include "lib/args.h"
 #include "lib/vi.h"
+#include "lib/joy.h"
 #include "lib/main.h"
+#include "game/options.h"
+#include "net/net.h"
 #include "lib/rng.h"
 #include "lib/str.h"
 #include "lib/lib_317f0.h"
@@ -1279,6 +1282,10 @@ void mpApplyLimits(void)
  *
  * The function also populates the placement an rankablescore values in the
  * mpchr structs and calculates the last winner and loser for the lock settings.
+ *
+ * Online, a seat nobody plays (netSeatIsOpen()) is not a player and takes no
+ * row: the reserved seats of a join-in-progress or lobby-room match would
+ * otherwise sit on the board as "(open)" with a cleared score.
  */
 s32 mpGetPlayerRankings(struct ranking *rankings)
 {
@@ -1306,6 +1313,19 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 
 	// Populate 4 arrays with player info, sorted by highest score descending
 	for (i = 0; i < MAX_MPCHRS; i++) {
+#ifndef PLATFORM_N64
+		// An online match's open seat (a seat reserved for a player who has
+		// not joined, named "(open)", or emptied by one who left) is not a
+		// player of the match: no row on any board these rankings feed - the
+		// pause and end scoreboards and the death screen's - until a player
+		// fills it. A held seat (a dropped player who may come back) keeps
+		// its row and its score. Simulants are past MAX_PLAYERS, which
+		// netSeatIsOpen() refuses, and offline it always answers 0.
+		if (netSeatIsOpen(i)) {
+			continue;
+		}
+#endif
+
 		if (mpIsChrSlotOn(i)) {
 			mpchr = MPCHR(i);
 
@@ -1473,6 +1493,15 @@ s32 mpCalculateTeamScore(s32 teamnum, s32 *result)
 	s32 deaths;
 
 	for (i = 0; i < MAX_MPCHRS; i++) {
+#ifndef PLATFORM_N64
+		// As in mpGetPlayerRankings(): an open seat is nobody, so it neither
+		// scores for its team nor makes the team exist - a team of only open
+		// seats takes no row on the team scoreboard.
+		if (netSeatIsOpen(i)) {
+			continue;
+		}
+#endif
+
 		if (mpIsChrSlotOn(i)) {
 			mpchr = MPCHR(i);
 
@@ -3394,6 +3423,245 @@ static Gfx *mpRenderGeModalText(Gfx *gdl, const char *text, s32 y, s32 *height)
 }
 #endif
 
+// The death screen's layout and scrolling. The prompt sits a healthy way down
+// the view rather than at its centre, so a long leaderboard has room below it
+// without ever landing on the prompt; the board is capped at DEATHSCORE_MAXROWS
+// rows and the rest is reached with the left stick.
+#define DEATHPROMPT_TOPDIV      5   // the prompt's top at viewTop + viewHeight / 5
+#define DEATHSCORE_GAP          12  // empty space between the prompt and the board
+#define DEATHSCORE_BOTTOMMARGIN 8   // empty space kept below the board
+#define DEATHSCORE_MAXROWS      8   // rows shown at once before it scrolls
+#define DEATHSCORE_SCROLLDELAY  6   // frames of a held stick between row steps
+
+// Per-player scroll state for the death scoreboard, indexed by the player's mp
+// index. Reset when a new life starts so the next death reads from the top.
+static s32 s_DeathScoreScroll[MAX_PLAYERS];
+static s32 s_DeathScoreScrollRepeat[MAX_PLAYERS];
+static u8 s_DeathScoreScrollHeld[MAX_PLAYERS];    // a scroll push is being held
+static s8 s_DeathScoreScrollHeldDir[MAX_PLAYERS]; // ... and which way it points
+
+void mpDeathScoreboardReset(void)
+{
+	s32 mpindex;
+
+	if (g_Vars.currentplayerstats == NULL) {
+		return;
+	}
+
+	// The same index the renderer keys the scroll state by, so a new life
+	// always starts at the top of the board.
+	mpindex = g_Vars.currentplayerstats->mpindex;
+
+	if (mpindex < 0 || mpindex >= MAX_PLAYERS) {
+		return;
+	}
+
+	s_DeathScoreScroll[mpindex] = 0;
+	s_DeathScoreScrollRepeat[mpindex] = 0;
+	s_DeathScoreScrollHeld[mpindex] = 0;
+	s_DeathScoreScrollHeldDir[mpindex] = 0;
+}
+
+/**
+ * One line of the death screen's scoreboard, in the menu's small Handel
+ * Gothic, at the view-space x and y. The colour is the text's; the second
+ * colour slot is the same black the Press START text carries, so a line reads
+ * the same way over the black death screen.
+ */
+static Gfx *mpRenderDeathScoreboardLine(Gfx *gdl, s32 x, s32 y, char *text, u32 colour)
+{
+#if VERSION >= VERSION_JPN_FINAL
+	x = x / g_ScaleX;
+	return func0f1574d0jf(gdl, &x, &y, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, colour, 0x000000ff, viGetWidth(), viGetWidth(), 0, 0);
+#else
+	return textRender(gdl, &x, &y, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, colour, 0x000000ff, viGetWidth(), viGetWidth(), 0, 0);
+#endif
+}
+
+/**
+ * The death screen's scoreboard: the match's current standings drawn over the
+ * black "Press START" screen while this player waits to come back. The same
+ * rankings the pause menu and the end screen show - the team standings when the
+ * match has teams, the individual ones otherwise - laid out like the menu's
+ * scoreboard (the name on the left, Deaths and Score right-aligned over their
+ * columns).
+ *
+ * It is drawn below the Press START prompt, which mpRenderModalText positions a
+ * healthy way down the view, so a long board has room without landing on the
+ * prompt. The board shows at most DEATHSCORE_MAXROWS rows (fewer on a short
+ * viewport); the rest is reached with the left stick, and the offset is clamped
+ * to what fits and reset when a new life starts.
+ *
+ * mpRenderModalText() calls this from inside its death-screen block, so it
+ * appears exactly when that screen does and is gone the moment the player
+ * respawns. It draws the standings rather than pushing a menu dialog on
+ * purpose: the respawn check refuses START while a dialog is open (the
+ * dostartnewlife gate in player.c), so a dialog would swallow the very press
+ * that should bring the player back.
+ */
+static Gfx *mpRenderDeathScoreboard(Gfx *gdl, s32 top)
+{
+	struct ranking rankings[MAX_MPCHRS];
+	struct ranking *ranking;
+	s32 numrows;
+	bool team;
+	s32 i;
+	s32 x;
+	s32 y;
+	s32 textwidth;
+	s32 textheight;
+	s32 rowpitch;
+	s32 centrex;
+	s32 panelleft;
+	s32 paneltop;
+	s32 visible;
+	s32 maxoffset;
+	s32 mpindex;
+	char text[64];
+
+	team = (g_MpSetup.options & MPOPTION_TEAMSENABLED) != 0;
+	numrows = team ? mpGetTeamRankings(rankings) : mpGetPlayerRankings(rankings);
+
+	if (numrows <= 0) {
+		return gdl;
+	}
+
+	// The row pitch is the font's own line height - the '[' glyph's box, which
+	// is the line height textRender and textMeasure measure a line by.
+	// textMeasure's height output stays zero for a single line of text, so it
+	// cannot drive this; the glyph can.
+	rowpitch = g_CharsHandelGothicSm['['].baseline + g_CharsHandelGothicSm['['].height + 2;
+
+	// How many rows fit between the prompt and the bottom margin: one row pitch
+	// for the header plus one per standing, capped at DEATHSCORE_MAXROWS and
+	// never below a single row so a very short viewport still shows something.
+	{
+		s32 available = (viGetViewTop() + viGetViewHeight() - DEATHSCORE_BOTTOMMARGIN) - top;
+		s32 fits = available / rowpitch - 1;
+
+		if (fits < 1) {
+			fits = 1;
+		}
+		if (fits > DEATHSCORE_MAXROWS) {
+			fits = DEATHSCORE_MAXROWS;
+		}
+
+		visible = fits;
+	}
+
+	maxoffset = numrows - visible;
+	if (maxoffset < 0) {
+		maxoffset = 0;
+	}
+
+	mpindex = g_Vars.currentplayerstats->mpindex;
+
+#ifndef PLATFORM_N64
+	// The left stick, the right stick, the D-pad or the C buttons walk the
+	// board, local seat only so a remote player's pad cannot scroll somebody
+	// else's view. Up walks toward the bottom of the list, matching the menu
+	// ranking's convention. Both sticks are read because a controller's Swap
+	// Sticks or C-button steering can put either physical stick on either
+	// axis: the right stick arrives as analog input, or, when the controller
+	// steers with the C buttons, as C button presses.
+	if (netIsLocalSlot(g_Vars.currentplayernum) && maxoffset > 0) {
+		s32 contpad = optionsGetContpadNum1(mpindex);
+		s32 raw = joyGetStickY(contpad);
+		s32 rraw = joyGetRStickY(contpad);
+		u32 buttons = joyGetButtons(contpad, U_CBUTTONS | D_CBUTTONS | U_JPAD | D_JPAD);
+		s32 dir = 0;
+
+		if (raw <= -20 || rraw <= -20 || (buttons & (U_CBUTTONS | U_JPAD))) {
+			dir = 1;
+		} else if (raw >= 20 || rraw >= 20 || (buttons & (D_CBUTTONS | D_JPAD))) {
+			dir = -1;
+		}
+
+		if (dir != 0) {
+			// A fresh push - or a push in the other direction - steps at once,
+			// so a flick scrolls a row; holding repeats on the delay.
+			if (!s_DeathScoreScrollHeld[mpindex] || s_DeathScoreScrollHeldDir[mpindex] != dir) {
+				s_DeathScoreScroll[mpindex] += dir;
+				s_DeathScoreScrollRepeat[mpindex] = 0;
+			} else {
+				s_DeathScoreScrollRepeat[mpindex] += g_Vars.lvupdate60;
+
+				if (s_DeathScoreScrollRepeat[mpindex] >= DEATHSCORE_SCROLLDELAY) {
+					s_DeathScoreScrollRepeat[mpindex] = 0;
+					s_DeathScoreScroll[mpindex] += dir;
+				}
+			}
+
+			s_DeathScoreScrollHeld[mpindex] = 1;
+			s_DeathScoreScrollHeldDir[mpindex] = dir;
+		} else {
+			s_DeathScoreScrollHeld[mpindex] = 0;
+			s_DeathScoreScrollRepeat[mpindex] = 0;
+		}
+	}
+#endif
+
+	if (s_DeathScoreScroll[mpindex] < 0) {
+		s_DeathScoreScroll[mpindex] = 0;
+	}
+	if (s_DeathScoreScroll[mpindex] > maxoffset) {
+		s_DeathScoreScroll[mpindex] = maxoffset;
+	}
+
+	// Centred horizontally; the columns keep the menu scoreboard's offsets from
+	// the panel's left edge (the name, then Deaths and Score right-aligned over
+	// theirs). The panel is exactly as tall as the visible window, so it can
+	// never run off the bottom of the view.
+	centrex = viGetViewLeft() + viGetViewWidth() / 2;
+	panelleft = centrex - 65;
+	paneltop = top;
+
+	gdl = text0f153628(gdl);
+
+	// The header: the column labels over where the values sit.
+	y = paneltop + 2;
+
+	if (!team) {
+		textMeasure(&textheight, &textwidth, langGet(L_MPMENU_277), g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
+		x = panelleft + 91 - textwidth;
+		gdl = mpRenderDeathScoreboardLine(gdl, x, y, langGet(L_MPMENU_277), 0x00ffffff);
+	}
+
+	textMeasure(&textheight, &textwidth, langGet(L_MPMENU_278), g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
+	x = panelleft + 126 - textwidth;
+	gdl = mpRenderDeathScoreboardLine(gdl, x, y, langGet(L_MPMENU_278), 0x00ffffff);
+
+	// One row per standing in the visible window: the name, then its Deaths
+	// (red) and Score (green), positioned relative to the scroll offset so the
+	// header stays put while the names slide.
+	for (i = s_DeathScoreScroll[mpindex]; i < numrows && i < s_DeathScoreScroll[mpindex] + visible; i++) {
+		ranking = &rankings[i];
+		y = paneltop + 2 + rowpitch * (i - s_DeathScoreScroll[mpindex] + 1);
+
+		// The menu reads these unchecked; the death screen guards them, because
+		// a crash here would leave the player on a screen they cannot leave.
+		if (team) {
+			gdl = mpRenderDeathScoreboardLine(gdl, panelleft + 5, y,
+					ranking->teamnum < ARRAYCOUNT(g_BossFile.teamnames) ? g_BossFile.teamnames[ranking->teamnum] : "",
+					0x00ffffff);
+		} else if (ranking->mpchr) {
+			gdl = mpRenderDeathScoreboardLine(gdl, panelleft + 5, y, ranking->mpchr->name, 0x00ffffff);
+
+			sprintf(text, "%d", ranking->mpchr->numdeaths);
+			textMeasure(&textheight, &textwidth, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
+			gdl = mpRenderDeathScoreboardLine(gdl, panelleft + 91 - textwidth, y, text, 0xff4040ff);
+		}
+
+		sprintf(text, "%d", ranking->score);
+		textMeasure(&textheight, &textwidth, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
+		gdl = mpRenderDeathScoreboardLine(gdl, panelleft + 126 - textwidth, y, text, 0x00ff00ff);
+	}
+
+	gdl = text0f153780(gdl);
+
+	return gdl;
+}
+
 /**
  * Render "Paused" in the middle of the viewport if paused,
  * or "Press START" if player has finished their death animation.
@@ -3497,14 +3765,29 @@ Gfx *mpRenderModalText(Gfx *gdl)
 			&& g_NumReasonsToEndMpMatch == 0) {
 #ifndef PLATFORM_N64
 		if (geHudActive() && geWatchMpModalString(false)) {
+			s32 w;
 			s32 h = 0;
+			s32 prompttop = viGetViewTop() + viGetViewHeight() / DEATHPROMPT_TOPDIV;
+			s32 boardtop;
 
-			gdl = mpRenderGeModalText(gdl, geWatchMpModalString(false), viGetViewTop() + viGetViewHeight() / 2, &h);
+			// The prompt a healthy way down the view, not at its centre, so
+			// the leaderboard below it has room and the two can never land on
+			// each other (mpRenderDeathScoreboard).
+			geHudTextMeasure(geWatchMpModalString(false), &w, &h);
+			gdl = mpRenderGeModalText(gdl, geWatchMpModalString(false), prompttop + h / 2, &h);
+
+			boardtop = prompttop + h + DEATHSCORE_GAP;
 
 			if (g_Vars.currentplayer->deadtimer > 0) {
+				s32 ch = 0;
+
 				sprintf(text, "%d\n", (g_Vars.currentplayer->deadtimer + TICKS(60) - 1) / TICKS(60));
-				gdl = mpRenderGeModalText(gdl, text, viGetViewTop() + viGetViewHeight() / 2 + h + 2, NULL);
+				geHudTextMeasure(text, &w, &ch);
+				gdl = mpRenderGeModalText(gdl, text, prompttop + h + 2 + ch / 2, &ch);
+				boardtop = prompttop + h + 2 + ch + DEATHSCORE_GAP;
 			}
+
+			gdl = mpRenderDeathScoreboard(gdl, boardtop);
 
 			g_Menus[g_Vars.currentplayerstats->mpindex].openinhibit = 10;
 
@@ -3526,7 +3809,10 @@ Gfx *mpRenderModalText(Gfx *gdl)
 		x = x / g_ScaleX;
 #endif
 
-		y = viGetViewTop() + viGetViewHeight() / 2;
+		// A healthy way down the view, not at its centre: the leaderboard
+		// hangs below it, so a long board has room without ever landing on
+		// the prompt (mpRenderDeathScoreboard).
+		y = viGetViewTop() + viGetViewHeight() / DEATHPROMPT_TOPDIV;
 
 		textMeasure(&textheight, &textwidth, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
 		x -= textwidth / 2;
@@ -3537,9 +3823,13 @@ Gfx *mpRenderModalText(Gfx *gdl)
 		gdl = textRender(gdl, &x, &y, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, 0xff0000ff, 0x000000ff, viGetWidth(), viGetWidth(), 0, 0);
 #endif
 
+		// The leaderboard starts a gap below the prompt, and below the
+		// countdown when one runs.
+		s32 boardtop = y + textheight + DEATHSCORE_GAP;
+
 		if (g_Vars.currentplayer->deadtimer > 0) {
 			// Render countdown timer
-			s32 countdowny = viGetViewTop() + viGetViewHeight() / 2 + textheight + 2;
+			s32 countdowny = y + textheight + 2;
 			s32 countdownx = viGetViewLeft() + viGetViewWidth() / 2;
 
 #if VERSION >= VERSION_JPN_FINAL
@@ -3556,9 +3846,14 @@ Gfx *mpRenderModalText(Gfx *gdl)
 #else
 			gdl = textRender(gdl, &x, &y, text, g_CharsHandelGothicSm, g_FontHandelGothicSm, 0xff0000ff, 0x000000ff, viGetWidth(), viGetWidth(), 0, 0);
 #endif
+
+			boardtop = countdowny + textheight + DEATHSCORE_GAP;
 		}
 
 		gdl = text0f153780(gdl);
+
+		// The leaderboard below the prompt, capped and scrollable.
+		gdl = mpRenderDeathScoreboard(gdl, boardtop);
 
 		g_Menus[g_Vars.currentplayerstats->mpindex].openinhibit = 10;
 	}

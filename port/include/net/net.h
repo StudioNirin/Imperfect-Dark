@@ -553,6 +553,13 @@ s32 netSpecDeadOn(void);
 // coop.c, the host: that player's seat is open (nobody plays it, its player
 // killed to vacate it): not counted among the living or the dead; 0 offline
 s32 netPlayerOutOfPlay(s32 playernum);
+// A match seat by slot (mpindex) that nobody plays: a seat reserved for a
+// player who has not joined (its name "(open)"), or one emptied by a player
+// who left. The host reads its own seats, a client the last ROSTER. 0 offline,
+// for a seat in play or held for a dropped player (its score stands), and on a
+// client before its first ROSTER. The scoreboard leaves such seats out
+// (mplayer.c's rankings): they are not players of the match.
+s32 netSeatIsOpen(s32 slot);
 // playerreset.c: a co-op mission's first life, every player on the first's
 // spot (pos and rooms set, the facing returned); player.c: a co-op life's
 // pad, other players no obstacle (rooms: RoomNum[8])
