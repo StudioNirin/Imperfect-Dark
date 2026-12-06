@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 161 2026-12-06
+Online lobby: earned Challenges+ stars now show in their medal colour instead of disappearing.
+
 notes 160 2026-12-06
 Disarm: an enemy holding one of the new guns can be disarmed again - the gun stayed in their hands while the dizzy landed.
 

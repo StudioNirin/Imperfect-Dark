@@ -500,7 +500,10 @@ static const char *ruleValueOf(const struct netlobbyroom *room, const char *key)
 
 // The Challenge+ medal colours, as the offline challenge list tints its four
 // star icons (mpChallengeStarColour in mplayer/setup.c). Stock challenges stay
-// gold whatever their completion bits hold.
+// gold whatever their completion bits hold. The alpha byte here is a placeholder:
+// lobbyChallengeStars replaces it with the dialog alpha below, because the
+// environment alpha is what blends these quads and a literal 0 makes an earned
+// star invisible.
 static const u32 s_LobbyMedalColours[4] = {
 	0x9a5a1e00, // bronze
 	0xc0c0c000, // silver
@@ -567,9 +570,10 @@ static Gfx *lobbyChallengeStars(Gfx *gdl, struct menudialog *dialog, s32 x, s32 
 		const s32 tier = i + 1;
 		const bool done = challengeIsCompletedByAnyPlayerIn(list, index, tier) != 0;
 		const u32 medal = challengeGetMedalIn(list, index, tier);
-		const u32 col = done
+		const u32 basecolour = done
 				? (plus && medal < ARRAYCOUNT(s_LobbyMedalColours) ? s_LobbyMedalColours[medal] : s_LobbyMedalColours[2])
-				: lobbyAlpha(0x43430000, alpha);
+				: 0x43430000;
+		const u32 col = lobbyAlpha(basecolour, alpha);
 
 		gDPSetEnvColorViaWord(gdl++, col);
 		gDPSetCombineLERP(gdl++,

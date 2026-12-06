@@ -12,8 +12,9 @@
 # and a joining client's g_ChallengeMode is still 0 until the match's RULES
 # step - and read back with ruleValueOf(). These pins hold that wiring: the
 # host's emission, the client's lookup of both rules, the explicit-list medal
-# and completion reads (so a Plus room reads the Plus records), and the star
-# quad itself (the offline list's star texture and UV).
+# and completion reads (so a Plus room reads the Plus records), the dialog alpha
+# applied to earned stars, and the star quad itself (the offline list's star
+# texture and UV).
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NL=$ROOT/port/src/net/netlobby.c
@@ -38,6 +39,15 @@ grep -qF 'challengeGetMedalIn(list, index, tier)' "$NLM" \
 	|| fail 'the lobby does not read the medal for the star colour'
 grep -qF 'challengeIsCompletedByAnyPlayerIn(list, index, tier)' "$NLM" \
 	|| fail 'the lobby does not read whether a tier is earned'
+
+# Earned stars must take the dialog alpha. Their RGB table ends in a zero alpha
+# placeholder, and the environment alpha is what blends the quads, so passing a
+# table entry through unchanged makes a completed star invisible.
+grep -qF 'const u32 col = lobbyAlpha(basecolour, alpha);' "$NLM" \
+	|| fail 'earned lobby stars do not use the dialog alpha'
+if grep -qF 'const u32 col = done' "$NLM"; then
+	fail 'earned lobby stars bypass the dialog alpha'
+fi
 
 # The star quads: the offline challenge list's star texture and UV, so the
 # lobby's icons look like the ones the picker shows.
