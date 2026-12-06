@@ -40,6 +40,14 @@
 #
 # mod-base 69
 
+notes 158 2026-12-06
+Death screen: the standings now sit below the Press START prompt while you wait to come back, and a long board scrolls with the stick or D-pad.
+Multiplayer scoreboards: empty seats nobody plays no longer take a row as "(open)" with a cleared score.
+Online lobby: your own Challenge stars for the room's challenge now show under the settings.
+Menus: the weapons picker list and the scenario and game-mode lists take the mouse: hover highlights the option under the pointer and a click selects it.
+Melee: a swing that reaches nobody now whooshes.
+Online lobby: the launch countdown is 3 seconds.
+
 notes 157 2026-12-03
 Moonrailer: the fired beam is now a red lance - thicker, drawn nearly all the way to what it hits, and hanging on longer - instead of the thin white flash it borrowed from the Moonraker Laser. No other gun's beam changed.
 
