@@ -104,8 +104,8 @@ ROW=$(awk '/^struct weaponfunc_shootprojectile invfunc_plasma_bolt = \{/,/^\};/'
 [ -n "$ROW" ] || fail "invfunc_plasma_bolt is missing from invitems.c"
 echo "$ROW" | sed 's://.*::' | grep -qF 'FUNCFLAG_ONEPRESS' \
 	&& fail "the bolt carries the snipers' one-press rule: a held trigger would repeat nothing"
-echo "$ROW" | grep -qF 'SFX_8056' \
-	|| fail "the bolt does not fire with the crossbow's release, the Bowcaster's own voice"
+echo "$ROW" | grep -qF 'SFX_8043, // shootsound' \
+	|| fail "the bolt does not fire with the Laser's pulse - it is back on the crossbow's release"
 echo "$ROW" | grep -qF '20, // traveldist' \
 	|| fail "the bolt no longer flies the 20 it was cut on (the Bowcaster's old speed)"
 
@@ -113,7 +113,7 @@ ROW=$(awk '/^struct weaponfunc_shootprojectile invfunc_plasma_charge = \{/,/^\};
 [ -n "$ROW" ] || fail "invfunc_plasma_charge is missing from invitems.c"
 echo "$ROW" | grep -qF '14, // traveldist' \
 	|| fail "the charge orb no longer flies between the Shock's lob and the bolt's line"
-echo "$ROW" | grep -qF 'SFX_8056, // shootsound' \
+echo "$ROW" | grep -qF 'SFX_8043, // shootsound' \
 	|| fail "the charge orb no longer leaves with the bolt's voice - the taps need the light crack, not a lob's weight"
 echo "$ROW" | grep -qF 'SFX_8043, // soundnum' \
 	|| fail "the charge orb lost its flight voice"

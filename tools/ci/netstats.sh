@@ -149,6 +149,16 @@ grep -qF 'if (!mpExtendedStatsHasPlayer(chrslot))' "$ROOT/src/game/mplayer/ingam
 grep -B1 'bgunCreateFiredProjectile(handnum);' "$ROOT/src/game/prop.c" \
 	| grep -q 'mpstatsIncrementPlayerShotCount2' \
 	|| fail "projectile shots are back to counting nothing"
+# And they are heard: PLAYERSHOT was hitscan-only, so a remote player's
+# Bowcaster or Plasma Pistol made no launch sound on any other machine
+# (the shooter's own report and the host's flight sound were all there
+# was). The event now goes out for projectile shots too, with the beam
+# kept off - the bolt in flight is its own picture.
+awk '/case HANDATTACKTYPE_SHOOTPROJECTILE:/,/break;/' "$ROOT/src/game/prop.c" \
+	| grep -qF 'netEvPlayerShot(handnum);' \
+	|| fail "a projectile shot emits no PLAYERSHOT: remote players fire them in silence"
+grep -qF 'attacktype != HANDATTACKTYPE_SHOOTPROJECTILE' "$ROOT/port/src/net/netevents.c" \
+	|| fail "a projectile's PLAYERSHOT draws a hitscan tracer again instead of sounding only"
 # The 2026-11-28 panel polish: (s) units in the labels, the best-multi-kill
 # row's dash for streaks of one, one scrollable column, and a writer behind
 # the cloak row - which, like longestlife, the stock game only ever read.
