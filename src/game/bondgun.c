@@ -8828,7 +8828,14 @@ void bgunDisarm(struct prop *attackerprop)
 	s32 i;
 	bool drop;
 
-	if (!weaponHasFlag(weaponnum, WEAPONFLAG_UNDROPPABLE) && weaponHost(weaponnum) <= WEAPON_RCP45) {
+	// A fork gun hosts itself (data.h: weaponHost), at a number past the
+	// stock table's end, so the stock bound alone turned every one of them
+	// undisarmable in a player's hands - dizzy, but the gun stayed. They
+	// are droppable (no UNDROPPABLE) and have floor models
+	// (playermgrGetModelOfWeapon), so they belong inside the gate beside
+	// the stock and GoldenEye guns the bound admits.
+	if (!weaponHasFlag(weaponnum, WEAPONFLAG_UNDROPPABLE)
+			&& (weaponHost(weaponnum) <= WEAPON_RCP45 || WEAPON_IS_FORK(weaponnum))) {
 #if VERSION >= VERSION_NTSC_1_0
 		// Coop must not allow player to drop a mission critical weapon
 		// because AI lists can fail the mission if the player has zero

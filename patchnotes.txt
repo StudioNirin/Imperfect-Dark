@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 160 2026-12-06
+Disarm: an enemy holding one of the new guns can be disarmed again - the gun stayed in their hands while the dizzy landed.
+
 notes 159 2026-12-06
 Simulant names: adding a second Casual, Novice, Elite or Intermediate sim no longer puts its number on a line of its own under the row.
 Simulant names: IntermediateSim now fits in full in the game list instead of losing its last letters.
