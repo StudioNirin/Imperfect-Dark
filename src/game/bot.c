@@ -4776,7 +4776,19 @@ void botTickUnpaused(struct chrdata *chr)
 								chr->aibot->burstsdone[i] %= burstqty;
 
 								if (chr->aibot->burstsdone[i]) {
-									chr->aibot->nextbullettimer60[i] = 5;
+									// Past the fireslot duration, not at it: the shot
+									// sound's gate is lvframe60 > endlvframe (shot +
+									// duration), so a burst spaced exactly at the
+									// duration silences every second shot - a
+									// three-round burst that sounds like two.
+									struct weaponfunc_shoot *shootfunc = (struct weaponfunc_shoot *)func;
+									s32 interval = 5;
+
+									if (shootfunc && shootfunc->duration60 >= interval) {
+										interval = shootfunc->duration60 + 1;
+									}
+
+									chr->aibot->nextbullettimer60[i] = interval;
 								}
 							}
 						}

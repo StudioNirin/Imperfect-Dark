@@ -5839,7 +5839,9 @@ struct weapon invitem_battlerifle = {
 	L_GUN_056, // name: replaced by "Battle Rifle" in battlerifleInitNames
 	L_GUN_000, // manufacturer
 	L_GUN_000, // description: replaced by one of its own in battlerifleInitNames
-	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_DUALWIELD | WEAPONFLAG_00008000 | WEAPONFLAG_DETERMINER_S_AN | WEAPONFLAG_DETERMINER_F_AN,
+	// No DETERMINER_AN: that is the AR53's, for its vowel-sound name. This
+	// gun is the Battle Rifle, and picks up as "A Battle Rifle".
+	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_DUALWIELD | WEAPONFLAG_00008000,
 	0, // flags2
 	0, // unequipped reload index
 	0, // pickup sound

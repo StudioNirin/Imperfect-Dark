@@ -117,6 +117,22 @@ for fn in invfunc_battlerifle_burst invfunc_battlerifle_ads; do
 		|| fail "$fn's recovery is no longer 14 ticks (6 + 10 + 14 = 30)"
 done
 
+# The pickup determiner is the default "A", not the AR53's "An" it was copied
+# with: the row must not carry DETERMINER_AN (it read "An battle rifle").
+ROW=$(awk '/^struct weapon invitem_battlerifle = \{/,/^\};/' "$ROOT/src/game/invitems.c")
+[ -n "$ROW" ] || fail "invitem_battlerifle is missing from invitems.c"
+echo "$ROW" | grep -q 'DETERMINER_S_AN' \
+	&& fail "the battle rifle still picks up as 'An battle rifle'"
+echo "$ROW" | grep -q 'DETERMINER_F_AN' \
+	&& fail "the battle rifle still picks up as 'An battle rifle'"
+
+# A simulant's burst must space its shots past the fireslot duration: the
+# sound gate is lvframe60 > endlvframe (shot + duration), so spacing at
+# exactly the duration silences every second shot - a three-round burst
+# that sounds like two to everyone else.
+grep -qF 'shootfunc->duration60 + 1' "$ROOT/src/game/bot.c" \
+	|| fail "a simulant's burst spacing no longer clears the fireslot duration: its middle shot goes silent"
+
 # The magazine: thirty-six rounds of its own pool, nothing else.
 grep -qF '36, // clip size: thirty-six rounds' "$ROOT/src/game/invitems.c" \
 	|| fail "the battle rifle's magazine is no longer thirty-six rounds"
