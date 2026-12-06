@@ -14,6 +14,7 @@
 #include "game/inv.h"
 #include "game/lang.h"
 #include "game/playermgr.h"
+#include "game/botact.h"
 #include "game/propsnd.h"
 #include "game/radar.h"
 #include "game/mplayer/mplayer.h"
@@ -116,6 +117,8 @@
 // Gun Game overlays the same region: only one scenario is active at a time.
 #define GG_LEVEL    (OFF_BODY + 0)
 #define GG_WINNER   (GG_LEVEL + MAX_MPCHRS)
+// Dodge This overlays the same region: each seat's total bullets (loaded + reserve).
+#define DT_BULLETS  (OFF_BODY + 0)
 
 #define NETSCEN_TERMINALS 1 // HTM_NUM_TERMINALS (hackthatmac.inc)
 #define NETSCEN_RING      64
@@ -129,7 +132,7 @@
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
 		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && ZOM_TIME + 2 <= NETSCEN_SIZE
-		&& GG_WINNER + 1 <= NETSCEN_SIZE) ? 1 : -1];
+		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
 static u8 s_HostBlock[NETSCEN_SIZE];
@@ -576,6 +579,49 @@ static void netScenCapture(u8 *out)
 		out[GG_WINNER] = g_ScenarioData.gungame.winner;
 		break;
 	}
+	case MPSCENARIO_DODGETHIS: {
+		const s32 ammotype = dodgeThisBulletAmmoType();
+
+		for (i = 0; i < g_MpNumChrs; i++) {
+			const s32 slot = netScenSlotOf(i);
+
+			if (slot >= 0) {
+				struct chrdata *chr = g_MpAllChrPtrs[i];
+				s32 total = 0;
+
+				if (ammotype > 0 && chr && chr->aibot) {
+					total = botactGetAmmoQuantityByType(chr->aibot, ammotype, true);
+				} else if (ammotype > 0 && chr && chr->prop) {
+					const s32 pn = playermgrGetPlayerNumByProp(chr->prop);
+
+					if (pn >= 0 && pn < PLAYERCOUNT() && g_Vars.players[pn]) {
+						struct player *p = g_Vars.players[pn];
+						s32 h;
+						s32 pool;
+
+						total = p->ammoheldarr[ammotype];
+
+						for (h = 0; h < 2; h++) {
+							if (!p->hands[h].inuse) {
+								continue;
+							}
+
+							for (pool = 0; pool < 2; pool++) {
+								if (p->hands[h].ammotypes[pool] == ammotype) {
+									total += p->hands[h].loadedammo[pool];
+								}
+							}
+						}
+					}
+				}
+
+				out[DT_BULLETS + slot] = (u8)(total < 0 ? 0 : total > 255 ? 255 : total);
+			}
+		}
+
+		break;
+	}
+
 	default:
 		break;
 	}
@@ -606,6 +652,7 @@ void netScenHostSeatCleared(s32 slot)
 	g_ScenarioData.zombies.startedas[idx] = 0;
 	g_ScenarioData.zombies.homebody[idx] = -1;
 	g_ScenarioData.zombies.homehead[idx] = -1;
+	g_DodgeThisNetBullets[idx] = 0;
 
 	if (idx < ARRAYCOUNT(g_ScenarioData.zombies.bodystale)) {
 		g_ScenarioData.zombies.bodystale[idx] = false;
@@ -1410,6 +1457,32 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		g_GunGameNetWinner = b[GG_WINNER];
 		break;
 	}
+	case MPSCENARIO_DODGETHIS: {
+		// Set the block-seen marker before the loop, as Gun Game does.
+		g_DodgeThisNetBlockSeen = true;
+
+		for (i = 0; i < g_MpNumChrs; i++) {
+			const s32 slot = netScenSlotOf(i);
+
+			if (slot >= 0) {
+				const u8 newtotal = b[DT_BULLETS + slot];
+				const bool changed = newtotal != g_DodgeThisNetBullets[i];
+
+				if (changed && i < PLAYERCOUNT() && g_Vars.players[i]) {
+					// A local seat: bank the host's total now (loaded kept,
+					// reserve adjusted), so the granted bullet is there this
+					// tick rather than at the next stable local block.
+					dodgeThisSetPlayerBullets(i, newtotal);
+					sysLogPrintf(LOG_NOTE, "dodgethis: net seat %d bullets %d", i, newtotal);
+				}
+
+				g_DodgeThisNetBullets[i] = newtotal;
+			}
+		}
+
+		break;
+	}
+
 	case MPSCENARIO_KINGOFTHEHILL: {
 		struct scenariodata_koh *d = &g_ScenarioData.koh;
 		const s16 room = gets16(b + KOH_ROOMS);

@@ -1108,6 +1108,7 @@
  *          Zombies: u8 infected[92], s16 score[92], u8 round, u8 phase,
  *            u16 roundtime60
  *          Gun Game: u8 level[92], u8 winner (0xff = nobody yet)
+ *          Dodge This: u8 bullets[92] (loaded + reserve, primary pool)
  *   u32     evseq                 (protocol 7, only with hasscen != 0) the
  *                                 EVENTS messages the host had sent this
  *                                 client in the match before this block

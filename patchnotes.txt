@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 163 2026-12-06
+New mode: Dodge This. Everyone spawns with one gun and one bullet, there are no guns or ammunition on the floor, one hit kills, and every kill banks another bullet.
+
 notes 162 2026-12-06
 Online lobby: the main screen can be walked with either stick now, as every other menu can - it took the right stick only before.
 

@@ -196,4 +196,37 @@ grep -qF 'zombiesSeatIsInfected(g_Vars.currentplayernum)' "$ROOT/src/game/propob
 	|| fail 'infected players are not blocked from weapon pickups'
 pass 'infected players and sims get fists and no pickups'
 
+# --- Dodge This online: the DMR reaches both machines with one bullet, and
+# kills granted on the host bank bullets on the client ---
+DH=$OUT/dh-host.log; DC=$OUT/dh-client.log
+game dh-host 200 --host "$((PORT + 3))" --net-test-host 1 --net-test-end-frame 1500 --rng-seed 7 \
+	--net-test-scenario 11 --net-test-sims 2 --net-test-givekills 1,600,2 &
+dh=$!
+waitfor "$DH" "net: hosting on UDP port" 90 || { fail "dodge this host did not start"; kill -TERM "$dh"; wait "$dh" 2>/dev/null; exit 2; }
+game dh-client 190 --connect "127.0.0.1:$((PORT + 3))" --net-test-join &
+dc=$!
+waitfor "$DC" "net: match 1: GO" 150 || fail "dodge this client never got GO"
+waitfor "$DH" "net: match 1 ended; scores and awards sent" 120 || fail "dodge this host never ended the match"
+sleep 2
+
+for p in $(pgrep -x "$(basename "$BIN" | cut -c1-15)" 2>/dev/null); do
+	tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q -- "--savedir $OUT/save-" && kill -TERM "$p" 2>/dev/null
+done
+wait "$dh" 2>/dev/null
+wait "$dc" 2>/dev/null
+
+# Both machines hand their own player the seeded DMR-392 (141) with one
+# bullet; the host's test kills bank two more bullets for slot 1, and the
+# client's NETSCEN mirror applies the new total.
+for log in "$DH" "$DC"; do
+	grep -q 'dodgethis: spawn seat .* weapon 141 bullets 1' "$log" \
+		|| fail "no dodge this spawn on $(basename "$log"): $(grep -i dodgethis "$log" | head -2)"
+done
+grep -qE 'dodgethis: grant chr [0-9]+ bullets [0-9]+' "$DH" \
+	|| fail "the host granted no bullets for test kills"
+grep -qE 'dodgethis: net seat [0-9]+ bullets [0-9]+' "$DC" \
+	|| fail "the client's bullet mirror never applied the host's grants"
+pass 'dodge this spawns the DMR with one bullet on both machines, and banked bullets cross'
+
+
 exit $status

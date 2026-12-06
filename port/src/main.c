@@ -113,6 +113,7 @@ s32 g_TestDeathMenu = false; // --test-deathmenu: the death phase boundary (play
 s32 g_TestStartArmed = false; // --test-startarmed: what a Start Armed spawn is handed, and how many of it (mpStartArmedSelfTest)
 s32 g_TestFixedLoadout = false; // --test-fixed-loadout: fixed-loadout mode locks and restore (fixedLoadoutSelfTest)
 s32 g_TestGunGame = false; // --test-gungame: the gun game ladder and its clamps (gungameSelfTest)
+s32 g_TestDodgeThis = false; // --test-dodgethis: the Dodge This resolver and its fallbacks (dodgeThisSelfTest)
 s32 g_TestLoadout = false; // --test-loadout: Loadout mode's two rows and their defaults (mpLoadoutSelfTest)
 s32 g_TestRailLaser = false; // --test-raillaser: the Rail-Laser's row, number, charge and saved-setup width (raillaserSelfTest)
 s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, saved-setup width (shockSelfTest)
@@ -471,6 +472,12 @@ int main(int argc, const char **argv)
 
 	if (g_TestGunGame) {
 		gungameSelfTest();
+	}
+
+	g_TestDodgeThis = sysArgCheck("--test-dodgethis");
+
+	if (g_TestDodgeThis) {
+		dodgeThisSelfTest();
 	}
 
 	// The Shock Rifle's own checks, read beside the Rail-Laser's for the same

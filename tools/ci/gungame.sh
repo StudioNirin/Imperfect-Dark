@@ -22,7 +22,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_GUNGAME *10' "$SRC/include/constants.h" || fail 'missing scenario id 10'
-grep -q '#define NUM_MPSCENARIOS *11' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *12' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/gungame.inc' "$SRC/game/mplayer/scenarios.c" || fail 'gungame.inc not included'
 grep -q 'gungameInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_GUNGAME,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'

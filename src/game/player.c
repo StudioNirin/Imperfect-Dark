@@ -1366,6 +1366,23 @@ static void playerSpawnWeapons(void)
 		return;
 	}
 
+	// Dodge This: the slot-1 gun with exactly one bullet. Slots 2-6 never
+	// place a pickup and this branch ignores them; the bullet lives in the
+	// primary pool's reserve and banks by one per kill (dodgethis.inc).
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+		const s32 weapon = dodgeThisWeapon();
+
+		invGiveSingleWeapon(weapon);
+		dodgeThisSetPlayerBullets(g_Vars.currentplayernum, 1);
+
+		g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = WEAPON_NONE;
+		g_Vars.currentplayer->spawnweaponnums[HAND_RIGHT] = weapon;
+		bgunEquipHands(weapon, WEAPON_NONE);
+		sysLogPrintf(LOG_NOTE, "dodgethis: spawn seat %d weapon %d bullets %d",
+				g_Vars.currentplayernum, weapon, dodgeThisBulletAmmoType() > 0 ? 1 : 0);
+		return;
+	}
+
 	// Loadout: the two configured guns go to everyone in the match - human
 	// seats on every machine and sims - as a mode default, like Fiesta. They
 	// are in the inventory together, first equipped, with a full magazine;

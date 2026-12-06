@@ -304,7 +304,7 @@ grep -qF 'scenario > 7' "$ROOT/port/src/mpsetups.c" || fail "mpsetupLiveVersion 
 # RULES), elimination reuses the GE Plus hooks, and the two guards Instagib
 # left behind have to accept the eighth mode too.
 grep -qF '#define MPSCENARIO_LASTMANSTANDING   7' "$ROOT/src/include/constants.h" || fail "One Shall Stand... has no scenario id"
-grep -qF '#define NUM_MPSCENARIOS             11' "$ROOT/src/include/constants.h" || fail "NUM_MPSCENARIOS did not grow for Zombies"
+grep -qF '#define NUM_MPSCENARIOS             12' "$ROOT/src/include/constants.h" || fail "NUM_MPSCENARIOS did not grow for Zombies"
 grep -qF 'lmsLivesSpent' "$ROOT/src/game/player.c" || fail "an LMS player can still restart after its lives are spent"
 grep -qF 'lmsMatchOver' "$ROOT/src/game/lv.c" || fail "LMS never ends when one player is left"
 grep -qF 'scenario <= MPSCENARIO_CAPTURETHECASE' "$ROOT/src/game/challenge.c" && fail "the challenge unlock guard still stops at the last ROM scenario"
@@ -455,7 +455,7 @@ FIXLOG=$OUT/fixedloadout.log
 [ $? -eq 0 ] || { echo "fixed-loadout run failed: see $FIXLOG"; tail -20 "$FIXLOG"; exit 2; }
 grep -E "fixed-loadout test" "$FIXLOG" | sed 's/^.*fixed-loadout test/fixed-loadout test/'
 grep -q "fixed-loadout test: FAIL" "$FIXLOG" && { echo "raillaser: a fixed-loadout check failed"; exit 1; }
-grep -q "fixed-loadout test: 18 of 18 checks as expected" "$FIXLOG" || {
+grep -q "fixed-loadout test: 30 of 30 checks as expected" "$FIXLOG" || {
 	echo "raillaser: the fixed-loadout test did not report all checks"
 	exit 1
 }

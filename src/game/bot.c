@@ -632,7 +632,8 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		// Loadout in any other mode: simulants get the same two guns as the
 		// players, with a full magazine, and normal pickups still apply.
 		if (g_Vars.normmplayerisrunning && modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
-				&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+				&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES
+			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 			const s32 weapon1 = mpLoadoutWeaponNum(0);
 			const s32 weapon2 = mpLoadoutWeaponNum(1);
 
@@ -732,6 +733,32 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 #endif
 		}
 
+		// Dodge This: the slot-1 gun with one bullet in reserve. No
+		// unlimited-ammo flag: reserve is capped by the pool and only grows
+		// by kills (dodgethis.inc), which is the mode.
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+			const s32 weapon = dodgeThisWeapon();
+			const s32 ammotype = dodgeThisBulletAmmoType();
+
+			botinvGiveSingleWeapon(chr, weapon);
+
+			if (ammotype > 0) {
+				botactGiveAmmoByType(aibot, ammotype, 1);
+			}
+
+			botinvSwitchToWeapon(chr, weapon, FUNC_PRIMARY);
+#ifndef PLATFORM_N64
+			if (g_BotWeaponTrace) {
+				sysLogPrintf(LOG_NOTE, "bot: kit scenario %d chrnum %d weapon %d ammo %d reserve %d flags %x",
+						g_MpSetup.scenario, chr->chrnum, weapon,
+						ammotype > 0 ? botactGetAmmoQuantityByWeapon(aibot, weapon, FUNC_PRIMARY, true) : 0,
+						ammotype > 0 ? botactGetAmmoQuantityByType(aibot, ammotype, false) : 0,
+						(u32) aibot->flags);
+			}
+#endif
+		}
+
+
 		const s32 spawnweapon = modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1;
 
 		if (spawnweapon >= 0) {
@@ -794,6 +821,14 @@ u32 botPickupProp(struct prop *prop, struct chrdata *chr)
 		return 0;
 	}
 #endif
+
+	// Dodge This: no guns or ammunition are ever taken up - what a death or
+	// a disarm leaves on the floor stays there, and no simulant walks to it.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
+				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
+		return 0;
+	}
 
 	dprint();
 
@@ -1016,6 +1051,14 @@ bool botTestPropForPickup(struct prop *prop, struct chrdata *chr)
 		return false;
 	}
 #endif
+
+	// Dodge This: no guns or ammunition are ever taken up - what a death or
+	// a disarm leaves on the floor stays there, and no simulant walks to it.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
+				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
+		return false;
+	}
 
 	dprint();
 

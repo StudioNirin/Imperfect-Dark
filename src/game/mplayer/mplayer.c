@@ -556,7 +556,8 @@ void mpStartMatch(void)
 			// behind Perfect Dark's One-Hit Kills unlock (F3 20261018-212152)
 			&& !(g_GexPlusMode && gexPlusGetScenario() == GEXPLUS_LICENCETOKILL)
 #endif
-			) {
+			// Dodge This is one-hit by definition, unlock or not.
+			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 		g_MpSetup.options &= ~MPOPTION_ONEHITKILLS;
 	}
 
@@ -1913,7 +1914,8 @@ s32 mpGetSpawnWeapon(void)
 			&& (g_MpSetup.scenario == MPSCENARIO_ZOMBIES
 				|| g_MpSetup.scenario == MPSCENARIO_INSTAGIB
 				|| g_MpSetup.scenario == MPSCENARIO_PLASMATEST
-				|| g_MpSetup.scenario == MPSCENARIO_GUNGAME)) {
+				|| g_MpSetup.scenario == MPSCENARIO_GUNGAME
+				|| g_MpSetup.scenario == MPSCENARIO_DODGETHIS)) {
 		return -1;
 	}
 

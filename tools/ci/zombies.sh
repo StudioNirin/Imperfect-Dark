@@ -24,7 +24,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_ZOMBIES *9' "$SRC/include/constants.h" || fail 'missing scenario id 9'
-grep -q '#define NUM_MPSCENARIOS *11' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *12' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/zombies.inc' "$SRC/game/mplayer/scenarios.c" || fail 'zombies.inc not included'
 grep -q 'zombiesInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_ZOMBIES,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'
@@ -101,7 +101,7 @@ grep -qF 'mpLoadoutRowForWeapon(WEAPON_SHOTGUN, 0)' "$INC" || fail 'survivor gun
 grep -qF 'mpLoadoutRowForWeapon(WEAPON_FALCON2, 0)' "$INC" || fail 'survivor gun two is not the Falcon 2'
 ! grep -q 'Survivor Gun' "$INC" || fail 'the duplicate Survivor Gun Options rows are still there'
 slotsdisable=$(awk '/case MENUOP_CHECKDISABLED:/{n++} n==1{print} n==1 && /case MENUOP_GETOPTIONCOUNT:/{exit}' "$SRC/game/mplayer/setup.c")
-echo "$slotsdisable" | grep -qF 'return g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item && item->param3 >= 2;' \
+echo "$slotsdisable" | grep -qF 'g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item->param3 >= 2' \
 	|| fail 'the floor-pickup weapon slots are not greyed out in Zombies (the scenario alone must gate them, before a match starts)'
 # Mid-round conversion must mark the victim's body stale so the respawn
 # rebuilds them as Skedar, not their old human body.

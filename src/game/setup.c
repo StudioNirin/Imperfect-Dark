@@ -768,6 +768,12 @@ static bool mpKitHandsOutGun(s32 weaponnum)
 		return false;
 	}
 
+	if (g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+		const s32 want = dodgeThisWeapon();
+
+		return weaponnum == want || weaponHost(weaponnum) == weaponHost(want);
+	}
+
 	if (modGetSpawnWeapon() != SPAWNWEAPON_LOADOUT
 			&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
 		return false;
@@ -973,11 +979,13 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 				// This also covers a saved setup or room that still carries
 				// weapon slots while naming one of these modes.
 				if (mpScenarioHasFixedLoadout(g_MpSetup.scenario)
-						|| g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
+						|| g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+						|| g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
 					createweapon = false;
 				}
 
-				if (weaponHost(mpweapon->weaponnum) == WEAPON_MPSHIELD) {
+				if (weaponHost(mpweapon->weaponnum) == WEAPON_MPSHIELD
+						&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 					// Spartan Shield is handed out at spawn, so there is
 					// nothing for a floor pickup to do.
 					if (!spartanshieldIsOn()) {
@@ -994,6 +1002,12 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 				}
 				break;
 			}
+		}
+
+		// Dodge This places no gun on the floor however the level spells it.
+		if ((g_Vars.normmplayerisrunning || g_Vars.lvmpbotlevel)
+				&& g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+			createweapon = false;
 		}
 
 		// No floor copy of a gun the match hands out at spawn, whoever named
@@ -2647,7 +2661,8 @@ void setupCreateProps(s32 stagenum)
 					// a kit gun's own reserve is part of the hand-out.
 					if (withobjs && (obj->flags2 & diffflag) == 0
 							&& (obj->type != OBJTYPE_AMMOCRATE
-									|| !mpKitHandsOutAmmo(((const struct ammocrateobj *)obj)->ammotype))) {
+									|| (g_MpSetup.scenario != MPSCENARIO_DODGETHIS
+									&& !mpKitHandsOutAmmo(((const struct ammocrateobj *)obj)->ammotype)))) {
 						setupCreateObject(obj, index);
 #ifndef PLATFORM_N64
 						// a GoldenEye truck carried onto a converted arena as a
@@ -2728,6 +2743,10 @@ void setupCreateProps(s32 stagenum)
 										(s32)ARRAYCOUNT(crate->slots), extrapairs,
 										extrapairs > 1 ? "are" : "is");
 							}
+						}
+
+						if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
+							ammoqty = 0;
 						}
 
 						if (ammoqty > 0 && withobjs && (obj->flags2 & diffflag) == 0) {

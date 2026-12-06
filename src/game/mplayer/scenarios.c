@@ -120,7 +120,8 @@ bool mpScenarioHasFixedLoadout(s32 scenario)
  */
 static bool scenarioOwnsLoadout(s32 scenario)
 {
-	return mpScenarioHasFixedLoadout(scenario) || scenario == MPSCENARIO_ZOMBIES;
+	return mpScenarioHasFixedLoadout(scenario) || scenario == MPSCENARIO_ZOMBIES
+		|| scenario == MPSCENARIO_DODGETHIS;
 }
 
 /** Snapshot the player's choices before a fixed-loadout mode overrides them. */
@@ -317,6 +318,7 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/plasmaTag.inc"
 #include "scenarios/zombies.inc"
 #include "scenarios/gungame.inc"
+#include "scenarios/dodgethis.inc"
 
 // Define the scenario callbacks
 struct mpscenario g_MpScenarios[] = {
@@ -488,6 +490,25 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		NULL,
 		NULL,
+	}, {
+		&g_DodgeThisOptionsMenuDialog,
+		dodgeThisInit,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
 	},
 };
 
@@ -504,6 +525,7 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, false }, // "Plasma Tag", "Plasma Tag" - patched by plasmaTagInitNames()
 	{ 0, 0, 0, false }, // "Zombies", "Zombies" - patched by zombiesInitNames()
 	{ 0, 0, 0, false }, // "Gun Game", "Gun Game" - patched by gungameInitNames()
+	{ 0, 0, 0, false }, // "Dodge This", "Dodge This" - patched by dodgethisInitNames()
 };
 
 // Both tables are indexed by scenario id, so a row added to one and not the
@@ -582,6 +604,20 @@ static void gungameInitNames(void)
 	g_MpScenarioOverviews[MPSCENARIO_GUNGAME].shortname = langAddPortText("Gun Game\n");
 }
 
+/**
+ * Patch the Dodge This names with port text IDs. Called with the other fork
+ * modes' names before the scenario menu reads them.
+ */
+static void dodgethisInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_DODGETHIS].name = langAddPortText("Dodge This\n");
+	g_MpScenarioOverviews[MPSCENARIO_DODGETHIS].shortname = langAddPortText("Dodge This\n");
+}
+
 // The menu's own order of the scenarios. The list walks this rather than the
 // tables' indices, so a row selects the scenario g_ScenarioListOrder[i] names
 // and not i: the ids are what saved setups, challenge records and the rooms'
@@ -601,6 +637,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_PLASMATEST,
 	MPSCENARIO_ZOMBIES,
 	MPSCENARIO_GUNGAME,
+	MPSCENARIO_DODGETHIS,
 	MPSCENARIO_KINGOFTHEHILL,
 	MPSCENARIO_CAPTURETHECASE,
 };
@@ -670,6 +707,7 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 	plasmaTagInitNames();
 	zombiesInitNames();
 	gungameInitNames();
+	dodgethisInitNames();
 
 #ifndef PLATFORM_N64
 	// GE Plus: GoldenEye's scenarios, one group (gexplus.c)
@@ -1254,6 +1292,10 @@ void scenarioReset(void)
 		// Same stage-load race as Zombies: level ticks can run on a stage
 		// that is about to be set up again, so the mode's state starts fresh.
 		gungameStageReset();
+		break;
+	case MPSCENARIO_DODGETHIS:
+		// Same stage-load race: the net mirror starts fresh with the stage.
+		dodgeThisStageReset();
 		break;
 	case MPSCENARIO_CAPTURETHECASE:
 		for (i = 0; i < ARRAYCOUNT(g_ScenarioData.ctc.spawnpadsperteam); i++) {
@@ -2011,6 +2053,38 @@ void fixedLoadoutSelfTest(void)
 	scenarioSelect(MPSCENARIO_COMBAT);
 	FIXED_CHECK(g_MpSetup.weapons[0] == 1 && g_MpSetup.weapons[5] == 6,
 			"leaving Zombies restores the player's own weapons");
+
+	// Dodge This owns the loadout too: it seeds slot 1 with the DMR-392,
+	// clears slots 2-6, forces teams off and one-hit kills on, keeps the
+	// Weapons tab open, and greys slots 2-6 per row.
+	scenarioSelect(MPSCENARIO_DODGETHIS);
+	FIXED_CHECK(dodgeThisWeapon() == WEAPON_DMR392,
+			"Dodge This seeds slot 1 with the DMR-392");
+	FIXED_CHECK(g_MpSetup.weapons[1] == MPWEAPON_NONE && g_MpSetup.weapons[5] == MPWEAPON_NONE,
+			"Dodge This clears slots 2-6");
+	FIXED_CHECK(!(g_MpAdvancedSetupMenuItems[3].flags & MENUITEMFLAG_ALWAYSDISABLED),
+			"Dodge This keeps the Weapons tab open");
+	FIXED_CHECK((g_MpSetup.options & MPOPTION_ONEHITKILLS) != 0
+			&& (g_MpSetup.options & MPOPTION_TEAMSENABLED) == 0,
+			"Dodge This forces one-hit kills and no teams");
+
+	g_Vars.normmplayerisrunning = false;
+	for (i = 0; i < NUM_MPWEAPONSLOTS; i++) {
+		char text[80];
+
+		memset(&item, 0, sizeof(item));
+		memset(&d, 0, sizeof(d));
+		item.param3 = i;
+		sprintf(text, "Dodge This slot %d is %s", i + 1, i == 0 ? "selectable" : "greyed out");
+		FIXED_CHECK(menuhandlerMpWeaponSlot(MENUOP_CHECKDISABLED, &item, &d) == (u32) (i >= 1), text);
+	}
+	g_Vars.normmplayerisrunning = savednorm;
+
+	scenarioSelect(MPSCENARIO_COMBAT);
+	FIXED_CHECK(g_MpSetup.weapons[0] == 1 && g_MpSetup.weapons[5] == 6,
+			"leaving Dodge This restores the player's own weapons");
+	FIXED_CHECK(g_MpSetup.options == 0x1234,
+			"leaving Dodge This restores the player's own options");
 
 	// A loaded setup arrives whole while a fixed-loadout mode is selected.
 	// Leaving it must not restore guns from before that load.

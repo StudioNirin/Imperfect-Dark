@@ -71,6 +71,19 @@ extern u8 g_GunGameNetWinner;
 extern bool g_GunGameNetBlockSeen;
 #endif
 
+// Dodge This: one bullet per seat, banked by kills. Defined in
+// scenarios/dodgethis.inc (included into scenarios.c).
+s32 dodgeThisWeapon(void);
+s32 dodgeThisBulletAmmoType(void);
+void dodgeThisSetPlayerBullets(s32 playernum, s32 total);
+void dodgeThisHandleKill(s32 attackernum, s32 victimnum);
+void dodgeThisStageReset(void);
+void dodgeThisSelfTest(void);
+#ifndef PLATFORM_N64
+extern u8 g_DodgeThisNetBullets[MAX_MPCHRS];
+extern bool g_DodgeThisNetBlockSeen;
+#endif
+
 // Zombies: rounds, roles, scoring and the body rebuild request.
 // Defined in scenarios/zombies.inc (included into scenarios.c).
 extern s32 g_ZombiesRounds;
