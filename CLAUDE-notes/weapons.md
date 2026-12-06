@@ -757,11 +757,20 @@ second report with it, so `dbShotgunReportLayers()` answers how many copies of t
 row's report one shot plays - two for a full-clip double, one for everything else,
 off the same gate as the twelve pellets. The extra copy is the *same sample* a
 minor third down and at seven parts in ten (`DBSHOTGUN_REPORT_BODY_PITCH`,
-`DBSHOTGUN_REPORT_BODY_VOL`): a thicker report of the same gun, where another
-bank's heavy sound would have read as another gun. Both places a shot's sound
-starts play it, or the shooter would hear a two-barrel hit while the room heard a
-single - `bondgun.c`'s first-person `sndStart`, which wants the level as a share
-of `AL_VOL_FULL`, and `chrUpdateFireslot()`'s `psCreate` for every other listener,
+`DBSHOTGUN_REPORT_BODY_VOL`), started five ticks behind the crack
+(`DBSHOTGUN_REPORT_BODY_DELAY60`, the one tuning knob for the separation):
+started together it was a thicker single blast with no second onset in it, and
+five ticks inside a sample that rings on for half a second puts the second
+barrel's crack audibly inside the first's ring. Neither playback primitive has
+a delay, so both sites queue it - the hand's own slot for the shooter, the
+fireslot's for everyone else (`fireslotTickDbShotgunBody`, ticked from
+`chrTickBeams`/`playerTickBeams`) - and the queue is cleared with the slot
+(`bgunAllocateFireslot`/`bgunFreeFireslot`, the stage reset in
+`casingreset.c`). A thicker report of the same gun, where another bank's heavy
+sound would have read as another gun. Both places a shot's sound starts play
+it, or the shooter would hear a two-barrel hit while the room heard a single -
+`bondgun.c`'s first-person `sndStart`, which wants the level as a share of
+`AL_VOL_FULL`, and `chrUpdateFireslot()`'s `psCreate` for every other listener,
 which wants a percentage on its own channel. The second site cannot know the
 shooter's magazine - the netplay state carries a player's to that player alone -
 so it passes `DBSHOTGUN_CLIP_UNKNOWN` and assumes the double, which is what the
