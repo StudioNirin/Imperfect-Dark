@@ -391,6 +391,8 @@ void plasmaPistolSelfTest(void)
 			&& (bolt->base.base.flags & FUNCFLAG_NOMUZZLEFLASH) != 0,
 			"the bolt flies flat and keeps the glow as its muzzle picture");
 	PLASMA_CHECK(bolt->base.damage == 1.0f, "a bolt is one damage, a rifle shot, not a sniper's two");
+	PLASMA_CHECK(bolt->base.shootsound == SFX_8043,
+			"and it fires with the Laser's pulse, not the crossbow's release it was cut on");
 	PLASMA_CHECK(bolt->reflectangle == 1.0f, "the bolt bounces with no speed lost");
 	PLASMA_CHECK(charge->reflectangle == 1.0f, "the charge orb bounces with no speed lost");
 

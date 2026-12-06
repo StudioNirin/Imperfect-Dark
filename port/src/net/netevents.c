@@ -708,9 +708,16 @@ void netEvPlayerShot(s32 handnum)
 
 	weaponnum = player->hands[handnum].gset.weaponnum;
 
+	// A projectile shot sounds at the shooter like a hitscan one, but draws
+	// no tracer: the bolt or orb in flight is its own picture, and two of
+	// its hosts (the Shock Rifle, the SuperDragon) are on the beam list for
+	// their hitscan modes.
+	const s32 beam = netEvWeaponBeam(weaponnum)
+		&& player->hands[handnum].attacktype != HANDATTACKTYPE_SHOOTPROJECTILE;
+
 	netEvBegin(&b, NETEV_PLAYERSHOT);
 	netBufWriteU8(&b, (u8)g_Vars.currentplayernum);
-	netBufWriteU8(&b, (u8)((handnum & 1) | (netEvWeaponBeam(weaponnum) ? 4 : 0)));
+	netBufWriteU8(&b, (u8)((handnum & 1) | (beam ? 4 : 0)));
 	netWritePos(&b, &player->chrmuzzlelastpos[handnum & 1]);
 	netWritePos(&b, &player->hands[handnum & 1].hitpos);
 	netBufWriteU32(&b, cmd);

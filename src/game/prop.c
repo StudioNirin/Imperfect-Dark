@@ -2239,6 +2239,16 @@ void handTickAttack(s32 handnum)
 			// every projectile gun online.
 			mpstatsIncrementPlayerShotCount2(&gset, 0);
 			bgunCreateFiredProjectile(handnum);
+
+			// E2, as the hitscan case above: a projectile shot is a shot other
+			// machines hear at the shooter. Without it only the shooter's own
+			// first-person report (and the host's flight sound at the bolt)
+			// exists - no PLAYERSHOT reaches a client, and a client's shot
+			// is never sounded on the host, so a Bowcaster or Plasma Pistol
+			// fired by a remote player was silent for everybody else.
+			// netEvPlayerShot keeps the beam off for this attack type: the
+			// projectile itself is the picture.
+			if (g_NetMode != NETMODE_NONE) netEvPlayerShot(handnum);
 			break;
 		case HANDATTACKTYPE_CROUCH:
 			if (g_Vars.currentplayer->crouchpos == CROUCHPOS_SQUAT) {

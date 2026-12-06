@@ -5593,7 +5593,8 @@ struct weaponfunc_shootprojectile invfunc_plasma_bolt = {
 	0, // slidemax
 	4, // impactforce
 	4, // duration60
-	SFX_8056, // shootsound: the crossbow's release, the Bowcaster's own voice
+	SFX_8043, // shootsound: the Laser's pulse - the crossbow's release read as
+		// another gun's shot (playtest, 2026-12-06: "playing the crossbow sound")
 	1, // penetration
 	MODEL_CHRFLASHBANG, // projectilemodelnum: the ball under the glow
 	0, // unused
@@ -5626,10 +5627,11 @@ struct weaponfunc_shootprojectile invfunc_plasma_charge = {
 	0, // slidemax
 	4, // impactforce
 	4, // duration60
-	SFX_8056, // shootsound: the bolt's own voice, for now. The orb's launch
-		// (SFX_8073, the Devastator's grenade) is the weight of a full lob and
-		// reads wrong on the taps most charges are, so the release borrows the
-		// primary's crack; the ball keeps the Laser's pulse as its flight voice
+	SFX_8043, // shootsound: the bolt's own voice, the Laser's pulse. The orb's
+		// launch (SFX_8073, the Devastator's grenade) is the weight of a
+		// full lob and reads wrong on the taps most charges are, so the
+		// release borrows the primary's crack; launch and flight are the
+		// same sample now, the flight one riding the ball itself
 	1, // penetration
 	MODEL_CHRFLASHBANG, // projectilemodelnum: the ball under the glow
 	0, // unused
