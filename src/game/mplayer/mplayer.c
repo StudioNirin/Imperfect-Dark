@@ -3500,6 +3500,12 @@ static Gfx *mpRenderDeathScoreboardLine(Gfx *gdl, s32 x, s32 y, char *text, u32 
  * purpose: the respawn check refuses START while a dialog is open (the
  * dostartnewlife gate in player.c), so a dialog would swallow the very press
  * that should bring the player back.
+ *
+ * Nothing is drawn while this player's pause menu is already open (opened
+ * during the death animation, before the prompt): the pause menu shows
+ * the same standings, and a second board behind it is only clutter. The
+ * check is at the top, before the stick scroll is read, so navigating
+ * that menu does not scroll a board nobody can see.
  */
 static Gfx *mpRenderDeathScoreboard(Gfx *gdl, s32 top)
 {
@@ -3520,6 +3526,10 @@ static Gfx *mpRenderDeathScoreboard(Gfx *gdl, s32 top)
 	s32 maxoffset;
 	s32 mpindex;
 	char text[64];
+
+	if (g_Menus[g_Vars.currentplayerstats->mpindex].curdialog) {
+		return gdl;
+	}
 
 	team = (g_MpSetup.options & MPOPTION_TEAMSENABLED) != 0;
 	numrows = team ? mpGetTeamRankings(rankings) : mpGetPlayerRankings(rankings);

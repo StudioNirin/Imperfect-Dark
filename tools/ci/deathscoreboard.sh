@@ -15,6 +15,10 @@
 # - The board is capped at DEATHSCORE_MAXROWS rows and the rest is reached with
 #   the left stick or the D-pad, clamped to what fits and reset when a new life
 #   starts.
+# - Nothing is drawn while this player's pause menu is already open (opened
+#   during the death animation, before the prompt arrived): that menu shows
+#   the same standings, and a second board behind it is only clutter. The
+#   prompt itself stays, as it always did behind that menu.
 #
 # This is the static half. The runtime half - that a real death still reaches
 # the death screen and nothing crashes on the way - is lmsrespawntest.sh, which
@@ -36,6 +40,12 @@ grep -qF 'static Gfx *mpRenderDeathScoreboardLine(Gfx *gdl' "$MP" \
 	|| fail 'the scoreboard has no line renderer'
 grep -qF 'mpGetTeamRankings(rankings) : mpGetPlayerRankings(rankings)' "$MP" \
 	|| fail 'the scoreboard does not read the match standings'
+
+# An already-open pause menu suppresses the board entirely: the renderer
+# returns before the rankings are fetched or the stick scroll is read, on
+# this player's own dialog only.
+awk '/^static Gfx \*mpRenderDeathScoreboard\(/{found=1} found && /g_Menus\[g_Vars.currentplayerstats->mpindex\]\.curdialog/{ok=1} found && /mpGetTeamRankings/{exit} END{exit !ok}' "$MP" \
+	|| fail 'the scoreboard does not stand down while the pause menu is open'
 
 # The prompt is moved a healthy way down the view, and the leaderboard is drawn
 # below it from inside mpRenderModalText, so the two can never land on each
