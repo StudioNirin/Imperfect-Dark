@@ -92,9 +92,11 @@ grep -qF 'dbShotgunAmmoCost(gset.weaponnum, gset.weaponfunc,' "$ROOT/src/game/ch
 
 # ---------------------------------------------------------------------------
 # The double's report. One blast of twelve is two barrels, so the row's one
-# report is one barrel's voice: the second copy is made at both places a shot's
-# sound starts, or the shooter hears a two-barrel hit while the room hears a
-# single. --test-dbshotgun reads the layer rule; these are the wiring and the
+# report is one barrel's voice: the second copy is queued at both places a
+# shot's sound starts and started DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind
+# the crack, or the shooter hears a two-barrel hit while the room hears a
+# single - or both hear one thickened blast with no second onset in it.
+# --test-dbshotgun reads the layer rule; these are the wiring and the
 # figures, which no self-test can see.
 # ---------------------------------------------------------------------------
 grep -qF 's32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo)' "$ROOT/port/src/dbshotgun.c" \
@@ -109,14 +111,32 @@ grep -qF '#define DBSHOTGUN_REPORT_BODY_PITCH 0.84f' "$ROOT/port/include/dbshotg
 	|| fail "the body's pitch is unpinned: the double's weight is tuned by this one number"
 grep -qF '#define DBSHOTGUN_REPORT_BODY_VOL 72' "$ROOT/port/include/dbshotgun.h" \
 	|| fail "the body is no longer kept under the crack - two full-level copies of one report clip"
+grep -qF '#define DBSHOTGUN_REPORT_BODY_DELAY60 5' "$ROOT/port/include/dbshotgun.h" \
+	|| fail "the body's delay is unpinned: the double's two-barrel separation is tuned by this one number"
 grep -qF 'dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,' "$ROOT/src/game/bondgun.c" \
 	|| fail "the shooter's own double has lost its second report"
 grep -qF 'hand->dbshotgunShotClip) > 1' "$ROOT/src/game/bondgun.c" \
 	|| fail "the first-person report no longer asks the clip this shot was priced from, so a one-shell double sounds like a two-shell one"
 grep -qF 'DBSHOTGUN_REPORT_BODY_VOL * AL_VOL_FULL / 100' "$ROOT/src/game/bondgun.c" \
 	|| fail "the first-person body is not scaled to sndStart's full scale (AL_VOL_FULL, not a percentage)"
+grep -qF 'hand->dbshotgunBodyDue60 = g_Vars.lvframe60 + DBSHOTGUN_REPORT_BODY_DELAY60;' "$ROOT/src/game/bondgun.c" \
+	|| fail "the first-person body is no longer queued behind the crack: the double is one thickened blast again"
+grep -qF 'hand->dbshotgunBodyDue60 > 0 && (s32) g_Vars.lvframe60 >= hand->dbshotgunBodyDue60' "$ROOT/src/game/bondgun.c" \
+	|| fail "bgunTickHand never starts the queued first-person body"
 grep -qF 'dbShotgunReportLayers(weapon->gset.weaponnum, weapon->gset.weaponfunc,' "$ROOT/src/game/chraction.c" \
 	|| fail "a body seen from outside has lost its second report: the shooter hears a double and the room hears a single"
+grep -qF 'fireslot->dbbodydue60 = (s32) g_Vars.lvframe60 + DBSHOTGUN_REPORT_BODY_DELAY60;' "$ROOT/src/game/chraction.c" \
+	|| fail "a listened-to double's body is no longer queued behind its crack"
+grep -qF 'void fireslotTickDbShotgunBody(struct prop *prop, s32 fireslotnum)' "$ROOT/src/game/chraction.c" \
+	|| fail "nothing starts a queued body copy when its delay runs out"
+grep -qF 'fireslotTickDbShotgunBody(prop, chr->fireslots[0])' "$ROOT/src/game/chr.c" \
+	|| fail "a sim's queued body never starts: chrTickBeams does not tick it"
+grep -qF 'fireslotTickDbShotgunBody(prop, chr->fireslots[0])' "$ROOT/src/game/player.c" \
+	|| fail "a remote player's queued body never starts: playerTickBeams does not tick it"
+grep -qF 'g_Fireslots[i].dbbodydue60 = -1;' "$ROOT/src/game/bondgun.c" \
+	|| fail "a freshly allocated fireslot can carry a dead double's pending body"
+grep -qF 'g_Fireslots[i].dbbodydue60 = -1;' "$ROOT/src/game/casingreset.c" \
+	|| fail "a stage change mid-delay leaves a pending body to fire into the next stage"
 grep -qF 'psSetChannelVolume(body, DBSHOTGUN_REPORT_BODY_VOL);' "$ROOT/src/game/chraction.c" \
 	|| fail "the body plays at full level - psCreate's vol argument is reworked by the tick psCreate itself runs"
 grep -qF 'PSFLAG_0400, 0, PSTYPE_CHRSHOOT' "$ROOT/src/game/chraction.c" \
