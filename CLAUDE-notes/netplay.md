@@ -3703,9 +3703,12 @@ opens it.
 - **The roster's ready mark is the menus' checkbox** (`rosterBox()`:
   `menugfxDrawCheckbox()`, the red fill ticked, the cyan edge empty).
 - **Chat history scrolls (owner-approved, 115320/115403)**: the right stick
-  (menuProcessInput merges both sticks for navigation; on the Briefing Room
-  and the Game Lobby, `netLobbyMenuChatScrolls()`, the right one is the
-  chat's alone), PgUp/PgDn (`inputKeyPressedThisFrame` on SDL's scancodes
+  (menuProcessInput merges both sticks for navigation on every page,
+  these included since the `rstickfree` reservation was dropped - it had
+  left a swapped-sticks pad traversing the Briefing Room with one
+  physical stick only; the chat tick still reads the right stick field,
+  so there the walk and the scroll happen together, and the wheel and
+  PgUp/PgDn remain its chat-only scrolls), PgUp/PgDn (`inputKeyPressedThisFrame` on SDL's scancodes
   75 and 78) and the wheel over the chat window
   (`netLobbyMenuChatWheel()`, the window as last drawn, in the right
   column's space: the pointer moved by the dialog's side offset and back by

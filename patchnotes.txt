@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 162 2026-12-06
+Online lobby: the main screen can be walked with either stick now, as every other menu can - it took the right stick only before.
+
 notes 161 2026-12-06
 Online lobby: earned Challenges+ stars now show in their medal colour instead of disappearing.
 

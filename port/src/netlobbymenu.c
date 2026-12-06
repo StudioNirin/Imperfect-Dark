@@ -4739,9 +4739,10 @@ struct lobbychatline {
  * from the newest it shows, 0 the newest at the foot as new lines come.
  * Scrolled up it stays on its lines as new ones arrive under them, with a
  * mark at its foot, and goes back to the newest when its line opens for
- * typing. The right stick (menu.c leaves it to the chat on these pages: it
- * moves no cursor there), PgUp and PgDn a window's worth, the wheel over the
- * window three lines (netLobbyMenuChatWheel()).
+ * typing. The right stick field, PgUp and PgDn a window's worth, the
+ * wheel over the window three lines (netLobbyMenuChatWheel()). The stick
+ * field walks these pages' menus too, as every menu takes either stick
+ * field now; the wheel and the page keys remain the chat-only scrolls.
  */
 struct lobbychatscroll {
 	s32 lines;   // up from the newest
@@ -4831,19 +4832,16 @@ static void lobbyChatScrollTick(s32 which)
 }
 
 /**
- * The online pages whose chat the right stick scrolls (menu.c: there it
- * moves no cursor), and the wheel over that chat's window: 1 when it scrolled
- * it (the wheel is then not the page's). x and y are the pointer as menu.c
- * has it for the page's dialog (moved by the side the dialog is held to).
+ * Which online page a dialog is, for its chat window, and the wheel over
+ * that chat: 1 when it scrolled it (the wheel is then not the page's).
+ * x and y are the pointer as menu.c has it for the page's dialog (moved
+ * by the side the dialog is held to). The right stick field scrolls the
+ * chat in lobbyChatScrollTick() and walks these pages' menus like any
+ * other (menu.c takes either stick field there too, as everywhere).
  */
 static s32 lobbyChatOf(struct menudialogdef *def)
 {
 	return def == &g_NetBriefingMenuDialog ? LOBBYCHAT_MAIN : def == &g_NetRoomMenuDialog ? LOBBYCHAT_ROOM : -1;
-}
-
-s32 netLobbyMenuChatScrolls(struct menudialogdef *def)
-{
-	return lobbyChatOf(def) >= 0;
 }
 
 s32 netLobbyMenuChatWheel(struct menudialog *dialog, s32 x, s32 y, s32 scroll)

@@ -5619,9 +5619,6 @@ void menuProcessInput(void)
 	s32 stickintervalbase;
 	s32 ystickintervalmult;
 	s32 allowdiagonal;
-#ifndef PLATFORM_N64
-	s32 rstickfree;
-#endif
 
 	yhelddir = 0;
 	xhelddir = 0;
@@ -5632,11 +5629,14 @@ void menuProcessInput(void)
 	menu = &g_Menus[g_MpPlayerNum];
 	dialog = g_Menus[g_MpPlayerNum].curdialog;
 
-#ifndef PLATFORM_N64
-	// the online pages with a chat window scroll it with the right stick
-	// (netlobbymenu.c), which moves no cursor there
-	rstickfree = !(dialog && netLobbyMenuChatScrolls(dialog->definition));
-#endif
+	// Both stick fields walk every menu, the online pages included, taking
+	// whichever is pushed furthest (below). The online pages' chat scroll
+	// (netlobbymenu.c) reads the right stick field too, so there the two
+	// happen together; the wheel and PgUp/PgDn remain its chat-only
+	// scrolls. Holding the right field back on those pages left a
+	// swapped-sticks pad (SwapSticks=1: the right field is its physical
+	// left stick) with only one stick able to traverse the lobby's main
+	// screen, where every other menu takes either.
 
 	if (g_MenuData.root == MENUROOT_MPPAUSE) {
 		g_AmIndex = g_Vars.currentplayernum;
@@ -5796,7 +5796,7 @@ void menuProcessInput(void)
 			}
 
 #ifndef PLATFORM_N64
-			if (rstickfree && (stickx < 0 ? -stickx : stickx) < (thisrstickx < 0 ? -thisrstickx : thisrstickx)) {
+			if ((stickx < 0 ? -stickx : stickx) < (thisrstickx < 0 ? -thisrstickx : thisrstickx)) {
 				stickx = thisrstickx;
 			}
 #endif
@@ -5806,7 +5806,7 @@ void menuProcessInput(void)
 			}
 
 #ifndef PLATFORM_N64
-			if (rstickfree && (sticky < 0 ? -sticky : sticky) < (thisrsticky < 0 ? -thisrsticky : thisrsticky)) {
+			if ((sticky < 0 ? -sticky : sticky) < (thisrsticky < 0 ? -thisrsticky : thisrsticky)) {
 				sticky = thisrsticky;
 			}
 #endif
