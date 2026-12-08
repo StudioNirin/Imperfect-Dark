@@ -4512,7 +4512,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_shoot = {
 	0,
 	4,
 	4,
-	SFX_8056, // shootsound: the crossbow's release
+	SFX_8043, // shootsound: the Laser's pulse, as its flight voice below
 	1,
 	MODEL_CHRFLASHBANG, // projectilemodelnum: a ball, but drawn almost invisible
 	0, // unused
@@ -4552,7 +4552,7 @@ struct weaponfunc_shootprojectile invfunc_bowcaster_burst = {
 	0,
 	4,
 	4,
-	SFX_8056, // shootsound: the crossbow's release
+	SFX_8043, // shootsound: the Laser's pulse, as its flight voice below
 	1,
 	MODEL_CHRFLASHBANG, // projectilemodelnum: a ball, but drawn almost invisible
 	0, // unused

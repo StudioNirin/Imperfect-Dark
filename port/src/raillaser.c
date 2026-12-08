@@ -783,9 +783,14 @@ void raillaserSelfTest(void)
 		const struct weapon *gunrow = g_Weapons[WEAPON_BOWCASTER];
 		const struct weaponfunc_shoot *firefunc = gunrow && gunrow->functions[FUNC_PRIMARY]
 			? (const struct weaponfunc_shoot *) gunrow->functions[FUNC_PRIMARY] : NULL;
+		const struct weaponfunc_shoot *burstfunc = gunrow && gunrow->functions[FUNC_SECONDARY]
+			? (const struct weaponfunc_shoot *) gunrow->functions[FUNC_SECONDARY] : NULL;
 
 		RAILLASER_CHECK(boltrow && boltrow->functions[FUNC_PRIMARY] == NULL,
 			"the bolt's identity row has no damage of its own");
+		RAILLASER_CHECK(firefunc && burstfunc
+			&& firefunc->shootsound == SFX_8043 && burstfunc->shootsound == SFX_8043,
+			"both modes fire with the Laser's pulse, not the crossbow's release their host wears");
 		RAILLASER_CHECK(firefunc && firefunc->damage == 1,
 			"the firing function carries the bolt's one point of damage");
 		RAILLASER_CHECK(firefunc && ((const struct weaponfunc_shootprojectile *) firefunc)->reflectangle == 1.0f,

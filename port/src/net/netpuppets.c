@@ -1416,7 +1416,8 @@ static void netPupObj(struct netpup *u, struct prop *prop, const struct netentst
 		// bounce simply turns the beam on the next frame.
 		if (u->havestate && obj->type == OBJTYPE_WEAPON && prop->weapon
 				&& (prop->weapon->weaponnum == WEAPON_BOWCASTERBOLT
-					|| prop->weapon->weaponnum == WEAPON_SHOCKORB)
+					|| prop->weapon->weaponnum == WEAPON_SHOCKORB
+					|| prop->weapon->weaponnum == WEAPON_PLASMAORB)
 				&& ((s->flags & NETOBJ_PROJECTILE) || isdyn)) {
 			if (!u->beamposevalid) {
 				u->beampose[0] = s->pos[0];
@@ -1429,7 +1430,8 @@ static void netPupObj(struct netpup *u, struct prop *prop, const struct netentst
 			const f32 by = s->pos[1] - u->beampose[1];
 			const f32 bz = s->pos[2] - u->beampose[2];
 			const f32 blen2 = bx * bx + by * by + bz * bz;
-			const bool orbglow = prop->weapon->weaponnum == WEAPON_SHOCKORB;
+			const bool orbglow = prop->weapon->weaponnum == WEAPON_SHOCKORB
+				|| prop->weapon->weaponnum == WEAPON_PLASMAORB;
 			const s32 beamnum = boltbeamFindByProp(prop);
 
 			if (beamnum >= 0) {
@@ -1727,11 +1729,16 @@ static struct prop *netPupMakeWeapon(const struct netdesc *d, const struct neten
 	// at its model state's 0.1 instead of the firing row's hidden 0.01.
 	weaponProjectileHideGlowMesh(weapon);
 
-	if (weapon->weaponnum == WEAPON_BOWCASTERBOLT || weapon->weaponnum == WEAPON_SHOCKORB) {
+	// The Plasma Pistol's charge orb belongs here too, in the Shock orb's
+	// blue: left out, a client's secondary was a hidden flashbang mesh and
+	// no orb at all - "just grenade" (2026-12-08), while the host drew the
+	// blue ball the firing row promises (bgun0f09ebcc has always named it).
+	if (weapon->weaponnum == WEAPON_BOWCASTERBOLT || weapon->weaponnum == WEAPON_SHOCKORB
+			|| weapon->weaponnum == WEAPON_PLASMAORB) {
 		const s32 beamnum = boltbeamCreate(prop);
 
 		if (beamnum >= 0) {
-			if (weapon->weaponnum == WEAPON_SHOCKORB) {
+			if (weapon->weaponnum == WEAPON_SHOCKORB || weapon->weaponnum == WEAPON_PLASMAORB) {
 				boltbeamSetBlue(beamnum);
 			} else {
 				boltbeamSetGlow(beamnum);
