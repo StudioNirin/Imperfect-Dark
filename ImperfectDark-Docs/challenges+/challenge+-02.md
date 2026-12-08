@@ -27,8 +27,8 @@
 |-------|-------|
 | bonus_requirement | `ACCURACY` |
 | silver (1p/2p/3p/4p) | `60, 60, 60, 60` |
-| gold (1p/2p/3p/4p) | `75, 75, 75, 75` |
-| perfect (1p/2p/3p/4p) | `90, 90, 90, 90` |
+| gold (1p/2p/3p/4p) | `75, 70, 70, 70` |
+| perfect (1p/2p/3p/4p) | `90, 80, 80, 80` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,

@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 166 2026-12-08
+Challenges+: Accuracy now averages each human teammate's accuracy instead of pooling all shots together, so one frequent shooter no longer hides the rest of the team. Challenge 2's gold and perfect bars are 70% and 80% for two to four players; one player stays 75% and 90%.
+
 notes 165 2026-12-06
 Online lobby: a new room starts with Akimbo and Akimbo Start? both off, so nobody spawns with a pair of guns unless the room turns one on.
 
