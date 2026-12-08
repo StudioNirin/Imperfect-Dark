@@ -3548,6 +3548,15 @@ static struct menuitem s_NetChallengePickItems[] = {
 		PAL ? 0x78 : 0x68,
 		NULL,
 	},
+	{
+		// under the description, as in the offline list
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t) &challengeTimeLimitNoteText,
+		0,
+		NULL,
+	},
 	{ MENUITEMTYPE_END },
 };
 

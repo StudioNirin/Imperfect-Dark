@@ -1358,6 +1358,28 @@ MenuItemHandlerResult challengeTierTabsMenuHandler(s32 operation, struct menuite
 }
 #endif
 
+char *challengeTimeLimitNoteText(struct menuitem *item)
+{
+	struct mpconfigfull *mpconfig = g_Menus[g_MpPlayerNum].training.mpconfig;
+
+	(void) item;
+
+	if (!g_ChallengeMode || s_PreviewIndex < 0 || s_PreviewIndex >= 30) {
+		return "";
+	}
+
+	if (g_MpChallengeBonusPlus[s_PreviewIndex].requirement == CHALBONUS_NONE) {
+		return "";
+	}
+
+	if (!mpconfig || mpconfig->config.setup.timelimit >= 60) {
+		return "";
+	}
+
+	// the trailing newline is what textMeasure() sizes the row by
+	return (char *) "Silver or above: finish within the time limit.\n";
+}
+
 s32 challengeGetPreviewTier(void)
 {
 	return s_PreviewTier;

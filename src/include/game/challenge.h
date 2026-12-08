@@ -62,6 +62,9 @@ extern char g_MpPlusTierDescriptions[30][4][320];
 void challengeSetPreviewIndex(s32 index);
 void challengeSetPreviewTier(s32 tier);
 s32 challengeGetPreviewTier(void);
+// Note row under the challenge-list description: silver and above need a
+// finish inside the time limit. Empty (zero height) when that cannot apply.
+char *challengeTimeLimitNoteText(struct menuitem *item);
 #ifndef PLATFORM_N64
 // Shared by the offline challenge list and the online lobby's picker.
 MenuItemHandlerResult challengeTierTabsMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data);
