@@ -1365,6 +1365,8 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 			}
 
 			// Gun Game: the ladder level decides; ties go to the fewest deaths.
+			// The seat that landed the winning punch always places first,
+			// whatever else happened in the match-over delay.
 			// Ladder level is bounded by the ladder's own length, so it fits a byte.
 			if (g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
 				s32 level = gungameSeatLevel(i);
@@ -1377,8 +1379,11 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 					tiedeaths = 0xff;
 				}
 
-				rankablescore = ((score + 0x8000) << 16)
-						| (u32) ((level << 8) | (0xff - tiedeaths));
+				rankablescore = ((score + 0x8000) << 16) | (u32) ((level << 8) | (0xff - tiedeaths));
+
+				if (i == gungameWinner()) {
+					rankablescore |= 0x80000000u;
+				}
 			}
 
 			dstindex = 0;

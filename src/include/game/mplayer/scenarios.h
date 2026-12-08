@@ -62,6 +62,8 @@ s32 gungameSeatLevel(s32 playernum);
 void gungameEquipLevel(s32 playernum, s32 level);
 void gungameEquipBot(struct chrdata *chr, s32 level);
 void gungameHandleKill(s32 attackernum, s32 victimnum);
+void gungameHandleSuicide(s32 playernum);
+s32 gungameWinner(void);
 void gungameStageReset(void);
 s32 gungameMatchOver(void);
 void gungameSelfTest(void);

@@ -292,6 +292,77 @@ void gungameHandleKill(s32 attackernum, s32 victimnum)
 	hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
 }
 
+/**
+ * The chr slot that landed the winning punch, or -1 before the match is
+ * decided. The ranking asks this so the winner always places first: the
+ * match-over delay still lets everyone play, and a suicide in that window
+ * (or a rival who also reached the final rung with fewer deaths) must not
+ * outrank the seat that actually won.
+ */
+s32 gungameWinner(void)
+{
+	if (g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
+		return -1;
+	}
+
+#ifndef PLATFORM_N64
+	if (NET_CLIENT) {
+		return g_GunGameNetWinner == GUNGAME_NOBODY ? -1 : g_GunGameNetWinner;
+	}
+#endif
+	return g_ScenarioData.gungame.winner == GUNGAME_NOBODY ? -1 : g_ScenarioData.gungame.winner;
+}
+
+/**
+ * A suicide costs one rung. Being killed does not - only throwing your own
+ * life away does - so lobbing a grenade at your feet to deny a rival the
+ * kill still costs the rung the kill would have kept. The bottom rung holds
+ * (there is nowhere to drop to), and once the match is won nothing drops:
+ * the end delay must not demote the winner, and the ranking puts them
+ * first regardless.
+ */
+void gungameHandleSuicide(s32 playernum)
+{
+	s32 level;
+	s32 newlevel;
+	struct chrdata *chr;
+	char text[80];
+
+	if (playernum < 0 || playernum >= g_MpNumChrs || gungameWinner() >= 0) {
+		return;
+	}
+
+	level = gungameSeatLevel(playernum);
+
+	if (level <= 0) {
+		return;
+	}
+
+	newlevel = level - 1;
+
+	// Equip first, as in gungameHandleKill: the level has not moved yet, so
+	// the equip's own read of the seat's current gun is the rung just lost.
+	chr = g_MpAllChrPtrs[playernum];
+
+	if (chr && chr->aibot) {
+		gungameEquipBot(chr, newlevel);
+	} else if (playernum < PLAYERCOUNT() && g_Vars.players[playernum]) {
+		gungameEquipLevel(playernum, newlevel);
+	}
+
+	g_ScenarioData.gungame.level[playernum] = (u8)newlevel;
+#ifndef PLATFORM_N64
+	g_GunGameNetLevel[playernum] = (u8)newlevel;
+#endif
+
+	sysLogPrintf(LOG_NOTE, "gungame: suicide chr %d %d -> %d (weapon %d)",
+			playernum, level, newlevel, gungameWeaponAt(newlevel));
+
+	sprintf(text, "%s suicided - back to the %s\n", g_MpAllChrConfigPtrs[playernum]->name,
+			bgunGetName(gungameWeaponAt(newlevel)));
+	hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+}
+
 s32 gungameMatchOver(void)
 {
 	if (g_MpSetup.scenario != MPSCENARIO_GUNGAME) {

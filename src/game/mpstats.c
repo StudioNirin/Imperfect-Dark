@@ -363,6 +363,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES && !NET_CLIENT) {
 			zombiesHandleDeath(aplayernum, vplayernum);
 		}
+
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME && !NET_CLIENT) {
+			gungameHandleSuicide(vplayernum);
+		}
 #endif
 
 		if (vplayernum < PLAYERCOUNT()) {

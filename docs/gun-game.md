@@ -25,8 +25,12 @@ section of the scenario menu.
 
 - Ranking: the ladder level decides; ties go to the fewest deaths. The score
   column shows progress, not kills, so the match score limit is suppressed.
-- A seat keeps its level across deaths; there is no level-down in this
-  version. Getting killed does not cost you a rung.
+- A seat keeps its level across deaths by other people's hands; getting
+  killed does not cost you a rung. A suicide does: it drops you one rung
+  (the bottom rung holds), so throwing your own life away is never better
+  than being killed. Once the winning punch has landed, nothing drops -
+  and the winner always places first in the ranking, whatever happened in
+  the match-over delay.
 - Credit comes from the death itself, not a weapon name: one kill, one rung.
   Grenade kills (the Devastator, explosions) credit the person who made them
   with the property of the death, as the engine records it.
