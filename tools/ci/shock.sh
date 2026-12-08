@@ -310,6 +310,22 @@ grep -qF '|| weapon->weaponnum == WEAPON_PLASMAORB) {' "$ROOT/port/src/net/netpu
 	|| fail "a client's charge orb gets no glow beam at its making"
 grep -qF '|| prop->weapon->weaponnum == WEAPON_PLASMAORB' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail "a client's charge orb glow is never driven along its flight"
+# Auto-aim may lock the primary beam onto the player's own orb in flight,
+# scored as a chr is (prop.c), with the owner index riding the dynweapon
+# record's free extra[1] so a puppet orb can tell whose it is; and Aim
+# Lock's centre-lock stands aside for that lock (bondmove.c).
+grep -qF 'const bool isshockprimary' "$ROOT/src/game/prop.c" \
+	|| fail "nothing scopes auto-aim's orb lock to the Shock Rifle's primary"
+grep -qF 'func0f06438c(prop, &viewpos' "$ROOT/src/game/prop.c" \
+	|| fail "an orb is not scored for auto-aim with the chr scoring"
+grep -qF 'orb->base.projectile->ownerprop == g_Vars.currentplayer->prop' "$ROOT/src/game/prop.c" \
+	|| fail "auto-aim's orb lock does not tell the player's own orbs from another's"
+grep -qF 'st->extra[1] = (u8) (OBJ_OWNER(obj) & 0xff);' "$ROOT/port/src/net/netents.c" \
+	|| fail "a dynweapon record no longer carries its owner's index"
+grep -qF 'NET_OBJ_OWNER(&weapon->base, s->extra[1]);' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a Shock orb puppet no longer notes its owner from the record"
+grep -qF 'const bool orblock' "$ROOT/src/game/bondmove.c" \
+	|| fail "Aim Lock centre-locks over an orb lock instead of standing aside for it"
 # The glow and the hit target are both at the projectile's own position: the
 # borrowed held-item model is hidden (its rest offset put the ball beside the
 # light) and objTestHit() uses a sphere rather than the tiny borrowed mesh.
