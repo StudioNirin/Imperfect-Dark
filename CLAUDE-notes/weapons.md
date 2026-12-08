@@ -1851,3 +1851,35 @@ guns, the laser's for the plasma family whole - Rail-Laser and Shock
 Rifle already had it; Bowcaster (whose initializer now carries the
 pickupsound and flags3 fields it used to zero-fill) and Plasma Pistol
 join them, so the plasma guns pick up consistent with each other.
+
+## ADS on the left trigger; the aim button keeps its own mode (2026-12-08)
+
+COD Style Aiming was already in the fork - gun raised to the sights, a
+little zoom, moving at sixty percent while sighting, Aim Lock holding the
+crosshair centre with the stick turning the view - but it rode on the aim
+button, was off by default, lived in Dab's Mods pages, and tightened
+nothing (zoom alone cannot: the spread formula is fov-scaled, so angular
+spread is unchanged by magnification). It is the left trigger's job now,
+when one gun is held: `player->adsactive` (set in `bondmove.c` after the
+sprint gate) is LT held with a gun in the right hand, nothing in the left,
+COD aiming on and the gun not a view-covering scope; `codaimfrac` follows
+it instead of `insightaimmode`. Dual-wielded, the same LT bit is
+`fireleft` and the raise locks out entirely - both guns up is gone. The
+aim button keeps the game's own manual aim exactly - free crosshair,
+feet planted, crouch taps and lean as stock - so the codaiming terms came
+out of its movement, crouch and lean branches; LT sighting keeps the
+sixty-percent walk (stick and keys), the 1.25x fov zoom, and Aim Lock's
+centred crosshair with fov-scaled stick sensitivity. What COD aiming
+never had arrives with it: spread tightens with the raise, to half at
+full sights (`bgunCalculatePlayerShotSpread`, crouch's own factor) - the
+host computes it for a remote player's shot from the same replicated LT
+bit. There is still no general look-sensitivity setting (only third-
+person turn speed and Aim Lock's fov scaling); that stays a separate ask.
+
+Settings followed the feature: COD Style Aiming, Aim Lock, the Aim Mode
+bind, Falcon Punch and Weapon Melee (was Melee Button) moved from Dab's
+Mods pages to Imperfect Settings, handlers and config keys unchanged, and
+COD aiming defaults on for a fresh install (Aim Lock already did) - a
+saved `CodAiming=0` still reads off. The Room Rules items keep their
+place (Falcon Punch, Weapon Melee renamed there too): they are the
+host's match rules, not this machine's settings.

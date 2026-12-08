@@ -5144,3 +5144,15 @@ nothing twice: a client drops its own PLAYERSHOT by command match and the
 host excludes its own slot. `netstats.sh` pins both halves at the source;
 `neteventtest`'s audio counts still classify a playershot line as a sound
 applied, which is what it now also is for a bolt.
+
+## LT ADS over the replicated fireleft bit (2026-12-08, no wire change)
+
+COD Style Aiming's raise follows the left trigger now (`player->adsactive`
+in `bondmove.c`, from `movedata.fireleft` - the bit Akimbo Triggers already
+replicates in the input block, sprint-gated before it is read), gated on
+single-wielding so dual-wield LT stays fire-left. Nothing new crosses the
+wire: the host derives the same flag for a remote player, tweens
+`codaimfrac` there, and the spread tightening that comes with the raise
+(`bgunCalculatePlayerShotSpread`) is computed host-side with the shot, as
+the crosshair spread always was. The aim button's manual mode is untouched
+and remains the frozen free-crosshair aim it always was.
