@@ -138,6 +138,8 @@ grep -qF '/*0x8D*/ WEAPON_DMR392,' "$ROOT/src/include/constants.h" \
 	|| fail "WEAPON_DMR392 is not the number appended past the DB-Shotgun's"
 grep -qF '[WEAPON_DMR392           ] = &invitem_dmr392' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no DMR-392 row"
+awk '/^struct weapon invitem_dmr392 = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the dmr392 row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
 awk '/case WEAPON_DMR392:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_PD_DMR392' \
 	|| fail "a body holds the DMR-392 in no model at all"
 grep -qF '[WEAPON_DMR392]' "$ROOT/src/game/botinv.c" \

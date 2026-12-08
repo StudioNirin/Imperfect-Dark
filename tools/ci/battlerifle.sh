@@ -167,6 +167,8 @@ grep -qF '/*0x93*/ WEAPON_BATTLERIFLE,' "$ROOT/src/include/constants.h" \
 	|| fail "WEAPON_BATTLERIFLE is not the number appended past the plasma orb's"
 grep -qF '[WEAPON_BATTLERIFLE      ] = &invitem_battlerifle' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no battle rifle row"
+awk '/^struct weapon invitem_battlerifle = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the battlerifle row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
 awk '/case WEAPON_BATTLERIFLE:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_CHRM16' \
 	|| fail "a body holds the battle rifle in the wrong model: it should hold the M16's"
 grep -qF '[WEAPON_BATTLERIFLE]' "$ROOT/src/game/botinv.c" \

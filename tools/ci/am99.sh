@@ -148,6 +148,8 @@ grep -qF '/*0x8E*/ WEAPON_AM99,' "$ROOT/src/include/constants.h" \
 	|| fail "WEAPON_AM99 is not the number appended past the DMR-392's"
 grep -qF '[WEAPON_AM99             ] = &invitem_am99' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no AM-99 row"
+awk '/^struct weapon invitem_am99 = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the am99 row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
 awk '/case WEAPON_AM99:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_PD_AM99' \
 	|| fail "a body holds the AM-99 in no model at all"
 grep -qF '[WEAPON_AM99]' "$ROOT/src/game/botinv.c" \

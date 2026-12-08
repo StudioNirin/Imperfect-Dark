@@ -151,6 +151,8 @@ grep -qF '/*0x8F*/ WEAPON_KAR98,' "$ROOT/src/include/constants.h" \
 	|| fail "WEAPON_KAR98 is not the number appended past the AM-99's"
 grep -qF '[WEAPON_KAR98            ] = &invitem_kar98' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no KAR-98 row"
+awk '/^struct weapon invitem_kar98 = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the kar98 row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
 awk '/case WEAPON_KAR98:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_PD_KAR98' \
 	|| fail "a body holds the KAR-98 in no model at all"
 grep -qF '[WEAPON_KAR98]' "$ROOT/src/game/botinv.c" \

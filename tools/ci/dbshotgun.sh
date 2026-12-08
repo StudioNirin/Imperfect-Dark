@@ -203,6 +203,8 @@ awk '/case WEAPON_GESHOTGUN:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 
 	|| fail "a body holds the DB-Shotgun in no model at all"
 grep -qF '[WEAPON_GESHOTGUN        ] = &invitem_geshotgun' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no DB-Shotgun row"
+awk '/^struct weapon invitem_geshotgun = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the geshotgun row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
 grep -qF '[WEAPON_GESHOTGUN]' "$ROOT/src/game/botinv.c" \
 	|| fail "a simulant has no preference row for the DB-Shotgun"
 grep -qF '{ WEAPON_GESHOTGUN,         AMMOTYPE_SHOTGUN' "$ROOT/src/game/mplayer/mplayer.c" \

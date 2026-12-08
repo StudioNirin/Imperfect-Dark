@@ -95,6 +95,8 @@ ROW=$(awk '/^struct weapon invitem_plasmapistol = \{/,/^\};/' "$ROOT/src/game/in
 [ -n "$ROW" ] || fail "invitem_plasmapistol is missing from invitems.c"
 echo "$ROW" | grep -qF 'FILE_GDRUGGUN' \
 	|| fail "the pistol does not wear the tranquiliser's built-in body"
+echo "$ROW" | grep -qF 'SFX_PICKUP_LASER, // pickup sound' \
+	|| fail "the pistol's pickup is not the laser's, as the plasma family's is - with it unset the picker hears the keycard chirp"
 echo "$ROW" | grep -qF '{ &invfunc_plasma_bolt, &invfunc_plasma_charge }' \
 	|| fail "the pistol's two firing modes are not the bolt and the charge"
 echo "$ROW" | grep -qF 'WEAPONFLAG3_NOSPARKS, // flags3' \

@@ -320,6 +320,7 @@ grep -qF 'WEAPON_BOWCASTERBOLT' "$ROOT/src/game/bondgun.c" || fail "the Bowcaste
 grep -qF 'weaponnum == WEAPON_BOWCASTER ? 10 : 1' "$ROOT/src/game/bondgun.c" || fail "the Bowcaster does not load ten bolts per reload cycle"
 grep -qF 'WEAPON_BOWCASTERBOLT' "$ROOT/src/game/propobj.c" || fail "a spent plasma bolt is not stopped from becoming a dropped weapon"
 grep -qF 'FUNCFLAG_PROJECTILE_POWERED' "$ROOT/src/game/invitems.c" || fail "the Bowcaster's bolt is not powered - it will arc into the floor"
+awk '/^struct weapon invitem_bowcaster = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_LASER, // pickupsound' || fail "the Bowcaster's pickup is not the laser's, as the plasma family's is"
 grep -qF 'ten-round reload cycles need the same bound' "$ROOT/src/game/bondgun.c" || fail "the ten-round reload is not clamped to the clip - it can overfill the magazine"
 grep -qF 'MODEL_CHRFLASHBANG' "$ROOT/src/game/invitems.c" || fail "the plasma bolt is not a round glowing ball - it still looks like an arrow"
 grep -qF 'boltbeamSetHeadPos(beamnum, &head)' "$ROOT/src/game/propobj.c" || fail "the plasma bolt's trail does not follow it - the boltbeam ends are never updated in flight"
