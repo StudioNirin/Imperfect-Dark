@@ -4599,6 +4599,8 @@ struct weapon invitem_bowcaster = {
 	WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00002000 | WEAPONFLAG_HASHANDS,
 	WEAPONFLAG2_UNEQUIPPEDRELOAD, // flags2
 	0, // unequipped reload index
+	SFX_PICKUP_LASER, // pickupsound: the plasma family's, as the Shock Rifle's and Rail-Laser's
+	0, // flags3
 };
 
 struct weapon invitem_bowcasterbolt = {
@@ -5003,7 +5005,7 @@ struct weapon invitem_geshotgun = {
 	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
 	WEAPONFLAG2_UNEQUIPPEDRELOAD | WEAPONFLAG2_PUMPACTION | WEAPONFLAG2_SHOTGUNDAMAGE | WEAPONFLAG2_PELLETS, // flags2
 	1, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_SHOTGUNMODEL | WEAPONFLAG3_SHELLPARTS, // flags3
 };
 
@@ -5109,7 +5111,7 @@ struct weapon invitem_dmr392 = {
 	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
 	0, // flags2
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
 };
 
@@ -5261,7 +5263,7 @@ struct weapon invitem_am99 = {
 	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
 	0, // flags2
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
 };
 
@@ -5391,7 +5393,7 @@ struct weapon invitem_kar98 = {
 	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
 	0, // flags2
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
 };
 
@@ -5523,7 +5525,7 @@ struct weapon invitem_huntingrifle = {
 	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_HASHANDS,
 	0, // flags2
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_SNIPERSCOPE, // flags3: the worn body's scope parts slide with zoom
 };
 
@@ -5679,7 +5681,7 @@ struct weapon invitem_plasmapistol = {
 	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS,
 	WEAPONFLAG2_NOWALLHIT, // flags2: the worn body's
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_LASER, // pickup sound
 	WEAPONFLAG3_NOSPARKS, // flags3: no darts are ejected and no sparks fly
 };
 
@@ -5844,7 +5846,7 @@ struct weapon invitem_battlerifle = {
 	WEAPONFLAG_00000004 | WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_DUALWIELD | WEAPONFLAG_00008000,
 	0, // flags2
 	0, // unequipped reload index
-	0, // pickup sound
+	SFX_PICKUP_GUN, // pickup sound
 	WEAPONFLAG3_CHRSHOTBEAM, // flags3: a simulant's or a remote player's burst draws its tracers
 };
 
