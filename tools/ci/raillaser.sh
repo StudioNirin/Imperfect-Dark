@@ -324,6 +324,7 @@ grep -qF 'ten-round reload cycles need the same bound' "$ROOT/src/game/bondgun.c
 grep -qF 'MODEL_CHRFLASHBANG' "$ROOT/src/game/invitems.c" || fail "the plasma bolt is not a round glowing ball - it still looks like an arrow"
 grep -qF 'boltbeamSetHeadPos(beamnum, &head)' "$ROOT/src/game/propobj.c" || fail "the plasma bolt's trail does not follow it - the boltbeam ends are never updated in flight"
 grep -qF 'boltbeamSetGlow(beamnum)' "$ROOT/src/game/bondgun.c" || fail "the Bowcaster's beam is not rendered bright and wide"
+[ "$(awk '/^struct weaponfunc_shootprojectile invfunc_bowcaster_/,/^\};/' "$ROOT/src/game/invitems.c" | grep -cF 'SFX_8043, // shootsound')" -eq 2 ] || fail "the Bowcaster is back on the crossbow's release - both its modes fire with the Laser's pulse now, as the Plasma Pistol does"
 grep -qF '#define NUM_BOLTBEAMS 256' "$ROOT/src/include/bss.h" || fail "the boltbeam pool is not large enough for a full room firing continuously"
 # The bolt now draws the Shock orb's round glow sprite at half the radius,
 # keeping the bolt's white. The orb's own 45-unit call stays in shock.sh.

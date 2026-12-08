@@ -303,6 +303,13 @@ grep -qF 'boltbeamSetBlue(beamnum)' "$ROOT/src/game/bondgun.c" \
 	|| fail "the orb's glow is not tinted blue"
 grep -qF 'boltbeamSetBlue(beamnum)' "$ROOT/port/src/net/netpuppets.c" \
 	|| fail "a client's orb glow is not tinted blue"
+# The Plasma Pistol's charge orb rides the same puppet glow in the same blue:
+# left out of both puppet sites it was a hidden mesh and no orb at all on a
+# client ("just grenade", 2026-12-08), while the host drew it properly.
+grep -qF '|| weapon->weaponnum == WEAPON_PLASMAORB) {' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client's charge orb gets no glow beam at its making"
+grep -qF '|| prop->weapon->weaponnum == WEAPON_PLASMAORB' "$ROOT/port/src/net/netpuppets.c" \
+	|| fail "a client's charge orb glow is never driven along its flight"
 # The glow and the hit target are both at the projectile's own position: the
 # borrowed held-item model is hidden (its rest offset put the ball beside the
 # light) and objTestHit() uses a sphere rather than the tiny borrowed mesh.
