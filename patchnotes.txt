@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 168 2026-12-08
+Challenges+: silver, gold and perfect stars now require finishing inside the challenge's time limit. Running the clock out in front still completes the challenge, at bronze only.
+
 notes 167 2026-12-08
 Accuracy: explosions now count as hits - one rocket into a group scores one hit per person caught, mines and the Dragon's self-destruct included - and blowing yourself up does not. Accuracy can now read over 100% when one shot hits several people. The AM-99, KAR-98 and Moonrailer now shoot through five targets, like the Farsight.
 

@@ -124,6 +124,8 @@ for fn in invfunc_am99_single invfunc_am99_scope invfunc_kar98_single invfunc_ka
 	awk "/struct weaponfunc_shootsingle $fn = \{/,/\};/" "$SRC/game/invitems.c" | grep -qF '5, // penetration' || fail "$fn penetration not 5"
 done
 grep -qF 'CHALBONUS_FINISH_TIME:' "$CHAL" || fail 'finish-time condition missing'
+grep -qF 'challengeFinishedWithinTimeLimit' "$CHAL" || fail 'bonus stars not gated on the time limit'
+grep -qF 'g_StageTimeElapsed60 < TICKS(g_MpTimeLimit60)' "$CHAL" || fail 'time-limit gate does not mirror lv expiry'
 grep -qF 's32 tier = challengeHumanCount() - 1;' "$CHAL" || fail 'thresholds not picked by player count'
 grep -qF 'bonus->perfect[tier] > 0' "$CHAL" || fail 'perfect tier not gated on a set threshold'
 pass 'grader aggregates team 0 with per-tier goals and thresholds'

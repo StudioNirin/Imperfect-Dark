@@ -42,7 +42,10 @@ loadout.
 
 Bronze is always a win and has no value. Silver, gold and perfect are graded
 team-wide at match end using the player count, and the matching star is tinted
-bronze, silver, gold, or bright purple for perfect.
+bronze, silver, gold, or bright purple for perfect. Bonus stars (silver and
+above) also require finishing inside the challenge's time limit: if the clock
+runs out with the team in front, the challenge still completes but only at
+bronze, whatever the bonus value reached.
 
 Values are integers. `ACCURACY` and `KD_RATIO` are percentages. `FINISH_TIME`,
 `TOKEN_HELD_TIME`, `LONGEST_LIFE` and `FASTEST_2KILLS` are seconds in the

@@ -1544,6 +1544,23 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 	setCurrentPlayerNum(prevplayernum);
 }
 
+extern s32 g_StageTimeElapsed60;
+extern s32 g_MpTimeLimit60;
+
+/**
+ * Whether the match finished inside its time limit, judged the way lv.c judges
+ * expiry. Silver and above are bonus stars: running the clock out in front
+ * still completes the challenge, but at bronze only.
+ */
+static bool challengeFinishedWithinTimeLimit(void)
+{
+	if (g_MpTimeLimit60 <= 0) {
+		return true; // no limit set
+	}
+
+	return g_StageTimeElapsed60 < TICKS(g_MpTimeLimit60);
+}
+
 /**
  * Judge the Plus medal level from the team's aggregated stat. The host calls
  * this once at match end; clients take the verdict from MATCH_END. 0 is bronze
@@ -1668,6 +1685,13 @@ void challengeEvaluateBonus(s32 numplayers)
 				g_ChallengeMedalLevel = 1;
 			}
 		}
+	}
+
+	// Bonus stars are only for a challenge finished inside its time limit.
+	// The achieved value above stays real either way; only the medal drops
+	// back to bronze when the clock ran out in front.
+	if (g_ChallengeMedalLevel > 0 && !challengeFinishedWithinTimeLimit()) {
+		g_ChallengeMedalLevel = 0;
 	}
 }
 
