@@ -1840,3 +1840,14 @@ flashbang mesh with no glow around it, for the shooter-as-client too
 Shock orb's blue (`orbglow` covers it, as the host branch does), and
 `shock.sh` pins both conditions. The mesh hide already handled the
 number; only the light was missing.
+
+And every fork gun but two picked up with the keycard chirp. A zero
+`pickupsound` falls to `weaponPlayPickupSound`'s past-Psychosis branch
+(`SFX_PICKUP_KEYCARD`), and fork guns host themselves at 0x87+, so the
+seven rows carrying 0 all chirped like an item to the picker (the room
+heard the gun sound regardless, the positional path defaulting to it).
+Every fork row now names its sound: `SFX_PICKUP_GUN` for the ballistic
+guns, the laser's for the plasma family whole - Rail-Laser and Shock
+Rifle already had it; Bowcaster (whose initializer now carries the
+pickupsound and flags3 fields it used to zero-fill) and Plasma Pistol
+join them, so the plasma guns pick up consistent with each other.
