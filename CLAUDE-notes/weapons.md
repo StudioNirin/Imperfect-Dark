@@ -1819,3 +1819,24 @@ zoom; the scorer's row; both widths of a saved setup (version 17, protocol 52,
 self-tests pinned "the newest row/type" to their own generation, those pins
 moved with it: the hunting rifle's CS-row distance, the AM-99's version-12
 read-back width, and the Moonrailer's newest-ammunition-type bound.
+
+## The Bowcaster's voice, and the charge orb on a client (2026-12-08)
+
+Two client reports, one line each. The Bowcaster's two modes still fired
+with the crossbow's release (`SFX_8056`) - the host choice made when the
+Plasma Pistol alone was moved to the Laser's pulse. Both rows are on the
+pulse now (`SFX_8043`, the same sample their bolts already carried as the
+flight voice), and the self-test reads it back off both firing rows; the
+stock crossbow keeps its own release.
+
+And a client's Plasma Pistol secondary was "just grenade": no orb at all.
+On the host the charge orb's blue glow comes from `bgun0f09ebcc`, which
+names `WEAPON_PLASMAORB` beside the Shock orb; the client's puppet paths
+in `netpuppets.c` named only `WEAPON_BOWCASTERBOLT` and `WEAPON_SHOCKORB`
+at both sites - at the making (`netPupMakeWeapon`, no `boltbeamCreate`)
+and in the per-frame drive - so the replicated orb arrived as its hidden
+flashbang mesh with no glow around it, for the shooter-as-client too
+(their own orb comes back as a puppet). Both sites name it now, in the
+Shock orb's blue (`orbglow` covers it, as the host branch does), and
+`shock.sh` pins both conditions. The mesh hide already handled the
+number; only the light was missing.
