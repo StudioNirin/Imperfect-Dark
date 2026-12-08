@@ -2790,8 +2790,18 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 			// and the stick turns the view, as the manual-aim Aim Lock
 			// branch below does for the aim button - except that branch is
 			// insightaimmode's, and the left trigger never enters it.
-			bgunSwivelWithoutDamp(0.0f, 0.0f);
-			return;
+			// Except when auto-aim has locked the player's own Shock orb
+			// (prop.c): the sights were raised to detonate it, so its aim
+			// point stands and the auto-aim branch below takes it.
+			struct prop *axp = g_Vars.currentplayer->autoxaimprop;
+			struct prop *ayp = g_Vars.currentplayer->autoyaimprop;
+			const bool orblock = (axp && axp->type == PROPTYPE_WEAPON && axp->weapon && axp->weapon->weaponnum == WEAPON_SHOCKORB)
+				|| (ayp && ayp->type == PROPTYPE_WEAPON && ayp->weapon && ayp->weapon->weaponnum == WEAPON_SHOCKORB);
+
+			if (!orblock) {
+				bgunSwivelWithoutDamp(0.0f, 0.0f);
+				return;
+			}
 		}
 #endif
 

@@ -3571,6 +3571,13 @@ void autoaimTick(void)
 		iscmpsec = true;
 	}
 
+	// The Shock Rifle's primary beam detonates its own orbs, so auto-aim
+	// may lock to one in flight (below, in the standard branch): by the
+	// time the player is on primary the orb has travelled, so no
+	// just-fired exclusion is wanted.
+	const bool isshockprimary = weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_SHOCKRIFLE
+		&& g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_PRIMARY;
+
 	if (iscmpsec) {
 		// For CMP on secondary mode, find the first prop that is within the aim limits
 		for (i = 0; i < ARRAYCOUNT(g_Vars.currentplayer->trackedprops); i++) {
@@ -3698,6 +3705,46 @@ void autoaimTick(void)
 							if (thing >= 1) {
 								break;
 							}
+						}
+					}
+				}
+			} else if (isshockprimary && prop && (prop->flags & PROPFLAG_ONTHISSCREENTHISTICK)
+					&& prop->type == PROPTYPE_WEAPON && prop->weapon
+					&& prop->weapon->weaponnum == WEAPON_SHOCKORB) {
+				// The player's own orb in flight, scored exactly as a chr is:
+				// its centre and hit sphere (45 units, objTestHit's own
+				// figure) through the same box, LOS and score, so it competes
+				// for the lock on equal terms - and wins ties by being in
+				// front, as the beam would hit it first anyway. Own orbs
+				// only: the projectile's owner on the host, the owner index
+				// the dynweapon record carries on a puppet (netents.c).
+				struct weaponobj *orb = prop->weapon;
+				const bool ownorb = orb->base.projectile
+					? orb->base.projectile->ownerprop == g_Vars.currentplayer->prop
+					: OBJ_OWNER(&orb->base) == g_Vars.currentplayernum;
+
+				if (ownorb) {
+					struct coord viewpos;
+					f32 orbx2[2];
+					f32 orby2[2];
+					f32 thing;
+
+					mtx4TransformVec(camGetProjectionMtxF(), &prop->pos, &viewpos);
+					orbx2[0] = viewpos.x - 45.0f;
+					orbx2[1] = viewpos.x + 45.0f;
+					orby2[0] = viewpos.y - 45.0f;
+					orby2[1] = viewpos.y + 45.0f;
+
+					thing = func0f06438c(prop, &viewpos, orbx2, orby2, sp78, false, cangangsta, 0);
+
+					if (thing > bestthing) {
+						bestthing = thing;
+						aimpos[0] = sp78[0];
+						aimpos[1] = sp78[1];
+						bestprop = prop;
+
+						if (thing >= 1) {
+							break;
 						}
 					}
 				}

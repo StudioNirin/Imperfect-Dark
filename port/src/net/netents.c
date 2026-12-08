@@ -859,6 +859,15 @@ static void netCaptureObj(struct netcap *c, struct prop *prop)
 		st->deform = netCaptureDeform(prop, obj);
 		st->extra[0] = netWeaponOf(prop) == 0xff ? 0 : netWeaponOf(prop);
 
+		// A dynweapon puppet's owner index, so a client can tell its own
+		// Shock orb from another player's (auto-aim locks to its own -
+		// prop.c). extra[1] is free on weapon records (the autogun and
+		// tank branches below overwrite it for their own kinds), and the
+		// record's size does not change.
+		if (obj->type == OBJTYPE_WEAPON) {
+			st->extra[1] = (u8) (OBJ_OWNER(obj) & 0xff);
+		}
+
 		// (protocol 31) an autogun (a thrown Laptop Gun's sentry, a
 		// mission's turret): its aim and whether it fires, which a client
 		// draws (autogunTickNetClient); the turn in 256ths of a turn, the

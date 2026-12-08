@@ -1729,6 +1729,13 @@ static struct prop *netPupMakeWeapon(const struct netdesc *d, const struct neten
 	// at its model state's 0.1 instead of the firing row's hidden 0.01.
 	weaponProjectileHideGlowMesh(weapon);
 
+	// A Shock orb puppet carries its owner's index (the record's extra[1],
+	// netents.c), so the client's auto-aim can tell its own orbs from
+	// another player's - the descriptor itself carries no owner.
+	if (weapon->weaponnum == WEAPON_SHOCKORB) {
+		NET_OBJ_OWNER(&weapon->base, s->extra[1]);
+	}
+
 	// The Plasma Pistol's charge orb belongs here too, in the Shock orb's
 	// blue: left out, a client's secondary was a hidden flashbang mesh and
 	// no orb at all - "just grenade" (2026-12-08), while the host drew the
