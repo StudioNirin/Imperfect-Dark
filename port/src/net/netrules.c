@@ -74,6 +74,7 @@ static const struct {
 	{ "Mod.CombatRoll",              NETKEY_SYNC },
 	{ "Mod.MeleeCombos",             NETKEY_SYNC },
 	{ "Mod.FalconPunch",             NETKEY_SYNC },
+	{ "Mod.MeleeButton",             NETKEY_SYNC },
 	{ "Mod.FlinchWhenShot",          NETKEY_SYNC },
 	{ "Mod.StartArmed",              NETKEY_SYNC },
 	{ "Mod.StartArmedAkimbo",        NETKEY_SYNC },

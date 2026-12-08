@@ -2051,11 +2051,15 @@ void handTickAttack(s32 handnum)
 	// punch's, so it resets the Spartan Shield's regen the same way, and the
 	// hit goes through handInflictMeleeDamage / the lunge's own strike, so
 	// netplay attribution is the melee's that already works.
+	// Netplay: this block must run in every pass that simulates the player.
+	// A client predicts its own swing; the host's pass for that same seat is
+	// the one that lands damage and sends the hit. Gating on netIsLocalSlot
+	// here made a client's button pure prediction - the animation played,
+	// then the host's snapshots put the victim's health back - while the
+	// host never saw the press at all. The command carries the button bit
+	// and the host injects it into that seat's pad, so the read below sees
+	// it in the authoritative pass like the fire button's melee does.
 	if (handnum == HAND_RIGHT && modIsMeleeButtonEnabled()
-			// Another machine's seat reads this machine's pad, not its own
-			// (netplay: its input arrives in commands and its own shot code
-			// runs there). Only a seat this machine drives can press.
-			&& netIsLocalSlot(g_Vars.currentplayernum)
 			&& !g_Vars.currentplayer->isdead
 			// A deployed eyespy is the body's whole posture; no arm to swing
 			&& !(g_Vars.currentplayer->eyespy && !g_Vars.currentplayer->eyespy->held)
