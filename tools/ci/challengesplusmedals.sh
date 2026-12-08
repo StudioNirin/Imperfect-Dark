@@ -50,9 +50,10 @@ NETLOBBY=$ROOT/port/src/netlobbymenu.c
 grep -q 'challengeTierTabsMenuHandler' "$NETLOBBY" || fail 'online lobby tier tabs missing'
 grep -qF 'challengeSetPreviewIndex(index);' "$NETLOBBY" || fail 'lobby description shows a stale challenge'
 grep -qF 'PAL ? 0x78 : 0x68' "$NETLOBBY" || fail 'lobby description panel too short for bonus lines'
-grep -qF 'challengeTimeLimitNoteText' "$SETUP" || fail 'time-limit note missing from offline list'
-grep -qF 'challengeTimeLimitNoteText' "$NETLOBBY" || fail 'time-limit note missing from lobby picker'
+grep -qF 'challengeTimeLimitNoteMenuHandler' "$SETUP" || fail 'time-limit note missing from offline list'
+grep -qF 'challengeTimeLimitNoteMenuHandler' "$NETLOBBY" || fail 'time-limit note missing from lobby picker'
 grep -qF 'Silver or above: finish within the time limit.' "$CHAL" || fail 'time-limit note wording missing'
+grep -qF 'dialog->y + dialog->height + 3' "$CHAL" || fail 'time-limit note not drawn as its own panel below the dialog'
 pass 'full descriptions with every bonus tier, offline and in the online lobby'
 
 # --- requirement registry and generated arrays -------------------------------

@@ -3550,12 +3550,12 @@ static struct menuitem s_NetChallengePickItems[] = {
 	},
 	{
 		// under the description, as in the offline list
-		MENUITEMTYPE_LABEL,
+		MENUITEMTYPE_LIST,
 		0,
-		MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LESSLEFTPADDING,
-		(uintptr_t) &challengeTimeLimitNoteText,
-		0,
-		NULL,
+		MENUITEMFLAG_LIST_CUSTOMRENDER,
+		0x000000a0,
+		0x00000002,
+		challengeTimeLimitNoteMenuHandler,
 	},
 	{ MENUITEMTYPE_END },
 };

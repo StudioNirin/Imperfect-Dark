@@ -41,7 +41,7 @@
 # mod-base 69
 
 notes 169 2026-12-08
-Challenges+: the challenge list now notes under the description that silver and above require finishing within the time limit.
+Challenges+: a panel under the challenge list now notes that silver and above require finishing within the time limit.
 
 notes 168 2026-12-08
 Challenges+: silver, gold and perfect stars now require finishing inside the challenge's time limit. Running the clock out in front still completes the challenge, at bronze only.

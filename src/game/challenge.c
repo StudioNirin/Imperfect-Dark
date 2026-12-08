@@ -4,6 +4,7 @@
 #include "game/atan2f.h"
 #include "game/bot.h"
 #include "game/challenge.h"
+#include "game/menu.h"
 #include "game/chrai.h"
 #include "game/chraicommands.h"
 #include "game/debug.h"
@@ -18,6 +19,10 @@
 #include "game/playermgr.h"
 #include "game/prop.h"
 #include "game/training.h"
+#include "game/game_006900.h"
+#include "game/game_1531a0.h"
+#include "game/menugfx.h"
+#include "lib/vi.h"
 #include "bss.h"
 #include "lib/dma.h"
 #include "lib/rng.h"
@@ -1358,26 +1363,86 @@ MenuItemHandlerResult challengeTierTabsMenuHandler(s32 operation, struct menuite
 }
 #endif
 
-char *challengeTimeLimitNoteText(struct menuitem *item)
+static bool challengeTimeLimitNoteApplies(void)
 {
 	struct mpconfigfull *mpconfig = g_Menus[g_MpPlayerNum].training.mpconfig;
 
-	(void) item;
-
 	if (!g_ChallengeMode || s_PreviewIndex < 0 || s_PreviewIndex >= 30) {
-		return "";
+		return false;
 	}
 
 	if (g_MpChallengeBonusPlus[s_PreviewIndex].requirement == CHALBONUS_NONE) {
-		return "";
+		return false;
 	}
 
-	if (!mpconfig || mpconfig->config.setup.timelimit >= 60) {
-		return "";
+	return mpconfig && mpconfig->config.setup.timelimit < 60;
+}
+
+/**
+ * The note under the challenge list, drawn as its own panel below the dialog
+ * (the list item itself is a 2-unit disabled row inside the dialog; the panel
+ * is painted under the dialog's bottom edge and is not clipped by it).
+ */
+MenuItemHandlerResult challengeTimeLimitNoteMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_CHECKHIDDEN:
+		return !challengeTimeLimitNoteApplies();
+	case MENUOP_CHECKDISABLED:
+		return 1; // never take focus: it is a notice, not a control
+	case MENUOP_GETOPTIONCOUNT:
+		data->list.value = 1;
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->list.value = 0;
+		break;
+	case MENUOP_GETOPTIONHEIGHT:
+		data->list.value = 2;
+		break;
+	case MENUOP_RENDER: {
+		Gfx *gdl = data->type19.gdl;
+		struct menuitemrenderdata *renderdata = data->type19.renderdata2;
+		struct menudialog *dialog = g_Menus[g_MpPlayerNum].curdialog;
+		const char *text = "Silver or above: finish within the time limit.";
+		s32 x1, y1, x2, y2, tx, ty, textw, texth;
+		u32 colour;
+
+		if (!dialog || !challengeTimeLimitNoteApplies()) {
+			return (uintptr_t) gdl;
+		}
+
+		x1 = renderdata->x;
+		x2 = renderdata->x + renderdata->width;
+		y1 = dialog->y + dialog->height + 3;
+		y2 = y1 + 14;
+
+		// the dialog's scissor ends at its bottom border; widen it to the
+		// panel, then put the dialog's own clip back for whatever follows
+		gDPPipeSync(gdl++);
+		gDPSetScissor(gdl++, G_SC_NON_INTERLACE, x1 * g_ScaleX, y1, x2 * g_ScaleX, y2);
+
+		colour = MIXCOLOUR(dialog, dialog_bodybg);
+		gdl = menugfxDrawFilledRect(gdl, x1, y1, x2, y2, colour, colour);
+		colour = MIXCOLOUR(dialog, dialog_border1);
+		gdl = menugfxDrawFilledRect(gdl, x1, y1, x2, y1 + 1, colour, colour);
+		gdl = menugfxDrawFilledRect(gdl, x1, y2 - 1, x2, y2, colour, colour);
+		gdl = menugfxDrawFilledRect(gdl, x1, y1, x1 + 1, y2, colour, colour);
+		gdl = menugfxDrawFilledRect(gdl, x2 - 1, y1, x2, y2, colour, colour);
+
+		textMeasure(&texth, &textw, (char *) text, g_CharsHandelGothicXs, g_FontHandelGothicXs, 0);
+		gdl = text0f153628(gdl);
+		tx = x1 + (renderdata->width - textw) / 2;
+		ty = y1 + 3;
+		gdl = textRenderProjected(gdl, &tx, &ty, (char *) text, g_CharsHandelGothicXs,
+				g_FontHandelGothicXs, MIXCOLOUR(dialog, item_unfocused), viGetWidth(), viGetHeight(), 0, 0);
+		gdl = text0f153780(gdl);
+
+		gdl = menuApplyScissor(gdl);
+		return (uintptr_t) gdl;
+	}
 	}
 
-	// the trailing newline is what textMeasure() sizes the row by
-	return (char *) "Silver or above: finish within the time limit.\n";
+	return 0;
 }
 
 s32 challengeGetPreviewTier(void)

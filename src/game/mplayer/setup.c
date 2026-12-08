@@ -8193,14 +8193,14 @@ struct menuitem g_MpChallengesMenuItems[] = {
 		NULL,
 	},
 	{
-		// under the description: bonus stars need an in-time finish. Empty
-		// (and so zero-height) wherever that does not apply.
-		MENUITEMTYPE_LABEL,
+		// under the description: bonus stars need an in-time finish. The
+		// handler draws its panel below the dialog; this row is 2 units.
+		MENUITEMTYPE_LIST,
 		0,
-		MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LESSLEFTPADDING,
-		(uintptr_t) &challengeTimeLimitNoteText,
-		0,
-		NULL,
+		MENUITEMFLAG_LIST_CUSTOMRENDER,
+		0x000000a0,
+		0x00000002,
+		challengeTimeLimitNoteMenuHandler,
 	},
 	{ MENUITEMTYPE_END },
 };
