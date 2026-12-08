@@ -111,7 +111,7 @@ grep -qF '#define DBSHOTGUN_REPORT_BODY_PITCH 0.84f' "$ROOT/port/include/dbshotg
 	|| fail "the body's pitch is unpinned: the double's weight is tuned by this one number"
 grep -qF '#define DBSHOTGUN_REPORT_BODY_VOL 72' "$ROOT/port/include/dbshotgun.h" \
 	|| fail "the body is no longer kept under the crack - two full-level copies of one report clip"
-grep -qF '#define DBSHOTGUN_REPORT_BODY_DELAY60 5' "$ROOT/port/include/dbshotgun.h" \
+grep -qF '#define DBSHOTGUN_REPORT_BODY_DELAY60 15' "$ROOT/port/include/dbshotgun.h" \
 	|| fail "the body's delay is unpinned: the double's two-barrel separation is tuned by this one number"
 grep -qF 'dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,' "$ROOT/src/game/bondgun.c" \
 	|| fail "the shooter's own double has lost its second report"

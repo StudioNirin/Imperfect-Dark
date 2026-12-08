@@ -61,11 +61,11 @@ s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo);
  * the unit propsnd's psSetChannelVolume takes; sndStart wants it of full, so
  * the first-person site scales it by AL_VOL_FULL. The delay is counted on
  * lvframe60 like the fireslot durations; it is the one tuning knob for the
- * separation - five ticks (83 ms) with the sample ringing on past it.
+ * separation - fifteen ticks (250 ms) with the sample ringing on past it.
  */
 #define DBSHOTGUN_REPORT_BODY_PITCH 0.84f
 #define DBSHOTGUN_REPORT_BODY_VOL 72
-#define DBSHOTGUN_REPORT_BODY_DELAY60 5
+#define DBSHOTGUN_REPORT_BODY_DELAY60 15
 
 /**
  * Register the PpdDbShotgunZ alias over the stock PD Shotgun's file and point

@@ -757,11 +757,13 @@ second report with it, so `dbShotgunReportLayers()` answers how many copies of t
 row's report one shot plays - two for a full-clip double, one for everything else,
 off the same gate as the twelve pellets. The extra copy is the *same sample* a
 minor third down and at seven parts in ten (`DBSHOTGUN_REPORT_BODY_PITCH`,
-`DBSHOTGUN_REPORT_BODY_VOL`), started five ticks behind the crack
+`DBSHOTGUN_REPORT_BODY_VOL`), started fifteen ticks behind the crack
 (`DBSHOTGUN_REPORT_BODY_DELAY60`, the one tuning knob for the separation):
 started together it was a thicker single blast with no second onset in it, and
-five ticks inside a sample that rings on for half a second puts the second
-barrel's crack audibly inside the first's ring. Neither playback primitive has
+fifteen ticks inside a sample that rings on for half a second puts the second
+barrel's crack audibly inside the first's ring - a quarter second of
+separation at 60, landed nearer the stock double's own two-report gap than
+the five ticks (83 ms) it shipped at, which playtest found still too tight. Neither playback primitive has
 a delay, so both sites queue it - the hand's own slot for the shooter, the
 fireslot's for everyone else (`fireslotTickDbShotgunBody`, ticked from
 `chrTickBeams`/`playerTickBeams`) - and the queue is cleared with the slot
