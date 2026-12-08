@@ -1883,3 +1883,22 @@ COD aiming defaults on for a fresh install (Aim Lock already did) - a
 saved `CodAiming=0` still reads off. The Room Rules items keep their
 place (Falcon Punch, Weapon Melee renamed there too): they are the
 host's match rules, not this machine's settings.
+
+## The Shock Rifle's beam locks its own orbs (2026-12-08)
+
+Auto-aim only ever considered chrs, so detonating your own orb meant
+placing the crosshair on a 45-unit sphere by eye. On the primary, the
+standard auto-aim loop now also scores the player's own `WEAPON_SHOCKORB`
+props in flight: centre and hit sphere through the same
+`func0f06438c` box, LOS and score as a chr, competing on equal terms
+(and winning ties by being in front, which is where the beam would hit
+it anyway). The 30-tick lock hysteresis carries the moving orb, and
+Aim Lock's LT centre-lock stands aside while an orb is the locked prop
+- you raised the sights to detonate it. Own orbs only, by the
+projectile's `ownerprop` where it has one; a puppet has none, so the
+owner index rides the dynweapon record's previously-free `extra[1]`
+(no record size or protocol change) and the puppet notes it at making.
+No minimum distance: by the time you're on primary the orb has
+travelled, so a just-fired exclusion would only miss the point of the
+lock. Sims never auto-aim this way (autoaimTick is the player's), and
+manual aim is untouched.

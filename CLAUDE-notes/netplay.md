@@ -5156,3 +5156,17 @@ wire: the host derives the same flag for a remote player, tweens
 (`bgunCalculatePlayerShotSpread`) is computed host-side with the shot, as
 the crosshair spread always was. The aim button's manual mode is untouched
 and remains the frozen free-crosshair aim it always was.
+
+## Own-orb auto-aim needs an owner on the puppet (2026-12-08, no wire change)
+
+The Shock Rifle primary's auto-aim lock (weapons.md) identifies the
+player's own orbs by `projectile->ownerprop` on the host - but a client
+puppet has no projectile struct, and neither the dynweapon descriptor nor
+its snapshot record carried an owner. `extra[1]` of the OBJ record was
+free for weapon objects (autogun/tank overwrite it for their own kinds,
+after the write), so the host capture now puts the owner index there and
+the puppet notes it via `NET_OBJ_OWNER` at making. Same record size,
+same protocol: semantics for a byte that previously held whatever the
+capture slot last carried. The host derives the same lock for a remote
+player from its real projectiles, so client prediction and the
+authoritative shot agree on whose orb it is.
