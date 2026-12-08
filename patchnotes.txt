@@ -40,6 +40,12 @@
 #
 # mod-base 69
 
+notes 171 2026-12-08
+The game now opens in a 1920x1080 window instead of a small 640x480 one. An existing install keeps the size in its pd.ini, so set the resolution once in Video settings to change it.
+
+notes 170 2026-12-08
+Melee Button online: a client's RB punch now lands on the host too, and the Falcon Punch lunge can hit human players - its strike radius was smaller than the distance two players' collision stops a dash at, so it only ever landed on simulants.
+
 notes 169 2026-12-08
 Challenges+: a panel under the challenge list now notes that silver and above require finishing within the time limit.
 
