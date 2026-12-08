@@ -1347,7 +1347,7 @@ u16 g_MpPlusScoreLimits[30][4] = {
 
 struct challengebonus g_MpChallengeBonusPlus[30] = {
 	{ CHALBONUS_FINISH_TIME, { 10800, 10800, 10800, 10800 }, { 7200, 7200, 7200, 7200 }, { 5400, 5400, 5400, 5400 } },
-	{ CHALBONUS_ACCURACY, { 60, 60, 60, 60 }, { 75, 70, 70, 70 }, { 90, 80, 80, 80 } },
+	{ CHALBONUS_ACCURACY, { 80, 70, 70, 60 }, { 100, 85, 80, 70 }, { 120, 100, 90, 80 } },
 	{ CHALBONUS_NONE, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
 	{ CHALBONUS_NONE, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
 	{ CHALBONUS_NONE, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
@@ -1689,9 +1689,9 @@ char g_MpPlusTierDescriptions[30][4][320] = {
 		"A challenge against normal simulants using standard weaponry.\n\nBonus - Finish Time\nBronze - Win\nSilver - 180s\nGold - 120s\nPerfect - 90s",
 	},
 	{
-		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 60%\nGold - 75%\nPerfect - 90%",
-		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 60%\nGold - 70%\nPerfect - 80%",
-		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 60%\nGold - 70%\nPerfect - 80%",
+		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 80%\nGold - 100%\nPerfect - 120%",
+		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 70%\nGold - 85%\nPerfect - 100%",
+		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 70%\nGold - 80%\nPerfect - 90%",
 		"A challenge against normal rocketsims which includes the use of rocket launchers.\n\nBonus - Accuracy\nBronze - Win\nSilver - 60%\nGold - 70%\nPerfect - 80%",
 	},
 	{
