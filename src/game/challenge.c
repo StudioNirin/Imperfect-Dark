@@ -1403,9 +1403,15 @@ MenuItemHandlerResult challengeTimeLimitNoteMenuHandler(s32 operation, struct me
 		Gfx *gdl = data->type19.gdl;
 		struct menuitemrenderdata *renderdata = data->type19.renderdata2;
 		struct menudialog *dialog = g_Menus[g_MpPlayerNum].curdialog;
-		const char *text = "Silver or above: finish within the time limit.";
+		// two lines: the one-sentence version measured wider than the panel
+		// and clipped at both ends
+		static const char *const lines[2] = {
+			"Silver or above:",
+			"finish within the time limit.",
+		};
 		s32 x1, y1, x2, y2, tx, ty, textw, texth;
 		u32 colour;
+		s32 i;
 
 		if (!dialog || !challengeTimeLimitNoteApplies()) {
 			return (uintptr_t) gdl;
@@ -1414,7 +1420,7 @@ MenuItemHandlerResult challengeTimeLimitNoteMenuHandler(s32 operation, struct me
 		x1 = renderdata->x;
 		x2 = renderdata->x + renderdata->width;
 		y1 = dialog->y + dialog->height + 3;
-		y2 = y1 + 14;
+		y2 = y1 + 24;
 
 		// the dialog's scissor ends at its bottom border; widen it to the
 		// panel, then put the dialog's own clip back for whatever follows
@@ -1429,12 +1435,21 @@ MenuItemHandlerResult challengeTimeLimitNoteMenuHandler(s32 operation, struct me
 		gdl = menugfxDrawFilledRect(gdl, x1, y1, x1 + 1, y2, colour, colour);
 		gdl = menugfxDrawFilledRect(gdl, x2 - 1, y1, x2, y2, colour, colour);
 
-		textMeasure(&texth, &textw, (char *) text, g_CharsHandelGothicXs, g_FontHandelGothicXs, 0);
 		gdl = text0f153628(gdl);
-		tx = x1 + (renderdata->width - textw) / 2;
-		ty = y1 + 3;
-		gdl = textRenderProjected(gdl, &tx, &ty, (char *) text, g_CharsHandelGothicXs,
-				g_FontHandelGothicXs, MIXCOLOUR(dialog, item_unfocused), viGetWidth(), viGetHeight(), 0, 0);
+
+		for (i = 0; i < 2; i++) {
+			textMeasure(&texth, &textw, (char *) lines[i], g_CharsHandelGothicXs, g_FontHandelGothicXs, 0);
+			tx = x1 + (renderdata->width - textw) / 2;
+
+			if (tx < x1 + 2) {
+				tx = x1 + 2;
+			}
+
+			ty = y1 + 3 + i * 10;
+			gdl = textRenderProjected(gdl, &tx, &ty, (char *) lines[i], g_CharsHandelGothicXs,
+					g_FontHandelGothicXs, MIXCOLOUR(dialog, item_unfocused), viGetWidth(), viGetHeight(), 0, 0);
+		}
+
 		gdl = text0f153780(gdl);
 
 		gdl = menuApplyScissor(gdl);

@@ -52,7 +52,8 @@ grep -qF 'challengeSetPreviewIndex(index);' "$NETLOBBY" || fail 'lobby descripti
 grep -qF 'PAL ? 0x78 : 0x68' "$NETLOBBY" || fail 'lobby description panel too short for bonus lines'
 grep -qF 'challengeTimeLimitNoteMenuHandler' "$SETUP" || fail 'time-limit note missing from offline list'
 grep -qF 'challengeTimeLimitNoteMenuHandler' "$NETLOBBY" || fail 'time-limit note missing from lobby picker'
-grep -qF 'Silver or above: finish within the time limit.' "$CHAL" || fail 'time-limit note wording missing'
+grep -qF '"Silver or above:"' "$CHAL" || fail 'time-limit note wording missing'
+grep -qF '"finish within the time limit."' "$CHAL" || fail 'time-limit note second line missing'
 grep -qF 'dialog->y + dialog->height + 3' "$CHAL" || fail 'time-limit note not drawn as its own panel below the dialog'
 pass 'full descriptions with every bonus tier, offline and in the online lobby'
 
