@@ -91,7 +91,13 @@ grep -q 'g_ChallengeClientVerdict =' "$NS" || fail 'client verdict not carried t
 grep -qF 'challengeIsChallengeComplete()' "$INGAME" || fail 'end screen ignores the client verdict'
 grep -qF 'mpchr->team != 0' "$CHAL" || fail 'grader does not filter team 0'
 grep -qF 'setCurrentPlayerNum(i)' "$CHAL" || fail 'grader does not switch current player'
-grep -qF 'm.hits * 100 / m.shots' "$CHAL" || fail 'accuracy not combined from raw counters'
+grep -qF 'm->accuracysum += accuracy;' "$CHAL" || fail 'accuracy not averaged from per-human values'
+grep -qF 'm->accuracycount++;' "$CHAL" || fail 'zero-shot humans dropped from the accuracy mean'
+grep -qF 'if (chrnum < MAX_PLAYERS)' "$CHAL" || fail 'simulants enter the accuracy mean'
+grep -qF 'if (accuracy > 1.0f)' "$CHAL" || fail 'accuracy mean not capped at 100%'
+if grep -qF 'm.hits * 100 / m.shots' "$CHAL"; then
+	fail 'accuracy still pooled from combined shots'
+fi
 grep -qF 'CHALBONUS_FINISH_TIME:' "$CHAL" || fail 'finish-time condition missing'
 grep -qF 's32 tier = challengeHumanCount() - 1;' "$CHAL" || fail 'thresholds not picked by player count'
 grep -qF 'bonus->perfect[tier] > 0' "$CHAL" || fail 'perfect tier not gated on a set threshold'

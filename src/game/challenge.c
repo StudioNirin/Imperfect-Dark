@@ -1444,8 +1444,8 @@ struct challengemetrics {
 	s32 kills;
 	s32 deaths;
 	s32 headshots;
-	s32 hits;
-	s32 shots;
+	f32 accuracysum; // each included human's accuracy fraction, capped at 1
+	s32 accuracycount;
 	s32 backshots;
 	s32 tokentime;
 	s32 distance;
@@ -1475,6 +1475,14 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 
 	for (i = 0; i < PLAYERCOUNT(); i++) {
 		struct mpchrconfig *mpchr = mpGetChrConfigBySlotNum(i);
+#if VERSION >= VERSION_NTSC_1_0
+		s32 chrnum = mpGetChrIndexBySlotNum(i);
+#else
+		s32 chrnum = i;
+#endif
+		s32 hits;
+		s32 shots;
+		f32 accuracy;
 
 		if (!mpchr || mpchr->team != 0) {
 			continue;
@@ -1485,13 +1493,28 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		m->kills += g_Vars.currentplayerstats->killcount;
 		m->deaths += mpchr->numdeaths;
 		m->headshots += mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD);
-		m->hits += mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_LIMB)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_GUN)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_HAT)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
-		m->shots += mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
+		// Accuracy is a mean over the humans on the team: simulants are chrs
+		// past the human slots and never enter it, however the challenge was
+		// staffed. The fraction is the same capped one the end screen
+		// calculates per player; a human who never fired counts as 0 rather
+		// than dropping out.
+		if (chrnum < MAX_PLAYERS) {
+			hits = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
+				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY)
+				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_LIMB)
+				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_GUN)
+				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_HAT)
+				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
+			shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
+			accuracy = shots > 0 ? hits / (f32) shots : 0.0f;
+
+			if (accuracy > 1.0f) {
+				accuracy = 1.0f;
+			}
+
+			m->accuracysum += accuracy;
+			m->accuracycount++;
+		}
 		m->backshots += g_Vars.currentplayerstats->backshotcount;
 		m->tokentime += g_Vars.currentplayerstats->tokenheldtime;
 		m->distance += (s32)(g_Vars.currentplayerstats->distance / 10000.0f);
@@ -1558,7 +1581,9 @@ void challengeEvaluateBonus(s32 numplayers)
 		value = m.headshots;
 		break;
 	case CHALBONUS_ACCURACY:
-		value = m.shots > 0 ? m.hits * 100 / m.shots : 0;
+		// mean of the included humans' accuracies, not pools of shots: one
+		// person firing constantly must not hide everyone else on the team
+		value = m.accuracycount > 0 ? (s32) (m.accuracysum * 100.0f / m.accuracycount) : 0;
 		break;
 	case CHALBONUS_KILLS:
 		value = m.kills;
