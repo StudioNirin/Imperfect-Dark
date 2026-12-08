@@ -4449,7 +4449,7 @@ static MenuItemHandlerResult menuhandlerModFalconPunch(s32 operation, struct men
 }
 
 /**
- * Melee Button: a punch on its own button (RB, or R on the keyboard), any
+ * Weapon Melee (was Melee Button): a punch on its own button (RB, or R on the keyboard), any
  * time, whatever the hand holds. With the option above it on it is that
  * melee - the lock-on lunge included - so the fist's only own move left is
  * the fire button's disarm. Ticking it moves the binds; unticking hands RB
@@ -5023,7 +5023,8 @@ static const struct menubind modMenuBinds[] = {
  * Triggers gives them, so with it off they showed the radial menu's Q as
  * "Left Hand Menu", and a player who cleared it as an akimbo bind they
  * never set took Q off the radial menu itself (F3 20261012-232939). Aim
- * Mode is COD Style Aiming's row and stays.
+ * Mode is COD Style Aiming's row and stays shown, on the Imperfect
+ * Settings page it moved to with the aiming settings.
  *
  * Asked of the contkey, because the rows are keyed by contkey too: the same
  * mistake that measured a row past the end of the table hid Aim Mode again,
@@ -5679,22 +5680,6 @@ struct menuitem g_ExtendedDabsModPlayerMenuItems[] = {
 		MENUITEMTYPE_CHECKBOX,
 		0,
 		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Falcon Punch",
-		0,
-		menuhandlerModFalconPunch,
-	},
-	{
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Melee Button",
-		0,
-		menuhandlerModMeleeButton,
-	},
-	{
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
 		(uintptr_t)"Flinch When Shot",
 		0,
 		menuhandlerModFlinch,
@@ -5894,34 +5879,6 @@ struct menuitem g_ExtendedDabsModCameraMenuItems[] = {
 		(uintptr_t)"Gun Sway With Tilt",
 		0,
 		menuhandlerModGunSway,
-	},
-	{
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"COD Style Aiming",
-		0,
-		menuhandlerModCodAiming,
-	},
-	{
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Aim Lock",
-		0,
-		menuhandlerModCodAimLock,
-	},
-	{
-		// Aim Mode, by contkey like the Akimbo Triggers rows below it. This was
-		// row 7 of the table, and the table has nine rows now: the index outlived
-		// the combat roll's entry by one, which is how Aim Lock ended up with a row
-		// saying "Right Hand Menu" under it.
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_RTRIG,
-		menuhandlerModBind,
 	},
 	{
 		MENUITEMTYPE_SEPARATOR,
@@ -6653,11 +6610,14 @@ struct menudialogdef g_ExtendedDabsModMenuDialog = {
  * Imperfect Settings: the settings this fork replaces rather than adds, on one
  * page of their own so a setting of ours is not found by scrolling Dab's list.
  *
- * Deliberately only the two rows moved over so far. Reshuffling every table in
- * this file in the same change as a gameplay one is how a Mod Options bind row
- * ended up naming the wrong setting and crashed Windows on a fresh install
- * (crash-reports.md), so the rest move one at a time, when something else
- * touches them.
+ * Rows move over one at a time, when something else touches them: reshuffling
+ * every table in this file in the same change as a gameplay one is how a Mod
+ * Options bind row ended up naming the wrong setting and crashed Windows on a
+ * fresh install (crash-reports.md). The aiming rows and the melee rows joined
+ * Sprint and Combat Roll when COD aiming went onto the left trigger
+ * (2026-12-08): the settings a player reaches for every session are not buried
+ * in Dab's pages. Handlers and config keys are unchanged by the move - a row
+ * here is the same row, on a page of its own.
  */
 struct menuitem g_ImperfectSettingsMenuItems[] = {
 	{
@@ -6675,6 +6635,49 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		(uintptr_t)"Combat Roll",
 		0,
 		menuhandlerModRoll,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"COD Style Aiming",
+		0,
+		menuhandlerModCodAiming,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Aim Lock",
+		0,
+		menuhandlerModCodAimLock,
+	},
+	{
+		// Aim Mode, by contkey like the Akimbo Triggers rows (modMenuBinds):
+		// the bind the aim button itself answers to, on this page with the
+		// aiming settings it belongs beside.
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		0,
+		(uintptr_t)menutextModBind,
+		CK_RTRIG,
+		menuhandlerModBind,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Falcon Punch",
+		0,
+		menuhandlerModFalconPunch,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Weapon Melee",
+		0,
+		menuhandlerModMeleeButton,
 	},
 	{ MENUITEMTYPE_END },
 };
@@ -8749,7 +8752,7 @@ static struct menuitem g_NetRoomRulesMenuItems[] = {
 	ROOMRULE(MENUITEMTYPE_DROPDOWN, "Combat Roll", menuhandlerModRoll),
 	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Melee Combos", menuhandlerModMelee),
 	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Falcon Punch", menuhandlerModFalconPunch),
-	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Melee Button", menuhandlerModMeleeButton),
+	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Weapon Melee", menuhandlerModMeleeButton),
 	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Flinch When Shot", menuhandlerModFlinch),
 	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Skip Death Screen", menuhandlerModSkipDeathScreen),
 	ROOMRULE(MENUITEMTYPE_CHECKBOX, "Third Person", menuhandlerRoomThirdPerson),

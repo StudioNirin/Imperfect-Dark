@@ -69,7 +69,7 @@ struct modoptions g_ModOptions = {
 	MODAKIMBO_EVERYONE,       // akimbo: the one addition on for a fresh install
 	true,                     // akimbotriggers: the two-hand pad layout it needs
 	false,                    // explosionshake: the Video page's slider scales it when on
-	false,                    // codaiming
+	true,                     // codaiming: on for a fresh install, on the Imperfect Settings page
 	true,                     // codaimlock: what COD Style Aiming means until it is turned off
 	true,                     // alarmsound
 	false,                    // cleantext: the ROM's bold outline cell, like the rest of the text

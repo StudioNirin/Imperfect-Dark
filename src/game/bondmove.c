@@ -1486,7 +1486,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				}
 
 				movedata.aiming = g_Vars.currentplayer->insightaimmode;
-				movedata.zooming = g_Vars.currentplayer->insightaimmode;
+				movedata.zooming = g_Vars.currentplayer->insightaimmode || g_Vars.currentplayer->adsactive;
 
 				if (g_Vars.currentplayer->waitforzrelease
 						&& joyGetButtons(shootpad, shootallowedbuttons & Z_TRIG) == 0) {
@@ -1555,15 +1555,17 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				}
 
 				if (controlmode == CONTROLMODE_PC) {
-					if (!g_Vars.currentplayer->insightaimmode) {
+					if (!g_Vars.currentplayer->insightaimmode && !g_Vars.currentplayer->adsactive) {
 						movedata.analogstrafe = c2stickx;
 						movedata.analogwalk = c2sticky;
 						movedata.unk14 = (c2stickx || c2sticky);
 #ifndef PLATFORM_N64
-					} else if (modIsCodAimingOn()) {
-						// COD Style Aiming: still moving, at sixty percent.
-						// Forward and back stay with a scope's zoom, which
-						// has no other control.
+					} else if (g_Vars.currentplayer->adsactive && !g_Vars.currentplayer->insightaimmode) {
+						// COD Style Aiming on the left trigger: still moving, at
+						// sixty percent. Forward and back stay with a scope's
+						// zoom, which has no other control. The aim button's own
+						// mode (insightaimmode) keeps its feet planted, as it
+						// always has: LB is the old manual aim, LT the sights.
 						movedata.analogstrafe = c2stickx * 0.6f;
 						movedata.analogwalk = canmanualzoom ? 0.f : c2sticky * 0.6f;
 						movedata.unk14 = (c2stickx || c2sticky);
@@ -1644,10 +1646,12 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						movedata.canlookahead = (controlmode == CONTROLMODE_PC) && !g_Vars.currentplayer->insightaimmode && (c2stickx || c2sticky);
 
 #ifndef PLATFORM_N64
-						// COD Style Aiming: the movement keys keep working while
-						// aiming, as sixty percent walks on the analogue path,
-						// which is how the walk code takes a speed short of full
-						if (modIsCodAimingOn() && g_Vars.currentplayer->insightaimmode && controlmode == CONTROLMODE_PC) {
+						// COD Style Aiming on the left trigger: the movement keys
+						// keep working while sighting, as sixty percent walks on
+						// the analogue path, which is how the walk code takes a
+						// speed short of full. (The aim button's own mode keeps
+						// its feet planted and its crouch taps, as stock.)
+						if (g_Vars.currentplayer->adsactive && !g_Vars.currentplayer->insightaimmode && controlmode == CONTROLMODE_PC) {
 							if (canmanualzoom) {
 								// forward and back are the scope's zoom
 							} else if (c1buttons & sumask) {
@@ -2153,15 +2157,12 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 					if (allowc1buttons && (controlmode != CONTROLMODE_PC || (PLAYER_EXTCFG().crouchmode & CROUCHMODE_ANALOG))) {
 #endif
 						for (i = 0; i < numsamples; i++) {
-							// COD Style Aiming: the movement keys and stick are
-							// movement while aiming, so up and down do not
-							// crouch there. The aim tap below still stands up.
+							// While sighting on the left trigger the aim button is
+							// not held, so aimonhist is clear and up/down stay
+							// movement there with no special case; while the aim
+							// button itself is held this is the stock crouch tap,
+							// as it was before COD aiming rode on this mode.
 							bool aimcrouch = aimonhist[i];
-#ifndef PLATFORM_N64
-							if (modIsCodAimingOn() && controlmode == CONTROLMODE_PC) {
-								aimcrouch = false;
-							}
-#endif
 
 							if (!canmanualzoom && aimcrouch) {
 								bool goUp = joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & sumask);
@@ -2238,14 +2239,10 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						movedata.rleanright = g_Vars.currentplayer->insightaimmode && (c1buttons & srmask);
 #ifndef PLATFORM_N64
 						if (controlmode == CONTROLMODE_PC && g_Vars.currentplayer->insightaimmode) {
-							if (modIsCodAimingOn()) {
-								// COD Style Aiming: left and right strafe, and
-								// only strafe
-								movedata.rleanleft = false;
-								movedata.rleanright = false;
-							} else {
-								movedata.analoglean = c2stickx / 127.f;
-							}
+							// The aim button's own mode leans as it always has.
+							// (COD aiming on the left trigger never enters this
+							// mode, so its left/right stay strafe by construction.)
+							movedata.analoglean = c2stickx / 127.f;
 						}
 #endif
 					}
@@ -2268,7 +2265,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				}
 
 				movedata.aiming = g_Vars.currentplayer->insightaimmode;
-				movedata.zooming = g_Vars.currentplayer->insightaimmode;
+				movedata.zooming = g_Vars.currentplayer->insightaimmode || g_Vars.currentplayer->adsactive;
 
 				if (g_Vars.currentplayer->waitforzrelease
 						&& (c1buttons & shootbuttons) == 0) {
@@ -2365,6 +2362,21 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 	// This ran after them the first time - the pull ended the sprint and the gun
 	// fired anyway 112 lines later, in the same frame (user, 2026-11-12).
 	bmoveSprintFireGate(&movedata);
+
+	// COD Style Aiming on the left trigger: the LT ADS. Held while a single
+	// gun is in the right hand and nothing in the left - dual-wielded, the
+	// same bit is fireleft and fires the left gun instead, so ADS locks out
+	// exactly there. The aim button (LB) keeps the game's own manual aim
+	// untouched: codaimfrac now follows this flag, not insightaimmode.
+	// fireleft already carries Akimbo Triggers' binds and the sprint gate
+	// above, so with that option off there is no LT ADS either.
+	g_Vars.currentplayer->adsactive = modIsCodAimingOn()
+		&& movedata.fireleft
+		&& !g_Vars.currentplayer->hands[HAND_LEFT].inuse
+		&& g_Vars.currentplayer->hands[HAND_RIGHT].inuse
+		&& modIsWeaponAGun(bgunGetWeaponNum(HAND_RIGHT))
+		&& !bgunScopeCoversView(bgunGetWeaponNum(HAND_RIGHT));
+
 	bgunSetLeftTrigger(movedata.fireleft);
 
 	// --falcon-debug (pdmain.c): hold the trigger in so the Falcon gate can
@@ -2512,7 +2524,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		// bgunRender() draws the gun at the ADS fov regardless. A gun
 		// without a zoom reads as none at all here, so zero is the default.
 		if (modIsCodAimingOn()
-				&& g_Vars.currentplayer->insightaimmode
+				&& g_Vars.currentplayer->adsactive
 				&& modIsWeaponAGun(weaponnum)
 				&& !bgunScopeCoversView(weaponnum)) {
 			f32 adsfov = PLAYER_DEFAULT_FOV * 0.8f;
@@ -2769,6 +2781,15 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		if (tanksight) {
 			// no swing with the turn and no auto aim: the shell goes where
 			// the turret points, the middle of the view (getank.c)
+			bgunSwivelWithoutDamp(0.0f, 0.0f);
+			return;
+		}
+
+		if (g_Vars.currentplayer->adsactive && aimlock) {
+			// LT sights with Aim Lock: the crosshair is held in the centre
+			// and the stick turns the view, as the manual-aim Aim Lock
+			// branch below does for the aim button - except that branch is
+			// insightaimmode's, and the left trigger never enters it.
 			bgunSwivelWithoutDamp(0.0f, 0.0f);
 			return;
 		}

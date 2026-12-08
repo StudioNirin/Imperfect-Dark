@@ -7380,6 +7380,16 @@ void bgunCalculatePlayerShotSpread(struct coord *gunpos2d, struct coord *gundir2
 		}
 	}
 
+#ifndef PLATFORM_N64
+	// Tighten spread as the gun comes up to the sights (COD aiming on the
+	// left trigger): to half at a full raise, crouch's own factor. Zoom
+	// alone does none of this - scaledspread below is fov-scaled, so the
+	// angular spread would be unchanged by the zoom by itself.
+	if (player->codaimfrac > 0.0f) {
+		spread *= 1.0f - 0.5f * player->codaimfrac;
+	}
+#endif
+
 	scaledspread = 120.0f * spread / viGetFovY();
 
 	if (dorandom) {
@@ -15450,8 +15460,10 @@ void bgunTickGameplay(bool triggeron)
 		gunsfiring[HAND_RIGHT] = triggeron;
 		gunsfiring[HAND_LEFT] = lefttrigger;
 		triggeron = triggeron || lefttrigger;
-	} else if (lefttrigger) {
-		// One gun: either trigger fires it
+	} else if (lefttrigger && !player->adsactive) {
+		// One gun: either trigger fires it - unless the left trigger is
+		// aiming down the sights (adsactive, above), which is its one job
+		// while single-wielding.
 		triggeron = true;
 	}
 #endif
@@ -15463,9 +15475,15 @@ void bgunTickGameplay(bool triggeron)
 	// read as slow. Not for the empty hand, and not for a gun whose scope
 	// would cover the view: raised to the eye, a Sniper Rifle's scope sat
 	// across the middle of it and hid what the zoom was showing.
+	//
+	// The raise follows the left trigger now (player->adsactive, set in
+	// bondmove.c), not the aim button: LB keeps the game's own manual aim
+	// - free crosshair, feet planted - exactly as it drew before COD
+	// aiming existed, and LT is the modern sight raise while single-
+	// wielding. Dual-wielded there is no raise at all: LT fires left.
 	{
 		f32 target = modIsCodAimingOn()
-			&& player->insightaimmode
+			&& player->adsactive
 			&& player->hands[HAND_RIGHT].inuse
 			&& modIsWeaponAGun(player->gunctrl.weaponnum)
 			&& !bgunScopeCoversView(player->gunctrl.weaponnum) ? 1.0f : 0.0f;

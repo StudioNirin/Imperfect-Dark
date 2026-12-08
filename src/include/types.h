@@ -3150,6 +3150,7 @@ struct player {
 	f32 thirdpersonholddist;
 	bool thirdpersonholdvalid;
 	f32 codaimfrac; // COD Style Aiming: how far the gun has come up to the sights, 0 to 1
+	bool adsactive; // COD Style Aiming on the left trigger: held this tick, one gun held (bondmove.c)
 	s32 spawnweaponnums[2]; // what playerSpawn() put in each hand, for the mission script's chr_draw_weapon to put back
 	// Camera Tilt: where the lean has got to, in degrees, chasing the
 	// sidestep and the look speed a little behind them so that neither
