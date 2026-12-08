@@ -4370,7 +4370,7 @@ struct weaponfunc_shootsingle invfunc_raillaser_charge = {
 	SFX_805B, // shootsound: the Mauler's charged shot's, played 0.6 pitch at a
 		// full charge, which is what makes it deeper and longer than a quick shot
 		// (WEAPONFLAG2_CHARGEABLE, bondgun.c)
-	1, // penetration
+	5, // penetration
 };
 
 // The scope is a full firing-function clone, the AR34's pattern (invfunc_ar34_usescope):
@@ -4395,7 +4395,7 @@ struct weaponfunc_shootsingle invfunc_raillaser_usescope = {
 	0, // impactforce
 	3, // duration60
 	SFX_805B, // shootsound: the Mauler's charged shot
-	1, // penetration
+	5, // penetration
 };
 
 struct weapon invitem_raillaser = {
@@ -5205,7 +5205,7 @@ struct weaponfunc_shootsingle invfunc_am99_single = {
 	4, // impactforce
 	5, // duration60
 	SFX_8066, // shootsound: the DY357 Magnum's gunshot
-	1, // penetration
+	5, // penetration
 };
 
 struct weaponfunc_shootsingle invfunc_am99_scope = {
@@ -5227,7 +5227,7 @@ struct weaponfunc_shootsingle invfunc_am99_scope = {
 	4, // impactforce
 	5, // duration60
 	SFX_8066, // shootsound: the DY357 Magnum's gunshot
-	1, // penetration
+	5, // penetration
 };
 
 struct inventory_ammo invammo_am99 = {
@@ -5335,7 +5335,7 @@ struct weaponfunc_shootsingle invfunc_kar98_single = {
 	4, // impactforce
 	5, // duration60
 	SFX_8066, // shootsound: the DY357 Magnum's gunshot
-	1, // penetration
+	5, // penetration
 };
 
 struct weaponfunc_shootsingle invfunc_kar98_scope = {
@@ -5357,7 +5357,7 @@ struct weaponfunc_shootsingle invfunc_kar98_scope = {
 	4, // impactforce
 	5, // duration60
 	SFX_8066, // shootsound: the DY357 Magnum's gunshot
-	1, // penetration
+	5, // penetration
 };
 
 struct inventory_ammo invammo_kar98 = {

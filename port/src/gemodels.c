@@ -318,12 +318,12 @@ void kar98SelfTest(void)
 	KAR98_CHECK((gun->flags3 & WEAPONFLAG3_SNIPERSCOPE) != 0,
 			"and the body carries the sniper's scope-part flag, so its parts move with the zoom");
 
-	// The firing numbers: four damage a shot, the AR34's spread and penetration,
-	// and one round to a press. The sound is the DY357 Magnum's gunshot. The
-	// body is the sniper's.
+	// The firing numbers: four damage a shot, the AR34's spread, penetration 5
+	// (through five targets, like the Farsight), and one round to a press. The
+	// sound is the DY357 Magnum's gunshot. The body is the sniper's.
 	KAR98_CHECK(single->damage == 4.0f && single->spread == ar34single->spread
-			&& single->penetration == ar34single->penetration,
-			"the shot is the AR34's round with the KAR-98's four damage: its spread and penetration");
+			&& single->penetration == 5 && scope->penetration == 5,
+			"the shot is the AR34's round with the KAR-98's four damage and penetration 5: its spread");
 	KAR98_CHECK(single->shootsound == SFX_8066 && scope->shootsound == SFX_8066,
 			"and the shot's sound is the DY357 Magnum's gunshot");
 	KAR98_CHECK(gun->equip_animation == sniper->equip_animation
