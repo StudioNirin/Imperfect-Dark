@@ -41,11 +41,13 @@ s32 dbShotgunAmmoCost(s32 weaponnum, s32 funcnum, s32 loadedammo);
  * The stock PD Shotgun's double is the engine's two-frame burst, so its report
  * rings twice by accident of the burst. This gun fires one blast of twelve from
  * two shells, so the row's single report would be one barrel's voice for a
- * two-barrel hit. The extra copy is the same sample a minor third down and kept
+ * two-barrel hit. The extra copy is the same sample pitched down and kept
  * under the crack, started DBSHOTGUN_REPORT_BODY_DELAY60 ticks behind it: the
  * two attacks overlap heavily (the sample rings on for half a second) but the
  * second onset is audible as its own barrel, a thicker report of the same gun
- * rather than another gun.
+ * rather than another gun. A double's crack is pitched down a touch too
+ * (DBSHOTGUN_REPORT_CRACK_PITCH): deeper overall, where louder has no
+ * headroom - the crack already plays at full level at both sites.
  *
  * `loadedammo` is the clip the shot was fired from, the figure the pellets and
  * the price are read from; DBSHOTGUN_CLIP_UNKNOWN assumes the double, which is
@@ -54,18 +56,26 @@ s32 dbShotgunAmmoCost(s32 weaponnum, s32 funcnum, s32 loadedammo);
 s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo);
 
 /**
- * The body behind the crack: the same report a minor third down, at seven parts
+ * The body behind the crack: the same report a major third down, at nine parts
  * in ten, started this many 60ths behind the crack so the double reads as two
  * overlapping barrels rather than one thickened blast (playtest: with no
- * separation it "still sounds like a single blast"). The level is a percentage,
+ * separation it "still sounds like a single blast"; at fifteen ticks the
+ * separation itself read as an echo, so the weight went into the levels and
+ * pitches instead and the delay came back to five). The level is a percentage,
  * the unit propsnd's psSetChannelVolume takes; sndStart wants it of full, so
  * the first-person site scales it by AL_VOL_FULL. The delay is counted on
  * lvframe60 like the fireslot durations; it is the one tuning knob for the
- * separation - fifteen ticks (250 ms) with the sample ringing on past it.
+ * separation - five ticks (83 ms) with the sample ringing on past it.
+ *
+ * The crack of a double is pitched down by DBSHOTGUN_REPORT_CRACK_PITCH at
+ * both sites: the double as a whole is deeper than a single, where louder
+ * cannot be had - the crack already plays at full level (sndStart's default
+ * and psCreate's), and psSetChannelVolume clamps at 100.
  */
-#define DBSHOTGUN_REPORT_BODY_PITCH 0.84f
-#define DBSHOTGUN_REPORT_BODY_VOL 72
-#define DBSHOTGUN_REPORT_BODY_DELAY60 15
+#define DBSHOTGUN_REPORT_BODY_PITCH 0.79f
+#define DBSHOTGUN_REPORT_BODY_VOL 90
+#define DBSHOTGUN_REPORT_BODY_DELAY60 5
+#define DBSHOTGUN_REPORT_CRACK_PITCH 0.94f
 
 /**
  * Register the PpdDbShotgunZ alias over the stock PD Shotgun's file and point

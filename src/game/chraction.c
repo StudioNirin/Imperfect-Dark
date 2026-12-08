@@ -11200,9 +11200,20 @@ void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool wi
 #if VERSION >= VERSION_NTSC_1_0
 #ifndef PLATFORM_N64
 				g_PsShootReplaces = WEAPON_IS_GE(weaponnum) || modloaderStageIsRemake(g_Vars.stagenum);
-#endif
+				// A double's crack pitched down a touch too (dbshotgun.h): the
+				// clip is again assumed, as in the queue below.
+				{
+					const f32 crackpitch = dbShotgunReportLayers(weapon->gset.weaponnum,
+							weapon->gset.weaponfunc, DBSHOTGUN_CLIP_UNKNOWN) > 1
+						? DBSHOTGUN_REPORT_CRACK_PITCH : -1.0f;
+
+					psCreate(NULL, chr->prop, soundnum, -1, -1,
+							PSFLAG_0400, PSFLAG2_PRINTABLE, PSTYPE_CHRSHOOT, NULL, crackpitch, NULL, -1, -1, -1, -1);
+				}
+#else
 				psCreate(NULL, chr->prop, soundnum, -1, -1,
 						PSFLAG_0400, PSFLAG2_PRINTABLE, PSTYPE_CHRSHOOT, NULL, -1, NULL, -1, -1, -1, -1);
+#endif
 #ifndef PLATFORM_N64
 				// The DB-Shotgun's double behind its own crack, so a body this
 				// machine is only watching does not sound one barrel for a shot of

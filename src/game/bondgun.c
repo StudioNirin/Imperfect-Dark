@@ -2644,6 +2644,13 @@ void bgun0f09a6f8(struct handweaponinfo *info, s32 handnum, struct hand *hand, s
 				if (handle != NULL
 						&& dbShotgunReportLayers(hand->gset.weaponnum, hand->gset.weaponfunc,
 								hand->dbshotgunShotClip) > 1) {
+					// The crack itself down a touch too, so the double is deeper
+					// than a single at both onsets; fuller level than full is
+					// not to be had (dbshotgun.h).
+					const f32 crackpitch = DBSHOTGUN_REPORT_CRACK_PITCH;
+
+					audioPostEvent(handle, AL_SNDP_PITCH_EVT, *(s32 *) &crackpitch);
+
 					hand->dbshotgunBodySound = gsetGetSingleShootSound(&hand->gset);
 					hand->dbshotgunBodyDue60 = g_Vars.lvframe60 + DBSHOTGUN_REPORT_BODY_DELAY60;
 				}
