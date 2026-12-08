@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 165 2026-12-06
+Online lobby: a new room starts with Akimbo and Akimbo Start? both off, so nobody spawns with a pair of guns unless the room turns one on.
+
 notes 164 2026-12-06
 Death screen: the standings no longer draw behind the pause menu when it was opened before the Press START prompt arrived.
 

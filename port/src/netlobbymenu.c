@@ -25,6 +25,7 @@
 #include "game/game_006900.h"
 #include "game/challenge.h"
 #include "game/mplayer/setup.h"
+#include "game/modoptions.h"
 #include "game/game_1531a0.h"
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
@@ -3023,6 +3024,18 @@ static MenuItemHandlerResult handlerCreateGo(s32 operation, struct menuitem *ite
 		s_WaitingForRoom = 1;
 		netLobbyClearMessage();
 		hostTeamSend(); // kept until the room exists
+
+		// A new ONLINE room starts with both Akimbo settings off: nobody
+		// spawns with a pair unless this room turns one of them on. The
+		// fresh-install defaults (Akimbo Everyone, Akimbo Start? on) are
+		// untouched, as are LAN rooms; the host can still turn either
+		// back on for this room in its Mods rows before launch, which
+		// re-sends the room settings like any other rule change.
+		if (!netLobbyLocal()) {
+			g_ModOptions.akimbo = MODAKIMBO_OFF;
+			g_ModOptions.spawnakimbo = 0;
+		}
+
 		netLobbyCreate(&s_Create);
 	}
 
