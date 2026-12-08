@@ -230,9 +230,15 @@ any gun. The tranquilizer's secondary is the lethal injection, not a whip: it
 animates the tranquilizer's own parts and fires a dart, so it both detaches the
 hand from the held gun and reads as a different move - it is never used for a
 melee button. The read is at runtime, not a stored animation number, so a mod
-that retargets the Falcon 2's whip anim is followed. The gates are `netIsLocalSlot`
-(another machine's seat reads this machine's pad), alive, eyespy not deployed, and
-not across a reload, a gun change or the function switch. The melee button also
+that retargets the Falcon 2's whip anim is followed. The gates are alive,
+eyespy not deployed, and not across a reload, a gun change or the function
+switch. There is deliberately no local-slot gate (fixed 2026-12-08): a client's
+swing must also run in the host's pass for that seat, or it is prediction the
+host's snapshots overwrite. `Mod.MeleeButton` is RULES-synced like Falcon Punch
+for the same reason. Two knock-on fixes from the same report: the lunge strike
+radius (`ZOM_FALCON_HIT`) is 90, not 60, because two players' collision stops
+the dash at about 68 units centre to centre, so 60 could never land on a human
+while simulants still took it; and the melee button also
 clears `hand->unk0d0f_02` after `handInflictMeleeDamage`: a missed melee swing
 sets that flag, which triggers the shot path that fires a real hitscan bullet out
 of the held gun with no ammo spent, which is not what a punch with a gun should do.

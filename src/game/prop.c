@@ -1727,7 +1727,12 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 #define ZOM_FALCON_SPEED 12.0f // units a tick, the same idea as the roll's impulse
 #define ZOM_FALCON_TIME  TICKS(30) // the dash's whole window
 #define ZOM_FALCON_TRIP   8 // ticks the dash must run before it may hit
-#define ZOM_FALCON_HIT   60.0f // how close the dash has to get to land
+#define ZOM_FALCON_HIT   90.0f // how close the dash has to get to land. Past
+// the 60 it was: two players' collision stops the dash at about 68 units
+// centre to centre, so a 60 radius could never land on a human however long
+// the dash ran, while simulants (smaller stop distance, and walking into the
+// dash) were hit. 90 clears the stop with margin; the anim lead below still
+// starts the swing 8 frames of travel short of the strike.
 #define ZOM_FALCON_COOLDOWN TICKS(120) // two seconds before the fist swings again
 #define ZOM_FALCON_ANIMLEAD 8 // animation frames up to the strike keyframe
 #define MELEEBUTTON_COOLDOWN TICKS(36) // the melee button's plain swing: about
