@@ -47,4 +47,32 @@ grep -q "bindfamilies test: all .* checks as expected" "$LOG" || {
 	exit 1
 }
 
+# ---------------------------------------------------------------------------
+# The Imperfect Settings page and the left-trigger ADS (2026-12-08).
+# COD Style Aiming, Aim Lock, the Aim Mode bind, Falcon Punch and Weapon
+# Melee moved off Dab's Mods pages to Imperfect Settings; COD aiming and
+# Aim Lock default on; and the COD raise follows the left trigger while
+# single-wielding (player->adsactive), leaving the aim button's manual
+# mode stock. A menu move is invisible to the runtime checks above.
+# ---------------------------------------------------------------------------
+fail() { echo "bindfamilies: $*"; exit 1; }
+awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"COD Style Aiming"' \
+	|| fail "COD Style Aiming is not on the Imperfect Settings page"
+awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Aim Lock"' \
+	|| fail "Aim Lock is not on the Imperfect Settings page"
+awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Weapon Melee"' \
+	|| fail "Weapon Melee is not on the Imperfect Settings page (renamed from Melee Button)"
+awk '/^struct menuitem g_ExtendedDabsModCameraMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"COD Style Aiming"' \
+	&& fail "COD Style Aiming is still on Dab's Camera page as well"
+awk '/^struct menuitem g_ExtendedDabsModPlayerMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Melee Button"' \
+	&& fail "the old Melee Button row (old name) is still on Dab's Player page"
+grep -qE '^[[:space:]]*true,[[:space:]]+// codaiming' "$ROOT/src/game/modoptions.c" \
+	|| fail "COD Style Aiming no longer defaults on for a fresh install"
+grep -qF 'g_Vars.currentplayer->adsactive = modIsCodAimingOn()' "$ROOT/src/game/bondmove.c" \
+	|| fail "nothing derives the LT ADS state in bondmove"
+grep -qF '&& player->adsactive' "$ROOT/src/game/bondgun.c" \
+	|| fail "the sight raise no longer follows the left trigger"
+grep -qF 'spread *= 1.0f - 0.5f * player->codaimfrac;' "$ROOT/src/game/bondgun.c" \
+	|| fail "ADS no longer tightens spread as the gun comes up"
+
 echo "bindfamilies: as expected"
