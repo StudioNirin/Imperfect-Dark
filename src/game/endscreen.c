@@ -289,10 +289,6 @@ char *endscreenMenuTextAccuracy(struct menuitem *item)
 		accuracy = 0;
 	}
 
-	if (accuracy > 100.0f) {
-		accuracy = 100.0f;
-	}
-
 	sprintf(g_StringPointer, "%s%s%.1f%%", "", "", accuracy);
 	return g_StringPointer;
 }

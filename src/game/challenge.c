@@ -1444,7 +1444,7 @@ struct challengemetrics {
 	s32 kills;
 	s32 deaths;
 	s32 headshots;
-	f32 accuracysum; // each included human's accuracy fraction, capped at 1
+	f32 accuracysum; // each included human's accuracy fraction (uncapped)
 	s32 accuracycount;
 	s32 backshots;
 	s32 tokentime;
@@ -1495,8 +1495,8 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		m->headshots += mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD);
 		// Accuracy is a mean over the humans on the team: simulants are chrs
 		// past the human slots and never enter it, however the challenge was
-		// staffed. The fraction is the same capped one the end screen
-		// calculates per player; a human who never fired counts as 0 rather
+		// staffed. The fraction is the same one the end screen calculates
+		// per player, uncapped; a human who never fired counts as 0 rather
 		// than dropping out.
 		if (chrnum < MAX_PLAYERS) {
 			hits = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
@@ -1507,10 +1507,6 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
 			shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 			accuracy = shots > 0 ? hits / (f32) shots : 0.0f;
-
-			if (accuracy > 1.0f) {
-				accuracy = 1.0f;
-			}
 
 			m->accuracysum += accuracy;
 			m->accuracycount++;

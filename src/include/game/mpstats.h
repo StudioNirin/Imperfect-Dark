@@ -6,6 +6,7 @@
 
 void mpstatsIncrementPlayerShotCount(struct gset *gset, s32 region);
 void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region);
+void mpstatsRecordChrHit(struct gset *gset, struct prop *victim, s32 region);
 void mpstats0f0b0520(void);
 s32 mpstatsGetPlayerShotCountByRegion(u32 type);
 void mpstatsIncrementTotalKillCount(void);

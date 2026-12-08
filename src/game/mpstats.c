@@ -24,6 +24,15 @@
 
 u32 var80070590 = 0x00000000;
 
+// Chr hits are counted once per victim per shot (s_ShotSerial advances on
+// every counted shot). A penetrating shot and a shotgun trigger both reach
+// chrDamage() several times; distinct victims each count, the same victim
+// does not count twice for one shot.
+static u32 s_ShotSerial;
+static u32 s_ShotVictimSerial;
+static s32 s_ShotVictimCount;
+static struct prop *s_ShotVictims[40];
+
 void mpstatsIncrementPlayerShotCount(struct gset *gset, s32 region)
 {
 	if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
@@ -37,6 +46,7 @@ void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region)
 		if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
 			var80070590 = 1;
 			g_Vars.currentplayerstats->shotcount[region]++;
+			s_ShotSerial++;
 		}
 	} else {
 		if (var80070590) {
@@ -47,6 +57,32 @@ void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region)
 			var80070590 = 0;
 		}
 	}
+}
+
+void mpstatsRecordChrHit(struct gset *gset, struct prop *victim, s32 region)
+{
+	s32 i;
+
+	if (weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
+		return;
+	}
+
+	if (s_ShotVictimSerial != s_ShotSerial) {
+		s_ShotVictimSerial = s_ShotSerial;
+		s_ShotVictimCount = 0;
+	}
+
+	for (i = 0; i < s_ShotVictimCount; i++) {
+		if (s_ShotVictims[i] == victim) {
+			return;
+		}
+	}
+
+	if (s_ShotVictimCount < (s32) (sizeof(s_ShotVictims) / sizeof(s_ShotVictims[0]))) {
+		s_ShotVictims[s_ShotVictimCount++] = victim;
+	}
+
+	g_Vars.currentplayerstats->shotcount[region]++;
 }
 
 void mpstats0f0b0520(void)

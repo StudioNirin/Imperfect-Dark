@@ -72,9 +72,10 @@ the loosest limit and perfect the tightest.
 | `FINISH_TIME` | match mission time | lower |
 
 `ACCURACY` is the mean of the calculated accuracies of the human players on
-team 0, each capped at 100%, rather than all of their hits and shots pooled.
-Simulants on the team do not enter the mean. A human who fired no counted
-shots has an accuracy of 0% and still counts in the mean.
+team 0, rather than all of their hits and shots pooled. It is not capped at
+100%: one shot that hits several people (a penetrating round, a blast) counts
+once per person hit. Simulants on the team do not enter the mean. A human who
+fired no counted shots has an accuracy of 0% and still counts in the mean.
 
 `LONGEST_LIFE` and `ITEM_USE` read playerstat fields that this build never
 fills, so they always grade as zero. Avoid them for now.

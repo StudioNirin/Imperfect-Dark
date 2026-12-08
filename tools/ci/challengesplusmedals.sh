@@ -94,10 +94,35 @@ grep -qF 'setCurrentPlayerNum(i)' "$CHAL" || fail 'grader does not switch curren
 grep -qF 'm->accuracysum += accuracy;' "$CHAL" || fail 'accuracy not averaged from per-human values'
 grep -qF 'm->accuracycount++;' "$CHAL" || fail 'zero-shot humans dropped from the accuracy mean'
 grep -qF 'if (chrnum < MAX_PLAYERS)' "$CHAL" || fail 'simulants enter the accuracy mean'
-grep -qF 'if (accuracy > 1.0f)' "$CHAL" || fail 'accuracy mean not capped at 100%'
 if grep -qF 'm.hits * 100 / m.shots' "$CHAL"; then
 	fail 'accuracy still pooled from combined shots'
 fi
+# No 100% caps: one shot can hit several people (penetration, blasts), so a
+# calculated accuracy may legitimately read over 100 on the stats screens and
+# in the challenge grader.
+if grep -qF 'if (accuracy > 1.0f)' "$CHAL"; then
+	fail 'challenge accuracy mean capped at 100%'
+fi
+if grep -qF 'accuracy > 100.0f' "$SRC/game/endscreen.c"; then
+	fail 'end-screen accuracy capped at 100%'
+fi
+if grep -qF 'accuracyfrac > 1.0f' "$MP"; then
+	fail 'profile accuracy fraction capped at 1'
+fi
+# Blast hits count once per victim on the explosion's first frame, never
+# against the attacker themselves; chr hits count once per victim per shot
+# (penetrating rounds and shotgun pellets included).
+grep -qF 'explosionfirstframe' "$SRC/game/chraction.c" || fail 'explosion hits not counted on the first frame'
+grep -qF 'aprop != vprop' "$SRC/game/chraction.c" || fail 'self-blast can count as a hit'
+grep -qF 'mpstatsRecordChrHit' "$SRC/game/mpstats.c" || fail 'per-victim chr hit recording missing'
+grep -qF 'mpstatsRecordChrHit(gset, vprop' "$SRC/game/chraction.c" || fail 'chr hits bypass per-victim recording'
+# Explosive throws (mines, grenade, Dragon secondary) count as shots, so their
+# delayed blasts have a denominator: hitscan, fired projectile and throw.
+[ "$(grep -cF 'mpstatsIncrementPlayerShotCount2(&gset, 0)' "$SRC/game/prop.c")" -ge 3 ] || fail 'explosive throws do not count as shots'
+# Penetrating rifles: AM-99, KAR-98 and Moonrailer go through five targets.
+for fn in invfunc_am99_single invfunc_am99_scope invfunc_kar98_single invfunc_kar98_scope invfunc_raillaser_charge invfunc_raillaser_usescope; do
+	awk "/struct weaponfunc_shootsingle $fn = \{/,/\};/" "$SRC/game/invitems.c" | grep -qF '5, // penetration' || fail "$fn penetration not 5"
+done
 grep -qF 'CHALBONUS_FINISH_TIME:' "$CHAL" || fail 'finish-time condition missing'
 grep -qF 's32 tier = challengeHumanCount() - 1;' "$CHAL" || fail 'thresholds not picked by player count'
 grep -qF 'bonus->perfect[tier] > 0' "$CHAL" || fail 'perfect tier not gated on a set threshold'

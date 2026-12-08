@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 167 2026-12-08
+Accuracy: explosions now count as hits - one rocket into a group scores one hit per person caught, mines and the Dragon's self-destruct included - and blowing yourself up does not. Accuracy can now read over 100% when one shot hits several people. The AM-99, KAR-98 and Moonrailer now shoot through five targets, like the Farsight.
+
 notes 166 2026-12-08
 Challenges+: Accuracy now averages each human teammate's accuracy instead of pooling all shots together, so one frequent shooter no longer hides the rest of the team. Challenge 2's gold and perfect bars are 70% and 80% for two to four players; one player stays 75% and 90%.
 

@@ -963,7 +963,7 @@ bool aiChrDamageChr(void)
 			// (F3 20261013-174215)
 			if (modloaderStageIsRemake(g_Vars.stagenum)) {
 				chrDamage(chr2, damage, &vector, &weapon->gset, chr1->prop, (s8)cmd[4],
-						true, chr2->prop, NULL, NULL, 0, NULL, false, NULL);
+						true, chr2->prop, NULL, NULL, 0, NULL, false, NULL, false);
 			} else
 #endif
 			chrDamageByImpact(chr2, damage, &vector, &weapon->gset, chr1->prop, (s8)cmd[4]);
@@ -10874,7 +10874,7 @@ bool aiGeHitChrWithItem(void)
 		gset.weaponnum = gegunsItemWeapon(cmd[4]);
 
 		chrDamage(chr, gegunsItemDamage(cmd[4]), &vector, &gset, NULL, (s8)cmd[3],
-				false, NULL, NULL, NULL, 0, NULL, false, NULL);
+				false, NULL, NULL, NULL, 0, NULL, false, NULL, false);
 	}
 
 	g_Vars.aioffset += 5;

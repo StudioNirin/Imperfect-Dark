@@ -4763,7 +4763,8 @@ void chrDamageByMisc(struct chrdata *chr, f32 damage, struct coord *vector, stru
 			-1,        // side
 			NULL,      // arg11
 			false,     // explosion
-			NULL);     // explosionpos
+			NULL,
+			false);     // explosionpos
 }
 
 void chrDamageByLaser(struct chrdata *chr, f32 damage, struct coord *vector, struct gset *gset, struct prop *prop)
@@ -4776,7 +4777,8 @@ void chrDamageByLaser(struct chrdata *chr, f32 damage, struct coord *vector, str
 			-1,        // side
 			NULL,      // arg11
 			false,     // explosion
-			NULL);     // explosionpos
+			NULL,
+			false);     // explosionpos
 }
 
 void func0f0341dc(struct chrdata *chr, f32 damage, struct coord *vector, struct gset *gset, struct prop *prop, s32 hitpart, struct prop *prop2, struct modelnode *node, struct model *model, s32 side, s16 *arg10)
@@ -4789,7 +4791,8 @@ void func0f0341dc(struct chrdata *chr, f32 damage, struct coord *vector, struct 
 			side,      // side
 			arg10,     // arg11
 			false,     // explosion
-			NULL);     // explosionpos
+			NULL,
+			false);     // explosionpos
 }
 
 /**
@@ -4814,7 +4817,8 @@ void func0f034248(struct chrdata *chr, f32 damage, struct coord *vector, struct 
 			side,      // side
 			NULL,      // arg11
 			false,     // explosion
-			NULL);     // explosionpos
+			NULL,
+			false);     // explosionpos
 }
 
 /**
@@ -4838,10 +4842,11 @@ void chrDamageByImpact(struct chrdata *chr, f32 damage, struct coord *vector, st
 			side,      // side
 			NULL,      // arg11
 			false,     // explosion
-			NULL);     // explosionpos
+			NULL,
+			false);     // explosionpos
 }
 
-void chrDamageByExplosion(struct chrdata *chr, f32 damage, struct coord *vector, struct prop *prop, struct coord *explosionpos)
+void chrDamageByExplosion(struct chrdata *chr, f32 damage, struct coord *vector, struct prop *prop, struct coord *explosionpos, bool firstframe)
 {
 	chrDamage(chr, damage, vector, NULL, prop, HITPART_GENERAL,
 			true,      // damageshield
@@ -4851,7 +4856,8 @@ void chrDamageByExplosion(struct chrdata *chr, f32 damage, struct coord *vector,
 			-1,        // side
 			NULL,      // arg11
 			true,      // explosion
-			explosionpos);
+			explosionpos,
+			firstframe);
 }
 
 void playerUpdateDamageStats(struct prop *attacker, struct prop *victim, f32 damage)
@@ -4926,7 +4932,7 @@ void chrGeHitGrunt(bool showdamage)
 void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gset *gset,
 		struct prop *aprop, s32 hitpart, bool damageshield, struct prop *prop2,
 		struct modelnode *node, struct model *model, s32 side, s16 *arg11,
-		bool explosion, struct coord *explosionpos)
+		bool explosion, struct coord *explosionpos, bool explosionfirstframe)
 {
 	if (NET_CLIENT) return; // netplay C9: the host deals the damage
 	bool onehitko = false;
@@ -5436,8 +5442,10 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		}
 	}
 
-	// Handle incrementing player shot count
-	if (aprop && aprop->type == PROPTYPE_PLAYER && !explosion) {
+	// Handle incrementing player shot count. Blast damage counts too, once
+	// per victim on the explosion's first frame (the sustained ticks after it
+	// are the same hit), and never against the attacker themselves.
+	if (aprop && aprop->type == PROPTYPE_PLAYER && aprop != vprop) {
 		bool alreadydead = false;
 		s32 prevplayernum = g_Vars.currentplayernum;
 		setCurrentPlayerNum(playermgrGetPlayerNumByProp(aprop));
@@ -5452,24 +5460,30 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			alreadydead = true;
 		}
 
-		if (!alreadydead && hitpart) {
-			switch (hitpart) {
-			case HITPART_HEAD:
-				mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_HEAD);
-				break;
-			case HITPART_GUN:
-				mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_GUN);
-				break;
-			case HITPART_HAT:
-				mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_HAT);
-				break;
-			case HITPART_PELVIS:
-			case HITPART_TORSO:
-				mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_BODY);
-				break;
-			default:
-				mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_LIMB);
-				break;
+		if (!alreadydead) {
+			if (explosion) {
+				if (explosionfirstframe) {
+					mpstatsIncrementPlayerShotCount(gset, SHOTREGION_BODY);
+				}
+			} else if (hitpart) {
+				switch (hitpart) {
+				case HITPART_HEAD:
+					mpstatsRecordChrHit(gset, vprop, SHOTREGION_HEAD);
+					break;
+				case HITPART_GUN:
+					mpstatsRecordChrHit(gset, vprop, SHOTREGION_GUN);
+					break;
+				case HITPART_HAT:
+					mpstatsRecordChrHit(gset, vprop, SHOTREGION_HAT);
+					break;
+				case HITPART_PELVIS:
+				case HITPART_TORSO:
+					mpstatsRecordChrHit(gset, vprop, SHOTREGION_BODY);
+					break;
+				default:
+					mpstatsRecordChrHit(gset, vprop, SHOTREGION_LIMB);
+					break;
+				}
 			}
 		}
 

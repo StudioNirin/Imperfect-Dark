@@ -4796,10 +4796,6 @@ void mpCalculateAwards(void)
 			metrics[i].accuracyfrac = 0.0f;
 		}
 
-		if (metrics[i].accuracyfrac > 1.0f) {
-			metrics[i].accuracyfrac = 1.0f;
-		}
-
 		mpplayer->medals = 0;
 
 		if (!g_CheatsActiveBank0 && !g_CheatsActiveBank1) {

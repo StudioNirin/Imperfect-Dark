@@ -1235,7 +1235,7 @@ void explosionInflictDamage(struct prop *expprop)
 #ifndef PLATFORM_N64
 					killfeedSetExplosion(exp - g_Explosions); // what made it, for the kill feed
 #endif
-					chrDamageByExplosion(chr, minfrac, &spa0, ownerprop, &expprop->pos);
+					chrDamageByExplosion(chr, minfrac, &spa0, ownerprop, &expprop->pos, isfirstframe);
 #ifndef PLATFORM_N64
 					killfeedSetExplosion(-1);
 #endif

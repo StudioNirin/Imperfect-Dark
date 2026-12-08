@@ -2258,6 +2258,19 @@ void handTickAttack(s32 handnum)
 			}
 			break;
 		case HANDATTACKTYPE_THROWPROJECTILE:
+			// An explosive throw is a shot, like a fired projectile: without
+			// this a mine, grenade or Dragon self-destruct counted its blast
+			// hits against no shot at all. Deploy-type throws (laptop gun,
+			// bug, knife) are not shots and stay uncounted.
+			if (weaponHost(weaponnum) == WEAPON_GRENADE
+					|| weaponHost(weaponnum) == WEAPON_TIMEDMINE
+					|| weaponHost(weaponnum) == WEAPON_REMOTEMINE
+					|| weaponHost(weaponnum) == WEAPON_PROXIMITYMINE
+					|| weaponHost(weaponnum) == WEAPON_ECMMINE
+					|| weaponHost(weaponnum) == WEAPON_DRAGON) {
+				mpstatsIncrementPlayerShotCount2(&gset, 0);
+			}
+
 			bgunCreateThrownProjectile(handnum, &gset);
 #ifndef PLATFORM_N64
 			chrPlayThrowAnimation(g_Vars.currentplayer->prop->chr, handnum);

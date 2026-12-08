@@ -38,7 +38,7 @@ Valid `bonus_requirement` tags (all 17, no others):
 Each tag maps to a `CHALBONUS_*` enum in `src/include/game/challenge.h`. See
 `setup-guide.md` for each tag's team stat, whether a higher or lower
 value wins, and its value format. `NONE` means bronze only. Values are integers;
-`ACCURACY` is a percent 0-100; times and durations are seconds. Silver and gold
+`ACCURACY` is a percent and can exceed 100 when one shot hits several people; times and durations are seconds. Silver and gold
 are the thresholds for the chosen requirement, one per player-count star (1p/2p/3p/4p); a single value is copied to all four. Bronze is always a win and needs no value; perfect is the hardest tier and earns a purple star. The selection screen's 1p/2p/3p/4p+ tabs show each tier's values in the description panel, which otherwise stays the same. `LONGEST_LIFE` and `ITEM_USE`
 read playerstat fields that this build never fills, so avoid them for now.
 
