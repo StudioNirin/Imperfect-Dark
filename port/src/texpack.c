@@ -3291,7 +3291,10 @@ static u8 *texpackLoadImage(const char *path, s32 flip, s32 *outWidth, s32 *outH
 	s32 height;
 	s32 y;
 	const char *dot;
-	s32 isJpeg;
+	// The htc:// branch below never sets it; the shared fallback check
+	// short-circuits on the same prefix before reading it, but an init
+	// keeps that from being a reorder away from an uninitialized read.
+	s32 isJpeg = 0;
 	u8 *rgba;
 
 	if (!strncmp(path, "htc://", 6)) {
