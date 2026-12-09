@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 172 2026-12-09
+Multiplayer: objects nested inside other objects now reattach to their owner when they regenerate, instead of coming back detached or attached to the wrong object.
+
 notes 171 2026-12-08
 The game now opens in a 1920x1080 window instead of a small 640x480 one. An existing install keeps the size in its pd.ini, so set the resolution once in Video settings to change it.
 

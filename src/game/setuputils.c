@@ -144,7 +144,15 @@ u32 setupGetCmdIndexByProp(struct prop *prop)
 		s32 cmdindex = 0;
 
 		while ((u8)PD_BE32(cmd[0]) != OBJTYPE_END) {
-			if ((struct prop *)cmd[5] == prop) {
+			// The prop field through the struct, not through word 5: 0x14 is
+			// where the N64's 32-bit prop pointer sat, but a host pointer needs
+			// eight-byte alignment, so on x86_64 the field is at 0x18 and word 5
+			// is padding the setup preprocessor never writes. Reading the word
+			// compared padding against a live prop, never matched and always
+			// returned -1 (CLAUDE-notes/netplay.md, "The setup stream's prop
+			// field"). Member access lays out per platform: the word-5 read on
+			// the N64, the field on the host.
+			if (((struct defaultobj *)cmd)->prop == prop) {
 				return cmdindex;
 			}
 
