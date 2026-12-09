@@ -7559,73 +7559,22 @@ void bgunFreeWeapon(s32 handnum)
 
 #ifndef PLATFORM_N64
 /**
- * A gun, for the pair Akimbo remembers and carries: not a grenade, a mine or
- * anything that is not a firearm at all - a gadget, a GoldenEye item on the
- * Data Uplink or the ECM mine, the tank's shells - all of which
- * modCanAkimbo() lets into a hand.
+ * Whether `weaponnum` may be held in the left hand beside
+ * `rightweaponnum` as a pair of two different guns: both must be guns
+ * Akimbo pairs at all (modCanAkimbo()), neither may be a detonator hand,
+ * and the player must hold a single of the left one. Asked only for a
+ * left gun that was asked for by name - the left-hand weapon wheel's
+ * pick, a pair given back, a spawn - never invented by a switch.
  */
-static bool bgunIsPairGun(s32 weaponnum)
-{
-	switch (weaponHost(weaponnum)) {
-	case WEAPON_GRENADE:
-	case WEAPON_NBOMB:
-	case WEAPON_TIMEDMINE:
-	case WEAPON_PROXIMITYMINE:
-	case WEAPON_REMOTEMINE:
-		return false;
-	}
-
-	return weaponHost(weaponnum) <= WEAPON_PSYCHOSISGUN
-		&& modCanAkimbo(weaponnum)
-		&& !weaponHasFlag2(weaponnum, WEAPONFLAG2_DETONATORHAND);
-}
-
-/**
- * Whether Akimbo's switch carries the gun leaving the right hand into the
- * left: a gun, and one the player still holds.
- */
-static bool bgunAkimboCarries(s32 weaponnum)
-{
-	return bgunIsPairGun(weaponnum) && invHasSingleWeaponIncAllGuns(weaponnum);
-}
-
-static bool bgunAkimboCanHoldLeft(s32 weaponnum, s32 rightweaponnum)
+static bool bgunCanHoldLeftWeapon(s32 weaponnum, s32 rightweaponnum)
 {
 	return weaponnum > WEAPON_NONE
 		&& weaponnum != rightweaponnum
 		&& modCanAkimbo(weaponnum)
+		&& modCanAkimbo(rightweaponnum)
 		&& !weaponHasFlag2(weaponnum, WEAPONFLAG2_DETONATORHAND)
+		&& !weaponHasFlag2(rightweaponnum, WEAPONFLAG2_DETONATORHAND)
 		&& invHasSingleWeaponIncAllGuns(weaponnum);
-}
-
-/**
- * The left hand's gun when the right hand leaves something Akimbo does not
- * carry over - a grenade, a mine, an item, or a gun thrown or taken - so
- * that it is not put in the left, and the gun there is not lost to it: the
- * left of the last gun pair when this is the switch back to that pair's
- * right-hand gun (however many grenades and items came between), else the
- * left of the pair prevweaponnum names, else the gun the left hand holds
- * now. WEAPON_NONE when none of them can be held beside the new gun.
- */
-static s32 bgunAkimboLeftBack(s32 newweaponnum, s32 curleftweaponnum)
-{
-	struct gunctrl *ctrl = &g_Vars.currentplayer->gunctrl;
-
-	if (newweaponnum == ctrl->pairrightweaponnum
-			&& bgunAkimboCanHoldLeft(ctrl->pairleftweaponnum, newweaponnum)) {
-		return ctrl->pairleftweaponnum;
-	}
-
-	if (newweaponnum == ctrl->prevweaponnum
-			&& bgunAkimboCanHoldLeft(ctrl->prevleftweaponnum, newweaponnum)) {
-		return ctrl->prevleftweaponnum;
-	}
-
-	if (bgunAkimboCanHoldLeft(curleftweaponnum, newweaponnum)) {
-		return curleftweaponnum;
-	}
-
-	return WEAPON_NONE;
 }
 #endif
 
@@ -7670,48 +7619,40 @@ void bgunTickSwitch2(void)
 			}
 
 #ifndef PLATFORM_N64
-			// Akimbo: what the left hand holds after the switch, decided
-			// here so that the hands are freed and set up to match. A gun
-			// is never doubled out of thin air - two of a gun means the
-			// inventory holds two - so the left hand gets, in order: the
-			// different gun asked for (the spawn, a pair given back); the
-			// gun that was in the right hand, carried over, when cycling
-			// or picking a single from the menu - if that was a gun he
-			// still holds, and when it was not (a grenade, a mine, a
-			// gadget, a gun thrown or taken), the pair as it was before it
-			// if this is the switch back to that pair's right-hand gun,
-			// or else the gun the left hand already holds; a second copy
-			// of the new gun when there is one; and otherwise nothing,
-			// single-wielded. bgunEquipHands() can ask for nothing at all.
+			// What the left hand holds after the switch, decided here so
+			// that the hands are freed and set up to match. Stock rules,
+			// as Akimbo now is: the left hand holds a gun only when the
+			// switch asked for one by name, or when the request chose
+			// the new gun's dual stop. A gun is never doubled out of
+			// thin air - two of a gun means the inventory holds two -
+			// and nothing is carried over from the hand being left, so
+			// cycling walks the inventory's own stops (single, then
+			// dual) and lands only where they land. In order: the same
+			// gun asked for by name (a spawn pair, the left wheel's
+			// same-gun pick, a pair given back), the different gun
+			// asked for by name when it may be held beside the new one
+			// (the left wheel's mixed pick, the right hand's own menu
+			// keeping the left gun), the stock dual request, and
+			// otherwise nothing, single-wielded. bgunEquipHands() can
+			// ask for nothing at all (leftwant WEAPON_NONE).
 			newleftweaponnum = WEAPON_NONE;
 
-			if (modIsAkimboForPlayers()
-					&& modCanAkimbo(ctrl->switchtoweaponnum)
-					&& !weaponHasFlag2(ctrl->switchtoweaponnum, WEAPONFLAG2_DETONATORHAND)) {
-				s32 newweaponnum = ctrl->switchtoweaponnum;
-
-				if (ctrl->leftwant == WEAPON_NONE) {
-					newleftweaponnum = WEAPON_NONE;
-				} else if (ctrl->leftwant > WEAPON_NONE
-						&& ctrl->gunmemmixed
-						&& bgunAkimboCanHoldLeft(ctrl->leftwant, newweaponnum)) {
-					newleftweaponnum = ctrl->leftwant;
-				} else if (ctrl->leftwant < 0
-						&& ctrl->gunmemmixed
-						&& weaponnum != newweaponnum
-						&& bgunAkimboCarries(weaponnum)) {
-					newleftweaponnum = weaponnum;
-				} else if (ctrl->leftwant < 0
-						&& ctrl->gunmemmixed
-						&& weaponnum != newweaponnum
-						&& !bgunAkimboCarries(weaponnum)
-						&& bgunAkimboLeftBack(newweaponnum, prevleftweaponnum) > WEAPON_NONE) {
-					newleftweaponnum = bgunAkimboLeftBack(newweaponnum, prevleftweaponnum);
-				} else if (invHasDoubleWeaponIncAllGuns(newweaponnum, newweaponnum)) {
-					newleftweaponnum = newweaponnum;
-				}
-
-				ctrl->dualwielding = newleftweaponnum != WEAPON_NONE;
+			if (ctrl->leftwant > WEAPON_NONE
+					&& ctrl->leftwant == ctrl->switchtoweaponnum
+					&& invHasDoubleWeaponIncAllGuns(ctrl->switchtoweaponnum, ctrl->switchtoweaponnum)) {
+				newleftweaponnum = ctrl->leftwant;
+			} else if (ctrl->leftwant > WEAPON_NONE
+					&& ctrl->gunmemmixed
+					&& bgunCanHoldLeftWeapon(ctrl->leftwant, ctrl->switchtoweaponnum)) {
+				newleftweaponnum = ctrl->leftwant;
+			} else if (ctrl->leftwant != WEAPON_NONE
+					&& ctrl->dualwielding
+					&& invHasDoubleWeaponIncAllGuns(ctrl->switchtoweaponnum, ctrl->switchtoweaponnum)) {
+				// The stock dual request: the cycle, the menu or
+				// auto-select chose this gun's dual stop (dualwielding
+				// set there, leftwant left unspecified), and the
+				// inventory holds the pair it asks for.
+				newleftweaponnum = ctrl->switchtoweaponnum;
 			} else if (ctrl->leftwant > WEAPON_NONE
 					&& ctrl->leftwant != ctrl->switchtoweaponnum
 					&& ctrl->gunmemmixed
@@ -7726,6 +7667,8 @@ void bgunTickSwitch2(void)
 				newleftweaponnum = ctrl->leftwant;
 				ctrl->dualwielding = true;
 			}
+
+			ctrl->dualwielding = newleftweaponnum != WEAPON_NONE;
 
 			if (geTankIsDriving()) {
 				newleftweaponnum = WEAPON_NONE;
@@ -7800,13 +7743,6 @@ void bgunTickSwitch2(void)
 				player->gunctrl.prevleftweaponnum = prevleftweaponnum;
 #endif
 			}
-
-#ifndef PLATFORM_N64
-			if (bgunIsPairGun(weaponnum)) {
-				player->gunctrl.pairrightweaponnum = weaponnum;
-				player->gunctrl.pairleftweaponnum = prevleftweaponnum;
-			}
-#endif
 
 			if (previnuse) {
 				player->gunctrl.prevwasdualwielding = true;

@@ -140,14 +140,15 @@
 #define MODALARM_WEAPONS_RANDOM 1
 
 /**
- * Akimbo: whoever spawns armed spawns with two, whatever the weapon - a
- * rifle or a rocket launcher in each hand as readily as a pistol. Applies
- * to what Start Armed hands a player or simulant, to the gun a mission
- * starts the player with, and to what a Guards Alerted! guard is given,
- * separately or together; for players and simulants it also makes a second
- * one picked up a dual, which is what the stock "dual wield all guns" cheat
- * does. Under Start Armed's Random, or Guard Weapons' Random, the left
- * hand gets a roll of its own, so the pair is two different guns.
+ * Akimbo: whoever spawns armed spawns with two, of a gun that pairs at
+ * all (modCanAkimbo(): the stock dual-wield flag's pistols and small
+ * automatics, and three of the fork's own guns). Applies to what Start
+ * Armed hands a player or simulant, to the gun a mission starts the
+ * player with, and to what a Guards Alerted! guard is given, separately
+ * or together; for players and simulants it also makes a second one
+ * picked up a dual, where stock Perfect Dark pairs only across pads in
+ * a match. A pair is two of the same gun, as stock; two different guns
+ * is the left-hand weapon wheel's deliberate pick, never the cycle's.
  */
 #define MODAKIMBO_OFF            0
 #define MODAKIMBO_EVERYONE       1

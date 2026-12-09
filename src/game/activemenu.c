@@ -787,6 +787,14 @@ void amAssignWeaponSlots(void)
 	for (i = 0; i < numitems; i++) {
 		weaponnum = invGetWeaponNumByIndex(i);
 
+#ifndef PLATFORM_N64
+		// The left hand's own menu lists only what may be held in it:
+		// a gun that cannot pair is never shown there at all.
+		if (g_AmMenus[g_AmIndex].hand == HAND_LEFT && !modCanAkimbo(weaponnum)) {
+			continue;
+		}
+#endif
+
 		// This fork's own numbers are named because they satisfy neither half of the
 		// test above: they are past WEAPON_DISGUISE41, and they host themselves, so
 		// the `host != self` half that lets every GoldenEye gun into a slot admits
@@ -824,6 +832,12 @@ void amAssignWeaponSlots(void)
 
 		if (!isfavourited) {
 			weaponnum = invGetWeaponNumByIndex(i);
+
+#ifndef PLATFORM_N64
+			if (g_AmMenus[g_AmIndex].hand == HAND_LEFT && !modCanAkimbo(weaponnum)) {
+				continue;
+			}
+#endif
 
 			if ((weaponnum >= WEAPON_UNARMED && weaponnum <= WEAPON_DISGUISE41 || weaponHost(weaponnum) != weaponnum)
 					|| (WEAPON_IS_FORK(weaponnum)
@@ -876,6 +890,12 @@ void amOpen(void)
 		g_PlayersWithControl[g_Vars.currentplayernum] = false;
 		g_AmMenus[g_AmIndex].screenindex = 0;
 		g_AmMenus[g_AmIndex].selpulse = 0;
+#ifndef PLATFORM_N64
+		// The hand first, so the slot assignment below lists this
+		// hand's own guns (the left hand's menu lists only what may be
+		// held in it); amOpenForHand() re-assigns for the left hand.
+		g_AmMenus[g_AmIndex].hand = HAND_RIGHT;
+#endif
 		amAssignWeaponSlots();
 		amChangeScreen(0);
 		g_AmMenus[g_AmIndex].xradius = g_AmMenus[g_AmIndex].slotwidth + 5;
@@ -897,10 +917,25 @@ void amOpen(void)
  */
 void amOpenForHand(s32 handnum)
 {
+	if (handnum == HAND_LEFT) {
+		struct gunctrl *ctrl = &g_Vars.currentplayer->gunctrl;
+		s32 rightweaponnum = ctrl->switchtoweaponnum >= 0 ? ctrl->switchtoweaponnum : ctrl->weaponnum;
+
+		// The left hand is for dual-wielding only, and the right hand
+		// is where a single gun lives: with a gun in the right hand
+		// that may not pair, there is no left menu to open. Nothing
+		// is greyed out for this - the list below simply never shows
+		// a gun that cannot be held in the left hand.
+		if (!modCanAkimbo(rightweaponnum)) {
+			return;
+		}
+	}
+
 	amOpen();
 
 	if (g_Vars.currentplayer->activemenumode != AMMODE_CLOSED) {
 		g_AmMenus[g_AmIndex].hand = handnum;
+		amAssignWeaponSlots();
 	}
 }
 

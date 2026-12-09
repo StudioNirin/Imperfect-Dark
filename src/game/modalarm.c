@@ -2327,28 +2327,9 @@ static s32 modAlarmArm(struct chrdata *chr, s32 playernum)
 	chrGiveWeaponWithAutoModel(chr, gun, 0);
 
 	if (modIsAkimboForGuards() && modCanAkimbo(gun)) {
-		s32 leftgun = gun;
-
-		// Random: a second roll for the left hand, so the pair is two
-		// different guns when the roll allows it, the way Start Armed's
-		// Random does for a player. The AI fires each hand's own prop
-		// (chrAttackStand() and its kin) and never asks that they match.
-		if (modGetGuardWeapons() == MODALARM_WEAPONS_RANDOM) {
-			s32 tries;
-
-			for (tries = 0; tries < 8; tries++) {
-				s32 roll = modAlarmChooseGun();
-
-				if (roll != gun && modCanAkimbo(roll)) {
-					leftgun = roll;
-					break;
-				}
-			}
-		}
-
 		// A second one for the left hand, the way a mission gives a guard
 		// two magnums: try_equip_weapon with the left-handed flag
-		chrGiveWeaponWithAutoModel(chr, leftgun, OBJFLAG_WEAPON_LEFTHANDED);
+		chrGiveWeaponWithAutoModel(chr, gun, OBJFLAG_WEAPON_LEFTHANDED);
 	}
 
 	rebuildTeams();

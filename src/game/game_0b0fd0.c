@@ -381,13 +381,6 @@ bool weaponHasFlag(s32 itemid, u32 flag)
 	if (cheatIsActive(CHEAT_DUALWIELDALLGUNS) && (flag == WEAPONFLAG_DUALWIELD)) {
 		return !gegunsNeverPairs(itemid);
 	}
-
-	// Akimbo for players and simulants is the cheat without the cheat: any
-	// gun in each hand, which is also what a second one picked up off the
-	// floor makes. modCanAkimbo() says which items count as guns.
-	if (flag == WEAPONFLAG_DUALWIELD && modIsAkimboForPlayers() && modCanAkimbo(itemid)) {
-		return true;
-	}
 #endif
 
 	return (weapon->flags & flag) != 0;

@@ -736,19 +736,23 @@ static bool invGiveDoubleWeaponLinked(s32 weapon1, s32 weapon2)
 static bool invGiveDoubleWeaponFlags(s32 weapon1, s32 weapon2, bool anyflags)
 {
 	// Fork guns are single weapons with two firing modes, like any other
-	// Perfect Dark gun. Akimbo's global DUALWIELD override must not turn a
-	// second copy into a pair, or the wheel and the hands disagree about what
-	// is equipped.
-	if (invHasDoubleWeaponExcAllGuns(weapon1, weapon2) == 0 && !WEAPON_IS_FORK(weapon1)) {
+	// Perfect Dark gun, and most of them never pair: modCanAkimbo() names
+	// the three that may (the Plasma Pistol, the Bowcaster, the
+	// DB-Shotgun), and a fork gun outside that list is refused here
+	// however its def is flagged, so the wheel and the hands cannot
+	// disagree about what is equipped.
+	if (invHasDoubleWeaponExcAllGuns(weapon1, weapon2) == 0 && (!WEAPON_IS_FORK(weapon1) || modCanAkimbo(weapon1))) {
 		if (anyflags || weaponHasFlag(weapon1, WEAPONFLAG_DUALWIELD)) {
 #else
 bool invGiveDoubleWeapon(s32 weapon1, s32 weapon2)
 {
 	// Fork guns are single weapons with two firing modes, like any other
-	// Perfect Dark gun. Akimbo's global DUALWIELD override must not turn a
-	// second copy into a pair, or the wheel and the hands disagree about what
-	// is equipped.
-	if (invHasDoubleWeaponExcAllGuns(weapon1, weapon2) == 0 && !WEAPON_IS_FORK(weapon1)) {
+	// Perfect Dark gun, and most of them never pair: modCanAkimbo() names
+	// the three that may (the Plasma Pistol, the Bowcaster, the
+	// DB-Shotgun), and a fork gun outside that list is refused here
+	// however its def is flagged, so the wheel and the hands cannot
+	// disagree about what is equipped.
+	if (invHasDoubleWeaponExcAllGuns(weapon1, weapon2) == 0 && (!WEAPON_IS_FORK(weapon1) || modCanAkimbo(weapon1))) {
 		if (weaponHasFlag(weapon1, WEAPONFLAG_DUALWIELD)) {
 #endif
 			struct invitem *item = invFindUnusedSlot();
@@ -863,11 +867,11 @@ void invRemoveProp(struct prop *prop)
  * makes the pair, whatever the mission - Perfect Dark's own, where the
  * pickup's "second makes a pair" branch is multiplayer only, and GoldenEye's,
  * which pairs only what its setup pairs (link records, a guard's two guns).
- * Any weapon Akimbo lets into a hand, GoldenEye's grenade and mines included;
- * not GoldenEye's gadgets past the guns - the watch's detonator, the key, the
- * camera, the tank's shells - which are no weapon to hold two of. The
- * multiplayer branch below already pairs anything under Akimbo, a second
- * copy from another pad.
+ * Only a gun Akimbo pairs at all (modCanAkimbo(): the stock dual-wield
+ * flag's guns - grenades and mines have no flag and stay single) - and
+ * not GoldenEye's gadgets past the guns, which are no weapon to hold
+ * two of. The multiplayer branch below already pairs a second copy
+ * from another pad, Akimbo or not, as stock does.
  */
 bool invAkimboPairsPickup(s32 weaponnum)
 {

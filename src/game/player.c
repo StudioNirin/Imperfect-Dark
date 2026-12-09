@@ -1490,40 +1490,6 @@ static void playerSpawnWeapons(void)
 		}
 		{
 			s32 leftweaponnum = akimbo ? mpweapon->weaponnum : WEAPON_NONE;
-
-			// Akimbo with Random: a second roll for the left hand, so
-			// the pair is two different guns when the roll allows it,
-			// with its own ammunition filled the same way
-			if (akimbo && modGetSpawnWeapon() == SPAWNWEAPON_RANDOM && g_Vars.currentplayer->gunctrl.gunmemmixed) {
-				s32 tries;
-
-				for (tries = 0; tries < 8; tries++) {
-					const s32 spawnweapon2 = mpGetSpawnWeapon();
-
-					if (spawnweapon2 >= 0 && spawnweapon2 != MPWEAPON_COMBATBOOST
-							&& g_MpWeapons[spawnweapon2].weaponnum != mpweapon->weaponnum
-							&& modCanAkimbo(g_MpWeapons[spawnweapon2].weaponnum)) {
-						struct mpweapon *mpweapon2 = &g_MpWeapons[spawnweapon2];
-						s32 ammotype2 = mpweapon2->priammotype;
-
-						invGiveSingleWeapon(mpweapon2->weaponnum);
-
-						if (ammotype2) {
-							bgunSetAmmoQuantity(ammotype2,
-									bgunGetSpawnAmmoQuantity(mpweapon2, ammotype2, spawnmaxed));
-						}
-						if (mpweapon2->secammotype > 0) {
-							bgunSetAmmoQuantity(mpweapon2->secammotype,
-									bgunGetSpawnAmmoQuantity(mpweapon2, mpweapon2->secammotype,
-											spawnmaxed));
-						}
-
-						leftweaponnum = mpweapon2->weaponnum;
-						break;
-					}
-				}
-			}
-
 			g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = leftweaponnum;
 			g_Vars.currentplayer->spawnweaponnums[HAND_RIGHT] = mpweapon->weaponnum;
 			bgunEquipWeapon2(HAND_LEFT, leftweaponnum);

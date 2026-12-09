@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "constants.h"
 #include "data.h"
+#include "game/cheats.h"
 #include "game/game_0b0fd0.h"
 #include "game/modoptions.h"
 #include "game/modrandom.h"
@@ -928,22 +929,48 @@ bool modIsWeaponAGun(s32 weaponnum)
 }
 
 /**
- * Whether a weapon may be held in each hand under Akimbo: anything that is
- * a weapon, two-handed or not. The weapon table's own dual-wield flag is
- * the pistols and the small automatics; the stock cheat "dual wield all
- * guns" already ignores it for the player, and so does this, for everyone.
- * Not GoldenEye's watch's detonator (gegunsNeverPairs()); its grenade and
- * mines, which GoldenEye itself never pairs, are paired here.
+ * Whether a weapon may be held in each hand under Akimbo: the weapon
+ * table's own dual-wield flag, as in stock Perfect Dark - the pistols and
+ * the small automatics. Akimbo widens how such a pair is come by (a
+ * second copy picked up solo, a spawn hand-out, a guard's pair) but not
+ * which guns pair. The fork's own guns are the one exception to the
+ * flag's company: exactly three of them are dual-wieldable (the Plasma
+ * Pistol, the Bowcaster and the DB-Shotgun), and the rest never pair
+ * however their defs are flagged, as invGiveDoubleWeapon() has always
+ * refused them. The stock cheat "dual wield all guns" widens this to
+ * any gun, as it does the flag test itself; GoldenEye's watch detonator
+ * and watch laser (gegunsNeverPairs()) never pair however any of this
+ * is set. Read from the def directly, not through weaponHasFlag(),
+ * whose cheat branch answers the same question its own way.
  */
 bool modCanAkimbo(s32 weaponnum)
 {
+	struct weapon *weapon = weaponFindById(weaponnum);
+
+	// A placeholder number is not a gun whatever its def says: the
+	// nothing row and the hammer row several numbers share both carry
+	// the flag, for the switch logic that reads them.
+	if (!modIsWeaponAGun(weaponnum)) {
+		return false;
+	}
+
 #ifndef PLATFORM_N64
 	if (gegunsNeverPairs(weaponnum)) {
 		return false;
 	}
+
+	if (cheatIsActive(CHEAT_DUALWIELDALLGUNS)) {
+		return true;
+	}
+
+	if (WEAPON_IS_FORK(weaponnum)) {
+		return weaponnum == WEAPON_PLASMAPISTOL
+			|| weaponnum == WEAPON_BOWCASTER
+			|| weaponnum == WEAPON_GESHOTGUN;
+	}
 #endif
 
-	return modIsWeaponAGun(weaponnum);
+	return weapon != NULL && (weapon->flags & WEAPONFLAG_DUALWIELD) != 0;
 }
 
 /**
