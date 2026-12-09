@@ -1,6 +1,7 @@
 #!/bin/bash
-# customsims.sh - pin the wiring of Boomstick, Vulture and Surge, then play a
-# short seeded match with one of each. Needs the ROM in build/data and gdb.
+# customsims.sh - pin the wiring of Boomstick, Vulture, Surge, Marksman,
+# Stormtrooper, Comeback, Objective and Gunslinger, then play a short seeded
+# match with the first three patched in. Needs the ROM in build/data and gdb.
 #
 #   tools/ci/customsims.sh [bin]
 #
@@ -38,14 +39,33 @@ pin 'mpNeedsWideDifficulty' port/src/mpsetups.c
 pin '#define BOTTYPE_BOOMSTICK' src/include/constants.h
 pin '#define BOTTYPE_VULTURE' src/include/constants.h
 pin '#define BOTTYPE_SURGE' src/include/constants.h
-pin 'g_BotProfiles\[25\]' src/include/data.h
+pin '#define BOTTYPE_MARKSMAN' src/include/constants.h
+pin '#define BOTTYPE_STORMTROOPER' src/include/constants.h
+pin '#define BOTTYPE_COMEBACK' src/include/constants.h
+pin '#define BOTTYPE_OBJECTIVE' src/include/constants.h
+pin '#define BOTTYPE_GUNSLINGER' src/include/constants.h
+pin 'g_BotProfiles\[30\]' src/include/data.h
 pin 'BOTTYPE_BOOMSTICK.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_VULTURE.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_SURGE.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_MARKSMAN.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_STORMTROOPER.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_COMEBACK.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_OBJECTIVE.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_GUNSLINGER.*MPBODY' src/game/mplayer/mplayer.c
 pin 'mpInitSimulantText' src/game/mplayer/mplayer.c
 pin 'g_BotProfiles\[g_Menus\[g_MpPlayerNum\].mpsetup.unke24\].description' src/game/mplayer/setup.c
-pin 'sim->type > BOTTYPE_SURGE' port/src/net/netrules.c
+pin 'sim->type > BOTTYPE_GUNSLINGER' port/src/net/netrules.c
 pin 'BOTTYPE_BOOMSTICK' src/game/botinv.c
+pin 'BOTTYPE_MARKSMAN' src/game/botinv.c
+pin 'BOTTYPE_GUNSLINGER' src/game/botinv.c
+pin 'botinvIsPistolWeapon' src/game/botinv.c
+pin 'botinvIsRangedWeapon' src/game/botcmd.c
+pin 'botUpdateComebackMood' src/game/bot.c
+pin 'botFindNearestTeammate' src/game/bot.c
+pin 'botactGetShootInterval60(struct chrdata \*chr' src/game/botact.c
+[ "$(grep -c 'botPassesObjectiveCheck(botchr' "$ROOT/src/game/bot.c")" -ge 3 ] \
+	|| fail 'objective target check not wired into all three selection sites'
 # Port text ids sit in the 0x7f bank and wrap to negatives in s16. The menu
 # crashed in textRender() when it rendered those rows, so pin the field type.
 profile=$(grep -A8 'struct botprofile {' "$ROOT/src/include/types.h")
@@ -73,10 +93,17 @@ grep -q 'CUSTOMSIM types 13 14 15' "$log" || fail "types not patched (see $log)"
 grep -q 'CUSTOMSIM text .*ptrs=1,1,1' "$log" || fail "new simulant names do not resolve (see $log)"
 grep -q 'CUSTOMSIM tiers=75,45,23,8/1 label=Casual' "$log" \
 	|| fail "new difficulty tiers are not wired (see $log)"
+grep -q 'CUSTOMSIM2 marksman=45' "$log" || fail "marksman delay not applied (see $log)"
+grep -q 'CUSTOMSIM2 stormtrooper=15' "$log" || fail "stormtrooper delay not applied (see $log)"
+grep -q 'CUSTOMSIM2 comeback0=30' "$log" || fail "comeback base delay wrong (see $log)"
+grep -q 'CUSTOMSIM2 comeback1=0' "$log" || fail "comeback full-mood delay wrong (see $log)"
+grep -q 'CUSTOMSIM2 gunpistol=30 falconinterval=2' "$log" || fail "gunslinger pistol tap cadence wrong (see $log)"
+grep -q 'CUSTOMSIM2 gunother=40' "$log" || fail "gunslinger non-pistol penalty wrong (see $log)"
+grep -q 'CUSTOMSIM2 names=1,1,1,1,1' "$log" || fail "the five new names do not resolve (see $log)"
 grep -q 'version=17' "$log" || fail "the saved setup is not at the newest version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"
 grep -q "exit-frame $FRAMES reached" "$log" || fail "game did not exit cleanly (see $log)"
 
-echo "PASS customsims: three new types played to frame $FRAMES"
+echo "PASS customsims: custom types played to frame $FRAMES"

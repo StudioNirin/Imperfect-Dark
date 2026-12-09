@@ -21,6 +21,25 @@ commands
 	# field wraps 0xfe3b to -453, langGet() then returns NULL and the type menu
 	# crashes in textRender() when it reaches these rows.
 	printf "CUSTOMSIM text ids=%d,%d,%d,%d,%d,%d ptrs=%d,%d,%d\n", g_BotProfiles[22].name, g_BotProfiles[23].name, g_BotProfiles[24].name, g_BotProfiles[22].description, g_BotProfiles[23].description, g_BotProfiles[24].description, langGet(g_BotProfiles[22].name) != 0, langGet(g_BotProfiles[23].name) != 0, langGet(g_BotProfiles[24].name) != 0
+	# The five newer types, stat-checked on one bot at Normal difficulty:
+	# Marksman fires later, Stormtrooper sooner, Comeback blends to Perfect,
+	# Gunslinger reacts normally with a pistol and slower without one.
+	set var g_MpBotChrPtrs[0]->aibot->config->difficulty = 2
+	set var g_MpBotChrPtrs[0]->aibot->config->type = 16
+	printf "CUSTOMSIM2 marksman=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
+	set var g_MpBotChrPtrs[0]->aibot->config->type = 17
+	printf "CUSTOMSIM2 stormtrooper=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
+	set var g_MpBotChrPtrs[0]->aibot->config->type = 18
+	set var g_MpBotChrPtrs[0]->aibot->comeback01 = 0
+	printf "CUSTOMSIM2 comeback0=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
+	set var g_MpBotChrPtrs[0]->aibot->comeback01 = 1
+	printf "CUSTOMSIM2 comeback1=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
+	set var g_MpBotChrPtrs[0]->aibot->config->type = 20
+	set var g_MpBotChrPtrs[0]->aibot->weaponnum = 2
+	printf "CUSTOMSIM2 gunpistol=%d falconinterval=%d\n", botGetShootDelay(g_MpBotChrPtrs[0]), botactGetShootInterval60(g_MpBotChrPtrs[0], 2, 0)
+	set var g_MpBotChrPtrs[0]->aibot->weaponnum = 19
+	printf "CUSTOMSIM2 gunother=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
+	printf "CUSTOMSIM2 names=%d,%d,%d,%d,%d\n", langGet(g_BotProfiles[25].name) != 0, langGet(g_BotProfiles[26].name) != 0, langGet(g_BotProfiles[27].name) != 0, langGet(g_BotProfiles[28].name) != 0, langGet(g_BotProfiles[29].name) != 0
 	continue
 end
 
