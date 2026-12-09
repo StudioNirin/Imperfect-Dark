@@ -316,7 +316,12 @@ static void netDumpState(FILE *f, const struct netentstate *st, s32 kind)
 /*
  * The stage's setup table: setup command index <-> prop index, built on
  * both sides at the stage's start (after lvReset). setupGetCmdIndexByProp
- * is not used: it reads padding on x86_64 (CLAUDE-notes/netplay.md correction 2).
+ * is not used: it walks the stream per query where this table answers both
+ * directions in one lookup, and it covers a mission's CHR commands, which
+ * that function never matched. It read word 5 of each command for the prop
+ * - padding on x86_64, the field sitting at 0x18 - and so always missed,
+ * until 2026-12-09 (CLAUDE-notes/netplay.md, "The setup stream's prop
+ * field"; the fix is the struct-member read there).
  */
 
 static s32 netCmdIsObj(u8 type)

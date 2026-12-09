@@ -32,6 +32,12 @@
   (`netlobbywinetest.sh`).
 - **Traps** — the section of that name: the ones phases 1-8 met, from
   `bool` being two sizes to a client's START and a name's newline.
+- **The setup stream's prop field** — the section of that name: word 5 of a
+  setup command is the `prop` field on the N64 and padding on x86_64, where
+  the eight-byte-aligned field sits at 0x18; `setupGetCmdIndexByProp()` read
+  the word and always missed on the host, which broke the regen reparent of
+  props inside other objects in matches. The rule that follows: read a setup
+  command's pointer fields through the struct, never the `u32 *` view.
 - **Online co-op** — the section of that name: the solo missions for up to
   twelve players (`netcoop.c`, `src/game/coop.c`, protocol 12,
   the specs, folded in here): the host plays PD's own co-op widened to N,
@@ -5170,3 +5176,52 @@ same protocol: semantics for a byte that previously held whatever the
 capture slot last carried. The host derives the same lock for a remote
 player from its real projectiles, so client prediction and the
 authoritative shot agree on whose orb it is.
+
+## The setup stream's prop field (2026-12-09)
+
+A review pass over the tree, started from a full rebuild's warning list,
+found this. It is written down because `netents.c`'s setup table already
+carried the comment that knew about it - and the comment cited a section of
+this file that was never written.
+
+The setup file's commands are read in place, as `struct defaultobj *` and
+its subtypes, over the buffer `preprocessSetupFile()` converted from the
+cartridge's big-endian N64 layout into the host's
+(`port/src/preprocess/filesetup.c`, `convertProps()`). The two layouts agree
+up to the first pointer field and diverge there: the N64's 32-bit `prop`
+pointer sits at 0x14, a host pointer needs eight-byte alignment, so on
+x86_64 the field is at 0x18 and 0x14 - word 5 of the command - is padding
+nothing ever writes. `offsetof(struct defaultobj, prop)` is 24 in a host
+build; the `/*0xNN*/` offsets in `types.h` are the N64's.
+
+`setupGetCmdIndexByProp()` (`src/game/setuputils.c`) compared
+`(struct prop *)cmd[5]` against the prop it was looking for: on x86_64 that
+is padding against a live pointer, so it never matched and always returned
+-1. Its one caller is the regen path in `objTick()` (`src/game/propobj.c`):
+a prop flagged `OBJFLAG_INSIDEANOTHEROBJ` that a match destroyed and is
+regenerating - `setupCreateObject()` arms `OBJH2FLAG_CANREGEN` on every
+object when `normmplayerisrunning` or `lvmpbotlevel`, and the destroyed
+level sets `timetoregen` to twenty seconds - deregisters and delists the
+prop about a second before the fade-in finishes, then reparents it to its
+owner, `obj->pad` holding the owner's command index minus its own. With the
+lookup returning -1 the parent lookup got `pad - 1`: the command one before
+the owner's, or NULL when `pad` was not positive and the reparent skipped -
+the prop came back delisted and deregistered, or attached to whatever sat at
+`pad - 1`. Offline solo never armed regen, so this was matches and bot
+levels, and only the inside-another-object props a stage's data carries.
+
+The fix reads the field through the struct,
+`((struct defaultobj *)cmd)->prop == prop`, which the compiler lays out per
+platform: the word-5 read on the N64, the field on the host. The stream's
+small commands (the objective rows, `OBJTYPE_22`, one word each) mean any
+read at 0x14 or 0x18 runs into the next command; that was true of the word
+read before and is of the field read now, and both stay inside the loaded
+setup buffer, the props being its first section.
+`tools/ci/setuppropfield.sh` pins the read.
+
+`netEntsBuildSetupTable()` (`port/src/net/netents.c`) keeps its own mapping
+for the entity protocol: it answers both directions in one lookup from a
+single build at the stage's start, where the function walks the stream per
+query, and it covers a mission's `OBJTYPE_CHR` commands, which the function
+never matched. The rule the trap leaves: never read a setup command's
+pointer fields through the `u32 *` view - through the struct, or not at all.
