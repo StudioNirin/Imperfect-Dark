@@ -582,6 +582,50 @@ s32 mpGetWeaponSlotByWeaponNum(s32 weaponnum)
  * which affects whether the bot engages in combat or seeks a better weapon.
  */
 /**
+ * Is this a pistol-shaped gun, by its host? The engine has no weapon class,
+ * so the list is explicit: the Falcon family, MagSec, Mauler, Phoenix, the
+ * DY357s and this fork's plasma pistol. GoldenEye copies host onto these.
+ */
+bool botinvIsPistolWeapon(s32 weaponnum)
+{
+	switch (weaponHost(weaponnum)) {
+	case WEAPON_FALCON2:
+	case WEAPON_FALCON2_SILENCER:
+	case WEAPON_FALCON2_SCOPE:
+	case WEAPON_MAGSEC4:
+	case WEAPON_MAULER:
+	case WEAPON_PHOENIX:
+	case WEAPON_DY357MAGNUM:
+	case WEAPON_DY357LX:
+	case WEAPON_PLASMAPISTOL:
+		return true;
+	default:
+		return false;
+	}
+}
+
+/**
+ * Is this a ranged gun a Marksman wants, by its host? Sniper rifles and the
+ * Farsight first, then the fork's long guns and the assault rifles. The
+ * Moonraker hosts on the Farsight, so it needs no entry of its own.
+ */
+bool botinvIsRangedWeapon(s32 weaponnum)
+{
+	switch (weaponHost(weaponnum)) {
+	case WEAPON_SNIPERRIFLE:
+	case WEAPON_FARSIGHT:
+	case WEAPON_KAR98:
+	case WEAPON_HUNTINGRIFLE:
+	case WEAPON_BATTLERIFLE:
+	case WEAPON_AR34:
+	case WEAPON_K7AVENGER:
+		return true;
+	default:
+		return false;
+	}
+}
+
+/**
  * The number botinvScoreWeapon's switch reads a gun as.
  *
  * Its host's (weaponHost()), for everything the copy really does share - the
@@ -663,6 +707,63 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			} else if (chr->aibot->config->type == BOTTYPE_SHIELD) {
 				if (weaponHost(weaponnum) == WEAPON_MPSHIELD) {
 					score1 = extra + 300;
+				}
+			} else if (chr->aibot->config->type == BOTTYPE_MARKSMAN) {
+				// MarksmanSim is a ranged fighter, not only a sniper: long
+				// guns first, then the assault rifles. Primary only, so a
+				// rifle's secondary gadget does not win the hand.
+				if (funcnum == FUNC_PRIMARY) {
+					switch (weaponHost(weaponnum)) {
+					case WEAPON_SNIPERRIFLE:
+						score1 = extra + 300;
+						break;
+					case WEAPON_FARSIGHT:
+						score1 = extra + 299;
+						break;
+					case WEAPON_KAR98:
+						score1 = extra + 298;
+						break;
+					case WEAPON_HUNTINGRIFLE:
+						score1 = extra + 297;
+						break;
+					case WEAPON_BATTLERIFLE:
+						score1 = extra + 280;
+						break;
+					case WEAPON_AR34:
+						score1 = extra + 279;
+						break;
+					case WEAPON_K7AVENGER:
+						score1 = extra + 278;
+						break;
+					default:
+						break;
+					}
+				}
+			} else if (chr->aibot->config->type == BOTTYPE_GUNSLINGER) {
+				if (funcnum == FUNC_PRIMARY && botinvIsPistolWeapon(weaponnum)) {
+					switch (weaponHost(weaponnum)) {
+					case WEAPON_DY357LX:
+						score1 = extra + 300;
+						break;
+					case WEAPON_DY357MAGNUM:
+						score1 = extra + 299;
+						break;
+					case WEAPON_PHOENIX:
+						score1 = extra + 298;
+						break;
+					case WEAPON_PLASMAPISTOL:
+						score1 = extra + 297;
+						break;
+					case WEAPON_MAULER:
+						score1 = extra + 296;
+						break;
+					case WEAPON_MAGSEC4:
+						score1 = extra + 295;
+						break;
+					default:
+						score1 = extra + 290;
+						break;
+					}
 				}
 			}
 

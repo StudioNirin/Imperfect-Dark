@@ -571,6 +571,11 @@ s32 langpackIsCjk(void);
 #define BOTTYPE_BOOMSTICK 13 // Prefers shotguns, but uses any gun it finds
 #define BOTTYPE_VULTURE 14 // Waits for a wounded enemy, then goes after it
 #define BOTTYPE_SURGE   15 // Starts weak and grows stronger as the match runs
+#define BOTTYPE_MARKSMAN 16 // Ranged fighter: slower to fire, tighter aim, keeps distance
+#define BOTTYPE_STORMTROOPER 17 // Follows the nearest teammate; fast to fire, sloppy aim
+#define BOTTYPE_COMEBACK 18 // Grows stronger for a life the further behind on score it respawns
+#define BOTTYPE_OBJECTIVE 19 // Prioritises the scenario objective over distant fights
+#define BOTTYPE_GUNSLINGER 20 // Pistols: fastest tap cadence and better aim in hand
 
 #define BRIEFINGTYPE_LOCATION 0
 #define BRIEFINGTYPE_TEXT_PA  1

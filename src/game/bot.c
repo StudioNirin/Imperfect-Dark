@@ -131,7 +131,20 @@ struct botdifficulty g_BotDifficulties[] = {
 
 bool botIsDizzy(struct chrdata *chr)
 {
-	return chr->blurdrugamount >= g_BotDifficulties[chr->aibot->config->difficulty].dizzyamount;
+	s32 amount = g_BotDifficulties[chr->aibot->config->difficulty].dizzyamount;
+
+#ifndef PLATFORM_N64
+	// StormtrooperSim shrugs off blur drugs better than its difficulty does.
+	if (chr->aibot->config->type == BOTTYPE_STORMTROOPER) {
+		amount += 1000;
+
+		if (amount > 4000) {
+			amount = 4000;
+		}
+	}
+#endif
+
+	return chr->blurdrugamount >= amount;
 }
 
 void botReset(struct chrdata *chr, u8 respawning)
@@ -154,6 +167,7 @@ void botReset(struct chrdata *chr, u8 respawning)
 		aibot->navdetour60 = 0;
 		aibot->navedgefree60 = 0;
 		aibot->vulturepatience60 = 0;
+		aibot->comeback01 = 0.0f;
 #endif
 
 		if (respawning) {
@@ -541,6 +555,72 @@ void botTryDodge(struct chrdata *chr)
 }
 #endif
 
+#ifndef PLATFORM_N64
+/**
+ * Recompute a ComebackSim's strength for the life it is about to live, from
+ * the score gap to the leader. Called on spawn only: this life keeps the
+ * strength it was dealt, however the scores move while it is alive.
+ */
+static void botUpdateComebackMood(struct chrdata *chr)
+{
+	struct aibot *aibot = chr->aibot;
+	s32 gap;
+	s32 ownscore = 0;
+	s32 leaderscore;
+
+	if (!aibot || !aibot->config || aibot->config->type != BOTTYPE_COMEBACK) {
+		return;
+	}
+
+	if (g_MpSetup.options & MPOPTION_TEAMSENABLED) {
+		s32 team;
+		s32 score;
+
+		leaderscore = 0;
+		mpCalculateTeamScore(chr->team, &ownscore);
+
+		for (team = 0; team < MAX_TEAMS; team++) {
+			if (mpCalculateTeamScore(team, &score) && score > leaderscore) {
+				leaderscore = score;
+			}
+		}
+	} else {
+		struct ranking rankings[MAX_MPCHRS];
+		s32 count = mpGetPlayerRankings(rankings);
+		s32 i;
+		s32 playernum = mpPlayerGetIndex(chr);
+
+		if (count <= 0) {
+			aibot->comeback01 = 0.0f;
+			return;
+		}
+
+		leaderscore = rankings[0].score;
+		ownscore = leaderscore;
+
+		for (i = 0; i < count; i++) {
+			if (func0f18d0e8(rankings[i].chrnum) == playernum) {
+				ownscore = rankings[i].score;
+				break;
+			}
+		}
+	}
+
+	gap = leaderscore - ownscore;
+
+	// A dead heat is not "behind": nothing until the gap is more than two
+	// points, and full strength once it is twelve. Linear between, so a
+	// close second place is barely helped and a distant one is near Perfect.
+	if (gap <= 2) {
+		aibot->comeback01 = 0.0f;
+	} else if (gap >= 12) {
+		aibot->comeback01 = 1.0f;
+	} else {
+		aibot->comeback01 = (f32) (gap - 2) / 10.0f;
+	}
+}
+#endif
+
 void botSpawn(struct chrdata *chr, u8 respawning)
 {
 	// Zombies: a converted simulant comes back in its new body.
@@ -569,6 +649,9 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 
 	if (aibot) {
 		botReset(chr, respawning);
+#ifndef PLATFORM_N64
+		botUpdateComebackMood(chr);
+#endif
 		splatResetChr(chr);
 		thing = scenarioChooseSpawnLocation(chr->radius, &pos, rooms, chr->prop);
 		chr->hidden |= CHRHFLAG_WARPONSCREEN;
@@ -1762,33 +1845,180 @@ static bool botIsSurge(struct chrdata *chr)
 			&& chr->aibot->config->type == BOTTYPE_SURGE;
 }
 
-/**
- * A difficulty value for aim and reaction. A SurgeSim starts at MeatSim's
- * value and finishes at PerfectSim's, so a zero at the top really is zero;
- * everybody else keeps the value their own difficulty gave them.
- */
-static f32 botGetSkillValue(struct chrdata *chr, f32 own, f32 floor, f32 ceiling)
+static bool botIsComeback(struct chrdata *chr)
 {
-	if (botIsSurge(chr)) {
-		f32 progress = botSurgeProgress();
-		return floor + (ceiling - floor) * progress;
-	}
+	return chr && chr->aibot && chr->aibot->config
+			&& chr->aibot->config->type == BOTTYPE_COMEBACK;
+}
 
-	return own;
+enum botsKillField {
+	BOTSKILL_SHOOTDELAY,
+	BOTSKILL_SETTLE,
+	BOTSKILL_ERR04,
+	BOTSKILL_ERR08,
+	BOTSKILL_ERR18,
+	BOTSKILL_TURN,
+	BOTSKILL_CLOAK,
+};
+
+static f32 botDifficultySpeedMultiplier(s32 diff)
+{
+	switch (diff) {
+	case BOTDIFF_MEAT:
+		return 5.0f;
+	case BOTDIFF_CASUAL:
+		return 5.6f;
+	case BOTDIFF_EASY:
+		return 6.2f;
+	case BOTDIFF_NOVICE:
+		return 6.9f;
+	case BOTDIFF_INTERMEDIATE:
+		return 8.5f;
+	case BOTDIFF_HARD:
+		return 9.4f;
+	case BOTDIFF_ELITE:
+		return 10.3f;
+	case BOTDIFF_PERFECT:
+	case BOTDIFF_DARK:
+		return 11.2f;
+	default:
+	case BOTDIFF_NORMAL:
+		return 7.6f;
+	}
 }
 
 /**
- * SurgeSim's damage, toughness and speed grow with the same ramp. Its aim
- * and reaction come from botGetSkillValue() instead, so the slider's scale
- * is not applied twice to them.
+ * A difficulty value for aim and reaction after the mood blend and any
+ * type modifier. Surge blends Meat to Perfect over the match clock and
+ * Comeback blends the picked difficulty toward Perfect by the strength it
+ * was dealt on respawn, so a zero at the top really is zero. Marksman and
+ * Stormtrooper then trade delay and aim one way, GunslingerSim only while
+ * the gun in its hands is (or is not) a pistol. Aim settle is never
+ * modified by any of them.
  */
-static f32 botGetSurgeScale(struct chrdata *chr, s32 stat)
+static f32 botGetSkillValue(struct chrdata *chr, f32 own, f32 floor, f32 ceiling, s32 field)
 {
-	if (botIsSurge(chr) && (stat == BOTSTAT_DAMAGE || stat == BOTSTAT_TOUGHNESS || stat == BOTSTAT_SPEED)) {
-		return 1.0f + 1.5f * botSurgeProgress();
+	f32 value = own;
+	s32 type = chr->aibot->config->type;
+
+	if (botIsSurge(chr)) {
+		value = floor + (ceiling - floor) * botSurgeProgress();
+	} else if (botIsComeback(chr)) {
+		value = own + (ceiling - own) * chr->aibot->comeback01;
 	}
 
-	return 1.0f;
+	if (type == BOTTYPE_MARKSMAN) {
+		switch (field) {
+		case BOTSKILL_SHOOTDELAY:
+			value += 15.0f;
+			break;
+		case BOTSKILL_ERR04:
+		case BOTSKILL_ERR08:
+		case BOTSKILL_ERR18:
+		case BOTSKILL_CLOAK:
+			value *= 0.75f;
+			break;
+		case BOTSKILL_TURN:
+			value -= 1.0f;
+
+			if (value < 1.0f) {
+				value = 1.0f;
+			}
+			break;
+		default:
+			break;
+		}
+	} else if (type == BOTTYPE_STORMTROOPER) {
+		switch (field) {
+		case BOTSKILL_SHOOTDELAY:
+			value -= 15.0f;
+
+			if (value < 0.0f) {
+				value = 0.0f;
+			}
+			break;
+		case BOTSKILL_ERR04:
+		case BOTSKILL_ERR08:
+		case BOTSKILL_ERR18:
+		case BOTSKILL_CLOAK:
+			value *= 1.25f;
+			break;
+		case BOTSKILL_TURN:
+			value += 2.0f;
+
+			if (value > 6.0f) {
+				value = 6.0f;
+			}
+			break;
+		default:
+			break;
+		}
+	} else if (type == BOTTYPE_GUNSLINGER) {
+		if (botinvIsPistolWeapon(chr->aibot->weaponnum)) {
+			switch (field) {
+			case BOTSKILL_ERR04:
+			case BOTSKILL_ERR08:
+			case BOTSKILL_ERR18:
+			case BOTSKILL_CLOAK:
+				value *= 0.75f;
+				break;
+			default:
+				break;
+			}
+		} else {
+			switch (field) {
+			case BOTSKILL_SHOOTDELAY:
+				value += 10.0f;
+				break;
+			case BOTSKILL_ERR04:
+			case BOTSKILL_ERR08:
+			case BOTSKILL_ERR18:
+			case BOTSKILL_CLOAK:
+				value *= 1.15f;
+				break;
+			default:
+				break;
+			}
+		}
+	}
+
+	return value;
+}
+
+/**
+ * The mood and type multiplier on a simulant's damage, toughness and speed
+ * sliders. Aim and reaction come from botGetSkillValue() instead, so the
+ * slider's scale is not applied twice to them.
+ */
+static f32 botGetMoodScale(struct chrdata *chr, s32 stat)
+{
+	f32 scale = 1.0f;
+	s32 type = chr->aibot->config->type;
+
+	if (botIsSurge(chr) && (stat == BOTSTAT_DAMAGE || stat == BOTSTAT_TOUGHNESS || stat == BOTSTAT_SPEED)) {
+		scale *= 1.0f + 1.5f * botSurgeProgress();
+	} else if (botIsComeback(chr)) {
+		if (stat == BOTSTAT_DAMAGE || stat == BOTSTAT_TOUGHNESS) {
+			scale *= 1.0f + 0.5f * chr->aibot->comeback01;
+		} else if (stat == BOTSTAT_SPEED) {
+			f32 own = botDifficultySpeedMultiplier(chr->aibot->config->difficulty);
+
+			scale *= 1.0f + ((11.2f / own) - 1.0f) * chr->aibot->comeback01;
+		}
+	}
+
+	if (stat == BOTSTAT_SPEED && (type == BOTTYPE_MARKSMAN || type == BOTTYPE_STORMTROOPER)) {
+		f32 own = botDifficultySpeedMultiplier(chr->aibot->config->difficulty);
+		f32 tuned = own - 2.0f;
+
+		if (tuned < 5.0f) {
+			tuned = 5.0f;
+		}
+
+		scale *= tuned / own;
+	}
+
+	return scale;
 }
 
 /**
@@ -1812,7 +2042,7 @@ f32 botGetStatScale(struct chrdata *chr, s32 stat)
 		value = BOTSTAT_MAX;
 	}
 
-	return (1.0f + value * 0.1f) * botGetSurgeScale(chr, stat);
+	return (1.0f + value * 0.1f) * botGetMoodScale(chr, stat);
 }
 
 /**
@@ -1844,7 +2074,7 @@ s32 botGetShootDelay(struct chrdata *chr)
 	s32 diff = chr->aibot->config->difficulty;
 	f32 delay = botGetSkillValue(chr, g_BotDifficulties[diff].shootdelay,
 			g_BotDifficulties[BOTDIFF_MEAT].shootdelay,
-			g_BotDifficulties[BOTDIFF_PERFECT].shootdelay);
+			g_BotDifficulties[BOTDIFF_PERFECT].shootdelay, BOTSKILL_SHOOTDELAY);
 
 	return botStatWorse(delay, g_BotDifficulties[BOTDIFF_HARD].shootdelay, botGetStatScale(chr, BOTSTAT_REACTION));
 }
@@ -2299,14 +2529,14 @@ void bot0f192a74(struct chrdata *chr)
 	f32 err18;
 
 	settletime = botStatWorse(botGetSkillValue(chr, g_BotDifficulties[diff].unk0c,
-			g_BotDifficulties[BOTDIFF_MEAT].unk0c, g_BotDifficulties[BOTDIFF_PERFECT].unk0c),
+			g_BotDifficulties[BOTDIFF_MEAT].unk0c, g_BotDifficulties[BOTDIFF_PERFECT].unk0c, BOTSKILL_SETTLE),
 			g_BotDifficulties[BOTDIFF_HARD].unk0c, botGetStatScale(chr, BOTSTAT_REACTION));
 	skill04 = botGetSkillValue(chr, g_BotDifficulties[diff].unk04,
-			g_BotDifficulties[BOTDIFF_MEAT].unk04, g_BotDifficulties[BOTDIFF_PERFECT].unk04);
+			g_BotDifficulties[BOTDIFF_MEAT].unk04, g_BotDifficulties[BOTDIFF_PERFECT].unk04, BOTSKILL_ERR04);
 	skill08 = botGetSkillValue(chr, g_BotDifficulties[diff].unk08,
-			g_BotDifficulties[BOTDIFF_MEAT].unk08, g_BotDifficulties[BOTDIFF_PERFECT].unk08);
+			g_BotDifficulties[BOTDIFF_MEAT].unk08, g_BotDifficulties[BOTDIFF_PERFECT].unk08, BOTSKILL_ERR08);
 	skill18 = botGetSkillValue(chr, g_BotDifficulties[diff].unk18,
-			g_BotDifficulties[BOTDIFF_MEAT].unk18, g_BotDifficulties[BOTDIFF_PERFECT].unk18);
+			g_BotDifficulties[BOTDIFF_MEAT].unk18, g_BotDifficulties[BOTDIFF_PERFECT].unk18, BOTSKILL_ERR18);
 
 	liftaim = accuracy < 1.0f
 			&& botDifficultyRank(chr) > mpGetDifficultyOrderIndex(BOTDIFF_HARD);
@@ -2335,7 +2565,7 @@ void bot0f192a74(struct chrdata *chr)
 		}
 
 		tmp = botGetSkillValue(chr, g_BotDifficulties[diff].unk10,
-				g_BotDifficulties[BOTDIFF_MEAT].unk10, g_BotDifficulties[BOTDIFF_PERFECT].unk10)
+				g_BotDifficulties[BOTDIFF_MEAT].unk10, g_BotDifficulties[BOTDIFF_PERFECT].unk10, BOTSKILL_TURN)
 				* (aibot->speedtheta * g_Vars.lvupdate60f);
 
 		if (tmp < 0) {
@@ -2368,7 +2598,7 @@ void bot0f192a74(struct chrdata *chr)
 
 		if (target->chr->hidden & CHRHFLAG_CLOAKED) {
 			f32 cloakerror = botGetSkillValue(chr, g_BotDifficulties[diff].unk14,
-					g_BotDifficulties[BOTDIFF_MEAT].unk14, g_BotDifficulties[BOTDIFF_PERFECT].unk14);
+					g_BotDifficulties[BOTDIFF_MEAT].unk14, g_BotDifficulties[BOTDIFF_PERFECT].unk14, BOTSKILL_CLOAK);
 
 			if (fVar11 < cloakerror) {
 				fVar11 = cloakerror;
@@ -2468,6 +2698,44 @@ bool botPassesVultureCheck(struct chrdata *botchr, struct chrdata *otherchr)
 			s32 playernum = playermgrGetPlayerNumByProp(otherchr->prop);
 
 			return playernum >= 0 && g_Vars.players[playernum]->bondhealth < 1.0f;
+		}
+	}
+#endif
+
+	return true;
+}
+
+/**
+ * How close an enemy has to be before an ObjectiveSim will fight it instead
+ * of getting on with the objective. Near enough that the enemy is plausibly
+ * in its way or attacking it, far enough that it is not chasing the whole map.
+ */
+#define OBJECTIVE_CLOSE_DISTANCE 700.0f
+
+/**
+ * Return true if the bot is not an objective sim with an objective to do, or
+ * if this chr is close enough to be worth fighting anyway.
+ *
+ * ObjectiveSims let the scenario actions in botTickUnpaused() claim them
+ * first (hill, token, uplink, briefcase). This gate is what stops the general
+ * target picker from dragging them across the map after someone distant: in
+ * those modes a far target is simply not fought. Free-for-all and the other
+ * scenarios have no objective job for it, so it behaves normally there.
+ */
+bool botPassesObjectiveCheck(struct chrdata *botchr, struct chrdata *otherchr)
+{
+#ifndef PLATFORM_N64
+	struct aibot *aibot = botchr->aibot;
+
+	if (aibot && aibot->config && aibot->config->type == BOTTYPE_OBJECTIVE) {
+		switch (g_MpSetup.scenario) {
+		case MPSCENARIO_KINGOFTHEHILL:
+		case MPSCENARIO_CAPTURETHECASE:
+		case MPSCENARIO_HACKERCENTRAL:
+		case MPSCENARIO_HOLDTHEBRIEFCASE:
+			return chrGetDistanceToCoord(botchr, &otherchr->prop->pos) < OBJECTIVE_CLOSE_DISTANCE;
+		default:
+			break;
 		}
 	}
 #endif
@@ -2636,6 +2904,10 @@ void botChooseGeneralTarget(struct chrdata *botchr)
 			botchr->target = -1;
 		}
 
+		if (!botPassesObjectiveCheck(botchr, targetprop->chr)) {
+			botchr->target = -1;
+		}
+
 		if (!botchr->aibot->targetinsight && !botPassesCowardCheck(botchr, targetprop->chr)) {
 			botchr->target = -1;
 		}
@@ -2655,7 +2927,8 @@ void botChooseGeneralTarget(struct chrdata *botchr)
 					&& !chrIsDead(trychr)
 					&& chrCompareTeams(botchr, trychr, COMPARE_ENEMIES)
 					&& botPassesPeaceCheck(botchr, trychr)
-					&& botPassesVultureCheck(botchr, trychr)) {
+					&& botPassesVultureCheck(botchr, trychr)
+					&& botPassesObjectiveCheck(botchr, trychr)) {
 				// If the chr is in sight, that's it
 				if (aibot->chrsinsight[i]) {
 					botSetTarget(botchr, trychr->prop - g_Vars.props);
@@ -2726,7 +2999,8 @@ void botChooseGeneralTarget(struct chrdata *botchr)
 					&& !chrIsDead(trychr)
 					&& chrCompareTeams(botchr, trychr, COMPARE_ENEMIES)
 					&& botPassesPeaceCheck(botchr, trychr)
-					&& botPassesVultureCheck(botchr, trychr)) {
+					&& botPassesVultureCheck(botchr, trychr)
+					&& botPassesObjectiveCheck(botchr, trychr)) {
 				botSetTarget(botchr, trychr->prop - g_Vars.props);
 				return;
 			}
@@ -2805,6 +3079,50 @@ s32 botFindTeammateToFollow(struct chrdata *chr, f32 range)
 	}
 
 	return result;
+}
+
+/**
+ * The nearest living teammate, whatever the follow chance says. StormtrooperSim
+ * uses this instead of botFindTeammateToFollow(): following is its job, not a
+ * coin toss. A leader it is already following is kept while valid, so it does
+ * not swap partners from tick to tick.
+ */
+static s32 botFindNearestTeammate(struct chrdata *chr)
+{
+	struct aibot *aibot = chr->aibot;
+	s32 closestplayernum = -1;
+	f32 closestdistance = 0;
+	s32 i;
+
+	if (!(g_MpSetup.options & MPOPTION_TEAMSENABLED)) {
+		return -1;
+	}
+
+	if (chr->myaction == MA_AIBOTFOLLOW && aibot->followingplayernum >= 0
+			&& aibot->followingplayernum < g_MpNumChrs) {
+		struct chrdata *leader = g_MpAllChrPtrs[aibot->followingplayernum];
+
+		if (leader != chr && !chrIsDead(leader) && leader->team == chr->team
+				&& botCanFollow(chr, leader)) {
+			return aibot->followingplayernum;
+		}
+	}
+
+	for (i = 0; i < g_MpNumChrs; i++) {
+		if (chr != g_MpAllChrPtrs[i]
+				&& !chrIsDead(g_MpAllChrPtrs[i])
+				&& chr->team == g_MpAllChrPtrs[i]->team
+				&& botCanFollow(chr, g_MpAllChrPtrs[i])) {
+			f32 distance = aibot->chrdistances[i];
+
+			if (closestplayernum < 0 || distance < closestdistance) {
+				closestplayernum = i;
+				closestdistance = distance;
+			}
+		}
+	}
+
+	return closestplayernum;
 }
 
 void botScheduleReload(struct chrdata *chr, s32 handnum)
@@ -4196,6 +4514,46 @@ void botTickUnpaused(struct chrdata *chr)
 						aibot->attackingplayernum = weakestplayernum;
 						aibot->abortattacktimer60 = -1;
 					}
+				} else if (aibot->config->type == BOTTYPE_MARKSMAN) {
+					// Attack the farthest visible enemy: a Marksman wants the
+					// long shot it can work on without falling back.
+					f32 maxdistance = 0;
+					s32 farthestplayernum = -1;
+					s32 i;
+
+					for (i = 0; i < g_MpNumChrs; i++) {
+						struct chrdata *otherchr = mpGetChrFromPlayerIndex(i);
+
+						if (otherchr != chr
+								&& !chrIsDead(otherchr)
+								&& chrCompareTeams(chr, otherchr, COMPARE_ENEMIES)
+								&& !botIsTargetInvisible(chr, otherchr)) {
+							f32 distance = chrGetDistanceToCoord(chr, &otherchr->prop->pos);
+
+							if (farthestplayernum < 0 || distance > maxdistance) {
+								farthestplayernum = i;
+								maxdistance = distance;
+							}
+						}
+					}
+
+					if (farthestplayernum >= 0) {
+						newaction = MA_AIBOTATTACK;
+						aibot->attackingplayernum = farthestplayernum;
+						aibot->abortattacktimer60 = -1;
+					}
+				} else if (aibot->config->type == BOTTYPE_STORMTROOPER) {
+					// Stick with the nearest teammate unless it already has a
+					// visible enemy to fight. In a free-for-all there is no
+					// teammate to find, so it simply falls through to the
+					// ordinary attack below.
+					s32 playernum = botFindNearestTeammate(chr);
+
+					if (playernum >= 0 && (chr->target == -1 || !aibot->targetinsight)) {
+						newaction = MA_AIBOTFOLLOW;
+						aibot->canbreakfollow = false;
+						aibot->followingplayernum = playernum;
+					}
 				}
 			}
 
@@ -4757,7 +5115,7 @@ void botTickUnpaused(struct chrdata *chr)
 
 						if (weaponGetNumTicksPerShot(aibot->weaponnum, aibot->gunfunc) <= 0 && firing) {
 							struct weaponfunc *func;
-							aibot->nextbullettimer60[i] = botactGetShootInterval60(aibot->weaponnum, aibot->gunfunc);
+							aibot->nextbullettimer60[i] = botactGetShootInterval60(chr, aibot->weaponnum, aibot->gunfunc);
 
 #if PAL
 							if (aibot->nextbullettimer60[i] >= 6) {

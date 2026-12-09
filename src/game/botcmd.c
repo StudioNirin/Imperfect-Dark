@@ -37,6 +37,10 @@ f32 g_BotDistConfigs[][3] = {
 	{ 450,  700,  4500  }, // BOTDISTCFG_THROWEXPLOSIVE
 };
 
+// StormtrooperSim keeps formation instead of piling onto its leader: it
+// closes to about 200 units, then holds instead of walking into its ally.
+static f32 g_StormtrooperFollowLimits[3] = { 180, 300, 10000 };
+
 void botcmdTickDistMode(struct chrdata *chr)
 {
 	s32 confignum;
@@ -54,12 +58,17 @@ void botcmdTickDistMode(struct chrdata *chr)
 
 	if (aibot->config->type == BOTTYPE_KAZE) {
 		confignum = BOTDISTCFG_KAZE;
+	} else if (aibot->config->type == BOTTYPE_MARKSMAN && botinvIsRangedWeapon(aibot->weaponnum)) {
+		// A Marksman with a long gun keeps the Farsight band even when the
+		// gun's own row says DEFAULT: that is the point of the type.
+		confignum = BOTDISTCFG_FARSIGHT;
 	} else {
 		confignum = botinvGetDistConfig(aibot->weaponnum, aibot->gunfunc);
 	}
 
 	if (chr->myaction == MA_AIBOTFOLLOW && aibot->followingplayernum >= 0) {
-		limits = g_BotDistConfigs[BOTDISTCFG_FOLLOW];
+		limits = aibot->config->type == BOTTYPE_STORMTROOPER
+				? g_StormtrooperFollowLimits : g_BotDistConfigs[BOTDISTCFG_FOLLOW];
 		targetprop = g_MpAllChrPtrs[aibot->followingplayernum]->prop;
 		insight = aibot->chrsinsight[aibot->followingplayernum];
 

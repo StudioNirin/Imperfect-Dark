@@ -19,6 +19,9 @@
 #include "lib/collision.h"
 #include "data.h"
 #include "types.h"
+#ifndef PLATFORM_N64
+#include "geguns.h"
+#endif
 
 s32 botactGetAmmoTypeByFunction(s32 weaponnum, s32 funcnum)
 {
@@ -424,8 +427,14 @@ void botactThrow(struct chrdata *chr)
 
 /**
  * Get the shoot interval of the given weapon, in time60.
+ *
+ * A GunslingerSim with a pistol in hand gets the fastest cadence a player can
+ * tap out: the released-trigger ready time (the third and fourth recoil
+ * speeds) when the gun has one, instead of the full held-trigger wait every
+ * other simulant is paced by. The check is on this chr's own config and gun,
+ * so nobody else in the match is sped up.
  */
-s32 botactGetShootInterval60(s32 weaponnum, s32 funcnum)
+s32 botactGetShootInterval60(struct chrdata *chr, s32 weaponnum, s32 funcnum)
 {
 	s32 stack[2];
 	s32 result = 1;
@@ -447,7 +456,33 @@ s32 botactGetShootInterval60(s32 weaponnum, s32 funcnum)
 			} else if (func->type == INVENTORYFUNCTYPE_MELEE && !weaponHasFlag2(weaponnum, WEAPONFLAG2_MINIGUN)) {
 				result = 60;
 			}
+
+#ifndef PLATFORM_N64
+			if (chr && chr->aibot && chr->aibot->config
+					&& chr->aibot->config->type == BOTTYPE_GUNSLINGER
+					&& botinvIsPistolWeapon(weaponnum)
+					&& func->type != INVENTORYFUNCTYPE_MELEE) {
+				struct weaponfunc_shoot *func2 = (struct weaponfunc_shoot *)func;
+				s32 ready = gegunsReleasedReady(weaponnum, result, func->fire_animation != NULL);
+
+				if (ready >= 0 && ready < result) {
+					result = ready;
+				}
+
+				if (func2->unk26 > 0 && func2->unk27 >= 0) {
+					s32 tap = func2->unk26 + func2->unk27;
+
+					if (tap >= 1 && tap < result) {
+						result = tap;
+					}
+				}
+			}
+#endif
 		}
+	}
+
+	if (result < 1) {
+		result = 1;
 	}
 
 	return result;

@@ -20,6 +20,8 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 void botinvScoreWeaponAgainstTarget(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3, bool arg4, s32 *dst1, s32 *dst2);
 void botinvScoreWeaponByItself(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3, bool arg4, s32 *dst1, s32 *dst2);
 s32 botinvGetDistConfig(s32 weaponnum, s32 funcnum);
+bool botinvIsPistolWeapon(s32 weaponnum);
+bool botinvIsRangedWeapon(s32 weaponnum);
 bool botinvAllowsWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum);
 void botinvTick(struct chrdata *chr);
 bool botinvSwitchToWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum);

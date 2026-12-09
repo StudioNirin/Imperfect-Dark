@@ -4475,6 +4475,11 @@ struct botprofile g_BotProfiles[] = {
 	{ BOTTYPE_BOOMSTICK,  BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_GUARD,      0                         },
 	{ BOTTYPE_VULTURE,    BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_SECGUARD,   0                         },
 	{ BOTTYPE_SURGE,      BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_SHOCK_INF,  0                         },
+	{ BOTTYPE_MARKSMAN,   BOTDIFF_NORMAL,  0,          0,          MPBODY_DDSHOCK,       0                         },
+	{ BOTTYPE_STORMTROOPER, BOTDIFF_NORMAL, 0,          0,          MPBODY_G5_GUARD,      0                         },
+	{ BOTTYPE_COMEBACK,   BOTDIFF_NORMAL,  0,          0,          MPBODY_STRIPES,       0                         },
+	{ BOTTYPE_OBJECTIVE,  BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_LABTECH,    0                         },
+	{ BOTTYPE_GUNSLINGER, BOTDIFF_NORMAL,  0,          0,          MPBODY_PELAGIC_GUARD, 0                         },
 };
 
 #ifndef PLATFORM_N64
@@ -4561,6 +4566,18 @@ static void mpInitSimulantText(void)
 	g_BotProfiles[22].description = langAddPortText("Boomstick: prefers shotguns, but picks up and uses any gun it finds.\n");
 	g_BotProfiles[23].description = langAddPortText("Vulture: hangs back until somebody is hurt, then goes after the wounded.\n");
 	g_BotProfiles[24].description = langAddPortText("Surge: starts weak and grows stronger as the match runs.\n");
+
+	g_BotProfiles[25].name = langAddPortText("Marksman\n");
+	g_BotProfiles[26].name = langAddPortText("Stormtrooper\n");
+	g_BotProfiles[27].name = langAddPortText("Comeback\n");
+	g_BotProfiles[28].name = langAddPortText("Objective\n");
+	g_BotProfiles[29].name = langAddPortText("Gunslinger\n");
+
+	g_BotProfiles[25].description = langAddPortText("Marksman: fights at range with rifles, slower to fire but tighter aim.\n");
+	g_BotProfiles[26].description = langAddPortText("Stormtrooper: sticks with the nearest teammate, fast to fire but sloppy aim.\n");
+	g_BotProfiles[27].description = langAddPortText("Comeback: the further behind on score it respawns, the stronger it is that life.\n");
+	g_BotProfiles[28].description = langAddPortText("Objective: goes for the hill, token or uplink and only fights nearby threats.\n");
+	g_BotProfiles[29].description = langAddPortText("Gunslinger: fastest with pistols in hand; clumsier with anything else.\n");
 }
 #endif
 
