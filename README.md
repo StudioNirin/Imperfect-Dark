@@ -161,6 +161,18 @@ resistance. Setups using one of them are written in a newer format that older
 builds of this fork cannot read, and older clients will refuse a hosted match
 that names one.
 
+Five more types follow Surge in the Special Simulants list. **Marksman** fights
+at range with rifles, slower to fire but tighter of aim. **Stormtrooper** sticks
+with the nearest teammate, fast to fire but sloppy of aim. **Comeback** is dealt
+its strength for a life when it respawns: the further behind on score, the
+closer it comes to PerfectSim. **Objective** goes for the hill, token or uplink
+and only fights threats that get close. **Gunslinger** fires pistols at the
+fastest tapped cadence and aims better with one in hand, and is clumsier with
+anything else. Marksman, Stormtrooper, Comeback and Gunslinger all scale their
+picked difficulty rather than a fixed tier, and aim settle is never changed for
+any simulant. All five save and host normally, but an older client will refuse
+a room whose rules name one.
+
 ### Bodies
 
 Bodies stay where they fell instead of vanishing. **Bodies** caps how many are

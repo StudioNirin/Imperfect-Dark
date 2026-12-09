@@ -10,6 +10,7 @@ the long form.
 - **A head on a body it was not made for** — chrs-and-memory.md, "Heads fitted to bodies by measurement": `port/src/headfit.c` replaces the ROM's type table for mixed pairs (own heads and stock one-type pairs untouched); a list's vertices are in the space of the G_MTX loaded before them, not the node's; the release's meshes now take a head's offset through `xblaMeshPose()`
 - **A simulant's stat sliders, and what the player count really changes** — chrs-and-memory.md, the section of that name: no code scales a simulant by the player count except a challenge's per-player-count *difficulty* table; `botGetStatScale()` and its five sites; `g_MpAllChrPtrs[i]` is not bot slot `i - 1`
 - **Boomstick, Vulture and Surge: three new simulant types** — chrs-and-memory.md, the section of that name: the profile table gained a description field because blurbs were `L_MISC_106 + profile index` and the ROM has no spare slot at index 18; names and blurbs are port text patched in `mpInit()`; their fields must be `u16` because port ids wrap negative in the ROM's `s16` and crash the type menu; Surge ramps skill values from Meat to Perfect without changing `config->difficulty`, and Zombies uses its round clock; Vulture's patience lives on the aibot and is reset with it; netplay's RULES gate had to move off `BOTTYPE_VENGE`
+- **Marksman, Stormtrooper, Comeback, Objective and Gunslinger** — chrs-and-memory.md, the section of that name (2026-12-09): the skill seam takes a field and stacks mood then type modifier, settle never touched; Comeback deals its strength on respawn from score gap only; Gunslinger's tap cadence comes from the bot-only shoot interval, per weapon; Objective is a close-threat target gate; Reprisal resets on death and Disarm wants armed targets
 - **A head past the Combat Simulator's list** — chrs-and-memory.md, "A head past the Combat Simulator's list: Perfect Heads the port never has" (2026-09-22): an `mpheadnum` at or past `mpGetNumHeads2()` means a Perfect Head, whose store `pheadInit()` never allocates on the port, and the list shrinks under a saved number when the release's pool or a mod's borrowed heads come off its tail - `mpHeadNumSafe()` at every reader, `modGhostCiHead()` for the Institute's pick
 - **Chrs above 60 FPS** — chrs-and-memory.md, "Chrs above 60 FPS: what runs per frame and what per 60th" (2026-10-10): an alert chr's list and action tick ran every frame; the shapes that keep a count, a roll or a timer per 60th; `chraTick()`'s `runlist` gate (`diffframe240 >= 4 || lvupdate60 > 0`, a chr's first tick exempt); off-screen props' turns in `propsTickPlayer()` (`bgturn`) once per 60th; probing chraiExecute with gdb
 
@@ -769,3 +770,48 @@ files and rooms name a different difficulty. Two consequences cost real time:
 new ranks silently took the Normal default. `tools/ci/customsims.sh` pins the
 width ternaries, the version and protocol constants, the behaviour mapping and
 the four rows, and boots a match that checks the tiers and the setup version.
+
+
+## Marksman, Stormtrooper, Comeback, Objective and Gunslinger (2026-12-09)
+
+Five more types, built on the Surge seam. `botGetSkillValue()` now takes a
+field (delay, settle, the three errors, turn, cloak) and applies, in order:
+the mood blend (Surge's clock, Comeback's respawn deal), then the type's own
+add/multiply. Aim settle is never modified by any of them. Stock simulants
+take the old path untouched, which `replaytest.sh compare` proves.
+
+- **Marksman** is the former SniperSim renamed: ranged behaviour for any long
+  gun (a ranked preference in `botinvScoreWeapon()`, the Farsight band in
+  `botcmdTickDistMode()` for ranged weapons, farthest-visible-enemy target),
+  delay +15, errors x0.75, turn `max(1, base-1)`, speed -2 (min 5x).
+- **Stormtrooper** is the former SquadSim: forced follow of the *nearest*
+  teammate (`botFindNearestTeammate()`, ignoring followchance), with a
+  180-300 standoff band in botcmd.c so it does not pile onto its leader. In a
+  free-for-all there is nobody to follow and it fights normally. Stats are
+  the mirror of Marksman's: delay -15, errors x1.25, turn `min(6, base+2)`,
+  dizzy +1000 capped at 4000, speed -2.
+- **Comeback** recomputes only on respawn (`botUpdateComebackMood()` in
+  `botSpawn()`): score gap to the leader (team score in team games), nothing
+  within two points, full strength at twelve, blending the picked difficulty
+  toward Perfect values for that life. No mid-life updates or hysteresis.
+  Damage and toughness cap at +50%; speed blends its multiplier to Perfect's.
+- **Objective** is a target gate beside the Peace/Coward/Vulture checks: in
+  hill, capture-the-case, hacker-central and hold-the-briefcase it only fights
+  enemies within 700 units, because the scenario actions already claim it
+  first. Everywhere else (including free-for-all) checks pass and it is normal.
+- **Gunslinger** is weapon-conditional. `botactGetShootInterval60()` gained
+  the chr and, for a Gunslinger holding a pistol, returns the player's
+  tapped cadence (`unk26+unk27`, or `gegunsReleasedReady()`) instead of the
+  held wait (`unk24+unk25`): the Falcon 2 taps at 2 ticks against the DY357's
+  32. That function has one caller and sets a per-aibot timer, so no other
+  sim and no player is sped up. With a pistol its aim errors scale x0.75;
+  with anything else x1.15 and +10 fire delay. The pistol list is explicit
+  (`botinvIsPistolWeapon()`, hosts included) because there is no weapon class.
+
+Corrections folded in at the same time, still unimplemented: Reprisal's
+berserk lasts only until it dies (its flag is per-life state, cleared by
+`botReset()`), and Disarm must prefer *armed* targets - an unarmed enemy has
+nothing to strip, so the old inverted-PeaceCheck sketch was wrong.
+
+`tools/ci/customsims.sh` pins the wiring and asserts the five delays and the
+Falcon tap interval in a booted match at Normal difficulty.
