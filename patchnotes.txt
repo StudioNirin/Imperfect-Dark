@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 180 2026-12-12
+Challenges+: Challenge+ 4 is now an Instagib challenge graded on team K/D ratio.
+
 notes 179 2026-12-08
 Challenges+: the K/D Ratio bonus is now a plain decimal (1.5 for 30 kills to 20 deaths) instead of a percentage.
 

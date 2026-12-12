@@ -246,7 +246,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE04
 	{
-		"Take control of the hill against a team of standard simulants. Shield technology is available, as well as the K7 Avenger.",
+		"An Instagib challenge against a team of simulants. Moonrailers only - one hit kills.",
 		{
 			"CISim:1\n",
 			"CISim:2\n",
