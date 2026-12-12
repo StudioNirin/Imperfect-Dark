@@ -57,6 +57,7 @@ awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 	| grep -q 'MPSCENARIO_INSTAGIB' || fail 'Instagib not in the Start Armed guard'
 grep -qF 'g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$SRC/game/propobj.c" || fail 'players can pick up dropped guns in plasma tag'
+grep -qF 'g_MpSetup.scenario != MPSCENARIO_PLASMATAG' "$SRC/game/setup.c" || fail 'plasma tag still spawns shield pickups'
 pass 'source pins'
 
 # --- headless ---------------------------------------------------------------
