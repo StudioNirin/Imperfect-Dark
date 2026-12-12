@@ -2404,18 +2404,20 @@ Gfx *textRenderScaled(Gfx *gdl, s32 x, s32 y, char *text, struct fontchar *chars
 		// rectangle and its texel steps scaled on both axes.
 		x -= (font->kerning[prev->kerningindex * 13 + curchar->kerningindex] + var8007fac4 - 1) * scale;
 
-		gdl = textSetFontGlyph(gdl, font, curchar, 1);
-		gDPSetTextureImage(gdl++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, curchar->pixeldata);
-		gDPLoadSync(gdl++);
-		gDPLoadBlock(gdl++, G_TX_LOADTILE, 0, 0, ((curchar->height * 8 + 17) >> 1) - 1, 2048);
-		gDPPipeSync(gdl++);
+		if (curchar->pixeldata) {
+			gdl = textSetFontGlyph(gdl, font, curchar, 1);
+			gDPSetTextureImage(gdl++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, curchar->pixeldata);
+			gDPLoadSync(gdl++);
+			gDPLoadBlock(gdl++, G_TX_LOADTILE, 0, 0, ((curchar->height * 8 + 17) >> 1) - 1, 2048);
+			gDPPipeSync(gdl++);
 
-		gSPTextureRectangle(gdl++,
-				(x - scale) * 4,
-				(y - 1 + curchar->baseline * scale) * 4,
-				(x - scale + (curchar->width + 2) * scale) * 4,
-				(y - 1 + (curchar->baseline + curchar->height + 2) * scale) * 4,
-				G_TX_RENDERTILE, 0, 0, 1024 / scale, 1024 / scale);
+			gSPTextureRectangle(gdl++,
+					(x - scale) * 4,
+					(y - 1 + curchar->baseline * scale) * 4,
+					(x - scale + (curchar->width + 2) * scale) * 4,
+					(y - 1 + (curchar->baseline + curchar->height + 2) * scale) * 4,
+					G_TX_RENDERTILE, 0, 0, 1024 / scale, 1024 / scale);
+		}
 
 		x += curchar->width * scale;
 		prevchar = c;
@@ -2463,7 +2465,8 @@ Gfx *textRenderChar(Gfx *gdl, s32 *x, s32 *y, struct fontchar *char1, struct fon
 			&& *x <= arg6 + arg8
 			&& char1->baseline + sp38 <= arg7 + arg9
 			&& *x >= arg6
-			&& sp38 + char1->baseline + char1->height >= arg7) {
+			&& sp38 + char1->baseline + char1->height >= arg7
+			&& char1->pixeldata) {
 #if VERSION >= VERSION_JPN_FINAL
 		if (char1->pixeldata == NULL) {
 			char1->pixeldata = (void *)langGetJpnCharPixels(char1->index - 0x80);

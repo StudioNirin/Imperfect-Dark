@@ -1928,11 +1928,13 @@ static void import_texture(int i, int tile, bool importReplacement) {
     const uint8_t* orig_addr = loaded_texture.addr;
     SUPPORT_CHECK(orig_addr);
 
-    if (!orig_addr) {
+    if (!orig_addr || (uintptr_t) orig_addr < 0x10000000u) {
         // The load above found no pixels either (a glyph with no pixel data,
-        // a texture that was never loaded): draw a transparent texel instead
-        // of dereferencing address 0. SUPPORT_CHECK is assert(), compiled out
-        // of release builds, so this is the guard that actually stands here.
+        // a texture that was never loaded, a segment address nobody resolved
+        // - all of which gfx_dp_set_texture_image already warns about as
+        // "draws white"): draw a transparent texel instead of dereferencing
+        // it. SUPPORT_CHECK is assert(), compiled out of release builds, so
+        // this is the guard that actually stands here.
         static const uint8_t blank[4] = { 0, 0, 0, 0 };
 
         import_enhance_scale = 1;
