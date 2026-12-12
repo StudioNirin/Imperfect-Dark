@@ -195,7 +195,10 @@ f32 modGetJumpApex(void)
 
 /**
  * Whether challenge rules are in force right now: the roll and Akimbo are
- * switched off, whoever asked for them in the options.
+ * switched off, whoever asked for them in the options - with one exception:
+ * a Challenges+ template can ask for Akimbo on for players and simulants in
+ * that challenge (challengePlusAkimboForPlayers()), and the Akimbo predicates
+ * below honour it. Guards stay single-handed either way.
  *
  * A challenge is a fixed test graded by medal, and the board means nothing if
  * one run had a dodge-roll to skip a hazard with and another did not, or met
@@ -353,8 +356,9 @@ bool modCanChrSpawnArmed(void)
 bool modGetSpawnAkimbo(void)
 {
 #ifndef PLATFORM_N64
-	// No paired hand-out in a challenge: see modChallengeRulesApply().
-	if (modChallengeRulesApply()) {
+	// No paired hand-out in a challenge, unless its template asked for
+	// Akimbo: see modChallengeRulesApply().
+	if (modChallengeRulesApply() && !challengePlusAkimboForPlayers()) {
 		return false;
 	}
 #endif
@@ -554,10 +558,10 @@ s32 modGetGuardWeapons(void)
 bool modIsAkimboForPlayers(void)
 {
 #ifndef PLATFORM_N64
-	// No dual-wield pickups or paired hand-outs in a challenge: see
-	// modChallengeRulesApply().
+	// No dual-wield pickups or paired hand-outs in a challenge, unless its
+	// template asked for Akimbo on: see modChallengeRulesApply().
 	if (modChallengeRulesApply()) {
-		return false;
+		return challengePlusAkimboForPlayers();
 	}
 #endif
 

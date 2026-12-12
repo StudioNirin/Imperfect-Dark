@@ -17,6 +17,7 @@ importer as a pre-build step.
 |---|---|
 | Time limit | stored value; shown in game = value + 1 minutes, `60` = none |
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
+| Akimbo | `off` (default) or `on` |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |
 | chrslots | `0`; sim slots are filled from the difficulty table at match start |
@@ -30,6 +31,14 @@ option (`none` = off, `fiesta` = random), which is synced to clients in net
 play, so every machine spawns with the same gun. `first` gives everyone the
 first weapon in the loadout, and `loadout` gives each player their own saved
 loadout.
+
+`Akimbo` overrides the challenge lock that normally switches Akimbo off for
+the whole match. `off` (every template's default) keeps that forced-off test.
+`on` puts players and simulants akimbo for this challenge whatever
+`Mod.Akimbo` says - dual-wield pickups and paired hand-outs included, with
+the hand-out still following the player's own Akimbo Start? tick. Guards
+stay single-handed either way. The setting is uniform across the room, so a
+client plays the same kit as the host.
 
 ## Bonus requirement
 

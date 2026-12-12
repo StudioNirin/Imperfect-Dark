@@ -40,6 +40,11 @@
 #
 # mod-base 69
 
+notes 174 2026-12-12
+Check for Updates: a failed download of the release's extra files is now reported and retried at the next check instead of being forgotten, and files already up to date are not downloaded again.
+Combat Simulator: MP3 and WAV songs in the game's assets/music folder (listed in its music.txt) join the Soundtrack list as tunes the random pool can draw.
+Combat Simulator: named music groups on the Soundtrack page save a set of ticked tunes, like the random weapon groups, and ticked tunes past the game's first 48 now stay ticked after a restart.
+
 notes 173 2026-12-09
 Combat Simulator: five new simulants - Marksman, Stormtrooper, Comeback, Objective and Gunslinger.
 
@@ -51,6 +56,9 @@ The game now opens in a 1920x1080 window instead of a small 640x480 one. An exis
 
 notes 170 2026-12-08
 Melee Button online: a client's RB punch now lands on the host too, and the Falcon Punch lunge can hit human players - its strike radius was smaller than the distance two players' collision stops a dash at, so it only ever landed on simulants.
+
+notes 170 2026-12-08
+Challenges+: each challenge template can now set Akimbo on or off for players and simulants, overriding the usual challenge lock for that one challenge.
 
 notes 169 2026-12-08
 Challenges+: a panel under the challenge list now notes that silver and above require finishing within the time limit.

@@ -62,6 +62,7 @@ a missing or damaged file reads as blank progress.
   four is gone - it was there for rooms with more than four humans - and the
   per-player bits are now written only for slots that fit in the byte, since
   `2 << mpindex` would otherwise spill into the next tier and the medal bits.
+- Each template's `Akimbo` row (`off`/`on`, imported into `g_MpPlusAkimbo[30]`) is the one exception to the challenge lock forcing Akimbo off: `on` puts players and simulants akimbo for that Plus challenge through `challengePlusAkimboForPlayers()` in the Akimbo predicates, guards excluded. It needs no wire field - the room's challenge mode and index already reach every machine.
 - In a net challenge the client shows the host's verdict on its end screen,
   not its own local copy of it. `g_ChallengeClientVerdict` carries that verdict
   from `netChallengeMatchEnded()` to `mpPushEndscreenDialog()`, so an early quit

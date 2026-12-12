@@ -1090,6 +1090,12 @@ void challengeApplyPlusSims(void)
 	}
 }
 
+bool challengePlusAkimboForPlayers(void)
+{
+	return g_ChallengeMode && g_MpChallengeIndex >= 0 && g_MpChallengeIndex < 30
+		&& g_MpPlusAkimbo[g_MpChallengeIndex] == CHALAKIMBO_PLAYERSANDSIMS;
+}
+
 void challengeApply(void)
 {
 	s32 i;

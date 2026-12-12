@@ -49,6 +49,12 @@ struct challengebonus {
 extern u8 g_MpChallengesPlusConverted[30];
 // Per-challenge Start Armed setting (SPAWNWEAPON_*), synced by net rules.
 extern u8 g_MpPlusStartArmed[30];
+// Per-challenge Akimbo override from the template's Akimbo row: off keeps the
+// challenge lock's forced-off Akimbo; on puts players and simulants akimbo
+// for that challenge whatever Mod.Akimbo says. Guards stay single either way.
+#define CHALAKIMBO_OFF              0
+#define CHALAKIMBO_PLAYERSANDSIMS   1
+extern u8 g_MpPlusAkimbo[30];
 // One score row per challenge, author-selected per player-count star tier.
 extern u16 g_MpPlusScoreLimits[30][4];
 // Number of humans in the match, used to pick the tier's goal and thresholds.

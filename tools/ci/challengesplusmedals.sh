@@ -249,6 +249,14 @@ for fn in modCanPlayerRoll modCanChrRoll modGetSpawnAkimbo modIsAkimboForPlayers
 	awk -v fn="bool $fn(void)" 'index($0, fn){on=1} on{print} on&&/^}/{exit}' "$MODOPT" \
 		| grep -q 'modChallengeRulesApply()' || fail "$fn does not obey challenge rules"
 done
+# The template override: on puts players and sims akimbo in that Plus
+# challenge; guards stay forced off either way.
+grep -qF 'bool challengePlusAkimboForPlayers(void)' "$CHAL" || fail 'no Plus Akimbo override predicate'
+grep -qF 'challengePlusAkimboForPlayers()' "$MODOPT" || fail 'Akimbo predicates do not honour the Plus override'
+grep -qF 'u8 g_MpPlusAkimbo[30]' "$CFG" || fail 'per-challenge Akimbo array not generated'
+grep -qF 'CHALAKIMBO_PLAYERSANDSIMS' "$ROOT/tools/ci/challengesplus_import.py" || fail 'Akimbo row not in the importer'
+awk '/^bool modIsAkimboForGuards\(void\)/{on=1} on{print} on&&/^}/{exit}' "$MODOPT" \
+	| grep -q 'challengePlusAkimboForPlayers' && fail 'guards akimbo override leaked in' || true
 grep -qF 'challenge rules: roll ' "$CHAL" || fail 'the host does not log the predicates as a challenge starts'
 grep -qF 'challenge rules: in force ' "$NETRULES" || fail 'the client does not log the predicates with the rules'
 pass 'roll and Akimbo forced off by the challenge lock, logged on both machines'

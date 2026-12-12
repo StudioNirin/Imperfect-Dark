@@ -17,6 +17,7 @@
 |-------|--------------|---------------|
 | Time limit | 9 | 10 minutes |
 | Start armed | none | - |
+| Akimbo | off | - |
 | Score limit (1p/2p/3p/4p) | `9, 9, 9, 9` | shown = value + 1 (400 = none) |
 | Options | `MPOPTION_TEAMSENABLED | MPOPTION_HTM_HIGHLIGHTTERMINAL | MPOPTION_HTM_SHOWONRADAR` | see MPOPTION_* in constants.h |
 | chrslots (sim bits) | `0` | filled from difficulty table at match start |

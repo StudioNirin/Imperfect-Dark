@@ -442,6 +442,9 @@ f32 modGetJumpApex(void);
 bool modCanPlayerRoll(void);
 bool modCanChrRoll(void);
 bool modChallengeRulesApply(void);
+// The Plus challenge being played asked for Akimbo on for players and sims
+// (its template's Akimbo row): the one exception to the challenge lock below.
+bool challengePlusAkimboForPlayers(void);
 bool modIsMeleeComboEnabled(void);
 bool modIsFalconPunchEnabled(void);
 bool modIsMeleeButtonEnabled(void);

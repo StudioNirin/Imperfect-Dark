@@ -56,6 +56,11 @@ BONUS_IDS = {
     "FINISH_TIME": "CHALBONUS_FINISH_TIME",
 }
 
+AKIMBO = {
+    "off": "CHALAKIMBO_OFF",
+    "on": "CHALAKIMBO_PLAYERSANDSIMS",
+}
+
 START_ARMED = {
     "none": "SPAWNWEAPON_OFF",
     "off": "SPAWNWEAPON_OFF",
@@ -186,6 +191,7 @@ def parse_challenge(n):
         "timelimit": table_cell(text, "Time limit", path),
         "options": table_cell(text, "Options", path),
         "startarmed": table_cell(text, "Start armed", path).lower(),
+        "akimbo": table_cell(text, "Akimbo", path).lower(),
         "chrslots": table_cell(text, "chrslots (sim bits)", path),
         "bonus_req": table_cell(text, "bonus_requirement", path),
         "weapons": [],
@@ -213,6 +219,8 @@ def parse_challenge(n):
         raise ValueError(f"{path}: timelimit is not an integer: {data['timelimit']}")
     if data["startarmed"] not in START_ARMED:
         raise ValueError(f"{path}: Start armed must be none/first/fiesta/loadout, got {data['startarmed']}")
+    if data["akimbo"] not in AKIMBO:
+        raise ValueError(f"{path}: Akimbo must be off/on, got {data['akimbo']}")
 
     for slot in range(1, 7):
         data["weapons"].append(ident(
@@ -314,6 +322,7 @@ def regenerate(path, entries, array_decl):
 def build_arrays(all_data):
     converted = ["u8 g_MpChallengesPlusConverted[30] = {"]
     startarmed = ["u8 g_MpPlusStartArmed[30] = {"]
+    akimbo = ["u8 g_MpPlusAkimbo[30] = {"]
     scorelimits = ["u16 g_MpPlusScoreLimits[30][4] = {"]
     bonus = ["struct challengebonus g_MpChallengeBonusPlus[30] = {"]
     extra_sims = ["struct mpconfigsim g_MpPlusExtraSims[30][8] = {"]
@@ -324,6 +333,7 @@ def build_arrays(all_data):
         d = all_data[n]
         converted.append(f"\t{1 if d['converted'] else 0},")
         startarmed.append(f"\t{START_ARMED[d['startarmed']]},")
+        akimbo.append(f"\t{AKIMBO[d['akimbo']]},")
         scorelimits.append("\t{ " + ", ".join(str(v) for v in d["scorelimits"]) + " },")
         bid = BONUS_IDS[d["bonus_req"]]
         # Times are written in seconds in the docs and stored as 60 Hz ticks.
@@ -364,21 +374,22 @@ def build_arrays(all_data):
 
     converted.append("};")
     startarmed.append("};")
+    akimbo.append("};")
     scorelimits.append("};")
     bonus.append("};")
     extra_sims.append("};")
     extra_names.append("};")
     tier_desc.append("};")
-    return ("\n".join(converted), "\n".join(startarmed), "\n".join(scorelimits),
+    return ("\n".join(converted), "\n".join(startarmed), "\n".join(akimbo), "\n".join(scorelimits),
             "\n".join(bonus), "\n".join(extra_sims), "\n".join(extra_names),
             "\n".join(tier_desc))
 
 
 all_data = {n: parse_challenge(n) for n in range(1, 31)}
-cv, sa, sl, b, es, en, td = build_arrays(all_data)
+cv, sa, ak, sl, b, es, en, td = build_arrays(all_data)
 config_text = regenerate(configs_path,
                          [config_entry(n, all_data[n]) for n in range(1, 31)],
-                         cv + "\n\n" + sa + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td)
+                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td)
 strings_text = regenerate(strings_path,
                           [strings_entry(n, all_data[n]) for n in range(1, 31)],
                           en)
