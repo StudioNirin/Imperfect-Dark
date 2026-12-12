@@ -1269,7 +1269,9 @@ FILE *fsFileOpenRead(const char *name)
 
 void fsFileFree(FILE *f)
 {
-	fclose(f);
+	if (f) {
+		fclose(f);
+	}
 }
 
 /**
