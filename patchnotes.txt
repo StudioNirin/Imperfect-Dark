@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 182 2026-12-12
+Challenges+: a challenge template can now pin its music to a specific song for the whole match.
+
 notes 181 2026-12-12
 Challenges+: Challenge+ 5 is now a Dodge This challenge graded on accuracy.
 

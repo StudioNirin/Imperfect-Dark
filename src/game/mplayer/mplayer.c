@@ -5971,6 +5971,17 @@ s32 mpChooseTrack(void)
 	s32 i;
 	s32 tracknum;
 
+	// A Plus challenge with a pinned song plays that song on every machine,
+	// whatever each player's own track selection or pool says. It also
+	// re-picks itself each time the track expires, so it loops for the match.
+	tracknum = challengePlusMusicTrack();
+
+	if (tracknum >= 0 && tracknum < MP_MAX_TRACKS) {
+		g_MpLockInfo.unk04 = tracknum;
+		g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
+		return g_MpTracks[tracknum].musicnum;
+	}
+
 	if (mpGetUsingMultipleTunes()) {
 		s32 numunlocked = mpGetNumUnlockedTracks();
 		s32 numselected = 0;

@@ -18,6 +18,7 @@ importer as a pre-build step.
 | Time limit | stored value; shown in game = value + 1 minutes, `60` = none |
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
 | Akimbo | `off` (default) or `on` |
+| Music | `default` (default) or a `MUSIC_*` track id |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |
 | chrslots | `0`; sim slots are filled from the difficulty table at match start |
@@ -39,6 +40,14 @@ the whole match. `off` (every template's default) keeps that forced-off test.
 the hand-out still following the player's own Akimbo Start? tick. Guards
 stay single-handed either way. The setting is uniform across the room, so a
 client plays the same kit as the host.
+
+`Music` pins the song for the match. Normally a multiplayer match's music is
+each player's own selection: their chosen track, or a random pick from their
+multiple-tunes pool, changing whenever a track ends. `default` keeps that.
+Any other value is a `MUSIC_*` identifier from the `g_MpTracks` table in
+`src/game/mplayer/mplayer.c` (for example `MUSIC_MAIAN_TEARS`), and that song
+plays on every machine for the whole challenge, restarting when it ends.
+The ambient track is unaffected.
 
 ## Bonus requirement
 

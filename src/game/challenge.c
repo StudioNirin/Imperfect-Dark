@@ -1092,6 +1092,16 @@ void challengeApplyPlusSims(void)
 	}
 }
 
+s32 challengePlusMusicTrack(void)
+{
+	if (!g_ChallengeMode || g_MpChallengeIndex < 0 || g_MpChallengeIndex >= 30
+			|| g_BossFile.locktype != MPLOCKTYPE_CHALLENGE) {
+		return -1;
+	}
+
+	return g_MpPlusChallengeMusic[g_MpChallengeIndex];
+}
+
 bool challengePlusAkimboForPlayers(void)
 {
 	return g_ChallengeMode && g_MpChallengeIndex >= 0 && g_MpChallengeIndex < 30

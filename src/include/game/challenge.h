@@ -55,6 +55,12 @@ extern u8 g_MpPlusStartArmed[30];
 #define CHALAKIMBO_OFF              0
 #define CHALAKIMBO_PLAYERSANDSIMS   1
 extern u8 g_MpPlusAkimbo[30];
+// Per-challenge music override: a g_MpTracks index, or -1 for the player's
+// own track selection (the normal match behaviour).
+extern s16 g_MpPlusChallengeMusic[30];
+// The override track for the Plus challenge being played, or -1. Consulted
+// by mpChooseTrack() so the same song starts on every machine.
+s32 challengePlusMusicTrack(void);
 // One score row per challenge, author-selected per player-count star tier.
 extern u16 g_MpPlusScoreLimits[30][4];
 // Number of humans in the match, used to pick the tier's goal and thresholds.

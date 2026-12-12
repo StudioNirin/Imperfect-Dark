@@ -274,6 +274,10 @@ grep -qF 'strncpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i],
 grep -qF "g_BotConfigsArray[i].base.name[15] = '\\0'" "$MP" || fail 'ROM bot name not terminated after bounded copy'
 grep -qF 'strncpy(g_BotConfigsArray[slot].base.name, name, 15)' "$CHAL" || fail 'Plus bot name copy not bounded to the field'
 pass 'bot names copied bounded from their 15-byte fields'
+# The pinned song: template -> track index -> mpChooseTrack override.
+grep -qF 's16 g_MpPlusChallengeMusic[30]' "$CFG" || fail 'per-challenge music array not generated'
+grep -qF 'challengePlusMusicTrack()' "$MP" || fail 'mpChooseTrack does not consult the challenge song'
+grep -qF 'TRACK_IDS' "$ROOT/tools/ci/challengesplus_import.py" || fail 'importer does not validate Music against g_MpTracks'
 
 # --- damage-received bonus in weapon units -----------------------------------
 # The Damage Received bonus is lower-is-better, and it used to accumulate the

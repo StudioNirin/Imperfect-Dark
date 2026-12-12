@@ -4,7 +4,7 @@
 
 ## Identity
 
-- **Display name**: Challenge+ 3 (generated; no separate language string)
+- **Display name**: Phantom Menace (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+03`
 - **Arena**: `STAGE_MP_PIPES`
 - **Scenario**: `MPSCENARIO_PLASMATAG`
@@ -18,6 +18,7 @@
 | Time limit                | 2                       | 3 minutes                                   |
 | Start armed               | none                    |                                          |
 | Akimbo | off | - |
+| Music | default | - |
 | Score limit (1p/2p/3p/4p) | `400, 400, 400, 400`         | shown = value + 1 (400 = none)              |
 | Options                   | `MPOPTION_TEAMSENABLED` | see MPOPTION* in constants.h              |
 | chrslots (sim bits)       | `0`                     | filled from difficulty table at match start |
