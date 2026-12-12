@@ -6944,10 +6944,16 @@ void mpApplyConfig(struct mpconfigfull *config)
 			// "ShockSim:%d"
 			sprintf(g_BotConfigsArray[i].base.name, langGet(L_MPWEAPONS_241), i + 1);
 		} else {
-			strcpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i]);
+			// aibotnames is a 15-byte ROM field: a 14-char name plus its
+			// newline fills it with no NUL, and strcpy would run on into the
+			// next entries and past name[20] into the fields after it
+			strncpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i], 15);
+			g_BotConfigsArray[i].base.name[15] = '\0';
 		}
 #else
-		strcpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i]);
+		// bounded copy, as above: the 15-byte field need not be terminated
+		strncpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i], 15);
+		g_BotConfigsArray[i].base.name[15] = '\0';
 #endif
 
 		g_BotConfigsArray[i].base.mpheadnum = config->config.simulants[i].mpheadnum;

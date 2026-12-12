@@ -248,6 +248,11 @@ def parse_challenge(n):
             "diffs": [DIFFICULTIES[d] for d in diffs],
             "name": m.group(7).strip(),
         })
+    for r in rows:
+        # aibotnames entries are 15 bytes including the trailing newline the
+        # importer adds, with no room guaranteed for a NUL after it
+        if len(r["name"]) > 14:
+            raise ValueError(f"{path}: sim {r['num']} name {r['name']!r} is {len(r['name'])} chars, max 14 (15-byte name field with its newline)")
     if len(rows) < 8 or len(rows) > 16:
         raise ValueError(f"{path}: expected 8-16 sim rows, got {len(rows)}")
     if [r["num"] for r in rows] != list(range(1, len(rows) + 1)):

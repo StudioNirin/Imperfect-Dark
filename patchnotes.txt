@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 177 2026-12-12
+Simulant names: a 14-character name like StormTrooper:1 no longer garbles every name after it on the stats and kill messages (and could crash doing it).
+
 notes 176 2026-12-12
 Crash: a character with no glyph data (seen in "Killed StormTrooper" messages) could hand a null texture to the renderer and crash; it now draws nothing instead.
 

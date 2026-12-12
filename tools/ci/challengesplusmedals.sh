@@ -260,6 +260,19 @@ awk '/^bool modIsAkimboForGuards\(void\)/{on=1} on{print} on&&/^}/{exit}' "$MODO
 grep -qF 'challenge rules: roll ' "$CHAL" || fail 'the host does not log the predicates as a challenge starts'
 grep -qF 'challenge rules: in force ' "$NETRULES" || fail 'the client does not log the predicates with the rules'
 pass 'roll and Akimbo forced off by the challenge lock, logged on both machines'
+# Bot names come from 15-byte ROM fields that need not be NUL-terminated (a
+# 14-char name plus its newline fills one): copying with strcpy runs into the
+# next name and past name[20]. Both copy sites must stay bounded.
+if grep -qF 'strcpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i])' "$MP"; then
+	fail 'ROM bot names copied with unbounded strcpy'
+fi
+if grep -qF 'strcpy(g_BotConfigsArray[slot].base.name, name)' "$CHAL"; then
+	fail 'Plus bot names copied with unbounded strcpy'
+fi
+grep -qF 'strncpy(g_BotConfigsArray[i].base.name, config->strings.aibotnames[i], 15)' "$MP" || fail 'ROM bot name copy not bounded to the field'
+grep -qF "g_BotConfigsArray[i].base.name[15] = '\\0'" "$MP" || fail 'ROM bot name not terminated after bounded copy'
+grep -qF 'strncpy(g_BotConfigsArray[slot].base.name, name, 15)' "$CHAL" || fail 'Plus bot name copy not bounded to the field'
+pass 'bot names copied bounded from their 15-byte fields'
 
 # --- damage-received bonus in weapon units -----------------------------------
 # The Damage Received bonus is lower-is-better, and it used to accumulate the

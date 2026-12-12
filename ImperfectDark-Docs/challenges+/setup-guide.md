@@ -132,7 +132,9 @@ one comma-separated cell in 1p/2p/3p/4p order.
 | `BOTTYPE_VENGE` | targets whoever last killed it |
 
 The bot-name cell is just a label, so change it to match the type. Any feature
-unlock a type needs is granted automatically by the challenge config.
+unlock a type needs is granted automatically by the challenge config. Names are
+limited to 14 characters: the field they are stored in is 15 bytes including
+the trailing newline, so a longer name would run into the next entry.
 
 ### Difficulty values (Difficulties column)
 
