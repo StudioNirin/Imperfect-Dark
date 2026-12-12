@@ -97,6 +97,7 @@ grep -qF 'challengeIsChallengeComplete()' "$INGAME" || fail 'end screen ignores 
 grep -qF 'mpchr->team != 0' "$CHAL" || fail 'grader does not filter team 0'
 grep -qF 'setCurrentPlayerNum(i)' "$CHAL" || fail 'grader does not switch current player'
 grep -qF 'm->accuracysum += accuracy;' "$CHAL" || fail 'accuracy not averaged from per-human values'
+grep -qF 'm.kills * 1000 / m.deaths' "$CHAL" || fail 'KD ratio not graded as a plain decimal ratio'
 grep -qF 'm->accuracycount++;' "$CHAL" || fail 'zero-shot humans dropped from the accuracy mean'
 grep -qF 'if (chrnum < MAX_PLAYERS)' "$CHAL" || fail 'simulants enter the accuracy mean'
 if grep -qF 'm.hits * 100 / m.shots' "$CHAL"; then

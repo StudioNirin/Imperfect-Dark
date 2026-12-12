@@ -56,7 +56,8 @@ above) also require finishing inside the challenge's time limit: if the clock
 runs out with the team in front, the challenge still completes but only at
 bronze, whatever the bonus value reached.
 
-Values are integers. `ACCURACY` and `KD_RATIO` are percentages. `FINISH_TIME`,
+Values are integers, except `KD_RATIO` thresholds which are decimal ratios
+authored plainly (`1.5` means 150%) and stored x1000. `ACCURACY` is a percentage. `FINISH_TIME`,
 `TOKEN_HELD_TIME`, `LONGEST_LIFE` and `FASTEST_2KILLS` are seconds in the
 template and stored as 60 Hz ticks. For lower-is-better conditions, silver is
 the loosest limit and perfect the tightest.
@@ -70,7 +71,7 @@ the loosest limit and perfect the tightest.
 | `ACCURACY` | mean accuracy of the human team members | higher |
 | `KILLS` | `killcount` | higher |
 | `DEATHS` | `numdeaths` | lower |
-| `KD_RATIO` | kills x 100 / deaths | higher |
+| `KD_RATIO` | kills / deaths, as a decimal | higher |
 | `FASTEST_2KILLS` | shortest gap between two kills | lower |
 | `LONGEST_LIFE` | longest life | higher |
 | `MAX_SIMUL_KILLS` | most simultaneous kills | higher |
@@ -159,7 +160,7 @@ Gold - 90s
 Perfect - 75s
 ```
 
-Times get an `s` suffix, ACCURACY / KD_RATIO a `%`, other tags a plain integer.
+Times get an `s` suffix, ACCURACY a `%`, KD_RATIO a plain decimal, other tags a plain integer.
 `NONE` adds no bonus lines. The tabs are a preview; the tier actually applied
 is the real player count at match start.
 

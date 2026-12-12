@@ -1530,8 +1530,9 @@ s32 challengeBonusFormat(u8 requirement)
 	case CHALBONUS_FASTEST_2KILLS:
 		return 1;
 	case CHALBONUS_ACCURACY:
-	case CHALBONUS_KD_RATIO:
 		return 2;
+	case CHALBONUS_KD_RATIO:
+		return 3; // a plain decimal ratio, stored x1000
 	default:
 		return 0;
 	}
@@ -1716,7 +1717,8 @@ void challengeEvaluateBonus(s32 numplayers)
 		lowerisbetter = true;
 		break;
 	case CHALBONUS_KD_RATIO:
-		value = m.deaths > 0 ? m.kills * 100 / m.deaths : m.kills * 100;
+		// stored x1000 so thresholds stay integers in the datasets (1.5 = 1500)
+		value = m.deaths > 0 ? m.kills * 1000 / m.deaths : m.kills * 1000;
 		break;
 	case CHALBONUS_FASTEST_2KILLS:
 		value = m.fastest2kills;

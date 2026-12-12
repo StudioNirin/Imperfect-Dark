@@ -1357,10 +1357,30 @@ static char *mpMenuTextChallengeResult(struct menuitem *item)
 		break;
 	}
 
-	snprintf(text, sizeof(text), "%s: %d%s - %s\n",
-			challengeBonusName(g_ChallengeAchievedRequirement),
-			challengeBonusDisplayValue(g_ChallengeAchievedRequirement, g_ChallengeAchievedValue),
-			suffix, verdict);
+	if (fmt == 3) {
+		// KD ratio, stored x1000: show it as a plain decimal, trimmed
+		// (1500 -> "1.5", 2000 -> "2", 750 -> "0.75")
+		s32 milli = challengeBonusDisplayValue(g_ChallengeAchievedRequirement, g_ChallengeAchievedValue);
+		char num[16];
+
+		if (milli % 1000 == 0) {
+			snprintf(num, sizeof(num), "%d", milli / 1000);
+		} else if (milli % 100 == 0) {
+			snprintf(num, sizeof(num), "%d.%d", milli / 1000, (milli % 1000) / 100);
+		} else if (milli % 10 == 0) {
+			snprintf(num, sizeof(num), "%d.%02d", milli / 1000, (milli % 1000) / 10);
+		} else {
+			snprintf(num, sizeof(num), "%d.%03d", milli / 1000, milli % 1000);
+		}
+
+		snprintf(text, sizeof(text), "%s: %s - %s\n",
+				challengeBonusName(g_ChallengeAchievedRequirement), num, verdict);
+	} else {
+		snprintf(text, sizeof(text), "%s: %d%s - %s\n",
+				challengeBonusName(g_ChallengeAchievedRequirement),
+				challengeBonusDisplayValue(g_ChallengeAchievedRequirement, g_ChallengeAchievedValue),
+				suffix, verdict);
+	}
 
 	return text;
 }

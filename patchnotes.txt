@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 179 2026-12-08
+Challenges+: the K/D Ratio bonus is now a plain decimal (1.5 for 30 kills to 20 deaths) instead of a percentage.
+
 notes 178 2026-12-12
 Plasma Tag and Instagib: scores now count kills instead of suicides, so the boards no longer read 0-0 and the winner at the time limit is whoever killed most.
 

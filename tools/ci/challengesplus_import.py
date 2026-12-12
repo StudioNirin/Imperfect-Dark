@@ -102,7 +102,7 @@ BONUS_LABELS = {
 # These are written in seconds in the template and converted to ticks for the
 # grader; the panel shows the author's seconds with an s suffix.
 BONUS_TIME_TAGS = {"FINISH_TIME", "TOKEN_HELD_TIME", "LONGEST_LIFE", "FASTEST_2KILLS"}
-BONUS_PERCENT_TAGS = {"ACCURACY", "KD_RATIO"}
+BONUS_PERCENT_TAGS = {"ACCURACY"}
 
 
 def tier_description(data, tier):
@@ -111,6 +111,11 @@ def tier_description(data, tier):
         return data["description"]
 
     def fmt(value):
+        if data["bonus_req"] == "KD_RATIO":
+            whole, frac = divmod(value, 1000)
+            if frac == 0:
+                return str(whole)
+            return f"{whole}.{frac:03d}".rstrip("0")
         suffix = "s" if data["bonus_req"] in BONUS_TIME_TAGS else (
             "%" if data["bonus_req"] in BONUS_PERCENT_TAGS else "")
         return f"{value}{suffix}"
@@ -152,6 +157,26 @@ def table_cell(text, field, path):
     if not m:
         raise ValueError(f"{path}: missing table field {field}")
     return m.group(1).strip()
+
+
+def parse_ratio_values(value, field, path):
+    # KD_RATIO thresholds are authored as plain decimals ("1.5") and stored
+    # x1000 so the datasets stay integer (1500).
+    parts = [p.strip() for p in value.split(",")]
+    if len(parts) == 1:
+        parts = parts * 4
+    if len(parts) != 4:
+        raise ValueError(f"{path}: {field} must be one decimal or four comma-separated decimals: {value}")
+    nums = []
+    for p in parts:
+        m = re.fullmatch(r"(\d+)(?:\.(\d{1,3}))?", p)
+        if not m:
+            raise ValueError(f"{path}: {field} value {p!r} is not a decimal with at most 3 places")
+        milli = int(m.group(1)) * 1000 + int((m.group(2) or "").ljust(3, "0") or 0)
+        if milli > 400000:
+            raise ValueError(f"{path}: {field} value {p} outside 0-400")
+        nums.append(milli)
+    return nums
 
 
 def parse_tier_values(value, field, path):
@@ -203,11 +228,12 @@ def parse_challenge(n):
     }
     data["scorelimits"] = parse_tier_values(
         table_cell(text, "Score limit (1p/2p/3p/4p)", path), "score limit", path)
-    data["silver"] = parse_tier_values(
+    tier_parse = parse_ratio_values if data["bonus_req"] == "KD_RATIO" else parse_tier_values
+    data["silver"] = tier_parse(
         table_cell(text, "silver (1p/2p/3p/4p)", path), "silver", path)
-    data["gold"] = parse_tier_values(
+    data["gold"] = tier_parse(
         table_cell(text, "gold (1p/2p/3p/4p)", path), "gold", path)
-    data["perfect"] = parse_tier_values(
+    data["perfect"] = tier_parse(
         table_cell(text, "perfect (1p/2p/3p/4p)", path), "perfect", path)
     if data["bonus_req"] not in BONUS_IDS:
         raise ValueError(f"{path}: unknown bonus_requirement {data['bonus_req']}")
