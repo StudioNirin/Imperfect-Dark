@@ -984,11 +984,8 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 					createweapon = false;
 				}
 
-				// Plasma Tag places no shields either: its half-health pool is
-				// the whole pool, so a fetched shield would triple it
 				if (weaponHost(mpweapon->weaponnum) == WEAPON_MPSHIELD
-						&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS
-						&& g_MpSetup.scenario != MPSCENARIO_PLASMATAG) {
+						&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 					// Spartan Shield is handed out at spawn, so there is
 					// nothing for a floor pickup to do.
 					if (!spartanshieldIsOn()) {

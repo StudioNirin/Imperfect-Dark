@@ -4,9 +4,7 @@
  * A fixed-weapon deathmatch like Instagib, but with the Bowcaster:
  *  - Bowcasters only (no weapon spawns on the map)
  *  - infinite ammunition, ticked per player like Instagib's Moonrailer
- *  - everyone starts at half health, and no shield pickups spawn (the
- *    stage's shield markers are suppressed like Dodge This's): that pool
- *    is the whole pool, so a Bowcaster kills in about three hits
+ *  - everyone starts at half health
  *  - Fast Movement is offered as an option in the mode's Options page
  *
  * The weapon comes from playerSpawnWeapons(), the ammunition from bgunTick(),
