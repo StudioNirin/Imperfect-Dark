@@ -29,8 +29,12 @@ strings_path = os.path.join(srcdir, "mpstringsplus.c")
 DIFFICULTIES = {
     "Meat": "BOTDIFF_MEAT",
     "Easy": "BOTDIFF_EASY",
+    "Casual": "BOTDIFF_CASUAL",
+    "Novice": "BOTDIFF_NOVICE",
     "Normal": "BOTDIFF_NORMAL",
+    "Intermediate": "BOTDIFF_INTERMEDIATE",
     "Hard": "BOTDIFF_HARD",
+    "Elite": "BOTDIFF_ELITE",
     "Perfect": "BOTDIFF_PERFECT",
     "Dark": "BOTDIFF_DARK",
     "Off": "BOTDIFF_DISABLED",

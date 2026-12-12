@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 175 2026-12-12
+Challenges+: Challenge+ 3 is now a Plasma Tag challenge against stormtrooper simulants, graded on team kills.
+
 notes 174 2026-12-12
 Check for Updates: a failed download of the release's extra files is now reported and retried at the next check instead of being forgotten, and files already up to date are not downloaded again.
 Combat Simulator: MP3 and WAV songs in the game's assets/music folder (listed in its music.txt) join the Soundtrack list as tunes the random pool can draw.

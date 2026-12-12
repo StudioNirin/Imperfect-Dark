@@ -1,24 +1,24 @@
 # Challenge+ 3
 
-> Source config: `MPCONFIG_CHALLENGE03` (index `0x10` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 3 is unaffected.
+> Source config: `MPCONFIG_CHALLENGE+03` (index `0x10` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 3 is unaffected.
 
 ## Identity
 
 - **Display name**: Challenge+ 3 (generated; no separate language string)
-- **Config index**: `MPCONFIG_CHALLENGE03`
+- **Config index**: `MPCONFIG_CHALLENGE+03`
 - **Arena**: `STAGE_MP_PIPES`
-- **Scenario**: `MPSCENARIO_COMBAT`
+- **Scenario**: `MPSCENARIO_PLASMATEST`
 - **Description**:
-    A challenge against basic simulants which includes assault rifles and timed mines.
+    A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.
 
 ## Rules / limits
 
 | Field                     | Stored value            | Shown in game                               |
 |---------------------------|-------------------------|---------------------------------------------|
-| Time limit                | 4                       | 5 minutes                                   |
+| Time limit                | 2                       | 3 minutes                                   |
 | Start armed               | none                    |                                          |
 | Akimbo | off | - |
-| Score limit (1p/2p/3p/4p) | `7, 15, 19, 23`         | shown = value + 1 (400 = none)              |
+| Score limit (1p/2p/3p/4p) | `400, 400, 400, 400`         | shown = value + 1 (400 = none)              |
 | Options                   | `MPOPTION_TEAMSENABLED` | see MPOPTION* in constants.h              |
 | chrslots (sim bits)       | `0`                     | filled from difficulty table at match start |
 
@@ -26,10 +26,10 @@
 
 | Field                 | Value        |
 |-----------------------|--------------|
-| bonus_requirement     | `NONE`       |
-| silver (1p/2p/3p/4p)  | `0, 0, 0, 0` |
-| gold (1p/2p/3p/4p)    | `0, 0, 0, 0` |
-| perfect (1p/2p/3p/4p) | `0, 0, 0, 0` |
+| bonus_requirement     | `KILLS`       |
+| silver (1p/2p/3p/4p)  | `15, 20, 25, 30` |
+| gold (1p/2p/3p/4p)    | `20, 25, 30, 35` |
+| perfect (1p/2p/3p/4p) | `30, 35, 40, 45` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
@@ -47,11 +47,11 @@ read playerstat fields that this build never fills, so avoid them for now.
 
 | Slot | Weapon               |
 |------|----------------------|
-| 1    | `MPWEAPON_MAGSEC4`   |
-| 2    | `MPWEAPON_CMP150`    |
-| 3    | `MPWEAPON_TIMEDMINE` |
-| 4    | `MPWEAPON_DRAGON`    |
-| 5    | `MPWEAPON_AR34`      |
+| 1    | `MPWEAPON_DISABLED`   |
+| 2    | `MPWEAPON_DISABLED`    |
+| 3    | `MPWEAPON_DISABLED` |
+| 4    | `MPWEAPON_DISABLED`    |
+| 5    | `MPWEAPON_DISABLED`      |
 | 6    | `MPWEAPON_DISABLED`  |
 
 ## Simulants
@@ -60,23 +60,26 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type              | Head             | Body               | Team       | Difficulties (1p/2p/3p/4p) | Bot name  |
 |---|-------------------|------------------|--------------------|------------|----------------------------|-----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DARLING` | `MPBODY_CILABTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat`   | TechSim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Meat, Meat, Meat, Meat`   | TechSim:2 |
-| 3 | `BOTTYPE_GENERAL` | `MPHEAD_MARK2`   | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Meat, Meat`     | TechSim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Meat`      | TechSim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS`    | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:5 |
-| 6 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:6 |
-| 7 | `BOTTYPE_GENERAL` | `MPHEAD_BRIAN`   | `MPBODY_CILABTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:7 |
-| 8 | `BOTTYPE_GENERAL` | `MPHEAD_VD`      | `MPBODY_CIFEMTECH` | `MPTEAM_1` | `Off, Off, Off, Off`       | TechSim:8 |
+| 1 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK` | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:1 |
+| 2 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:2 |
+| 3 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Normal, Normal, Normal, Normal`     | StormTrooper:3 |
+| 4 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Normal, Normal, Normal`      | StormTrooper:4 |
+| 5 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`    | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Novice, Novice`       | StormTrooper:5 |
+| 6 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Normal`       | StormTrooper:6 |
+| 7 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:7 |
+| 8 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:8 |
 
 ## Goals / how it is won
 
-- Reach the score limit (most kills). Win when team 0 finishes on top.
+- Most kills wins: finish on top of the ranking when the time limit runs out.
 - A challenge completes for the host when no player aborted and team 0 is top of the ranking; cheats used invalidate the completion.
 - Completion ticks the record for the number of human players in the match (1-4 stars), independent of the standard challenge record.
 
 ## Editing notes
 
+- Plasma Tag hands everyone a Bowcaster at spawn and clears the weapon
+  slots, so Start armed has no effect here and the six slots above are
+  placeholders. Fast Movement is the mode's own default.
 - All values are C identifiers from `src/include/constants.h`; keep them verbatim.
 - Keep 8 to 16 simulant rows, each with exactly 4 difficulties in the one cell.
 - The `bonus_requirement`, `silver`, `gold` and `perfect` fields drive the Challenge+ medal stars. After editing, regenerate `mpconfigsplus.c` / `mpstringsplus.c` from these files.

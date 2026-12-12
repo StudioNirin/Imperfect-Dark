@@ -136,8 +136,9 @@ unlock a type needs is granted automatically by the challenge config.
 
 ### Difficulty values (Difficulties column)
 
-`Meat`, `Easy`, `Normal`, `Hard`, `Perfect`, `Dark`, or `Off` (absent at that
-tier). The importer maps these to `BOTDIFF_*`.
+`Meat`, `Casual`, `Easy`, `Novice`, `Normal`, `Intermediate`, `Hard`, `Elite`,
+`Perfect`, `Dark`, or `Off` (absent at that tier), in menu order. The importer
+maps these to `BOTDIFF_*`.
 
 ## Description panel
 

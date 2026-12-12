@@ -232,16 +232,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE03
 	{
-		"A challenge against basic simulants which includes assault rifles and timed mines.",
+		"A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.",
 		{
-			"TechSim:1\n",
-			"TechSim:2\n",
-			"TechSim:3\n",
-			"TechSim:4\n",
-			"TechSim:5\n",
-			"TechSim:6\n",
-			"TechSim:7\n",
-			"TechSim:8\n",
+			"StormTrooper:1\n",
+			"StormTrooper:2\n",
+			"StormTrooper:3\n",
+			"StormTrooper:4\n",
+			"StormTrooper:5\n",
+			"StormTrooper:6\n",
+			"StormTrooper:7\n",
+			"StormTrooper:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE04
