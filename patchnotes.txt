@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 176 2026-12-12
+Crash: a character with no glyph data (seen in "Killed StormTrooper" messages) could hand a null texture to the renderer and crash; it now draws nothing instead.
+
 notes 175 2026-12-12
 Challenges+: Challenge+ 3 is now a Plasma Tag challenge against stormtrooper simulants, graded on team kills.
 

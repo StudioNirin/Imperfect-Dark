@@ -1987,10 +1987,14 @@ Gfx *text0f15568c(Gfx *gdl, s32 *x, s32 *y, struct fontchar *curchar, struct fon
 	width *= xscale;
 
 	if (g_TextRotated90 || (*x > 0 && *x <= TEXT_MAXX() && sp90 + curchar->baseline <= viGetHeight())) {
+		// a glyph with no pixel data (a character this font never loaded one
+		// for) draws nothing rather than a texture rectangle at address 0,
+		// which the importer then dereferences; the advance below still runs
 		if (savedx + width >= *x
 				&& savedy + height >= curchar->baseline + sp90
 				&& *x >= savedx
-				&& curchar->baseline + sp90 + curchar->height >= savedy) {
+				&& curchar->baseline + sp90 + curchar->height >= savedy
+				&& curchar->pixeldata) {
 			gdl = textSetFontGlyph(gdl, font, curchar, 0);
 	gDPSetTextureImage(gdl++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, curchar->pixeldata);
 			gDPLoadSync(gdl++);

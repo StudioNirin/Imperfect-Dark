@@ -1927,6 +1927,21 @@ static void import_texture(int i, int tile, bool importReplacement) {
     const RawTexMetadata* metadata = &loaded_texture.raw_tex_metadata;
     const uint8_t* orig_addr = loaded_texture.addr;
     SUPPORT_CHECK(orig_addr);
+
+    if (!orig_addr) {
+        // The load above found no pixels either (a glyph with no pixel data,
+        // a texture that was never loaded): draw a transparent texel instead
+        // of dereferencing address 0. SUPPORT_CHECK is assert(), compiled out
+        // of release builds, so this is the guard that actually stands here.
+        static const uint8_t blank[4] = { 0, 0, 0, 0 };
+
+        import_enhance_scale = 1;
+        gfx_upload_texture(blank, 1, 1, false);
+        rendering_state.textures[i]->second.replaced = true;
+        rendering_state.textures[i]->second.source = 'n';
+        return;
+    }
+
     import_tint_addr = orig_addr;
 
     // A glyph adds its name to the key rather than replacing it. The palette
