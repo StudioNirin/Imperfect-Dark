@@ -62,10 +62,10 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 |---|-------------------|------------------|--------------------|------------|----------------------------|-----------|
 | 1 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK` | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:1 |
 | 2 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:2 |
-| 3 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Normal, Normal, Normal, Normal`     | StormTrooper:3 |
-| 4 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Normal, Normal, Normal`      | StormTrooper:4 |
+| 3 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`     | StormTrooper:3 |
+| 4 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Novice, Novice, Novice`      | StormTrooper:4 |
 | 5 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`    | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Novice, Novice`       | StormTrooper:5 |
-| 6 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Normal`       | StormTrooper:6 |
+| 6 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Novice`       | StormTrooper:6 |
 | 7 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:7 |
 | 8 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:8 |
 
