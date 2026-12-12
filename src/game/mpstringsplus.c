@@ -260,7 +260,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE05
 	{
-		"Combat a team of standard simulants using the specialized FarSight weapon in the Complex.",
+		"A Dodge This challenge against a team of simulants in the Complex. One gun, one bullet.",
 		{
 			"CassSim\n",
 			"GuardSim:1\n",

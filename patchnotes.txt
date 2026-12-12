@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 181 2026-12-12
+Challenges+: Challenge+ 5 is now a Dodge This challenge graded on accuracy.
+
 notes 180 2026-12-12
 Challenges+: Challenge+ 4 is now an Instagib challenge graded on team K/D ratio.
 
