@@ -400,12 +400,12 @@ awk '/^void ammotypePlayPickupSound/,/^}/' "$ROOT/src/game/propobj.c" | grep -q 
 grep -qF 'info->id == AMMOTYPE_BOWCASTER' "$ROOT/src/game/propobj.c" || fail "the PAL and JPN ammo name table still gives the Bowcaster the crossbow's word"
 
 # Plasma Tag: Bowcasters only, infinite ammo, half health, fast-motion option.
-grep -qF 'MPSCENARIO_PLASMATEST' "$ROOT/src/include/constants.h" || fail "Plasma Tag has no scenario id"
-grep -qF 'MPSCENARIO_PLASMATEST' "$ROOT/src/game/player.c" || fail "Plasma Tag does not hand out a Bowcaster or set half health"
-grep -qF 'MPSCENARIO_PLASMATEST' "$ROOT/src/game/bondgun.c" || fail "Plasma Tag does not keep the Bowcaster's ammunition full"
+grep -qF 'MPSCENARIO_PLASMATAG' "$ROOT/src/include/constants.h" || fail "Plasma Tag has no scenario id"
+grep -qF 'MPSCENARIO_PLASMATAG' "$ROOT/src/game/player.c" || fail "Plasma Tag does not hand out a Bowcaster or set half health"
+grep -qF 'MPSCENARIO_PLASMATAG' "$ROOT/src/game/bondgun.c" || fail "Plasma Tag does not keep the Bowcaster's ammunition full"
 grep -qF 'weapon->weaponnum == WEAPON_BOWCASTERBOLT' "$ROOT/src/game/propobj.c" || fail "the plasma bolt does not register damage on characters"
 grep -qF 'g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_INSTAGIB' "$ROOT/src/game/player.c" || fail "Instagib's spawn gun leaks into single-player missions"
-grep -qF 'g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST' "$ROOT/src/game/player.c" || fail "Plasma Tag's spawn gun leaks into single-player missions"
+grep -qF 'g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$ROOT/src/game/player.c" || fail "Plasma Tag's spawn gun leaks into single-player missions"
 grep -qF 'g_MpSetup.scenario == MPSCENARIO_INSTAGIB ? g_InstagibCharge60 : TICKS(90)' "$ROOT/port/src/raillaser.c" || fail "the Instagib charge time leaks into other scenarios"
 grep -qF 'g_LmsNetBlockSeen' "$ROOT/port/src/net/netscen.c" || fail "the LMS net block's arrival is not marked - zero lives reads as no block"
 grep -qF 'g_LmsNetBlockSeen' "$ROOT/src/game/mplayer/scenarios/lastmanstanding.inc" || fail "the LMS lives display ignores the net block marker"
@@ -417,7 +417,7 @@ grep -qF 'if (item->flags & MENUITEMFLAG_ALWAYSDISABLED) {' "$ROOT/src/game/menu
 awk '/bool mpScenarioHasFixedLoadout\(s32 scenario\)/,/^}/' "$ROOT/src/game/mplayer/scenarios.c" \
 	| grep -q 'MPSCENARIO_INSTAGIB' || fail "the fixed-loadout predicate does not cover Instagib"
 awk '/bool mpScenarioHasFixedLoadout\(s32 scenario\)/,/^}/' "$ROOT/src/game/mplayer/scenarios.c" \
-	| grep -q 'MPSCENARIO_PLASMATEST' || fail "the fixed-loadout predicate does not cover Plasma Tag"
+	| grep -q 'MPSCENARIO_PLASMATAG' || fail "the fixed-loadout predicate does not cover Plasma Tag"
 awk '/bool mpScenarioHasFixedLoadout\(s32 scenario\)/,/^}/' "$ROOT/src/game/mplayer/scenarios.c" \
 	| grep -q 'MPSCENARIO_GUNGAME' || fail "the fixed-loadout predicate does not cover Gun Game"
 grep -qF 'fixedLoadoutRestore();' "$ROOT/src/game/mplayer/scenarios.c" \

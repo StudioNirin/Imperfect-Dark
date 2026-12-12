@@ -990,7 +990,7 @@ void playerLoadDefaults(void)
 	g_Vars.currentplayer->bondactivateorreload = false;
 	g_Vars.currentplayer->isdead = false;
 
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
 		// Plasma Tag: everyone starts on half health.
 		g_Vars.currentplayer->bondhealth = 0.5f;
 	} else if (stageGetIndex(g_Vars.stagenum) == STAGEINDEX_DUEL) {
@@ -1293,7 +1293,7 @@ static void playerSpawnWeapons(void)
 
 	// Plasma Tag: a Bowcaster only. The slots were cleared in plasmaTagInit(),
 	// so there is nothing to roll from the setup either.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
 		invGiveSingleWeapon(WEAPON_BOWCASTER);
 		bgunSetAmmoQuantity(AMMOTYPE_BOWCASTER, bgunGetAmmoCapacityForWeapon(WEAPON_BOWCASTER, FUNC_PRIMARY));
 		g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = WEAPON_NONE;

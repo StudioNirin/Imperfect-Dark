@@ -106,7 +106,7 @@ static struct {
  */
 bool mpScenarioHasFixedLoadout(s32 scenario)
 {
-	return scenario == MPSCENARIO_INSTAGIB || scenario == MPSCENARIO_PLASMATEST
+	return scenario == MPSCENARIO_INSTAGIB || scenario == MPSCENARIO_PLASMATAG
 		|| scenario == MPSCENARIO_GUNGAME;
 }
 
@@ -573,8 +573,8 @@ static void plasmaTagInitNames(void)
 	if (done) return;
 	done = true;
 
-	g_MpScenarioOverviews[MPSCENARIO_PLASMATEST].name = langAddPortText("Plasma Tag\n");
-	g_MpScenarioOverviews[MPSCENARIO_PLASMATEST].shortname = langAddPortText("Plasma Tag\n");
+	g_MpScenarioOverviews[MPSCENARIO_PLASMATAG].name = langAddPortText("Plasma Tag\n");
+	g_MpScenarioOverviews[MPSCENARIO_PLASMATAG].shortname = langAddPortText("Plasma Tag\n");
 }
 
 /**
@@ -634,7 +634,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_POPACAP,
 	MPSCENARIO_INSTAGIB,
 	MPSCENARIO_LASTMANSTANDING,
-	MPSCENARIO_PLASMATEST,
+	MPSCENARIO_PLASMATAG,
 	MPSCENARIO_ZOMBIES,
 	MPSCENARIO_GUNGAME,
 	MPSCENARIO_DODGETHIS,
@@ -2010,7 +2010,7 @@ void fixedLoadoutSelfTest(void)
 	FIXED_CHECK(g_MpSetup.weapons[0] == MPWEAPON_NONE,
 			"Instagib clears the weapon slots");
 
-	scenarioSelect(MPSCENARIO_PLASMATEST);
+	scenarioSelect(MPSCENARIO_PLASMATAG);
 	FIXED_CHECK(g_MpAdvancedSetupMenuItems[3].flags & MENUITEMFLAG_ALWAYSDISABLED,
 			"Plasma Tag greys the Weapons tab");
 	FIXED_CHECK(g_MpSetup.weapons[0] == MPWEAPON_NONE,

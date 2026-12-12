@@ -772,7 +772,7 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		// Plasma Tag: same story - the slots are empty, the player's spawn
 		// hands out the Bowcaster by scenario, and the same bot flag keeps
 		// its hundred bolts from running out (give first, flag second).
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
 			botinvGiveSingleWeapon(chr, WEAPON_BOWCASTER);
 			botactGiveAmmoByType(aibot, AMMOTYPE_BOWCASTER,
 					bgunGetAmmoCapacityForWeapon(WEAPON_BOWCASTER, FUNC_PRIMARY));
@@ -909,7 +909,7 @@ u32 botPickupProp(struct prop *prop, struct chrdata *chr)
 	// taken up - what a death or a disarm leaves on the floor stays there,
 	// and no simulant walks to it.
 	if (g_Vars.normmplayerisrunning
-			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST)
+			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return 0;
@@ -1141,7 +1141,7 @@ bool botTestPropForPickup(struct prop *prop, struct chrdata *chr)
 	// taken up - what a death or a disarm leaves on the floor stays there,
 	// and no simulant walks to it.
 	if (g_Vars.normmplayerisrunning
-			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST)
+			&& (g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return false;

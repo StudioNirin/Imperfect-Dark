@@ -7,7 +7,7 @@
 - **Display name**: Challenge+ 3 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+03`
 - **Arena**: `STAGE_MP_PIPES`
-- **Scenario**: `MPSCENARIO_PLASMATEST`
+- **Scenario**: `MPSCENARIO_PLASMATAG`
 - **Description**:
     A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.
 

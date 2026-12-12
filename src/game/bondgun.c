@@ -15540,7 +15540,7 @@ void bgunTickGameplay(bool triggeron)
 		}
 
 		// Plasma Tag: the Bowcaster's ammunition, kept full.
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATEST) {
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
 			bgunSetAmmoQuantity(AMMOTYPE_BOWCASTER, bgunGetAmmoCapacityForWeapon(WEAPON_BOWCASTER, FUNC_PRIMARY));
 		}
 

@@ -465,7 +465,7 @@ struct mpconfig g_MpConfigsPlus[] = {
 		{
 			"",
 			MPOPTION_TEAMSENABLED,
-			MPSCENARIO_PLASMATEST,
+			MPSCENARIO_PLASMATAG,
 			STAGE_MP_PIPES,
 			2, 100, 400,
 			0,

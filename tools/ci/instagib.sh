@@ -38,7 +38,7 @@ grep -q 'forced-unarmed' "$BOT" || fail 'no trace on the silent unarmed equip'
 grep -q 'bot: switch chrnum' "$INV" || fail 'no trace on an inventory weapon switch'
 
 # Give, then flag, in each of the two scenario blocks.
-for scen in MPSCENARIO_INSTAGIB MPSCENARIO_PLASMATEST; do
+for scen in MPSCENARIO_INSTAGIB MPSCENARIO_PLASMATAG; do
 	awk -v scen="$scen" '
 		index($0, "scenario == " scen ") {") { inblock=1 }
 		inblock && /botactGiveAmmoByType/ && !give { give=NR }
@@ -53,10 +53,10 @@ done
 # Start Armed = Random must not hand these modes a second gun the player
 # never gets (mpGetSpawnWeapon's early return already does this for Zombies).
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
-	| grep -q 'MPSCENARIO_PLASMATEST' || fail 'Random still arms simulants in the one-gun modes'
+	| grep -q 'MPSCENARIO_PLASMATAG' || fail 'Random still arms simulants in the one-gun modes'
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 	| grep -q 'MPSCENARIO_INSTAGIB' || fail 'Instagib not in the Start Armed guard'
-grep -qF 'g_MpSetup.scenario == MPSCENARIO_PLASMATEST' "$SRC/game/propobj.c" || fail 'players can pick up dropped guns in plasma tag'
+grep -qF 'g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$SRC/game/propobj.c" || fail 'players can pick up dropped guns in plasma tag'
 pass 'source pins'
 
 # --- headless ---------------------------------------------------------------

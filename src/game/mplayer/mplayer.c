@@ -1918,7 +1918,7 @@ s32 mpGetSpawnWeapon(void)
 	if (g_Vars.normmplayerisrunning
 			&& (g_MpSetup.scenario == MPSCENARIO_ZOMBIES
 				|| g_MpSetup.scenario == MPSCENARIO_INSTAGIB
-				|| g_MpSetup.scenario == MPSCENARIO_PLASMATEST
+				|| g_MpSetup.scenario == MPSCENARIO_PLASMATAG
 				|| g_MpSetup.scenario == MPSCENARIO_GUNGAME
 				|| g_MpSetup.scenario == MPSCENARIO_DODGETHIS)) {
 		return -1;

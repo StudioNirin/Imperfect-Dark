@@ -3461,7 +3461,7 @@ s32 langpackIsCjk(void);
 #define MPSCENARIO_CAPTURETHECASE   5
 #define MPSCENARIO_INSTAGIB          6
 #define MPSCENARIO_LASTMANSTANDING   7
-#define MPSCENARIO_PLASMATEST        8
+#define MPSCENARIO_PLASMATAG         8
 #define MPSCENARIO_ZOMBIES           9
 #define MPSCENARIO_GUNGAME           10
 #define MPSCENARIO_DODGETHIS         11

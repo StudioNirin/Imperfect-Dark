@@ -64,7 +64,7 @@ grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/player.c" || fail 'player spawn not arme
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/bot.c" || fail 'bot spawn not armed by the ladder'
 grep -q 'BOTFLAG_UNLIMITEDAMMO' "$SRC/game/bot.c" || fail 'bots not given unlimited ammo'
 grep -qF 'g_MpSetup.scenario == MPSCENARIO_GUNGAME' "$SRC/game/propobj.c" || fail 'players can pick up dropped guns in gun game'
-grep -qF 'MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATEST' "$SRC/game/bot.c" || fail 'simulants can pick up dropped guns in gun game'
+grep -qF 'MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$SRC/game/bot.c" || fail 'simulants can pick up dropped guns in gun game'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/bondgun.c" || fail 'no ammo top-up tick'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/mplayer/mplayer.c" || fail 'ranking tie-break not wired'
 pass 'hand-out and progression'
