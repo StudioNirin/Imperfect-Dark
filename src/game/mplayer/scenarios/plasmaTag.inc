@@ -137,6 +137,28 @@ void plasmaTagInit(void)
  */
 void plasmaTagCalculatePlayerScore(struct mpchrconfig *mpchr, s32 mpchrnum, s32 *score, s32 *deaths)
 {
-	*score = mpchr->numpoints + mpchr->killcounts[mpchrnum];
+	s32 i;
+
+	// One point per kill: killcounts is indexed by victim, so the diagonal
+	// entry is suicides, not kills - summing it alone scored both modes on
+	// self-kills (0 for everyone who never blew themselves up). Mirror the
+	// default Combat arithmetic: enemy kills count, team kills and
+	// suicides subtract.
+	*score = mpchr->numpoints;
+
+	for (i = 0; i < MAX_MPCHRS; i++) {
+		if (i == mpchrnum) {
+			*score -= mpchr->killcounts[i];
+		} else if (g_MpSetup.options & MPOPTION_TEAMSENABLED) {
+			if (MPCHR(i)->team == mpchr->team) {
+				*score -= mpchr->killcounts[i];
+			} else {
+				*score += mpchr->killcounts[i];
+			}
+		} else {
+			*score += mpchr->killcounts[i];
+		}
+	}
+
 	*deaths = mpchr->numdeaths;
 }

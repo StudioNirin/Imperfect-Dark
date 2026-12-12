@@ -57,6 +57,15 @@ awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 	| grep -q 'MPSCENARIO_INSTAGIB' || fail 'Instagib not in the Start Armed guard'
 grep -qF 'g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$SRC/game/propobj.c" || fail 'players can pick up dropped guns in plasma tag'
+# Scores count kills per victim; killcounts[mpchrnum] alone is suicides (0-0 boards)
+for inc in plasmaTag.inc instagib.inc; do
+	awk '/CalculatePlayerScore/{on=1} on{print} on&&/^}/{exit}' "$SRC/game/mplayer/scenarios/$inc" \
+		| grep -q 'killcounts\[i\]' || fail "$inc score does not sum kills per victim"
+	if awk '/CalculatePlayerScore/{on=1} on{print} on&&/^}/{exit}' "$SRC/game/mplayer/scenarios/$inc" \
+		| grep -qF 'numpoints + mpchr->killcounts[mpchrnum]'; then
+		fail "$inc score is suicides only"
+	fi
+done
 pass 'source pins'
 
 # --- headless ---------------------------------------------------------------

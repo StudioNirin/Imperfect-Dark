@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 178 2026-12-12
+Plasma Tag and Instagib: scores now count kills instead of suicides, so the boards no longer read 0-0 and the winner at the time limit is whoever killed most.
+
 notes 177 2026-12-12
 Simulant names: a 14-character name like StormTrooper:1 no longer garbles every name after it on the stats and kill messages (and could crash doing it).
 
