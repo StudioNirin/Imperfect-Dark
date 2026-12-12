@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 183 2026-12-12
+Challenges+: a pinned challenge song that a machine does not have (missing or still locked) now falls back to that player's own music instead of breaking.
+
 notes 182 2026-12-12
 Challenges+: a challenge template can now pin its music to a specific song for the whole match.
 

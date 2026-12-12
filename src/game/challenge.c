@@ -1094,12 +1094,35 @@ void challengeApplyPlusSims(void)
 
 s32 challengePlusMusicTrack(void)
 {
+	s32 tracknum;
+
 	if (!g_ChallengeMode || g_MpChallengeIndex < 0 || g_MpChallengeIndex >= 30
 			|| g_BossFile.locktype != MPLOCKTYPE_CHALLENGE) {
 		return -1;
 	}
 
-	return g_MpPlusChallengeMusic[g_MpChallengeIndex];
+	tracknum = g_MpPlusChallengeMusic[g_MpChallengeIndex];
+
+	if (tracknum < 0) {
+		return -1;
+	}
+
+	// Fallback: this machine may not have the pinned track (a shorter track
+	// table, or the track still locked in this save). Play the player's own
+	// selection instead of indexing past the table or playing a locked song.
+	if (tracknum >= mpGetNumTracks() || !mpIsTrackUnlocked(tracknum)) {
+#ifndef PLATFORM_N64
+		static bool warned = false;
+
+		if (!warned) {
+			warned = true;
+			sysLogPrintf(LOG_WARNING, "challenge: pinned track %d not available here; using the player's own music", tracknum);
+		}
+#endif
+		return -1;
+	}
+
+	return tracknum;
 }
 
 bool challengePlusAkimboForPlayers(void)

@@ -47,7 +47,9 @@ multiple-tunes pool, changing whenever a track ends. `default` keeps that.
 Any other value is a `MUSIC_*` identifier from the `g_MpTracks` table in
 `src/game/mplayer/mplayer.c` (for example `MUSIC_MAIAN_TEARS`), and that song
 plays on every machine for the whole challenge, restarting when it ends.
-The ambient track is unaffected.
+The ambient track is unaffected. If a machine does not have that track (a
+shorter track table) or it is still locked in that save, that machine falls
+back to its own normal selection instead.
 
 ## Bonus requirement
 

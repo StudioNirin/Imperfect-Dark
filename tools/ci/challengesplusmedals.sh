@@ -277,6 +277,7 @@ pass 'bot names copied bounded from their 15-byte fields'
 # The pinned song: template -> track index -> mpChooseTrack override.
 grep -qF 's16 g_MpPlusChallengeMusic[30]' "$CFG" || fail 'per-challenge music array not generated'
 grep -qF 'challengePlusMusicTrack()' "$MP" || fail 'mpChooseTrack does not consult the challenge song'
+grep -qF 'tracknum >= mpGetNumTracks() || !mpIsTrackUnlocked(tracknum)' "$CHAL" || fail 'challenge song has no missing/locked-track fallback'
 grep -qF 'TRACK_IDS' "$ROOT/tools/ci/challengesplus_import.py" || fail 'importer does not validate Music against g_MpTracks'
 
 # --- damage-received bonus in weapon units -----------------------------------
