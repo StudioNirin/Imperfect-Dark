@@ -1902,3 +1902,24 @@ No minimum distance: by the time you're on primary the orb has
 travelled, so a just-fired exclusion would only miss the point of the
 lock. Sims never auto-aim this way (autoaimTick is the player's), and
 manual aim is untouched.
+
+## Held meshes fitted: the KAR-98 and hunting rifle in third person (2026-12-13)
+
+Both guns were the GE sniper in first person and the stock PD sniper in
+third person. The KAR-98's pack carried a verbatim dump of PD's own
+`PchrsniperrifleZ` as its Chr mesh; the hunting rifle's pack carried no
+Chr or Lod at all, so its aliases resolved to the host files. The runtime
+checks could not tell - both alias states filled and resolved either way.
+
+GE does ship a held mesh (`new/prop/chrsniperrifle`, the same 3550-triangle
+body as its view mesh in chr pose/units), so both fixes are fits of GE
+geometry into PD rest spaces, the DB-Shotgun pattern, done in dump
+coordinates by `models-custom/fit-to-pd-dump.py` (the chr/view dumps are
+the same mesh with axes permuted, verified vertex-for-vertex, which pins
+the rotation exactly): the KAR-98's Chr is the GE chr mesh fitted to
+`PchrsniperrifleZ`; the hunting rifle's Chr and Lod are its scope-less
+edited view mesh fitted to `PchrsniperrifleZ` and `GsniperlodZ`. The gates
+pin the shapes the runtime cannot distinguish - Chr face counts (3550 GE
+vs 1632 PD) and no slot-2141 dump header - and the hunting rifle's
+self-test now resolves all three spaces. DMR-392/AM-99 were checked and
+are correct: their Chr files are their edited PD body, shared.
