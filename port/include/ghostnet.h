@@ -122,7 +122,15 @@ struct ghostnetreq {
 	const char *headers;
 };
 
-_Static_assert(sizeof(struct ghostnetreq) == 5 * sizeof(void *) + 4 * sizeof(s32) + sizeof(void *),
+// The fields above are five pointers and four s32s and nothing else, so the
+// size is those plus whatever padding the s32 runs leave behind. On 32-bit
+// there is none - 36 bytes end to end. On 64-bit bodylen pads before type
+// and timeout before cancel, 8 bytes in all: one pointer's worth, which is
+// the extra term. Either way a bool creeping back in as a field changes the
+// size and trips this, which is the point of it (see above).
+_Static_assert(sizeof(struct ghostnetreq) ==
+		5 * sizeof(void *) + 4 * sizeof(s32) +
+		(sizeof(void *) == 8 ? sizeof(void *) : 0),
 		"struct ghostnetreq must lay out the same in every file that fills one in");
 
 /**
