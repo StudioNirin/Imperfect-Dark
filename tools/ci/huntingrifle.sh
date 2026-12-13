@@ -70,8 +70,8 @@ grep -E "^ERROR" "$LOG" && {
 
 # The view mesh has to resolve with model packs off, out of the table the build
 # compiled in.
-grep -qF 'huntingrifle test: ok   the view mesh is built in and resolves without a model pack' "$LOG" \
-	|| fail "the hunting rifle's mesh did not resolve with model packs off"
+grep -qF 'huntingrifle test: ok   all three meshes are built in and resolve without a model pack' "$LOG" \
+	|| fail "the hunting rifle's meshes did not resolve with model packs off"
 
 # ---------------------------------------------------------------------------
 # The firing rule: the flag, the gate that reads it, and the row that carries it.
@@ -230,7 +230,11 @@ grep -qF 'sysArgCheck("--test-huntingrifle")' "$ROOT/port/src/main.c" \
 grep -qF -- '--src ${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla' "$ROOT/CMakeLists.txt" \
 	|| fail "the build no longer compiles the hunting rifle's meshes into the executable"
 PACK=$BUILD/model-packs/hunting-rifle/xbla
-for name in PdHuntingRifleZ; do
+# All three spaces ship: the held and LOD meshes are the edited view mesh
+# fitted into their rest spaces (models-custom/hunting-rifle/make-chr.py).
+# Until 2026-12-13 only the view mesh shipped and the held alias resolved
+# to the stock PD sniper - a body held the wrong gun in third person.
+for name in PdHuntingRifleZ PdHuntingRifleChr PdHuntingRifleLod; do
 	[ -f "$PACK/$name.obj" ] || fail "$name.obj is missing from $PACK"
 	[ -f "$PACK/$name.mtl" ] || fail "$name.mtl is missing - the mesh would load untextured"
 	grep -q "^mtllib $name.mtl\$" "$PACK/$name.obj" \

@@ -275,7 +275,16 @@ for name in PdKar98Z PdKar98Chr PdKar98Lod; do
 		|| fail "$name.obj does not name its own material file"
 done
 [ -f "$PACK/textures/00_0x0E677A65.png" ] || fail "the pack is missing textures/00_0x0E677A65.png, the body's picture"
-[ -f "$PACK/textures/0fe3.png" ] || fail "the pack is missing textures/0fe3.png, the held mesh's picture"
+# The held mesh is the GE chr dump fitted into PD's chr rest space
+# (models-custom/kar98/make-pack.py), the DB-Shotgun pattern. It shipped as
+# a verbatim PD dump until 2026-12-13 - a body held the stock PD sniper in
+# third person while the first-person hand held the GE one - and a runtime
+# resolve check cannot tell the two apart, so the face count has to:
+# GE's mesh is 3550 faces, PD's own chr dump is 1632.
+[ "$(grep -c '^f ' "$PACK/PdKar98Chr.obj")" -eq 3550 ] \
+	|| fail "PdKar98Chr.obj is not the fitted GE chr mesh (3550 faces) - a body holding the KAR-98 wears the wrong gun in third person"
+grep -qF 'slot 2141' "$PACK/PdKar98Chr.obj" \
+	&& fail "PdKar98Chr.obj is the PD PchrsniperrifleZ dump again"
 
 PACK=$BUILD/model-packs/moonraker/xbla
 for name in PdMoonrakerZ PdMoonrakerLod; do
