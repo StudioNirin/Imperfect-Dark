@@ -219,6 +219,10 @@ jobs:
           # from 1.4 - ask the binary which it imports.
           zlibdll="$(objdump -p bin/pd.i686.exe | awk '/DLL Name: (zlib1|libz-1)\.dll/ { print $3; exit }')"
           test -n "$zlibdll" || { echo "::error::built without zlib"; exit 1; }
+          # Copied explicitly, like SDL2 above, name still read from the
+          # binary: the ldd pass alone missed this DLL in MINGW32 (run
+          # 49155541759) and the assert below is what caught it.
+          cp "/mingw32/bin/$zlibdll" bin/
           test -f "bin/$zlibdll" || { echo "::error::$zlibdll is missing from the package"; exit 1; }
           # See the x86_64 Windows job: winpthreads and libgcc are linked in
           # statically, so neither may come from a DLL. On 32-bit the gcc
