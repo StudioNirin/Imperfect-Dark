@@ -149,6 +149,95 @@ jobs:
           path: debug/
           retention-days: 0
 
+  # 32-bit Windows, for machines that cannot run the x86_64 build at all -
+  # 32-bit Windows installs on Atom tablets being the case in hand. Same
+  # release, extra artifact: CMake names the binary pd.i686.exe and the
+  # updater matches on VERSION_TARGET (i686-windows), so nothing in the game
+  # changes. OpenGL only, decided rather than fallen back to: there is no
+  # assumed i686 shaderc package, and the machine class this build is for is
+  # not a Vulkan target anyway - hence -DPD_VULKAN=OFF on the build line
+  # instead of a silent CMake warning.
+  build-i686-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            git
+            make
+            mingw-w64-i686-toolchain
+            mingw-w64-i686-python
+            mingw-w64-i686-SDL2
+            mingw-w64-i686-sdl3
+            mingw-w64-i686-zlib
+            mingw-w64-i686-cmake
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Name the branch for the version string
+        run: |
+          git config --global --add safe.directory "$(pwd)"
+          git checkout -B "$MOD_BRANCH"
+      - name: Build pd.i686.exe
+        run: cmake -G"Unix Makefiles" -Bbuild -DUPDATE_CHANNEL="$UPDATE_CHANNEL" -DPD_VULKAN=OFF . && cmake --build build -j
+      - name: Prepare artifact for packaging
+        run: |
+          mkdir -p bin/data
+          cp build/pd.i686.exe bin/
+          # See the x86_64 Windows job: taken from the binary, anything
+          # outside /mingw32 ships with Windows already.
+          ldd bin/pd.i686.exe | awk '/=> \/mingw32/ { print $3 }' | sort -u | xargs -r cp -t bin/
+          # See the x86_64 Windows job: MSYS2's SDL2 is the sdl2-compat shim,
+          # which loads SDL3.dll, and ldd does not walk that edge. From
+          # /mingw32 - 64-bit DLLs beside a 32-bit exe will not start.
+          cp /mingw32/bin/SDL3.dll /mingw32/bin/libiconv-2.dll bin/
+          for dll in SDL2.dll SDL3.dll libiconv-2.dll; do
+            test -f "bin/$dll" || { echo "::error::$dll is missing from the package"; exit 1; }
+          done
+          # See the x86_64 Windows job: zlib1.dll through 1.3, libz-1.dll
+          # from 1.4 - ask the binary which it imports.
+          zlibdll="$(objdump -p bin/pd.i686.exe | awk '/DLL Name: (zlib1|libz-1)\.dll/ { print $3; exit }')"
+          test -n "$zlibdll" || { echo "::error::built without zlib"; exit 1; }
+          test -f "bin/$zlibdll" || { echo "::error::$zlibdll is missing from the package"; exit 1; }
+          # See the x86_64 Windows job: winpthreads and libgcc are linked in
+          # statically, so neither may come from a DLL. On 32-bit the gcc
+          # runtime is libgcc_s_dw2-1.dll, which the libgcc_s pattern catches.
+          if objdump -p bin/pd.i686.exe | grep -qi -E 'DLL Name: (libwinpthread|libgcc_s)'; then
+            echo "::error::pd.i686.exe imports winpthreads or libgcc from a DLL"; exit 1
+          fi
+          # Ghost Trials talks to the server through WinHTTP: the import's
+          # presence is the check, as in the x86_64 job.
+          objdump -p bin/pd.i686.exe | grep -qi 'DLL Name: WINHTTP' \
+            || { echo "::error::built without WinHTTP - ghost server support is missing"; exit 1; }
+          # The DWARF ships beside the release as pd.i686-windows.exe.debug,
+          # not inside what Check for Updates downloads - see the x86_64 job.
+          mkdir -p debug
+          objcopy --only-keep-debug bin/pd.i686.exe debug/pd.i686.exe.debug
+          objcopy --strip-debug --add-gnu-debuglink=debug/pd.i686.exe.debug bin/pd.i686.exe
+          cp README.md LICENSE bin/
+          cp -a docs bin/
+          cp -a assets bin/
+          touch bin/data/put_your_rom_here.txt
+          mkdir -p bin/added-content
+          touch bin/added-content/put_goldeneye_rom_and_xbla_releases_here.txt
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd-imperfect-dark-i686-windows
+          path: bin/
+          retention-days: 0
+      - name: Upload debug info
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd-imperfect-dark-i686-windows-debug
+          path: debug/
+          retention-days: 0
+
   build-x86_64-linux:
     # 22.04, not ubuntu-latest: the binary is dynamically linked against the
     # builder's glibc, and 24.04 would refuse to start on anything older.
@@ -224,7 +313,7 @@ jobs:
 
   publish:
     runs-on: ubuntu-latest
-    needs: [ build-x86_64-windows, build-x86_64-linux ]
+    needs: [ build-x86_64-windows, build-i686-windows, build-x86_64-linux ]
     permissions:
       contents: write
     steps:
@@ -241,12 +330,15 @@ jobs:
           chmod +x pd-imperfect-dark-x86_64-linux/pd.x86_64
           tar czf ../ci-release/pd-imperfect-dark-x86_64-linux.tar.gz pd-imperfect-dark-x86_64-linux
           zip -r ../ci-release/pd-imperfect-dark-x86_64-windows.zip pd-imperfect-dark-x86_64-windows
+          zip -r ../ci-release/pd-imperfect-dark-i686-windows.zip pd-imperfect-dark-i686-windows
           popd
           # The shipped character content, as a small archive Check for
           # Updates can add to an existing install. updateWantAsset() in
           # update.c writes its assets/ entries.
           (cd ci-artifacts/pd-imperfect-dark-x86_64-windows && \
             zip -q -r ../../ci-release/pd-assets-x86_64-windows.zip assets)
+          (cd ci-artifacts/pd-imperfect-dark-i686-windows && \
+            zip -q -r ../../ci-release/pd-assets-i686-windows.zip assets)
           (cd ci-artifacts/pd-imperfect-dark-x86_64-linux && \
             zip -q -r ../../ci-release/pd-assets-x86_64-linux.zip assets)
 
@@ -261,12 +353,14 @@ jobs:
         run: |
           set -eu
           cp ci-artifacts/pd-imperfect-dark-x86_64-windows/pd.x86_64.exe ci-release/pd.x86_64-windows.exe
+          cp ci-artifacts/pd-imperfect-dark-i686-windows/pd.i686.exe       ci-release/pd.i686-windows.exe
           cp ci-artifacts/pd-imperfect-dark-x86_64-linux/pd.x86_64         ci-release/pd.x86_64-linux
 
           # The debug info the Windows and Linux builds were stripped of, for
           # symbolising a crash report from this build. Release assets only:
           # update.txt below names the binaries, so no game ever downloads them.
           cp ci-artifacts/pd-imperfect-dark-x86_64-windows-debug/pd.x86_64.exe.debug ci-release/pd.x86_64-windows.exe.debug
+          cp ci-artifacts/pd-imperfect-dark-i686-windows-debug/pd.i686.exe.debug       ci-release/pd.i686-windows.exe.debug
           cp ci-artifacts/pd-imperfect-dark-x86_64-linux-debug/pd.x86_64.debug       ci-release/pd.x86_64-linux.debug
 
           # The patch notes, beside the manifest. Check for Updates fetches
@@ -304,7 +398,7 @@ jobs:
           {
             echo "version $VERSION"
             echo "commit $COMMIT"
-            for target in x86_64-windows.exe x86_64-linux; do
+            for target in x86_64-windows.exe i686-windows.exe x86_64-linux; do
               file="pd.$target"
               # The target string is the file name without the .exe, which is
               # part of the name Windows needs and not part of the platform.
@@ -313,7 +407,7 @@ jobs:
               size="$(stat -c%s "ci-release/$file")"
               echo "build $name $file $sha $size"
             done
-            for target in x86_64-windows x86_64-linux; do
+            for target in x86_64-windows i686-windows x86_64-linux; do
               file="pd-assets-$target.zip"
               sha="$(sha256sum "ci-release/$file" | cut -d" " -f1)"
               size="$(stat -c%s "ci-release/$file")"
@@ -338,7 +432,9 @@ jobs:
               --title "Imperfect Dark $VER" \
               --notes "Perfect Dark with jump, a combat roll, melee combos, a third person camera, up to 80 simulants, a spectator camera, screenshots and video recording.
 
-          You need your own Perfect Dark \`ntsc-final\` ROM — see README.md inside the download for where it goes."
+          You need your own Perfect Dark \`ntsc-final\` ROM — see README.md inside the download for where it goes.
+
+          The pd-i686-windows download is a 32-bit, OpenGL-only build for 32-bit Windows machines such as Atom tablets: on a 2 GB machine start with low simulant counts and low video settings."
           gh release upload --clobber "$VER" ci-release/*
 
       # The rolling build. The tag is moved rather than added to, so the
@@ -361,6 +457,6 @@ jobs:
           # The release page says what the build brings: the newest patch
           # notes entries, the same lines Check for Updates shows in game.
           if [ -f patchnotes.txt ]; then
-            sh tools/patchnotes-md.sh patchnotes.txt "Automatic build of the latest \`imperfect-dark\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM - see README.md inside the download." 5 > dev-notes.md
+            sh tools/patchnotes-md.sh patchnotes.txt "Automatic build of the latest \`imperfect-dark\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM - see README.md inside the download. The pd-i686-windows download is a 32-bit, OpenGL-only build for 32-bit Windows machines such as Atom tablets: on a 2 GB machine start with low simulant counts and low video settings." 5 > dev-notes.md
             gh release edit imperfect-dark-dev --notes-file dev-notes.md
           fi
