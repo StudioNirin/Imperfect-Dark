@@ -638,8 +638,9 @@ void huntingrifleSelfTest(void)
 	HUNTINGRIFLE_CHECK(g_ModelStates[MODEL_PD_HUNTINGRIFLE].scale == g_ModelStates[MODEL_CHRSNIPERRIFLE].scale,
 			"and it keeps the sniper's own scale");
 	HUNTINGRIFLE_CHECK(g_EmbeddedModelNumFiles > 0
-			&& modelpackFindN64(viewalias) != NULL,
-			"the view mesh is built in and resolves without a model pack");
+			&& modelpackFindN64(viewalias) != NULL && modelpackFindN64(chralias) != NULL
+			&& modelpackFindN64(lodalias) != NULL,
+			"all three meshes are built in and resolve without a model pack");
 
 	// Simulants: AICANUSE for the third-person pose, and a preference row.
 	HUNTINGRIFLE_CHECK((gun->flags & WEAPONFLAG_AICANUSE) != 0 && weaponHost(WEAPON_HUNTINGRIFLE) == WEAPON_HUNTINGRIFLE,

@@ -10,8 +10,12 @@ into the executable by the build (see the last section).
 ## What is here
 
 The GE sniper comes as a single view mesh (`G...Z` - the first-person gun; the
-GE dump has no held or LOD mesh of its own, and the hunting rifle's held/floor
-and LOD fall back to the stock sniper's files, which are always present):
+GE dump's held mesh (`prop/chrsniperrifle`) is the same body in chr pose, but
+with the scope on. The hunting rifle's held/floor and LOD meshes are this
+folder's scope-less edit fitted into PD's chr and lod rest spaces by
+`make-chr.py` (2026-12-13); before that only the view mesh shipped and the
+held alias resolved to the stock sniper's files, so a body held the PD sniper
+in third person:
 
 | Part | Working export | Stock dump | Groups |
 | --- | --- | --- | --- |
@@ -91,3 +95,9 @@ is selected: the weapon's row will register the alias over the sniper's files
 and the mesh is served from the compiled-in table, the same way the KAR-98's
 is (port/src/gemodels.c). See the KAR-98 section of
 `CLAUDE-notes/weapons.md` for the pattern the weapon's row will follow.
+
+`make-chr.py` then fits that shipped view mesh into the held and LOD rest
+spaces (`PdHuntingRifleChr`, `PdHuntingRifleLod`) with
+`models-custom/fit-to-pd-dump.py`; run it after `make-pack.py` whenever the
+view edit changes. The KAR-98's held mesh is the same pattern from the GE
+chr dump (`models-custom/kar98/`).
