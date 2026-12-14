@@ -970,7 +970,7 @@ bool modCanAkimbo(s32 weaponnum)
 	if (WEAPON_IS_FORK(weaponnum)) {
 		return weaponnum == WEAPON_PLASMAPISTOL
 			|| weaponnum == WEAPON_BOWCASTER
-			|| weaponnum == WEAPON_GESHOTGUN;
+			|| weaponnum == WEAPON_DBSHOTGUN;
 	}
 #endif
 

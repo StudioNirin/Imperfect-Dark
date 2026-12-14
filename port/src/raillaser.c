@@ -477,8 +477,8 @@ void raillaserSelfTest(void)
 	// Its own row is still where it was; what comes after it is this fork's
 	// newest gun, whatever that is this week, so the check is that the list runs
 	// on past it rather than that it ends there (dmr392.c pins the last row).
-	RAILLASER_CHECK(NUM_MPWEAPONS > MPWEAPON_GESHOTGUN
-			&& g_MpWeapons[MPWEAPON_GESHOTGUN].weaponnum == WEAPON_GESHOTGUN,
+	RAILLASER_CHECK(NUM_MPWEAPONS > MPWEAPON_DBSHOTGUN
+			&& g_MpWeapons[MPWEAPON_DBSHOTGUN].weaponnum == WEAPON_DBSHOTGUN,
 			"and the list still holds the DB-Shotgun's row as the rows after it grow");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_RAILLASER].priammotype == AMMOTYPE_RAIL, "its hand-out names the Rail-Laser's ammunition");
 

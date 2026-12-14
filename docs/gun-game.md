@@ -11,7 +11,7 @@ gun (gadgets, explosions, falls, falls onto something) never advance anyone.
 The ladder lives in one place, `g_GunGameLadder` in
 `src/game/mplayer/scenarios.c`, as a `static const` array of `WEAPON_*` ids,
 bottom to top: Falcon 2, Plasma Pistol, Magsec 4, Hunting Rifle, Bowcaster,
-DB Shotgun (`WEAPON_GESHOTGUN`), DMR-392, Devastator, Battle Rifle, AM-99,
+DB Shotgun (`WEAPON_DBSHOTGUN`), DMR-392, Devastator, Battle Rifle, AM-99,
 Moonrailer (`WEAPON_RAILLASER`), Shock Rifle, Shotgun, Plasma Pistol again,
 then the unarmed punch. The last row must be `WEAPON_UNARMED`; the mode
 refuses to run sensibly otherwise. Editing the weapon order is a one-file

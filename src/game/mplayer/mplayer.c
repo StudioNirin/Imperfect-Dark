@@ -418,7 +418,7 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// unlock feature. It fires the existing shotgun ammunition and wears the
 	// alias model state, which falls back to FILE_GSHOTGUN until the pack's
 	// mesh is loaded. Its two-round magazine is a crate's hand-out of sixteen.
-	/*0x54*/ { WEAPON_GESHOTGUN,         AMMOTYPE_SHOTGUN,     16,  0, 0, 1, 0,                   MODEL_PD_GESHOTGUN,     256 },
+	/*0x54*/ { WEAPON_DBSHOTGUN,         AMMOTYPE_SHOTGUN,     16,  0, 0, 1, 0,                   MODEL_PD_DBSHOTGUN,     256 },
 	// The DMR-392, appended like the four above. Its own rounds (AMMOTYPE_DMR,
 	// bondgun.c): fifteen in the magazine and seventy-five in reserve, so the
 	// row's hand-out is the whole reserve and bgunGetSpawnAmmoQuantity() caps
@@ -7190,7 +7190,7 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 3
 			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 4
 			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 6
 			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 7
 			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 8
 			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 9 : NUM_MPWEAPONS - 10;
@@ -7216,8 +7216,8 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 			g_MpWeaponSetRandomFilters[MPWEAPON_SHOCKRIFLE] = 1;
 		}
 
-		if (version < MPSETUP_VERSION_GESHOTGUN) {
-			g_MpWeaponSetRandomFilters[MPWEAPON_GESHOTGUN] = 1;
+		if (version < MPSETUP_VERSION_DBSHOTGUN) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_DBSHOTGUN] = 1;
 		}
 
 		if (version < MPSETUP_VERSION_DMR392) {
@@ -7443,7 +7443,7 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 3
 			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 4
 			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 6
 			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 7
 			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 8
 			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 9 : NUM_MPWEAPONS - 10;

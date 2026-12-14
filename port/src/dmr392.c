@@ -260,7 +260,7 @@ void dmr392SelfTest(void)
 	DMR_CHECK((s32) g_ModelStates[MODEL_PD_DMR392].fileid != gun->hi_model
 			&& (s32) g_ModelStates[MODEL_PD_DMR392].fileid != gun->lo_model,
 			"the held mesh is its own file, in its own rest space");
-	DMR_CHECK(MODEL_PD_DMR392 == MODEL_PD_GESHOTGUN + 1 && MODEL_PD_DMR392 < MODEL_REMAKE_FIRST,
+	DMR_CHECK(MODEL_PD_DMR392 == MODEL_PD_DBSHOTGUN + 1 && MODEL_PD_DMR392 < MODEL_REMAKE_FIRST,
 			"the model state is the next one after the DB-Shotgun's and below the remake's");
 	DMR_CHECK(playermgrGetModelOfWeapon(WEAPON_DMR392) == MODEL_PD_DMR392,
 			"a body holding it holds the alias model, not nothing");
@@ -356,11 +356,11 @@ void dmr392SelfTest(void)
 	}
 
 	savebufferClear(&written);
-	mpsetupfileSaveWad(&written, MPSETUP_VERSION_GESHOTGUN);
+	mpsetupfileSaveWad(&written, MPSETUP_VERSION_DBSHOTGUN);
 	savebufferClear(&readback);
 	memcpy(readback.bytes, written.bytes, MPSETUP_BLOCKSIZE);
 	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
-	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_GESHOTGUN);
+	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_DBSHOTGUN);
 
 	{
 		bool shifted = false;

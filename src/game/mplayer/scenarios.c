@@ -72,7 +72,7 @@ static const u8 g_GunGameLadder[] = {
 	WEAPON_MAGSEC4,        // 3  smg
 	WEAPON_HUNTINGRIFLE,   // 4  hunting rifle
 	WEAPON_BOWCASTER,      // 5  bowcaster
-	WEAPON_GESHOTGUN,      // 6  DB Shotgun
+	WEAPON_DBSHOTGUN,      // 6  DB Shotgun
 	WEAPON_DMR392,         // 7  DMR
 	WEAPON_DEVASTATOR,     // 8  devastator
 	WEAPON_BATTLERIFLE,    // 9  battle rifle
@@ -2028,7 +2028,7 @@ void fixedLoadoutSelfTest(void)
 	// survivor pair, keeps the Weapons tab open, and hands the player's own
 	// slots back on leaving - the same revert as the two fixed modes.
 	scenarioSelect(MPSCENARIO_ZOMBIES);
-	FIXED_CHECK(mpLoadoutWeaponNum(0) == WEAPON_GESHOTGUN && mpLoadoutWeaponNum(1) == WEAPON_FALCON2_SCOPE,
+	FIXED_CHECK(mpLoadoutWeaponNum(0) == WEAPON_DBSHOTGUN && mpLoadoutWeaponNum(1) == WEAPON_FALCON2_SCOPE,
 			"Zombies seeds the survivor pair in slots 1 and 2");
 	FIXED_CHECK(!(g_MpAdvancedSetupMenuItems[3].flags & MENUITEMFLAG_ALWAYSDISABLED),
 			"Zombies keeps the Weapons tab open");

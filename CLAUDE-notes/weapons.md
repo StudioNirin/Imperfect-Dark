@@ -724,7 +724,7 @@ does: its second `ammos` row means the question answers `AMMOTYPE_SHOCKORB`.
 
 ## The DB-Shotgun, and its model pack (2026-11-22)
 
-`WEAPON_GESHOTGUN` (0x8c) is a fourth gun of this fork's own, appended after
+`WEAPON_DBSHOTGUN` (0x8c) is a fourth gun of this fork's own, appended after
 `WEAPON_SHOCKORB`. It is the GoldenEye shotgun's mesh fitted to the stock PD
 Shotgun's spaces (`models-custom/db-shotgun/db-shotgun-game.obj`, 2398 vertices
 / 2728 faces, groups `node0`, `part1_if1`, `part2`, six `bean_N_0x...`
@@ -747,7 +747,7 @@ checks readiness and deducts, and a simulant's gate and deduction call it too
 (`bot.c`, `chraction.c`), so a bot's double costs what a player's does.
 `hand->dbshotgunShotClip` carries the pre-deduction clip from `bondgun.c` to
 `prop.c`, which runs later in the frame with the rounds already spent. The Model
-state `MODEL_PD_GESHOTGUN = MODEL_PD_RAILLASER + 1` is filled by
+state `MODEL_PD_DBSHOTGUN = MODEL_PD_RAILLASER + 1` is filled by
 `dbShotgunModelsRefresh()` at startup and again after a mod swap empties every
 alias slot.
 
@@ -801,7 +801,7 @@ mesh cannot be correct in both, which is why a third-person DB-Shotgun once
 pointed into the air while first person was fine. Following the Rail-Laser's
 two-alias pattern, `dbShotgunModelsRefresh()` registers `PpdDbShotgunZ` over
 `FILE_GSHOTGUN` for `hi_model`/`lo_model` and `PpdDbShotgunChr` over
-`FILE_PCHRSHOTGUN` for `g_ModelStates[MODEL_PD_GESHOTGUN]`.
+`FILE_PCHRSHOTGUN` for `g_ModelStates[MODEL_PD_DBSHOTGUN]`.
 
 Both OBJs come from the same Blender export through
 `models-custom/db-shotgun/fit-to-pd.py`, which is the last step of a three-script
@@ -1451,7 +1451,7 @@ Simulator's row appends one bit to the curated random list, so both readers weig
 
 **Two gates that assumed the DB-Shotgun was last.** Adding a row broke them, in
 the useful way: `raillaserSelfTest()` asserted `NUM_MPWEAPONS ==
-MPWEAPON_GESHOTGUN + 1` and `dbShotgunSelfTest()` asserted its own row *is* the
+MPWEAPON_DBSHOTGUN + 1` and `dbShotgunSelfTest()` asserted its own row *is* the
 last one. Both now assert what stays true as rows grow, and `geguns.c`'s
 static assert on the fork's appended rows counts five where it counted four. Two
 CI pins named the newest id literally (`shock.sh`, `dbshotgun.sh`) while their own

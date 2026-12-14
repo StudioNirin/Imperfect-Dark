@@ -191,7 +191,7 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// sit inside the hundred-shell shotgun reserve, and the two-round clip
 	// reloads in the shotgun's six seconds with partial delays allowed. It hosts
 	// itself, so botinvScoreWeapon() reads this row rather than a borrowed case.
-	[WEAPON_GESHOTGUN]           = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_PISTOL,         18,            18,   8,  8,  6, 1 },
+	[WEAPON_DBSHOTGUN]           = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_PISTOL,         18,            18,   8,  8,  6, 1 },
 	// The DMR-392 is the AR34's frame with a precise single shot, so it gets
 	// the AR34's scores and distances rather than the sniper's. A bot's shoot
 	// interval comes from unk24 + unk25 (16 ticks) and its clip is fifteen.
@@ -687,7 +687,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			if (chr->aibot->config->type == BOTTYPE_BOOMSTICK) {
 				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
 					score1 = extra + 300;
-				} else if (weaponHost(weaponnum) == WEAPON_GESHOTGUN) {
+				} else if (weaponHost(weaponnum) == WEAPON_DBSHOTGUN) {
 					score1 = extra + 299;
 				}
 			} else if (chr->aibot->config->type == BOTTYPE_ROCKET) {
@@ -780,7 +780,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 					&& !zombiesIsInfected(chr)) {
 				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
 					score1 = extra + 400;
-				} else if (weaponHost(weaponnum) == WEAPON_GESHOTGUN) {
+				} else if (weaponHost(weaponnum) == WEAPON_DBSHOTGUN) {
 					score1 = extra + 399;
 				}
 			}

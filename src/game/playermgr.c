@@ -868,14 +868,14 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		// (invitem_shockrifle), until the gun has a model of its own.
 		model = MODEL_CHRAR34;
 		break;
-	case WEAPON_GESHOTGUN:
+	case WEAPON_DBSHOTGUN:
 #ifndef PLATFORM_N64
 		// The DB-Shotgun's own state, filled by dbShotgunModelsRefresh() from
 		// the PpdDbShotgunZ alias over FILE_GSHOTGUN. Its fileid falls back to
 		// the stock PD Shotgun's file until the alias exists, so this answer is
 		// always a loaded model; the stock Shotgun's own answer below is not
 		// touched. The MP row names the same state as the floor copy.
-		model = MODEL_PD_GESHOTGUN;
+		model = MODEL_PD_DBSHOTGUN;
 #else
 		model = MODEL_CHRSHOTGUN;
 #endif

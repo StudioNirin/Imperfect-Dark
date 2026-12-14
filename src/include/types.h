@@ -2535,7 +2535,7 @@ struct hand {
 	// DB-Shotgun (port/src/dbshotgun.c): the clip still held when the shot was
 	// decided. Captured before bondgun.c deducts the two rounds of a full
 	// double, because handsTickAttack() creates the pellets later in the frame
-	// with the clip already spent. Only read for WEAPON_GESHOTGUN.
+	// with the clip already spent. Only read for WEAPON_DBSHOTGUN.
 	s32 dbshotgunShotClip;
 
 	// DB-Shotgun: the double's body copy, queued by the shot and started

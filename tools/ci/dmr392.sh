@@ -165,7 +165,7 @@ grep -qF '8, // clip size' "$ROOT/src/game/invitems.c" \
 	|| fail "the stock sniper's eight-round clip was changed"
 grep -qF '{ 400,          0, -2 }, // AMMOTYPE_RIFLE' "$ROOT/src/game/bondgun.c" \
 	|| fail "the shared rifle pool was resized for the DMR-392"
-grep -qF '#define MODEL_PD_DMR392             (MODEL_PD_GESHOTGUN + 1)' "$ROOT/src/include/constants.h" \
+grep -qF '#define MODEL_PD_DMR392             (MODEL_PD_DBSHOTGUN + 1)' "$ROOT/src/include/constants.h" \
 	|| fail "the model state is not the one after the DB-Shotgun's"
 grep -qF '_Static_assert(MODEL_PD_DMR392 < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the DMR-392's model state below the remake's models"

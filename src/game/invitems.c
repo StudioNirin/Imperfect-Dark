@@ -4907,7 +4907,7 @@ void shockInitNames(void)
 }
 
 /**
- * The DB-Shotgun (WEAPON_GESHOTGUN): the GE shotgun's mesh fitted to the stock
+ * The DB-Shotgun (WEAPON_DBSHOTGUN): the GE shotgun's mesh fitted to the stock
  * PD Shotgun's space, but no part of the GoldenEye release is needed to fire
  * it. Its two functions are clones of the PD Shotgun's, with two deliberate
  * differences. The secondary drops FUNCFLAG_BURST2: the engine's two-frame
@@ -4925,7 +4925,7 @@ void shockInitNames(void)
  * untouched, so it keeps the stock model.
  */
 
-struct weaponfunc_shootsingle invfunc_geshotgun_single = {
+struct weaponfunc_shootsingle invfunc_dbshotgun_single = {
 	INVENTORYFUNCTYPE_SHOOT_SINGLE,
 	L_GUN_089, // name: replaced by "Single Blast" in dbShotgunInitNames
 	0, // unused
@@ -4947,7 +4947,7 @@ struct weaponfunc_shootsingle invfunc_geshotgun_single = {
 	1, // penetration
 };
 
-struct weaponfunc_shootsingle invfunc_geshotgun_double = {
+struct weaponfunc_shootsingle invfunc_dbshotgun_double = {
 	INVENTORYFUNCTYPE_SHOOT_SINGLE,
 	L_GUN_105, // name: replaced by "Double Blast" in dbShotgunInitNames
 	0, // unused
@@ -4972,7 +4972,7 @@ struct weaponfunc_shootsingle invfunc_geshotgun_double = {
 	1, // penetration
 };
 
-struct inventory_ammo invammo_geshotgun = {
+struct inventory_ammo invammo_dbshotgun = {
 	AMMOTYPE_SHOTGUN,
 	CASING_SHOTGUN,
 	2, // clip size: the DB-Shotgun's two-round magazine, not the PD Shotgun's nine
@@ -4980,15 +4980,15 @@ struct inventory_ammo invammo_geshotgun = {
 	AMMOFLAG_INCREMENTALRELOAD, // flags
 };
 
-struct weapon invitem_geshotgun = {
+struct weapon invitem_dbshotgun = {
 	FILE_GSHOTGUN, // hi model: replaced by the PpdDbShotgunZ alias at startup
 	FILE_GSHOTGUN, // lo model: the alias serves both looks
 	invanim_shotgun_singleshot, // equip animation
 	NULL, // unequip animation
 	NULL, // pritosec animation
 	NULL, // sectopri animation
-	{ &invfunc_geshotgun_single, &invfunc_geshotgun_double }, // functions
-	&invammo_geshotgun, // pri ammo
+	{ &invfunc_dbshotgun_single, &invfunc_dbshotgun_double }, // functions
+	&invammo_dbshotgun, // pri ammo
 	NULL, // sec ammo
 	&invaimsettings_default,
 	1, // muzzlez
@@ -5131,11 +5131,11 @@ void dbShotgunInitNames(void)
 		done = true;
 
 		name = langAddPortText("DB-Shotgun\n");
-		g_Weapons[WEAPON_GESHOTGUN]->name = name;
-		g_Weapons[WEAPON_GESHOTGUN]->shortname = name;
+		g_Weapons[WEAPON_DBSHOTGUN]->name = name;
+		g_Weapons[WEAPON_DBSHOTGUN]->shortname = name;
 
-		invfunc_geshotgun_single.base.base.name = langAddPortText("Single Blast\n");
-		invfunc_geshotgun_double.base.base.name = langAddPortText("Double Blast\n");
+		invfunc_dbshotgun_single.base.base.name = langAddPortText("Single Blast\n");
+		invfunc_dbshotgun_double.base.base.name = langAddPortText("Double Blast\n");
 	}
 }
 
@@ -7963,7 +7963,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_BOWCASTERBOLT    ] = &invitem_bowcasterbolt,
 	[WEAPON_SHOCKRIFLE       ] = &invitem_shockrifle,
 	[WEAPON_SHOCKORB         ] = &invitem_shockorb,
-	[WEAPON_GESHOTGUN        ] = &invitem_geshotgun,
+	[WEAPON_DBSHOTGUN        ] = &invitem_dbshotgun,
 	[WEAPON_DMR392           ] = &invitem_dmr392,
 	[WEAPON_AM99             ] = &invitem_am99,
 	[WEAPON_KAR98            ] = &invitem_kar98,

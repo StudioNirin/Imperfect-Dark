@@ -63,7 +63,7 @@ _Static_assert(MODEL_GE_FIRST + NUM_GE_WEAPONS <= MODEL_REMAKE_FIRST,
 // range's end is what both of them depend on and the version moves the base.
 _Static_assert(MODEL_PD_RAILLASER < MODEL_REMAKE_FIRST,
 		"and this fork's own state, after GoldenEye's and before the remake's");
-_Static_assert(MODEL_PD_GESHOTGUN < MODEL_REMAKE_FIRST,
+_Static_assert(MODEL_PD_DBSHOTGUN < MODEL_REMAKE_FIRST,
 		"and the DB-Shotgun's state, one past the Moonrailer's and still before the remake's");
 _Static_assert(MODEL_PD_DMR392 < MODEL_REMAKE_FIRST,
 		"and the DMR-392's state, one past the DB-Shotgun's and still before the remake's");

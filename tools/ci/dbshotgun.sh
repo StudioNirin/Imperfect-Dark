@@ -159,11 +159,11 @@ grep -qF 'if (count >= 2 && bestindex != -1)' "$ROOT/src/game/propsnd.c" \
 # field after it, so both readers and the writer must weigh the new version or
 # a file comes back one bit short.
 # ---------------------------------------------------------------------------
-between=$(grep -cF 'version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS' "$ROOT/src/game/mplayer/mplayer.c")
+between=$(grep -cF 'version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS' "$ROOT/src/game/mplayer/mplayer.c")
 if [ "$between" -lt 2 ]; then
 	fail "only $between of the 2 curated-list widths weigh the DB-Shotgun's version, so a saved set is read shifted"
 fi
-grep -qF '#define MPSETUP_VERSION_GESHOTGUN 10' "$ROOT/src/include/constants.h" \
+grep -qF '#define MPSETUP_VERSION_DBSHOTGUN 10' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the DB-Shotgun's bit"
 grep -qF '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' "$ROOT/src/include/constants.h" \
 	|| fail "there is no saved-setup version for the four-bit difficulty field"
@@ -195,26 +195,26 @@ grep -qF -- 'state->fileid = (u16) chrfileid;' "$ROOT/port/src/dbshotgun.c" \
 	|| fail "the held model state still reads the first-person file - the gun will point up in a chr's hand"
 grep -qF -- '->hi_model = (u16) viewfileid;' "$ROOT/port/src/dbshotgun.c" \
 	|| fail "the first-person rows no longer use the viewmodel alias"
-grep -qF 'MODEL_PD_GESHOTGUN          (MODEL_PD_RAILLASER + 1)' "$ROOT/src/include/constants.h" \
+grep -qF 'MODEL_PD_DBSHOTGUN          (MODEL_PD_RAILLASER + 1)' "$ROOT/src/include/constants.h" \
 	|| fail "the model state is not the one after the Moonrailer's"
-grep -qF '_Static_assert(MODEL_PD_GESHOTGUN < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
+grep -qF '_Static_assert(MODEL_PD_DBSHOTGUN < MODEL_REMAKE_FIRST' "$ROOT/port/src/geguns.c" \
 	|| fail "nothing keeps the DB-Shotgun's model state below the remake's models"
-awk '/case WEAPON_GESHOTGUN:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_PD_GESHOTGUN' \
+awk '/case WEAPON_DBSHOTGUN:/,/break;/' "$ROOT/src/game/playermgr.c" | grep -qF 'MODEL_PD_DBSHOTGUN' \
 	|| fail "a body holds the DB-Shotgun in no model at all"
-grep -qF '[WEAPON_GESHOTGUN        ] = &invitem_geshotgun' "$ROOT/src/game/invitems.c" \
+grep -qF '[WEAPON_DBSHOTGUN        ] = &invitem_dbshotgun' "$ROOT/src/game/invitems.c" \
 	|| fail "the weapon table has no DB-Shotgun row"
-awk '/^struct weapon invitem_geshotgun = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
-	|| fail "the geshotgun row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
-grep -qF '[WEAPON_GESHOTGUN]' "$ROOT/src/game/botinv.c" \
+awk '/^struct weapon invitem_dbshotgun = \{/,/^\};/' "$ROOT/src/game/invitems.c" | grep -qF 'SFX_PICKUP_GUN, // pickup sound' \
+	|| fail "the dbshotgun row's pickup sound is not SFX_PICKUP_GUN: with it unset the picker hears the keycard chirp (weaponPlayPickupSound's past-Psychosis fallback)"
+grep -qF '[WEAPON_DBSHOTGUN]' "$ROOT/src/game/botinv.c" \
 	|| fail "a simulant has no preference row for the DB-Shotgun"
-grep -qF '{ WEAPON_GESHOTGUN,         AMMOTYPE_SHOTGUN' "$ROOT/src/game/mplayer/mplayer.c" \
+grep -qF '{ WEAPON_DBSHOTGUN,         AMMOTYPE_SHOTGUN' "$ROOT/src/game/mplayer/mplayer.c" \
 	|| fail "the Combat Simulator has no DB-Shotgun row"
 
 # The secondary must not be the engine's two-frame burst: that would be two
 # shots of six over two frames, not one shot of twelve. Read the row, with its
 # own explanation stripped first.
-ROW=$(awk '/^struct weaponfunc_shootsingle invfunc_geshotgun_double = \{/,/^\};/' "$ROOT/src/game/invitems.c")
-[ -n "$ROW" ] || fail "invfunc_geshotgun_double is missing from invitems.c"
+ROW=$(awk '/^struct weaponfunc_shootsingle invfunc_dbshotgun_double = \{/,/^\};/' "$ROOT/src/game/invitems.c")
+[ -n "$ROW" ] || fail "invfunc_dbshotgun_double is missing from invitems.c"
 echo "$ROW" | sed 's://.*::' | grep -qF 'FUNCFLAG_BURST2' \
 	&& fail "the secondary is a two-frame burst, so a double is two shots of six rather than one of twelve"
 

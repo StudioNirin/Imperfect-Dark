@@ -23,7 +23,7 @@
 #ifndef PLATFORM_N64
 
 /**
- * The DB-Shotgun (WEAPON_GESHOTGUN) is a fourth gun of this fork's own, but
+ * The DB-Shotgun (WEAPON_DBSHOTGUN) is a fourth gun of this fork's own, but
  * unlike the Rail-Laser it needs no GoldenEye release. Its mesh is the GE
  * shotgun's fitted to the stock PD Shotgun's spaces, carried in a model pack.
  * A gun has two of those spaces and they are not the same: the first-person
@@ -49,7 +49,7 @@ static const char s_PdDbShotgunChrProp[] = "PpdDbShotgunChr"; // held/floor, ove
 
 bool dbShotgunIsDouble(s32 weaponnum, s32 funcnum, s32 loadedammo)
 {
-	return weaponnum == WEAPON_GESHOTGUN && funcnum == FUNC_SECONDARY && loadedammo >= 2;
+	return weaponnum == WEAPON_DBSHOTGUN && funcnum == FUNC_SECONDARY && loadedammo >= 2;
 }
 
 s32 dbShotgunPellets(s32 weaponnum, s32 funcnum, s32 loadedammo)
@@ -70,7 +70,7 @@ s32 dbShotgunAmmoCost(s32 weaponnum, s32 funcnum, s32 loadedammo)
 
 s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo)
 {
-	if (weaponnum != WEAPON_GESHOTGUN || funcnum != FUNC_SECONDARY) {
+	if (weaponnum != WEAPON_DBSHOTGUN || funcnum != FUNC_SECONDARY) {
 		return 1;
 	}
 
@@ -93,7 +93,7 @@ s32 dbShotgunReportLayers(s32 weaponnum, s32 funcnum, s32 loadedammo)
 
 void dbShotgunModelsRefresh(void)
 {
-	struct modelstate *state = &g_ModelStates[MODEL_PD_GESHOTGUN];
+	struct modelstate *state = &g_ModelStates[MODEL_PD_DBSHOTGUN];
 	// The viewmodel is drawn from the weapon's hi_model under the GUNDL list's
 	// own matrix. The copy in a chr's hand or on the floor is drawn from this
 	// model state (playermgrGetModelOfWeapon answers it) under the hand node's
@@ -112,9 +112,9 @@ void dbShotgunModelsRefresh(void)
 	state->fileid = (u16) chrfileid;
 	state->scale = g_ModelStates[MODEL_CHRSHOTGUN].scale;
 
-	if (g_Weapons[WEAPON_GESHOTGUN] != NULL) {
-		g_Weapons[WEAPON_GESHOTGUN]->hi_model = (u16) viewfileid;
-		g_Weapons[WEAPON_GESHOTGUN]->lo_model = (u16) viewfileid;
+	if (g_Weapons[WEAPON_DBSHOTGUN] != NULL) {
+		g_Weapons[WEAPON_DBSHOTGUN]->hi_model = (u16) viewfileid;
+		g_Weapons[WEAPON_DBSHOTGUN]->lo_model = (u16) viewfileid;
 	}
 }
 
@@ -131,7 +131,7 @@ void dbShotgunModelsRefresh(void)
 
 void dbShotgunSelfTest(void)
 {
-	const struct weapon *gun = g_Weapons[WEAPON_GESHOTGUN];
+	const struct weapon *gun = g_Weapons[WEAPON_DBSHOTGUN];
 	const struct weapon *stock = g_Weapons[WEAPON_SHOTGUN];
 	const struct weaponfunc *single;
 	const struct weaponfunc *dbl;
@@ -156,7 +156,7 @@ void dbShotgunSelfTest(void)
 
 	single = gun->functions[FUNC_PRIMARY];
 	dbl = gun->functions[FUNC_SECONDARY];
-	pref = AIBOTPREF(WEAPON_GESHOTGUN);
+	pref = AIBOTPREF(WEAPON_DBSHOTGUN);
 
 	// The row: a two-round magazine of the existing shotgun ammunition, so no
 	// new ammunition type, no new pickup names and no new quantity tables.
@@ -169,32 +169,32 @@ void dbShotgunSelfTest(void)
 			"neither mode is the engine's two-frame burst: a double is one shot of twelve");
 
 	// The whole rule, in all three states the player can be in.
-	DB_CHECK(!dbShotgunIsDouble(WEAPON_GESHOTGUN, FUNC_PRIMARY, 2)
-			&& dbShotgunPellets(WEAPON_GESHOTGUN, FUNC_PRIMARY, 2) == 6
-			&& dbShotgunAmmoCost(WEAPON_GESHOTGUN, FUNC_PRIMARY, 2) == 1,
+	DB_CHECK(!dbShotgunIsDouble(WEAPON_DBSHOTGUN, FUNC_PRIMARY, 2)
+			&& dbShotgunPellets(WEAPON_DBSHOTGUN, FUNC_PRIMARY, 2) == 6
+			&& dbShotgunAmmoCost(WEAPON_DBSHOTGUN, FUNC_PRIMARY, 2) == 1,
 			"the primary is a single blast of six for one round");
-	DB_CHECK(dbShotgunIsDouble(WEAPON_GESHOTGUN, FUNC_SECONDARY, 2)
-			&& dbShotgunPellets(WEAPON_GESHOTGUN, FUNC_SECONDARY, 2) == 12
-			&& dbShotgunAmmoCost(WEAPON_GESHOTGUN, FUNC_SECONDARY, 2) == 2,
+	DB_CHECK(dbShotgunIsDouble(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 2)
+			&& dbShotgunPellets(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 2) == 12
+			&& dbShotgunAmmoCost(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 2) == 2,
 			"a full-clip secondary is one blast of twelve for two rounds");
-	DB_CHECK(!dbShotgunIsDouble(WEAPON_GESHOTGUN, FUNC_SECONDARY, 1)
-			&& dbShotgunPellets(WEAPON_GESHOTGUN, FUNC_SECONDARY, 1) == 6
-			&& dbShotgunAmmoCost(WEAPON_GESHOTGUN, FUNC_SECONDARY, 1) == 1,
+	DB_CHECK(!dbShotgunIsDouble(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 1)
+			&& dbShotgunPellets(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 1) == 6
+			&& dbShotgunAmmoCost(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 1) == 1,
 			"with one round the secondary falls back to the six-pellet single");
-	DB_CHECK(!dbShotgunIsDouble(WEAPON_GESHOTGUN, FUNC_SECONDARY, 0)
-			&& dbShotgunAmmoCost(WEAPON_GESHOTGUN, FUNC_SECONDARY, 0) == 1,
+	DB_CHECK(!dbShotgunIsDouble(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 0)
+			&& dbShotgunAmmoCost(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 0) == 1,
 			"an empty secondary is not a double either");
 
 	// The report: one blast of twelve is two barrels, so it sounds two copies of
 	// the row's report; everything else sounds one. The same clip the pellets are
 	// counted from decides it, so a shot that is not a double is not doubled.
-	DB_CHECK(dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 2) == 2
-			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 1) == 1
-			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, 0) == 1
-			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_PRIMARY, 2) == 1,
+	DB_CHECK(dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 2) == 2
+			&& dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 1) == 1
+			&& dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_SECONDARY, 0) == 1
+			&& dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_PRIMARY, 2) == 1,
 			"only a full-clip double gets the second report, and it follows the pellets");
-	DB_CHECK(dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_SECONDARY, DBSHOTGUN_CLIP_UNKNOWN) == 2
-			&& dbShotgunReportLayers(WEAPON_GESHOTGUN, FUNC_PRIMARY, DBSHOTGUN_CLIP_UNKNOWN) == 1,
+	DB_CHECK(dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_SECONDARY, DBSHOTGUN_CLIP_UNKNOWN) == 2
+			&& dbShotgunReportLayers(WEAPON_DBSHOTGUN, FUNC_PRIMARY, DBSHOTGUN_CLIP_UNKNOWN) == 1,
 			"a listener who cannot see the clip doubles the secondary and never the single");
 
 	// Nothing else moved.
@@ -217,20 +217,20 @@ void dbShotgunSelfTest(void)
 	// over the stock viewmodel, the held/floor state a different file over the
 	// stock chr model - the two rest spaces are not interchangeable.
 	alias = romdataFileGetNumForName(s_PdDbShotgunChrProp);
-	DB_CHECK(alias > 0 && alias == g_ModelStates[MODEL_PD_GESHOTGUN].fileid,
+	DB_CHECK(alias > 0 && alias == g_ModelStates[MODEL_PD_DBSHOTGUN].fileid,
 			"the chr alias fills the held/floor model state");
 	DB_CHECK(romdataFileGetNumForName(s_PdDbShotgunProp) > 0
 			&& (s32) gun->hi_model == romdataFileGetNumForName(s_PdDbShotgunProp)
 			&& (s32) gun->lo_model == gun->hi_model,
 			"the viewmodel alias fills both first-person rows");
-	DB_CHECK(g_ModelStates[MODEL_PD_GESHOTGUN].fileid != gun->hi_model,
+	DB_CHECK(g_ModelStates[MODEL_PD_DBSHOTGUN].fileid != gun->hi_model,
 			"the held mesh is a different file from the viewmesh - one fit cannot serve both");
-	DB_CHECK(MODEL_PD_GESHOTGUN == MODEL_PD_RAILLASER + 1
-			&& MODEL_PD_GESHOTGUN < MODEL_REMAKE_FIRST,
+	DB_CHECK(MODEL_PD_DBSHOTGUN == MODEL_PD_RAILLASER + 1
+			&& MODEL_PD_DBSHOTGUN < MODEL_REMAKE_FIRST,
 			"the model state is the next one after the Moonrailer's and below the remake's");
-	DB_CHECK(playermgrGetModelOfWeapon(WEAPON_GESHOTGUN) == MODEL_PD_GESHOTGUN,
+	DB_CHECK(playermgrGetModelOfWeapon(WEAPON_DBSHOTGUN) == MODEL_PD_DBSHOTGUN,
 			"a body holding it holds the alias model, not nothing");
-	DB_CHECK(g_ModelStates[MODEL_PD_GESHOTGUN].scale == g_ModelStates[MODEL_CHRSHOTGUN].scale,
+	DB_CHECK(g_ModelStates[MODEL_PD_DBSHOTGUN].scale == g_ModelStates[MODEL_CHRSHOTGUN].scale,
 			"the fitted mesh keeps the PD Shotgun's own scale");
 	// Both fits ship inside the executable, so a player never has to find a
 	// model pack or turn one on to see the gun this fork actually drew.
@@ -241,9 +241,9 @@ void dbShotgunSelfTest(void)
 
 	// Simulants: AICANUSE for the third-person pose, and a preference row with
 	// both goal flags and real scores so the row is actually read.
-	DB_CHECK((gun->flags & WEAPONFLAG_AICANUSE) != 0 && weaponHost(WEAPON_GESHOTGUN) == WEAPON_GESHOTGUN,
+	DB_CHECK((gun->flags & WEAPONFLAG_AICANUSE) != 0 && weaponHost(WEAPON_DBSHOTGUN) == WEAPON_DBSHOTGUN,
 			"a simulant can hold it and it behaves as its own number");
-	DB_CHECK(botinvGetNumWeaponPreferences() > WEAPON_GESHOTGUN
+	DB_CHECK(botinvGetNumWeaponPreferences() > WEAPON_DBSHOTGUN
 			&& pref.haspriammogoal && pref.hassecammogoal
 			&& pref.unk00 > 0 && pref.unk01 > 0,
 			"a simulant's preference table reaches it and gives both modes a score");
@@ -256,12 +256,12 @@ void dbShotgunSelfTest(void)
 	// Its row was the last one until this fork's DMR-392 was appended after it, so
 	// what is asserted is that the row is still there and still its own gun; the
 	// newest row is what dmr392.c pins the end of the list against.
-	DB_CHECK(g_MpWeapons[MPWEAPON_GESHOTGUN].weaponnum == WEAPON_GESHOTGUN
-			&& (s32) g_MpWeapons[MPWEAPON_GESHOTGUN].model == playermgrGetModelOfWeapon(WEAPON_GESHOTGUN),
+	DB_CHECK(g_MpWeapons[MPWEAPON_DBSHOTGUN].weaponnum == WEAPON_DBSHOTGUN
+			&& (s32) g_MpWeapons[MPWEAPON_DBSHOTGUN].model == playermgrGetModelOfWeapon(WEAPON_DBSHOTGUN),
 			"the Combat Simulator still has a row for it, on the same floor model");
-	DB_CHECK(g_MpWeapons[MPWEAPON_GESHOTGUN].priammotype == AMMOTYPE_SHOTGUN
-			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_GESHOTGUN].unlockfeature)
-			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_GESHOTGUN]),
+	DB_CHECK(g_MpWeapons[MPWEAPON_DBSHOTGUN].priammotype == AMMOTYPE_SHOTGUN
+			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_DBSHOTGUN].unlockfeature)
+			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_DBSHOTGUN]),
 			"its spot stocks shotgun shells and nothing unlocks it");
 
 	// The stock Shotgun is the control: the alias must not have moved its row,
@@ -308,7 +308,7 @@ void dbShotgunSelfTest(void)
 	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
 	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_SHOCKRIFLE);
 
-	DB_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_GESHOTGUN] != 0
+	DB_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_DBSHOTGUN] != 0
 			&& g_MpWeaponSetRandomFilters[MPWEAPON_SHOCKRIFLE] != 0,
 			"a version 9 setup reads with the DB-Shotgun and Shock Rifle rows selected");
 

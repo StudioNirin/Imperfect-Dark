@@ -2574,10 +2574,10 @@ s32 langpackIsCjk(void);
 // Shotgun's file (port/src/dbshotgun.c) rather than anything in the GE release.
 // It is one past the Moonrailer's and still inside GoldenEye's walked range but
 // outside every bound that asks whether an index is one of GoldenEye's guns.
-#define MODEL_PD_GESHOTGUN          (MODEL_PD_RAILLASER + 1)
+#define MODEL_PD_DBSHOTGUN          (MODEL_PD_RAILLASER + 1)
 // The DMR-392's own mesh, on a port alias over the sniper rifle's view and
 // held files (port/src/dmr392.c), so the stock sniper keeps its own rows.
-#define MODEL_PD_DMR392             (MODEL_PD_GESHOTGUN + 1)
+#define MODEL_PD_DMR392             (MODEL_PD_DBSHOTGUN + 1)
 // The AM-99's own mesh, on its own aliases over the same sniper files
 // (port/src/am99.c) - a direct clone of the DMR-392's body - so the two guns
 // keep separate model states.
@@ -3571,10 +3571,10 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_BOWCASTER        (MPWEAPON_RAILLASER + 1)
 // and the Shock Rifle (WEAPON_SHOCKRIFLE), appended past it for the same reason
 #define MPWEAPON_SHOCKRIFLE       (MPWEAPON_BOWCASTER + 1)
-// and the DB-Shotgun (WEAPON_GESHOTGUN), the fourth of this fork's own rows
-#define MPWEAPON_GESHOTGUN        (MPWEAPON_SHOCKRIFLE + 1)
+// and the DB-Shotgun (WEAPON_DBSHOTGUN), the fourth of this fork's own rows
+#define MPWEAPON_DBSHOTGUN        (MPWEAPON_SHOCKRIFLE + 1)
 // and the DMR-392 (WEAPON_DMR392), the fifth. Appended for the same reason.
-#define MPWEAPON_DMR392           (MPWEAPON_GESHOTGUN + 1)
+#define MPWEAPON_DMR392           (MPWEAPON_DBSHOTGUN + 1)
 // and the AM-99 (WEAPON_AM99), the sixth.
 #define MPWEAPON_AM99             (MPWEAPON_DMR392 + 1)
 // and the KAR-98 (WEAPON_KAR98), the seventh.
@@ -5158,14 +5158,14 @@ enum weaponnum {
 	// sticking bolt. Appended, so no existing number moves.
 	/*0x8A*/ WEAPON_SHOCKRIFLE,
 	/*0x8B*/ WEAPON_SHOCKORB,
-	// This fork's fourth own gun (invitems.c's invitem_geshotgun): the GE
+	// This fork's fourth own gun (invitems.c's invitem_dbshotgun): the GE
 	// shotgun's mesh fitted to the stock PD Shotgun's space, fired as one gun
 	// with a two-round magazine. A primary single blast of six pellets and a
 	// secondary full double blast of twelve that spends both rounds, falling
 	// back to the single when only one round is left. It hosts itself and needs
 	// no GoldenEye release: its model is a port alias over FILE_GSHOTGUN, so the
 	// stock PD Shotgun keeps its own. Appended, so no existing number moves.
-	/*0x8C*/ WEAPON_GESHOTGUN,
+	/*0x8C*/ WEAPON_DBSHOTGUN,
 	// The DMR-392 (invitems.c): the AR34's frame and scope with the sniper
 	// rifle's edited XBLA body, firing one round to a press. Appended, so no
 	// existing weapon number moves.
@@ -5742,10 +5742,10 @@ enum weaponnum {
 #define MPSETUP_VERSION_SHOCKRIFLE 9
 
 // File format version that stores a bit for the DB-Shotgun's row too
-// (MPWEAPON_GESHOTGUN). The fourth of this fork's appended rows, one more bit
+// (MPWEAPON_DBSHOTGUN). The fourth of this fork's appended rows, one more bit
 // and everything after it shifted; an older file is read at the width it was
 // written at and the row it cannot name reads back selected.
-#define MPSETUP_VERSION_GESHOTGUN 10
+#define MPSETUP_VERSION_DBSHOTGUN 10
 
 // File format that stores a simulant's difficulty in four bits, for the four
 // ranks appended after Dark (6-9). The old three-bit field could not name

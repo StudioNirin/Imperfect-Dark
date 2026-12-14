@@ -83,7 +83,7 @@ NAME_OVERRIDES = {
     "WEAPON_BOWCASTERBOLT": "Bowcaster Bolt",
     "WEAPON_SHOCKRIFLE": "Shock Rifle",
     "WEAPON_SHOCKORB": "Shock Orb",
-    "WEAPON_GESHOTGUN": "DB-Shotgun",
+    "WEAPON_DBSHOTGUN": "DB-Shotgun",
     "WEAPON_DMR392": "DMR-392",
     "WEAPON_AM99": "AM-99",
     "WEAPON_KAR98": "KAR-98",
