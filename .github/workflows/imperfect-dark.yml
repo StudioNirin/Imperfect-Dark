@@ -225,14 +225,17 @@ jobs:
           cp "/mingw32/bin/$zlibdll" bin/
           test -f "bin/$zlibdll" || { echo "::error::$zlibdll is missing from the package"; exit 1; }
           # MSYS2's i686 zlib wants libgcc_s_dw2-1.dll at load time (its
-          # import table says so; SDL2.dll imports only system DLLs). The
-          # exe itself does not - it is linked statically, below - so this
-          # file is here for zlib's sake: without it Windows refuses to
-          # load zlib and the game dies before it starts with "libgcc_s_
-          # dw2-1.dll was not found", which is exactly what a tablet
-          # reported on the first i686 package (2026-12-14).
-          cp /mingw32/bin/libgcc_s_dw2-1.dll bin/
-          test -f bin/libgcc_s_dw2-1.dll || { echo "::error::libgcc_s_dw2-1.dll is missing from the package"; exit 1; }
+          # import table says so; SDL2.dll imports only system DLLs), and
+          # the dw2 runtime in turn wants libwinpthread-1.dll. The exe
+          # itself imports neither - it is linked statically, below - so
+          # these two files are here for zlib's sake: without them Windows
+          # refuses to load zlib and the game dies before it starts with
+          # "libgcc_s_dw2-1.dll was not found", which is exactly what a
+          # tablet reported on the first i686 package (2026-12-14).
+          cp /mingw32/bin/libgcc_s_dw2-1.dll /mingw32/bin/libwinpthread-1.dll bin/
+          for dll in libgcc_s_dw2-1.dll libwinpthread-1.dll; do
+            test -f "bin/$dll" || { echo "::error::$dll is missing from the package"; exit 1; }
+          done
           # The general form of that check, so the next MinGW runtime DLL a
           # bundled library picks up is caught here rather than by a player
           # with a loader error: every runtime DLL any packed DLL imports
