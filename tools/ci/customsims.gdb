@@ -40,6 +40,20 @@ commands
 	set var g_MpBotChrPtrs[0]->aibot->weaponnum = 19
 	printf "CUSTOMSIM2 gunother=%d\n", botGetShootDelay(g_MpBotChrPtrs[0])
 	printf "CUSTOMSIM2 names=%d,%d,%d,%d,%d\n", langGet(g_BotProfiles[25].name) != 0, langGet(g_BotProfiles[26].name) != 0, langGet(g_BotProfiles[27].name) != 0, langGet(g_BotProfiles[28].name) != 0, langGet(g_BotProfiles[29].name) != 0
+	# PredatorSim: general stats (Normal delay 30), handed the cloak device
+	# and a full cell the way botSpawn does, then left cloaked. A draining
+	# cell would read 17730 by frame 300; its must still read 18000.
+	set var g_MpBotChrPtrs[0]->aibot->config->type = 21
+	call botinvGiveSingleWeapon(g_MpBotChrPtrs[0], 49)
+	call botactGiveAmmoByType(g_MpBotChrPtrs[0]->aibot, 20, 18000)
+	printf "CUSTOMSIM2 predator=%d cloakammo=%d predname=%d\n", botGetShootDelay(g_MpBotChrPtrs[0]), g_MpBotChrPtrs[0]->aibot->ammoheld[20], langGet(g_BotProfiles[30].name) != 0
+	continue
+end
+
+break lvTick if g_Vars.lvframe60 == 300
+commands
+	silent
+	printf "CUSTOMSIM2 predcloak=%d ammo=%d\n", (g_MpBotChrPtrs[0]->hidden & 536870912) != 0, g_MpBotChrPtrs[0]->aibot->ammoheld[20]
 	continue
 end
 

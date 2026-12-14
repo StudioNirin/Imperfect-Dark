@@ -173,6 +173,12 @@ picked difficulty rather than a fixed tier, and aim settle is never changed for
 any simulant. All five save and host normally, but an older client will refuse
 a room whose rules name one.
 
+**Predator** is the odd one out: general sim stats for whatever difficulty it
+is set to, but 20% less health, and it spawns with a cloaking device whose cell
+never runs out — so it is cloaked all the time, even in arenas with no cloak
+spawn. It saves and hosts like the others, and an older client will refuse a
+room whose rules name it.
+
 ### Bodies
 
 Bodies stay where they fell instead of vanishing. **Bodies** caps how many are

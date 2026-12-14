@@ -2767,7 +2767,11 @@ void chrUpdateCloak(struct chrdata *chr)
 			qty = chr->aibot->ammoheld[AMMOTYPE_CLOAK];
 
 			if (qty > 0 && !chrIsDead(chr)) {
-				if (chr->hidden & CHRHFLAG_CLOAKED) {
+				// A PredatorSim's cloak cell never drains: infinite cloak
+				// for that type only, every other weapon still spends its
+				// own ammo normally.
+				if ((chr->hidden & CHRHFLAG_CLOAKED)
+						&& chr->aibot->config->type != BOTTYPE_PREDATOR) {
 					qty -= g_Vars.lvupdate60;
 
 					if (qty <= 0) {

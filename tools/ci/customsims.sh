@@ -44,7 +44,8 @@ pin '#define BOTTYPE_STORMTROOPER' src/include/constants.h
 pin '#define BOTTYPE_COMEBACK' src/include/constants.h
 pin '#define BOTTYPE_OBJECTIVE' src/include/constants.h
 pin '#define BOTTYPE_GUNSLINGER' src/include/constants.h
-pin 'g_BotProfiles\[30\]' src/include/data.h
+pin '#define BOTTYPE_PREDATOR' src/include/constants.h
+pin 'g_BotProfiles\[31\]' src/include/data.h
 pin 'BOTTYPE_BOOMSTICK.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_VULTURE.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_SURGE.*MPBODY' src/game/mplayer/mplayer.c
@@ -53,9 +54,12 @@ pin 'BOTTYPE_STORMTROOPER.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_COMEBACK.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_OBJECTIVE.*MPBODY' src/game/mplayer/mplayer.c
 pin 'BOTTYPE_GUNSLINGER.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_PREDATOR.*MPBODY' src/game/mplayer/mplayer.c
+pin 'BOTTYPE_PREDATOR' src/game/bot.c
+pin 'BOTTYPE_PREDATOR' src/game/chr.c
 pin 'mpInitSimulantText' src/game/mplayer/mplayer.c
 pin 'g_BotProfiles\[g_Menus\[g_MpPlayerNum\].mpsetup.unke24\].description' src/game/mplayer/setup.c
-pin 'sim->type > BOTTYPE_GUNSLINGER' port/src/net/netrules.c
+pin 'sim->type > BOTTYPE_PREDATOR' port/src/net/netrules.c
 pin 'BOTTYPE_BOOMSTICK' src/game/botinv.c
 pin 'BOTTYPE_MARKSMAN' src/game/botinv.c
 pin 'BOTTYPE_GUNSLINGER' src/game/botinv.c
@@ -100,6 +104,8 @@ grep -q 'CUSTOMSIM2 comeback1=0' "$log" || fail "comeback full-mood delay wrong 
 grep -q 'CUSTOMSIM2 gunpistol=30 falconinterval=2' "$log" || fail "gunslinger pistol tap cadence wrong (see $log)"
 grep -q 'CUSTOMSIM2 gunother=40' "$log" || fail "gunslinger non-pistol penalty wrong (see $log)"
 grep -q 'CUSTOMSIM2 names=1,1,1,1,1' "$log" || fail "the five new names do not resolve (see $log)"
+grep -q 'CUSTOMSIM2 predator=30 cloakammo=18000 predname=1' "$log" || fail "predator stats or cloak kit wrong (see $log)"
+grep -q 'CUSTOMSIM2 predcloak=1 ammo=18000' "$log" || fail "predator cloak drained or dropped (see $log)"
 grep -q 'version=17' "$log" || fail "the saved setup is not at the newest version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.

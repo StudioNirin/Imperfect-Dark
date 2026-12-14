@@ -4480,6 +4480,7 @@ struct botprofile g_BotProfiles[] = {
 	{ BOTTYPE_COMEBACK,   BOTDIFF_NORMAL,  0,          0,          MPBODY_STRIPES,       0                         },
 	{ BOTTYPE_OBJECTIVE,  BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_LABTECH,    0                         },
 	{ BOTTYPE_GUNSLINGER, BOTDIFF_NORMAL,  0,          0,          MPBODY_PELAGIC_GUARD, 0                         },
+	{ BOTTYPE_PREDATOR,   BOTDIFF_NORMAL,  0,          0,          MPBODY_DDSHOCK,       0                         },
 };
 
 #ifndef PLATFORM_N64
@@ -4578,6 +4579,9 @@ static void mpInitSimulantText(void)
 	g_BotProfiles[27].description = langAddPortText("Comeback: the further behind on score it respawns, the stronger it is that life.\n");
 	g_BotProfiles[28].description = langAddPortText("Objective: goes for the hill, token or uplink and only fights nearby threats.\n");
 	g_BotProfiles[29].description = langAddPortText("Gunslinger: fastest with pistols in hand; clumsier with anything else.\n");
+
+	g_BotProfiles[30].name = langAddPortText("Predator\n");
+	g_BotProfiles[30].description = langAddPortText("Predator: always cloaked with a full cloak cell, but 20% less health.\n");
 }
 #endif
 

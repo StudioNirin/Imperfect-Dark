@@ -51,6 +51,7 @@ or a section heading, don't read one whole.
 - [simnav.md](CLAUDE-notes/simnav.md) — The simulants' navmesh and its links; Mod.SimBrain (stock is bit-identical, modern walks stock's decisions along the navmesh); the traps met doing it
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — Boomstick, Vulture and Surge: why the profile table needed a description field, why their names are port text, why Surge blends stat values instead of changing difficulty, and the netplay RULES gate
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — Marksman, Stormtrooper, Comeback, Objective and Gunslinger: the field-keyed skill seam, Comeback's respawn-only score-gap deal, Objective's close-threat gate, and Gunslinger's per-weapon tap cadence in bot-only code
+- [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — PredatorSim: `maxdamage` cut to 3.2 for 20% less health, and a cloak cell `chr.c` will not drain for this type only, instead of the all-ammo unlimited flag
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — Casual, Novice, Intermediate and Elite: why difficulty values were appended rather than inserted, why menu order is a separate table, and why the ROM's old "disabled = 6" needs translating on read
 
 **Judging GE Plus against GoldenEye itself: `tools/gefidelity/`** (start at its README). `twin.py` runs one gdb

@@ -40,6 +40,12 @@
 #
 # mod-base 69
 
+notes 185 2026-12-14
+Combat Simulator: a new Predator sim - always cloaked with a bottomless cloak cell, general stats, 20% less health.
+
+notes 184 2026-12-12
+Challenges+: challenges can now have their own names in the list (first: Bullet Time 1), and a pinned song can name a file tune like Clubbed To Death.
+
 notes 183 2026-12-12
 Challenges+: a pinned challenge song that a machine does not have (missing or still locked) now falls back to that player's own music instead of breaking.
 

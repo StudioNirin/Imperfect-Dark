@@ -842,6 +842,22 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		}
 
 
+		// PredatorSim: a stock simulant's health pool is 4 (chrInit), and
+		// this one trades a fifth of it for a cloak that never runs out.
+		// The device is kept in inventory, never switched to: cloak for a
+		// simulant is the enabled flag plus its ammo pool (chr.c), not a
+		// held gun. The pool is filled to capacity here; chr.c simply does
+		// not drain it for this type, which is the infinite part.
+		if (aibot->config->type == BOTTYPE_PREDATOR) {
+			chr->maxdamage = 3.2f;
+			botinvGiveSingleWeapon(chr, WEAPON_CLOAKINGDEVICE);
+			botactGiveAmmoByType(aibot, AMMOTYPE_CLOAK,
+					bgunGetCapacityByAmmotype(AMMOTYPE_CLOAK));
+		} else if (chr->maxdamage == 3.2f) {
+			// A slot that used to be a Predator gets its health back.
+			chr->maxdamage = 4.0f;
+		}
+
 		const s32 spawnweapon = modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1;
 
 		if (spawnweapon >= 0) {
@@ -3914,8 +3930,14 @@ void botTickUnpaused(struct chrdata *chr)
 			chr->aibot->loadedammo[HAND_RIGHT] = 999;
 		}
 
-		// Consider starting or stopping cloak
-		if (aibot->ammoheld[AMMOTYPE_CLOAK] > 0
+		// Consider starting or stopping cloak. A PredatorSim's cloak is
+		// simply always on while it has a cell; chr.c does not drain its
+		// cell, so the random thresholds below never switch it off.
+		if (aibot->config->type == BOTTYPE_PREDATOR) {
+			if (aibot->ammoheld[AMMOTYPE_CLOAK] > 0) {
+				aibot->cloakdeviceenabled = true;
+			}
+		} else if (aibot->ammoheld[AMMOTYPE_CLOAK] > 0
 				&& (botIsAboutToAttack(chr, true) || chr->myaction == MA_AIBOTDOWNLOAD)) {
 			aibot->cloakdeviceenabled = true;
 		} else {

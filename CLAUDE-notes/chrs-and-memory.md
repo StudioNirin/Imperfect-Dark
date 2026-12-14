@@ -11,6 +11,7 @@ the long form.
 - **A simulant's stat sliders, and what the player count really changes** — chrs-and-memory.md, the section of that name: no code scales a simulant by the player count except a challenge's per-player-count *difficulty* table; `botGetStatScale()` and its five sites; `g_MpAllChrPtrs[i]` is not bot slot `i - 1`
 - **Boomstick, Vulture and Surge: three new simulant types** — chrs-and-memory.md, the section of that name: the profile table gained a description field because blurbs were `L_MISC_106 + profile index` and the ROM has no spare slot at index 18; names and blurbs are port text patched in `mpInit()`; their fields must be `u16` because port ids wrap negative in the ROM's `s16` and crash the type menu; Surge ramps skill values from Meat to Perfect without changing `config->difficulty`, and Zombies uses its round clock; Vulture's patience lives on the aibot and is reset with it; netplay's RULES gate had to move off `BOTTYPE_VENGE`
 - **Marksman, Stormtrooper, Comeback, Objective and Gunslinger** — chrs-and-memory.md, the section of that name (2026-12-09): the skill seam takes a field and stacks mood then type modifier, settle never touched; Comeback deals its strength on respawn from score gap only; Gunslinger's tap cadence comes from the bot-only shoot interval, per weapon; Objective is a close-threat target gate; Reprisal resets on death and Disarm wants armed targets
+- **PredatorSim: always cloaked, 20% less health** — chrs-and-memory.md, the section of that name (2026-12-14): health is `maxdamage` 3.2 against the stock 4, set absolutely each spawn so it cannot compound; cloak is the enabled flag plus a pool `chr.c` refuses to drain for this type only, not the all-ammo unlimited flag
 - **A head past the Combat Simulator's list** — chrs-and-memory.md, "A head past the Combat Simulator's list: Perfect Heads the port never has" (2026-09-22): an `mpheadnum` at or past `mpGetNumHeads2()` means a Perfect Head, whose store `pheadInit()` never allocates on the port, and the list shrinks under a saved number when the release's pool or a mod's borrowed heads come off its tail - `mpHeadNumSafe()` at every reader, `modGhostCiHead()` for the Institute's pick
 - **Chrs above 60 FPS** — chrs-and-memory.md, "Chrs above 60 FPS: what runs per frame and what per 60th" (2026-10-10): an alert chr's list and action tick ran every frame; the shapes that keep a count, a roll or a timer per 60th; `chraTick()`'s `runlist` gate (`diffframe240 >= 4 || lvupdate60 > 0`, a chr's first tick exempt); off-screen props' turns in `propsTickPlayer()` (`bgturn`) once per 60th; probing chraiExecute with gdb
 
@@ -815,3 +816,31 @@ nothing to strip, so the old inverted-PeaceCheck sketch was wrong.
 
 `tools/ci/customsims.sh` pins the wiring and asserts the five delays and the
 Falcon tap interval in a booted match at Normal difficulty.
+
+
+## PredatorSim: always cloaked, 20% less health (2026-12-14)
+
+PredatorSim has general stats for its picked difficulty - no stat deltas at
+all. What makes it is three small pieces, each where the stock sim already
+keeps that state:
+
+- **Health.** A simulant's pool is `chr->maxdamage`, set to 4 by `chrInit()`
+  and never reassigned per spawn. Predator sets it to 3.2 in `botSpawn()` -
+  exactly -20% - and a slot later changed to another type gets 4 back, so the
+  cut cannot compound across respawns. The toughness slider still scales
+  damage taken on top of the smaller pool.
+- **The device.** `botSpawn()` gives it `WEAPON_CLOAKINGDEVICE` (inventory
+  only, never switched to) and a full `AMMOTYPE_CLOAK` cell, the same
+  give-first order as the one-gun scenario kits. Cloak for a simulant is the
+  `cloakdeviceenabled` flag plus that pool (`chr.c`), not a held gun, so it
+  works in arenas with no cloak spawn.
+- **Always on, never empty.** `bot.c`'s cloak logic forces the flag on for
+  this type instead of the random ammo thresholds, and `chr.c`'s drain simply
+  does not run for it - infinite cloak for this type only, while every other
+  weapon still spends its own ammo. `BOTFLAG_UNLIMITEDAMMO` would have done
+  the wrong job (it is all-ammo), so it is not used.
+
+Firing still breaks the cloak briefly through the stock `cloakpause` path.
+`tools/ci/customsims.sh` asserts the general-stat delay, the full cell, and
+that the cell still reads 18000 (and the cloaked flag set) hundreds of frames
+later, where a draining cell would read lower.
