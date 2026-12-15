@@ -1672,7 +1672,12 @@ the Mauler's charge rides on: `unk5e`/`unk063a` carry rounds * 10 (written in
 `gsetGetDamage()` reads the byte back at a twentieth a point - half a damage a
 round, so a tap is 0.5 and the full ten are 5, the Shock orb's direct figure.
 A byte of nothing - a simulant's orb, which never charges - falls back to the
-row's 1. The release bills nothing: `shockAmmoCostForFunc()` answers 0 for this
+row's 1. Against shields the charge counts double (2026-12-15): in
+`chrDamage`'s shield block a plasma charge drains the shield at twice the
+rate (`shieldmult` 2 on the pistol's secondary), regular shield and
+Spartan alike - they are the one pool there - while health keeps the
+shot's own damage and a broken shield's remainder is reckoned at the
+doubled rate in a GoldenEye room. The release bills nothing: `shockAmmoCostForFunc()` answers 0 for this
 gun's secondary, because the magazine paid on the way up, and a cost of 0 is
 what lets a full charge fire from the empty clip the draining left.
 
