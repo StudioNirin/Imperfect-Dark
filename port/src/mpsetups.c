@@ -545,8 +545,12 @@ static u8 mpsetupLiveVersion(void)
 	// The four ranks after Dark need a fourth difficulty bit (and the old
 	// raw 6 for "disabled" changed meaning), so such a setup cannot be held
 	// by version 10 any more than a moved stat slider can.
+	// A setup with Disable GE Armour ticked cannot be held by a file older
+	// than MPSETUP_VERSION_NOGEARMOUR either: its bit 28 held another
+	// option there, and the load clears it (mpsetupfileLoadWad).
 	if (mpNeedsSimStats() || mpNeedsWideRandomFilters() || mpNeedsSlotGroups()
-			|| mpNeedsWideDifficulty()) {
+			|| mpNeedsWideDifficulty()
+			|| (g_MpSetup.options & MPOPTION_NOGEARMOUR)) {
 		return MPSETUP_VERSION_LATEST;
 	}
 

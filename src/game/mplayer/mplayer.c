@@ -7143,6 +7143,14 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 	if (version > 0) {
 		g_MpSetup.options = savebufferReadBits(buffer, 32);
+
+		// Bit 28 was Start Armed's until MPSETUP_VERSION_NOGEARMOUR gave it
+		// to Disable GE Armour. A file older than that may carry it set for
+		// the old meaning, and reading it as the new one would have this
+		// match play with no GE armour nobody asked for.
+		if (version < MPSETUP_VERSION_NOGEARMOUR) {
+			g_MpSetup.options &= ~MPOPTION_NOGEARMOUR;
+		}
 	}
 	else {
 		g_MpSetup.options = savebufferReadBits(buffer, 21);

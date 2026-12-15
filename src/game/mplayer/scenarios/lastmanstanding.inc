@@ -132,6 +132,14 @@ struct menuitem g_LmsOptionsMenuItems[] = {
 		menuhandlerMpCheckboxOption,
 	},
 	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Disable GE Armour",
+		MPOPTION_NOGEARMOUR,
+		menuhandlerMpCheckboxOption,
+	},
+	{
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,

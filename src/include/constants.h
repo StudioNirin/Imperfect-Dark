@@ -3269,12 +3269,14 @@ s32 langpackIsCjk(void);
 #define MPOPTION_FRIENDLYFIRE           0x02000000
 #define MPOPTION_NOPLAYERONRADAR        0x04000000
 #define MPOPTION_NODOORS                0x08000000
-// Retired, and reserved rather than reused. Start Armed and Jump were arena
-// rules kept in these bits until they became global settings - see
-// game/modoptions.h - and setups saved while they lived here still carry
-// whatever was set. Handing the bits to something else would read those old
-// setups as having asked for it.
-#define MPOPTION_SPAWNWITHRANDOMWEAPON  0x10000000
+// Disable GE Armour: no body armour spawns on a GoldenEye stage in this
+// match (setup.c). This bit was Start Armed's (MPOPTION_SPAWNWITHRANDOMWEAPON)
+// until Start Armed and Jump became global settings - see game/modoptions.h.
+// It is reused here because no code reads it any more, and a setup saved at
+// an older format version has the bit cleared on load
+// (MPSETUP_VERSION_NOGEARMOUR), so no old setup reads as having asked for it.
+// The Jump bits below stay reserved and unread for the same reason.
+#define MPOPTION_NOGEARMOUR             0x10000000
 #define MPOPTION_JUMP_SHIFT             29
 #define MPOPTION_JUMP_MASK              0xe0000000
 
@@ -5804,8 +5806,15 @@ enum weaponnum {
 // back selected.
 #define MPSETUP_VERSION_BATTLERIFLE 17
 
+// File format version that first gives options bit 28 its new meaning
+// (MPOPTION_NOGEARMOUR, Disable GE Armour). The layout does not change - the
+// options word is 32 bits at every version - so this version only says whose
+// bit it is: a file older than this may carry Start Armed set there, and
+// mpsetupfileLoadWad clears it rather than read it as the new option.
+#define MPSETUP_VERSION_NOGEARMOUR 18
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_BATTLERIFLE
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_NOGEARMOUR
 
 #endif
 

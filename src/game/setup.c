@@ -2470,6 +2470,24 @@ void setupCreateProps(s32 stagenum)
 						if (gexFrontIsJapanese() && modloaderStageIsRemake(g_Vars.stagenum)) {
 							spawnarmour = true;
 						}
+
+						// Disable GE Armour, the scenario option: no GoldenEye
+						// body armour spawns on a GoldenEye stage in this match.
+						// A PD shield is not body armour - it is MODEL_CHRSHIELD,
+						// handed out by the weapon set's shield slot
+						// (setupPlaceWeapon) or laid by a PD setup - and still
+						// spawns. The option rides g_MpSetup.options, which
+						// RULES carries to every machine before the stage
+						// loads, so host and clients lay the same props.
+						if ((g_MpSetup.options & MPOPTION_NOGEARMOUR)
+								&& g_Vars.normmplayerisrunning
+								&& modloaderStageIsRemake(g_Vars.stagenum)
+								&& obj->modelnum != MODEL_CHRSHIELD) {
+							if (spawnarmour) {
+								sysLogPrintf(LOG_NOTE, "setup: GE body armour at pad %d not spawned (Disable GE Armour)", obj->pad);
+							}
+							spawnarmour = false;
+						}
 #endif
 
 						if (spawnarmour)

@@ -112,7 +112,7 @@ grep -q 'CUSTOMSIM2 predator=30 cloakammo=18000 predname=1' "$log" || fail "pred
 grep -q 'CUSTOMSIM2 predcloak=1 ammo=18000' "$log" || fail "predator cloak drained or dropped (see $log)"
 grep -q 'CUSTOMSIM2 spartan=30 shield=8 fullpass=1 spartanname=1' "$log" || fail "spartan full-shield behaviour wrong (see $log)"
 grep -q 'CUSTOMSIM2 spartanbrokenpass=0' "$log" || fail "spartan broken-shield refusal wrong (see $log)"
-grep -q 'version=17' "$log" || fail "the saved setup is not at the newest version (see $log)"
+grep -q 'version=18' "$log" || fail "the saved setup is not at the newest version (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"
