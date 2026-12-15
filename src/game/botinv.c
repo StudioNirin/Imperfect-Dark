@@ -1147,6 +1147,15 @@ bool botinvAllowsWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum)
 			&& closeEncountersIsInfected(chr)) {
 		return false;
 	}
+
+	// Dodge This: the unarmed's second function (the disarm) is locked out
+	// for every seat. There is no gun on the floor to take back, so a disarm
+	// would strand its victim on fists for the rest of the life - the punch
+	// (primary) is the only unarmed function the scorer may choose.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+			&& funcnum != FUNC_PRIMARY && weaponHost(weaponnum) == WEAPON_UNARMED) {
+		return false;
+	}
 #endif
 
 	if (chr->aibot->config->type == BOTTYPE_FIST) {

@@ -6,8 +6,10 @@
  * There are no guns or ammunition on the map, one-hit kills are forced, and
  * every credited kill banks one more bullet in reserve. Miss, and you are
  * down to melee - which is also one-hit, and earns the bullet back the same
- * way. Scoring and the match end are ordinary deathmatch (most kills, or
- * first to the score limit).
+ * way. The unarmed's second function (the disarm) is locked out in this
+ * mode: there is no gun on the floor to take back up, so a disarm would
+ * strand its victim on fists. Scoring and the match end are ordinary
+ * deathmatch (most kills, or first to the score limit).
  *
  * Bullets stack: a melee kill made while still loaded banks a second shot in
  * reserve. The engine auto-reloads from reserve when the gun empties, so no

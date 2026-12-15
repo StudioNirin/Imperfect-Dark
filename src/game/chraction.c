@@ -5156,8 +5156,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			// function reached it - the mode strips the disarm at the source
 			// (botinv.c, bondgun.c), and this is the backstop that keeps a
 			// stray one from zeroing the damage that turns the victim.
+			// Dodge This: the disarm is locked out the same way (its victim
+			// could never take the gun back up), so a stray one lands as the
+			// one-hit punch it was meant to be.
 			&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 					&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
+			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS
 #endif
 			) {
 		damage = 0;
@@ -5675,9 +5679,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 #ifndef PLATFORM_N64
 						// Close Encounters: the infected never take a gun off a
 						// survivor - their hit converts (see the damage gate
-						// above for the same rule).
+						// above for the same rule). Dodge This: nobody does -
+						// there is no pickup to take the gun back up with.
 						&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 								&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
+						&& !(g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+								&& weaponHost(gset->weaponnum) == WEAPON_UNARMED)
 #endif
 						) {
 					bgunDisarm(aprop);
@@ -5838,8 +5845,11 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 				&& ((chr->flags & CHRFLAG0_CANLOSEGUN) || chr->aibot)
 #ifndef PLATFORM_N64
 				// Close Encounters: the infected never take a gun off a survivor.
+				// Dodge This: same lockout, for every seat (see above).
 				&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 						&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
+				&& !(g_MpSetup.scenario == MPSCENARIO_DODGETHIS
+						&& weaponHost(gset->weaponnum) == WEAPON_UNARMED)
 #endif
 				) {
 			if (chr->aibot) {

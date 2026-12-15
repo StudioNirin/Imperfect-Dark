@@ -13,7 +13,11 @@ limit.
 The mode is id `MPSCENARIO_DODGETHIS` (11) and appears in the free-for-all
 section of the scenario menu. Teams are forced off, and the Spartan Shield
 row is not offered (the shield granting is inert under one-hit kills, and
-floor shield spots are suppressed in this mode).
+floor shield spots are suppressed in this mode). The unarmed disarm
+function is locked out for every seat - the bot scorer refuses it, both
+human function readers fire primary only while fists are held, and
+`chrDamage` backstops a stray one into a plain punch - because there is no
+gun on the floor to recover a taken weapon with.
 
 ## Where the rules live
 

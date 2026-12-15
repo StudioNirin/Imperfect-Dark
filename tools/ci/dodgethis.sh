@@ -53,6 +53,12 @@ grep -q 'MPSCENARIO_DODGETHIS' "$SRC/game/bot.c" || fail 'bot spawn not armed by
 grep -q 'MPSCENARIO_DODGETHIS' "$SRC/game/mpstats.c" || fail 'kill hook not gated on the scenario'
 grep -q 'MPSCENARIO_DODGETHIS' "$SRC/game/setup.c" || fail 'floor placement not suppressed'
 grep -q 'MPSCENARIO_DODGETHIS' "$SRC/game/propobj.c" || fail 'player pickup guard not wired'
+# The disarm lockout: scorer refusal, both human readers, and the damage
+# backstops (Close Encounters pattern, extended to every seat).
+grep -qF 'g_MpSetup.scenario == MPSCENARIO_DODGETHIS' "$SRC/game/botinv.c" || fail 'simulants can still choose the disarm in dodge this'
+[ "$(grep -c 'g_MpSetup.scenario == MPSCENARIO_DODGETHIS && weaponHost(weaponnum) == WEAPON_UNARMED' "$SRC/game/bondgun.c")" -eq 2 ] \
+	|| fail 'a human fist hand can still select the disarm in dodge this'
+[ "$(grep -c 'MPSCENARIO_DODGETHIS' "$SRC/game/chraction.c")" -ge 3 ] || fail 'chrDamage disarm backstops not wired for dodge this'
 # Bots must not get the unlimited-ammo flag: reserve is the mode's-gold.
 [ "$(grep -c 'aibot->flags |= BOTFLAG_UNLIMITEDAMMO' "$SRC/game/bot.c")" -eq 3 ] \
 	|| fail 'a fourth mode sets the bot unlimited-ammo flag'

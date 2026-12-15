@@ -15189,6 +15189,14 @@ bool bgunIsUsingSecondaryFunctionForHand(s32 handnum)
 	if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
 		return false;
 	}
+
+	// Dodge This: the unarmed's second function (the disarm) is locked out
+	// in this mode - there is no gun to pick back up once it is taken.
+	// Whatever the saved toggle or the alt button holds, a fist hand fires
+	// primary (the punch).
+	if (g_MpSetup.scenario == MPSCENARIO_DODGETHIS && weaponHost(weaponnum) == WEAPON_UNARMED) {
+		return false;
+	}
 #endif
 
 	// A GoldenEye gun keeps its host's choice; the Moonrailer's is a spare bit.
@@ -15244,6 +15252,11 @@ bool bgunIsUsingSecondaryFunction(void)
 	// Close Encounters: the infected fire primary - the punch that converts. See
 	// bgunIsUsingSecondaryFunctionForHand().
 	if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
+		return false;
+	}
+
+	// Dodge This: see bgunIsUsingSecondaryFunctionForHand().
+	if (g_MpSetup.scenario == MPSCENARIO_DODGETHIS && weaponHost(weaponnum) == WEAPON_UNARMED) {
 		return false;
 	}
 #endif
