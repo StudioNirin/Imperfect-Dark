@@ -13,6 +13,7 @@
 #ifndef PLATFORM_N64
 #include "gemusic.h"
 #include "gexfront.h"
+#include "filemusic.h"
 #endif
 
 #define FADETYPE_STOP  0
@@ -122,12 +123,25 @@ void musicSetVolume(u16 volume)
 
 	for (i = 0; i < ARRAYCOUNT(g_SeqChannels); i++) {
 		if (g_SeqChannels[i].tracktype != TRACKTYPE_NONE && g_SeqChannels[i].tracktype != TRACKTYPE_AMBIENT) {
-			seqSetVolume(&g_SeqInstances[i], volume);
+#ifndef PLATFORM_N64
+			if (filemusicIsFileTrack(g_SeqInstances[i].tracknum)) {
+				filemusicSetVolume(g_SeqChannels[i].tracktype, volume);
+			} else
+#endif
+			{
+				seqSetVolume(&g_SeqInstances[i], volume);
+			}
 		}
 	}
 
 #if VERSION >= VERSION_NTSC_1_0
 	g_MusicVolume = volume;
+#endif
+
+#ifndef PLATFORM_N64
+	// the intro's path-played slots (snap, main menu track) have no
+	// channel mark above to find; the slider reaches them here
+	filemusicSetVolumeIntro(volume);
 #endif
 }
 
@@ -473,6 +487,13 @@ void musicSetStageAndStartMusic(s32 stagenum)
 	g_MusicStageNum = stagenum;
 #ifndef PLATFORM_N64
 	geMusicStageReset();
+
+	// Halo-main holds the menu slot only for the menus: a real stage
+	// (anything but title and the two menu stages) stops it, snap and
+	// all, as its own music takes the types.
+	if (stagenum != STAGE_TITLE && stagenum != STAGE_CITRAINING && stagenum != STAGE_4MBMENU) {
+		filemusicStopIntroSlots();
+	}
 #endif
 
 	musicStartPrimary(0);
@@ -550,6 +571,19 @@ void musicDeactivateNrg(void)
  */
 void musicStartMenu(void)
 {
+#ifndef PLATFORM_N64
+	// Halo-main (assets/logo) is the menu track from the intro's end:
+	// pause the stage tunes under it as the stock path does, but start
+	// nothing over it. musicEndMenu's stop or a level's stage entry
+	// ends it through the normal hooks.
+	if (filemusicIntroMainActive()) {
+		musicQueueStopEvent(TRACKTYPE_DEATH);
+		musicQueueFadeEvent(TRACKTYPE_PRIMARY, 0.5f, FADETYPE_PAUSE);
+		musicQueueFadeEvent(TRACKTYPE_NRG, 0.5f, FADETYPE_PAUSE);
+		musicQueueFadeEvent(TRACKTYPE_AMBIENT, 0.5f, FADETYPE_PAUSE);
+		return;
+	}
+#endif
 	musicStartTrackAsMenu(menuChooseMusic());
 }
 
