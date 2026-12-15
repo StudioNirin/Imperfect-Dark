@@ -189,6 +189,34 @@ if awk '/g_MpExtendedStatsMenuItems\[\] = \{/,/MENUITEMTYPE_END/' "$INGAME" | gr
 fi
 pass 'challenge result and extended stats panels wired'
 
+# --- kill score --------------------------------------------------------------
+# Friendly fire must not earn a medal, but the scenario score cannot stand in:
+# objective modes score things other than kills. KILLS grades the kills-only
+# score and the end screen offers the same number as a row.
+grep -qF 's32 mpstatsGetPlayerKillScore(s32 chrnum)' "$MPSTATS" || fail 'kill score helper missing'
+grep -qF 'MPCHR(i)->team == mpchr->team' "$MPSTATS" || fail 'kill score does not discount teammate kills'
+grep -qF 'score -= mpchr->killcounts[i]' "$MPSTATS" || fail 'team kills subtract from kill score'
+grep -qF 'm->kills += mpstatsGetPlayerKillScore(chrnum)' "$CHAL" || fail 'KILLS bonus does not grade kill score'
+grep -qF '"Kill score\n"' "$INGAME" || fail 'kill score row missing from the stats panel'
+grep -qF 'EXTSTAT_ROW(14)' "$INGAME" || fail 'kill score row not in the stats menu'
+pass 'kill score discounts friendly fire in grading and stats'
+
+# --- scenario rules ----------------------------------------------------------
+# A challenge is applied whole: mpApplyConfig copies the stored setup, so
+# scenarioInit must run after that copy. Run before it (as it reads above),
+# the copy overwrote exactly the scenario's own loadout and options - Dodge
+# This would load without One-Hit Kills and Plasma Tag without Fast Movement,
+# which only worked in a hand-picked game, where the init ran on the player's
+# current setup and their edits came afterwards.
+CFG_SNIP=$(awk '/^void mpApplyConfig/,/^}$/' "$MP")
+COPY_LINE=$(echo "$CFG_SNIP" | grep -nF 'g_MpSetup = config->config.setup;' | head -1 | cut -d: -f1)
+INIT_LINE=$(echo "$CFG_SNIP" | grep -nF 'scenarioInit();' | head -1 | cut -d: -f1)
+[ -n "$COPY_LINE" ] && [ -n "$INIT_LINE" ] && [ "$INIT_LINE" -gt "$COPY_LINE" ] \
+  || fail 'scenarioInit does not run after the config copy in mpApplyConfig'
+grep -qF 'MPOPTION_ONEHITKILLS' "$SRC/game/mplayer/scenarios/dodgethis.inc" || fail 'Dodge This no longer forces one-hit kills'
+grep -qF 'MPOPTION_FASTMOVEMENT' "$SRC/game/mplayer/scenarios/plasmaTag.inc" || fail 'Plasma Tag no longer forces fast movement'
+pass 'scenario init lands after the stored challenge setup'
+
 # --- kill-streak stats -------------------------------------------------------
 # maxsimulkills cannot express these: four kills inside the two second window is
 # one largest streak but three multi-kills, and a spree counts a whole life
@@ -279,6 +307,12 @@ grep -qF 's16 g_MpPlusChallengeMusic[30]' "$CFG" || fail 'per-challenge music ar
 grep -qF 'challengePlusMusicTrack()' "$MP" || fail 'mpChooseTrack does not consult the challenge song'
 grep -qF 'tracknum >= mpGetNumTracks() || !mpIsTrackUnlocked(tracknum)' "$CHAL" || fail 'challenge song has no missing/locked-track fallback'
 grep -qF 'TRACK_IDS' "$ROOT/tools/ci/challengesplus_import.py" || fail 'importer does not validate Music against g_MpTracks'
+grep -qF 'g_MpPlusChallengeNames[30]' "$CFG" || fail 'per-challenge names array not generated'
+grep -qF 'g_MpPlusChallengeMusicFiles[30]' "$CFG" || fail 'per-challenge music files array not generated'
+# The file tune is resolved against the live track table (its title is the
+# track's port-text name), so no filemusic runtime is needed: a machine
+# without that tune misses the row and falls back to its own selection.
+grep -qF 'mpGetTrackName(i)' "$CHAL" || fail 'file tune title is not resolved against the track list'
 
 # --- damage-received bonus in weapon units -----------------------------------
 # The Damage Received bonus is lower-is-better, and it used to accumulate the

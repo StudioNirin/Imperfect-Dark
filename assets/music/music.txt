@@ -1,0 +1,19 @@
+# Combat Simulator file tunes: one line per song, tab-separated:
+#   filename <TAB> seconds <TAB> display title
+#
+# Put .mp3 (or .wav) files in this folder and add a line each. The title
+# is what the Soundtrack list shows, and the seconds are how long a match
+# plays the tune before switching to another (Multiple Tunes only).
+# Lines starting with # are ignored, and a file with no line here never
+# appears in the list.
+Doom's Gate Jam.mp3	296	Doom's Gate Jam
+Doom's Gate Synthwave.mp3	306	Doom's Gate Synthwave
+Doom's Gate.mp3	291	Doom's Gate
+F0X - Big Blue.mp3	159	F0X - Big Blue
+F0X - Mute City.mp3	208	F0X - Mute City
+FF - Bombing Mission.mp3	206	FF - Bombing Mission
+Halo - Reach Overture.mp3	287	Halo - Reach Overture
+Matrix - Clubbed.mp3	447	Matrix - Clubbed
+SW - Duel Fates Piano.mp3	232	Duel Fates Piano
+Sonic - Chemical Plant Zone.mp3	175	Sonic - Chemical Plant Zone
+Sonic - Live & Learn.mp3	291	Sonic - Live & Learn

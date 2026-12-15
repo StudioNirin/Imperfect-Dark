@@ -18,7 +18,7 @@ importer as a pre-build step.
 | Time limit | stored value; shown in game = value + 1 minutes, `60` = none |
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
 | Akimbo | `off` (default) or `on` |
-| Music | `default` (default) or a `MUSIC_*` track id |
+| Music | `default` (default), a `MUSIC_*` track id, or a file-tune title |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |
 | chrslots | `0`; sim slots are filled from the difficulty table at match start |
@@ -45,11 +45,18 @@ client plays the same kit as the host.
 each player's own selection: their chosen track, or a random pick from their
 multiple-tunes pool, changing whenever a track ends. `default` keeps that.
 Any other value is a `MUSIC_*` identifier from the `g_MpTracks` table in
-`src/game/mplayer/mplayer.c` (for example `MUSIC_MAIAN_TEARS`), and that song
+`src/game/mplayer/mplayer.c` (for example `MUSIC_MAIAN_TEARS`), or the
+manifest title of a file tune in `assets/music/music.txt` (for example
+`Clubbed To Death`), resolved by name on each machine because file tunes
+join the track list per machine. Either way that song
 plays on every machine for the whole challenge, restarting when it ends.
 The ambient track is unaffected. If a machine does not have that track (a
 shorter track table) or it is still locked in that save, that machine falls
 back to its own normal selection instead.
+
+The **Display name** in the Identity section is the challenge's list name
+when it differs from the generated `Challenge+ N` placeholder (max 20
+characters); leaving the placeholder keeps the numbered name.
 
 ## Bonus requirement
 
@@ -80,7 +87,7 @@ the loosest limit and perfect the tightest.
 | `NONE` | no bonus tiers | - |
 | `HEADSHOTS` | head-region hits | higher |
 | `ACCURACY` | mean accuracy of the human team members | higher |
-| `KILLS` | `killcount` | higher |
+| `KILLS` | kill score: enemy kills minus teammate kills | higher |
 | `DEATHS` | `numdeaths` | lower |
 | `KD_RATIO` | kills / deaths, as a decimal | higher |
 | `FASTEST_2KILLS` | shortest gap between two kills | lower |
@@ -100,6 +107,13 @@ team 0, rather than all of their hits and shots pooled. It is not capped at
 100%: one shot that hits several people (a penetrating round, a blast) counts
 once per person hit. Simulants on the team do not enter the mean. A human who
 fired no counted shots has an accuracy of 0% and still counts in the mean.
+
+`KILLS` grades the kill score, not the raw kill count: each enemy killed adds
+one and each teammate killed takes one away, the same sign the match's default
+score gives friendly fire. Suicides are not kills. Objective points are left
+out, so the tag still means kills in a mode whose score is about holding a hill
+or a briefcase. The end screen's "Kill score" row shows the same number for
+the selected player or simulant.
 
 `LONGEST_LIFE` and `ITEM_USE` read playerstat fields that this build never
 fills, so they always grade as zero. Avoid them for now.
@@ -124,6 +138,11 @@ one comma-separated cell in 1p/2p/3p/4p order.
 | # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
 | 1 | `BOTTYPE_TURTLE` | `MPHEAD_GRANT` | `MPBODY_CARRINGTON` | `MPTEAM_1` | `Normal, Normal, Hard, Hard` | TurtleSim:1 |
 ```
+
+`MPBODY_BUILTIN_SKEDAR` is the bundled PD Plus Skedar body, the one Close
+Encounters' infected wear. It carries its own head, so the Head column is
+ignored for sims in that body. Without the bundled character content the slot
+is the stock Pelagic Guard.
 
 ### Behaviour types (Type column)
 

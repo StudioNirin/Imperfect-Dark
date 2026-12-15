@@ -405,6 +405,10 @@ static char s_PlusName[32];
 char *challengeGetName(s32 challengeindex)
 {
 	if (g_ChallengeMode) {
+		if (challengeindex >= 0 && challengeindex < 30 && g_MpPlusChallengeNames[challengeindex]) {
+			return (char *) g_MpPlusChallengeNames[challengeindex];
+		}
+
 		snprintf(s_PlusName, sizeof(s_PlusName), "Challenge+ %d", challengeindex + 1);
 		return s_PlusName;
 	}
@@ -1101,10 +1105,52 @@ s32 challengePlusMusicTrack(void)
 		return -1;
 	}
 
-	tracknum = g_MpPlusChallengeMusic[g_MpChallengeIndex];
+	if (g_MpPlusChallengeMusicFiles[g_MpChallengeIndex]) {
+#ifndef PLATFORM_N64
+		// A file tune, named by its manifest title. File tunes join the track
+		// list per machine (assets/music/music.txt) and carry their title as
+		// their port-text name, so the title is resolved against the live
+		// track table here rather than at author time. A machine without
+		// that tune falls back to the player's own selection below.
+		s32 i;
 
-	if (tracknum < 0) {
+		tracknum = -1;
+
+		for (i = 0; i < mpGetNumUnlockedTracks(); i++) {
+			const char *name = mpGetTrackName(i);
+			size_t len = strlen(name);
+
+			while (len > 0 && name[len - 1] == '\n') {
+				len--;
+			}
+
+			if (len == strlen(g_MpPlusChallengeMusicFiles[g_MpChallengeIndex])
+					&& memcmp(name, g_MpPlusChallengeMusicFiles[g_MpChallengeIndex], len) == 0) {
+				tracknum = mpGetTrackNumAtSlotIndex(i);
+				break;
+			}
+		}
+
+		if (tracknum < 0) {
+			static bool warned = false;
+
+			if (!warned) {
+				warned = true;
+				sysLogPrintf(LOG_WARNING, "challenge: pinned tune '%s' is not on this machine; using the player's own music",
+						g_MpPlusChallengeMusicFiles[g_MpChallengeIndex]);
+			}
+
+			return -1;
+		}
+#else
 		return -1;
+#endif
+	} else {
+		tracknum = g_MpPlusChallengeMusic[g_MpChallengeIndex];
+
+		if (tracknum < 0) {
+			return -1;
+		}
 	}
 
 	// Fallback: this machine may not have the pinned track (a shorter track
@@ -1634,7 +1680,10 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 
 		setCurrentPlayerNum(i);
 
-		m->kills += g_Vars.currentplayerstats->killcount;
+		// Kill score, not the raw kill count: a friendly-fire kill must not
+		// count towards a medal. Objective points stay out of it, so a mode
+		// whose score is about holding a hill is still graded on kills.
+		m->kills += mpstatsGetPlayerKillScore(chrnum);
 		m->deaths += mpchr->numdeaths;
 		m->headshots += mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD);
 		// Accuracy is a mean over the humans on the team: simulants are chrs

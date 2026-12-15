@@ -4,21 +4,21 @@
 
 ## Identity
 
-- **Display name**: Phantom Menace (generated; no separate language string)
+- **Display name**: Slaughter 1 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+03`
 - **Arena**: `STAGE_MP_PIPES`
-- **Scenario**: `MPSCENARIO_PLASMATAG`
+- **Scenario**: `MPSCENARIO_COMBAT`
 - **Description**:
-    A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.
+    Fight a team of Skedar simulants in the Pipes with mixed weapons. Graded on kills.
 
 ## Rules / limits
 
 | Field                     | Stored value            | Shown in game                               |
 |---------------------------|-------------------------|---------------------------------------------|
 | Time limit                | 2                       | 3 minutes                                   |
-| Start armed               | none                    |                                          |
+| Start armed               | FIRST                    |                                          |
 | Akimbo | off | - |
-| Music | default | - |
+| Music | Duel Fates Piano | - |
 | Score limit (1p/2p/3p/4p) | `400, 400, 400, 400`         | shown = value + 1 (400 = none)              |
 | Options                   | `MPOPTION_TEAMSENABLED` | see MPOPTION* in constants.h              |
 | chrslots (sim bits)       | `0`                     | filled from difficulty table at match start |
@@ -30,7 +30,7 @@
 | bonus_requirement     | `KILLS`       |
 | silver (1p/2p/3p/4p)  | `15, 20, 25, 30` |
 | gold (1p/2p/3p/4p)    | `20, 25, 30, 35` |
-| perfect (1p/2p/3p/4p) | `30, 35, 40, 45` |
+| perfect (1p/2p/3p/4p) | `25, 30, 35, 40` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
@@ -48,12 +48,12 @@ read playerstat fields that this build never fills, so avoid them for now.
 
 | Slot | Weapon               |
 |------|----------------------|
-| 1    | `MPWEAPON_DISABLED`   |
-| 2    | `MPWEAPON_DISABLED`    |
-| 3    | `MPWEAPON_DISABLED` |
-| 4    | `MPWEAPON_DISABLED`    |
-| 5    | `MPWEAPON_DISABLED`      |
-| 6    | `MPWEAPON_DISABLED`  |
+| 1    | `MPWEAPON_DBSHOTGUN`   |
+| 2    | `MPWEAPON_AR34`    |
+| 3    | `MPWEAPON_DY357MAGNUM` |
+| 4    | `MPWEAPON_SHOTGUN`    |
+| 5    | `MPWEAPON_ROCKETLAUNCHER`      |
+| 6    | `MPWEAPON_SUPERDRAGON`  |
 
 ## Simulants
 
@@ -61,14 +61,14 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type              | Head             | Body               | Team       | Difficulties (1p/2p/3p/4p) | Bot name  |
 |---|-------------------|------------------|--------------------|------------|----------------------------|-----------|
-| 1 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK` | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:1 |
-| 2 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | StormTrooper:2 |
-| 3 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`     | StormTrooper:3 |
-| 4 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Novice, Novice, Novice`      | StormTrooper:4 |
-| 5 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`    | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Novice, Novice`       | StormTrooper:5 |
-| 6 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Novice`       | StormTrooper:6 |
-| 7 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`   | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:7 |
-| 8 | `BOTTYPE_STORMTROOPER` | `MPHEAD_DDSHOCK`      | `MPBODY_DDSHOCK` | `MPTEAM_1` | `Off, Off, Off, Off`       | StormTrooper:8 |
+| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Novice, Novice, Novice, Novice`   | Demon:1 |
+| 2 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`      | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Easy, Easy, Easy, Easy`   | Demon:2 |
+| 3 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`   | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Easy, Easy, Easy, Easy`     | Demon:3 |
+| 4 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`      | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Easy, Novice, Novice, Novice`      | Demon:4 |
+| 5 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`    | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Off, Easy, Easy, Easy`       | Demon:5 |
+| 6 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`      | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Off, Off, Easy, Novice`       | Demon:6 |
+| 7 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`   | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Off, Off, Off, Easy`       | Demon:7 |
+| 8 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT`      | `MPBODY_BUILTIN_SKEDAR` | `MPTEAM_1` | `Off, Off, Off, Off`       | Demon:8 |
 
 ## Goals / how it is won
 
@@ -78,9 +78,8 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 ## Editing notes
 
-- Plasma Tag hands everyone a Bowcaster at spawn and clears the weapon
-  slots, so Start armed has no effect here and the six slots above are
-  placeholders. Fast Movement is the mode's own default.
+- The Skedar sims use the bundled PD Plus body (the one Close Encounters' infected wear), which carries its own head; the MPHEAD column is ignored for them.
+- With the PD Plus character content missing, that body slot is the stock Pelagic Guard.
 - All values are C identifiers from `src/include/constants.h`; keep them verbatim.
 - Keep 8 to 16 simulant rows, each with exactly 4 difficulties in the one cell.
 - The `bonus_requirement`, `silver`, `gold` and `perfect` fields drive the Challenge+ medal stars. After editing, regenerate `mpconfigsplus.c` / `mpstringsplus.c` from these files.

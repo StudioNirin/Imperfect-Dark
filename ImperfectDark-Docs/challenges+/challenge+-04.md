@@ -4,7 +4,7 @@
 
 ## Identity
 
-- **Display name**: Challenge+ 4 (generated; no separate language string)
+- **Display name**: Instagib 1 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+04`
 - **Arena**: `STAGE_MP_SKEDAR`
 - **Scenario**: `MPSCENARIO_INSTAGIB`
@@ -61,11 +61,11 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
 |---|------|------|------|------|--------------------------|----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_MARK2` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Novice, Novice, Novice, Novice` | CISim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Easy, Easy, Easy, Easy` | CISim:2 |
+| 1 | `BOTTYPE_GENERAL` | `MPHEAD_MARK2` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Normal, Normal, Normal, Normal` | CISim:1 |
+| 2 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Novice, Novice, Novice, Novice` | CISim:2 |
 | 3 | `BOTTYPE_GENERAL` | `MPHEAD_BRIAN` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Novice, Novice, Novice` | CISim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_ROSS` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Easy, Easy` | CISim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_JAMIE` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Off, Novice` | CISim:5 |
+| 4 | `BOTTYPE_GENERAL` | `MPHEAD_ROSS` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Novice, Novice` | CISim:4 |
+| 5 | `BOTTYPE_GENERAL` | `MPHEAD_JAMIE` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Off, Normal` | CISim:5 |
 | 6 | `BOTTYPE_GENERAL` | `MPHEAD_DUNCAN2` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Off, Off` | CISim:6 |
 | 7 | `BOTTYPE_GENERAL` | `MPHEAD_CHRIST` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Off, Off` | CISim:7 |
 | 8 | `BOTTYPE_GENERAL` | `MPHEAD_CHRIST` | `MPBODY_CISOLDIER` | `MPTEAM_1` | `Off, Off, Off, Off` | CISim:8 |

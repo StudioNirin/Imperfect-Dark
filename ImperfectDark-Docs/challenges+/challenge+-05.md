@@ -4,7 +4,7 @@
 
 ## Identity
 
-- **Display name**: Challenge+ 5 (generated; no separate language string)
+- **Display name**: Golden Shot 1 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+05`
 - **Arena**: `STAGE_MP_COMPLEX`
 - **Scenario**: `MPSCENARIO_DODGETHIS`
@@ -19,7 +19,7 @@
 | Start armed | none | - |
 | Akimbo | off | - |
 | Music | default | - |
-| Score limit (1p/2p/3p/4p) | `9, 19, 29, 39` | shown = value + 1 (400 = none) |
+| Score limit (1p/2p/3p/4p) | `11, 19, 29, 39` | shown = value + 1 (400 = none) |
 | Options | `MPOPTION_TEAMSENABLED` | see MPOPTION_* in constants.h |
 | chrslots (sim bits) | `0` | filled from difficulty table at match start |
 
@@ -28,9 +28,9 @@
 | Field | Value |
 |-------|-------|
 | bonus_requirement | `ACCURACY` |
-| silver (1p/2p/3p/4p) | `50, 50, 45, 40` |
-| gold (1p/2p/3p/4p) | `65, 65, 60, 55` |
-| perfect (1p/2p/3p/4p) | `85, 80, 75, 70` |
+| silver (1p/2p/3p/4p) | `85, 80, 75, 70` |
+| gold (1p/2p/3p/4p) | `95, 90, 85, 80` |
+| perfect (1p/2p/3p/4p) | `105, 100, 95, 90` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,

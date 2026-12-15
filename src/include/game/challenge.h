@@ -58,6 +58,12 @@ extern u8 g_MpPlusAkimbo[30];
 // Per-challenge music override: a g_MpTracks index, or -1 for the player's
 // own track selection (the normal match behaviour).
 extern s16 g_MpPlusChallengeMusic[30];
+// A file tune's manifest title for the challenge's song, or NULL when the
+// stock track index above says it instead. Resolved by name at runtime
+// because file tunes are appended per machine (assets/music/music.txt).
+extern const char *const g_MpPlusChallengeMusicFiles[30];
+// The challenge's list name from its template, or NULL for "Challenge+ N".
+extern const char *const g_MpPlusChallengeNames[30];
 // The override track for the Plus challenge being played, or -1. Consulted
 // by mpChooseTrack() so the same song starts on every machine.
 s32 challengePlusMusicTrack(void);

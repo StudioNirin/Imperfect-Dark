@@ -200,6 +200,26 @@ def parse_tier_values(value, field, path):
     return nums
 
 
+def manifest_titles(root):
+    # File-tune titles a template's Music row may name, from the manifest the
+    # game itself reads (assets/music/music.txt: filename, seconds, title).
+    path = os.path.join(root, "assets", "music", "music.txt")
+    titles = []
+    if not os.path.exists(path):
+        return titles
+    for line in open(path):
+        line = line.rstrip("\n")
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 3 and parts[2]:
+            titles.append(parts[2])
+        else:
+            base = os.path.splitext(parts[0])[0]
+            titles.append(base.replace("-", " ").replace("_", " "))
+    return titles
+
+
 def parse_challenge(n):
     # A template renamed to challenge+-NN.md (or challenge+NN.md) is the
     # marker that the author has finished converting that challenge. The
@@ -220,8 +240,16 @@ def parse_challenge(n):
         raise ValueError(f"{path}: missing description")
     description = "\n".join(line.strip() for line in m.group(1).strip().splitlines())
 
+    display = ident(text, r"- \*\*Display name\*\*:\s*(.+)", path, "display name")
+    display = re.sub(r"\s*\(generated;.*\)\s*$", "", display).strip()
+    if display == f"Challenge+ {n}":
+        display = None
+    elif len(display) > 20:
+        raise ValueError(f"{path}: Display name {display!r} is {len(display)} chars, max 20")
+
     data = {
         "converted": converted,
+        "displayname": display,
         "description": description,
         "scenario": ident(text, r"- \*\*Scenario\*\*:\s*`([^`]+)`", path, "scenario"),
         "stage": ident(text, r"- \*\*Arena\*\*:\s*`([^`]+)`", path, "arena"),
@@ -260,12 +288,16 @@ def parse_challenge(n):
         raise ValueError(f"{path}: Start armed must be none/first/fiesta/loadout, got {data['startarmed']}")
     if data["akimbo"] not in AKIMBO:
         raise ValueError(f"{path}: Akimbo must be off/on, got {data['akimbo']}")
+    data["musicfile"] = None
     if data["music"].lower() == "default":
         data["music"] = -1
     elif data["music"] in TRACK_IDS:
         data["music"] = TRACK_IDS.index(data["music"])
+    elif data["music"] in manifest_titles(root):
+        data["musicfile"] = data["music"]
+        data["music"] = -1
     else:
-        raise ValueError(f"{path}: Music must be 'default' or a MUSIC_* track id from g_MpTracks, got {data['music']!r}")
+        raise ValueError(f"{path}: Music must be 'default', a MUSIC_* track id from g_MpTracks, or a file-tune title from assets/music/music.txt, got {data['music']!r}")
 
     for slot in range(1, 7):
         data["weapons"].append(ident(
@@ -374,6 +406,8 @@ def build_arrays(all_data):
     startarmed = ["u8 g_MpPlusStartArmed[30] = {"]
     akimbo = ["u8 g_MpPlusAkimbo[30] = {"]
     music = ["s16 g_MpPlusChallengeMusic[30] = {"]
+    musicfiles = ["const char *const g_MpPlusChallengeMusicFiles[30] = {"]
+    names = ["const char *const g_MpPlusChallengeNames[30] = {"]
     scorelimits = ["u16 g_MpPlusScoreLimits[30][4] = {"]
     bonus = ["struct challengebonus g_MpChallengeBonusPlus[30] = {"]
     extra_sims = ["struct mpconfigsim g_MpPlusExtraSims[30][8] = {"]
@@ -386,6 +420,8 @@ def build_arrays(all_data):
         startarmed.append(f"\t{START_ARMED[d['startarmed']]},")
         akimbo.append(f"\t{AKIMBO[d['akimbo']]},")
         music.append(f"\t{d['music']},")
+        musicfiles.append(f"\t{cstr(d['musicfile']) if d['musicfile'] else 'NULL'},")
+        names.append(f"\t{cstr(d['displayname']) if d['displayname'] else 'NULL'},")
         scorelimits.append("\t{ " + ", ".join(str(v) for v in d["scorelimits"]) + " },")
         bid = BONUS_IDS[d["bonus_req"]]
         # Times are written in seconds in the docs and stored as 60 Hz ticks.
@@ -428,21 +464,23 @@ def build_arrays(all_data):
     startarmed.append("};")
     akimbo.append("};")
     music.append("};")
+    musicfiles.append("};")
+    names.append("};")
     scorelimits.append("};")
     bonus.append("};")
     extra_sims.append("};")
     extra_names.append("};")
     tier_desc.append("};")
-    return ("\n".join(converted), "\n".join(startarmed), "\n".join(akimbo), "\n".join(music), "\n".join(scorelimits),
+    return ("\n".join(converted), "\n".join(startarmed), "\n".join(akimbo), "\n".join(music), "\n".join(musicfiles), "\n".join(names), "\n".join(scorelimits),
             "\n".join(bonus), "\n".join(extra_sims), "\n".join(extra_names),
             "\n".join(tier_desc))
 
 
 all_data = {n: parse_challenge(n) for n in range(1, 31)}
-cv, sa, ak, mu, sl, b, es, en, td = build_arrays(all_data)
+cv, sa, ak, mu, mf, nm, sl, b, es, en, td = build_arrays(all_data)
 config_text = regenerate(configs_path,
                          [config_entry(n, all_data[n]) for n in range(1, 31)],
-                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td)
+                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + mf + "\n\n" + nm + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td)
 strings_text = regenerate(strings_path,
                           [strings_entry(n, all_data[n]) for n in range(1, 31)],
                           en)

@@ -4,7 +4,7 @@
 
 ## Identity
 
-- **Display name**: Accuracy 1 (generated; no separate language string)
+- **Display name**: Deadshot 1 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE+02`
 - **Arena**: `STAGE_MP_AREA52`
 - **Scenario**: `MPSCENARIO_COMBAT`

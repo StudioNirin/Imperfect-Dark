@@ -232,16 +232,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE03
 	{
-		"A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.",
+		"Fight a team of Skedar simulants in the Pipes with mixed weapons. Graded on kills.",
 		{
-			"StormTrooper:1\n",
-			"StormTrooper:2\n",
-			"StormTrooper:3\n",
-			"StormTrooper:4\n",
-			"StormTrooper:5\n",
-			"StormTrooper:6\n",
-			"StormTrooper:7\n",
-			"StormTrooper:8\n",
+			"Demon:1\n",
+			"Demon:2\n",
+			"Demon:3\n",
+			"Demon:4\n",
+			"Demon:5\n",
+			"Demon:6\n",
+			"Demon:7\n",
+			"Demon:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE04
@@ -274,16 +274,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE06
 	{
-		"Hold the briefcase for as long as possible against a large team of basic simulants.",
+		"A Plasma Tag challenge against stormtrooper simulants. Bowcasters only.",
 		{
-			"WorkSim:1\n",
-			"WorkSim:2\n",
-			"WorkSim:3\n",
-			"WorkSim:4\n",
-			"WorkSim:5\n",
-			"WorkSim:6\n",
-			"WorkSim:7\n",
-			"WorkSim:8\n",
+			"Maul\n",
+			"StormTrooper:1\n",
+			"StormTrooper:2\n",
+			"StormTrooper:3\n",
+			"StormTrooper:4\n",
+			"StormTrooper:5\n",
+			"StormTrooper:6\n",
+			"StormTrooper:7\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE07
@@ -316,13 +316,13 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE09
 	{
-		"A one-hit-kill scenario against expert simulants. Weapons  the FarSight and the laptop gun.",
+		"Combat a team of simulants in the Grid with standard weapons. Graded on finish time.",
 		{
-			"TrentSim\n",
-			"NSASim:1\n",
-			"NSASim:2\n",
-			"NSASim:3\n",
-			"NSASim:4\n",
+			"Smith:1\n",
+			"Smith:2\n",
+			"Smith:3\n",
+			"Smith:4\n",
+			"Smith:5\n",
 			"NSASim:5\n",
 			"NSASim:6\n",
 			"NSASim:7\n",

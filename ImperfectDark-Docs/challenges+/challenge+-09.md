@@ -1,36 +1,36 @@
-# Challenge+ 6
+# Challenge+ 9
 
-> Source config: `MPCONFIG_CHALLENGE06` (index `0x13` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 6 is unaffected.
+> Source config: `MPCONFIG_CHALLENGE+09` (index `0x16` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 9 is unaffected.
 
 ## Identity
 
-- **Display name**: Challenge+ 6 (generated; no separate language string)
-- **Config index**: `MPCONFIG_CHALLENGE06`
-- **Arena**: `STAGE_MP_AREA52`
-- **Scenario**: `MPSCENARIO_HOLDTHEBRIEFCASE`
+- **Display name**: Bullet Time 1 (generated; no separate language string)
+- **Config index**: `MPCONFIG_CHALLENGE+09`
+- **Arena**: `STAGE_MP_GRID`
+- **Scenario**: `MPSCENARIO_COMBAT`
 - **Description**:
-    Hold the briefcase for as long as possible against a large team of basic simulants.
+    Combat a team of simulants in the Grid with standard weapons. Graded on finish time.
 
 ## Rules / limits
 
 | Field | Stored value | Shown in game |
 |-------|--------------|---------------|
-| Time limit | 9 | 10 minutes |
+| Time limit | 3 | 4 minutes |
 | Start armed | none | - |
 | Akimbo | off | - |
-| Music | default | - |
-| Score limit (1p/2p/3p/4p) | `5, 5, 5, 5` | shown = value + 1 (400 = none) |
-| Options | `MPOPTION_TEAMSENABLED | MPOPTION_HTB_HIGHLIGHTBRIEFCASE | MPOPTION_HTB_SHOWONRADAR` | see MPOPTION_* in constants.h |
+| Music | Matrix - Clubbed | - |
+| Score limit (1p/2p/3p/4p) | `14, 19, 24, 29` | shown = value + 1 (400 = none) |
+| Options | `MPOPTION_TEAMSENABLED` | see MPOPTION_* in constants.h |
 | chrslots (sim bits) | `0` | filled from difficulty table at match start |
 
 ## Bonus requirement
 
 | Field | Value |
 |-------|-------|
-| bonus_requirement | `NONE` |
-| silver (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| gold (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| perfect (1p/2p/3p/4p) | `0, 0, 0, 0` |
+| bonus_requirement | `FINISH_TIME` |
+| silver (1p/2p/3p/4p) | `180, 180, 180, 180` |
+| gold (1p/2p/3p/4p) | `120, 120, 120, 120` |
+| perfect (1p/2p/3p/4p) | `90, 90, 90, 90` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
@@ -48,11 +48,11 @@ read playerstat fields that this build never fills, so avoid them for now.
 
 | Slot | Weapon |
 |------|--------|
-| 1 | `MPWEAPON_CMP150` |
-| 2 | `MPWEAPON_DY357MAGNUM` |
-| 3 | `MPWEAPON_SHOTGUN` |
-| 4 | `MPWEAPON_K7AVENGER` |
-| 5 | `MPWEAPON_SHIELD` |
+| 1 | `MPWEAPON_MAGSEC4` |
+| 2 | `MPWEAPON_CMP150` |
+| 3 | `MPWEAPON_AR34` |
+| 4 | `MPWEAPON_SHOTGUN` |
+| 5 | `MPWEAPON_COMBATBOOST` |
 | 6 | `MPWEAPON_DISABLED` |
 
 ## Simulants
@@ -61,23 +61,25 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
 |---|------|------|------|------|--------------------------|----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_RUSS` | `MPBODY_OFFICEWORKER` | `MPTEAM_1` | `Meat, Meat, Easy, Easy` | WorkSim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_BRIAN` | `MPBODY_OFFICEWORKER2` | `MPTEAM_1` | `Meat, Meat, Meat, Easy` | WorkSim:2 |
-| 3 | `BOTTYPE_GENERAL` | `MPHEAD_ROSS` | `MPBODY_OFFICEWORKER` | `MPTEAM_1` | `Meat, Meat, Meat, Meat` | WorkSim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_JAMIE` | `MPBODY_OFFICEWORKER2` | `MPTEAM_1` | `Meat, Meat, Meat, Meat` | WorkSim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_DUNCAN2` | `MPBODY_OFFICEWORKER` | `MPTEAM_1` | `Off, Off, Off, Off` | WorkSim:5 |
-| 6 | `BOTTYPE_GENERAL` | `MPHEAD_GRANT` | `MPBODY_OFFICEWORKER2` | `MPTEAM_1` | `Off, Off, Off, Off` | WorkSim:6 |
-| 7 | `BOTTYPE_GENERAL` | `MPHEAD_CHRIST` | `MPBODY_OFFICEWORKER` | `MPTEAM_1` | `Off, Off, Off, Off` | WorkSim:7 |
-| 8 | `BOTTYPE_GENERAL` | `MPHEAD_GRANT` | `MPBODY_OFFICEWORKER2` | `MPTEAM_1` | `Off, Off, Off, Off` | WorkSim:8 |
+| 1 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Normal, Normal, Normal, Normal` | Smith:1 |
+| 2 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Novice, Novice, Novice, Novice` | Smith:2 |
+| 3 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Novice, Novice, Novice` | Smith:3 |
+| 4 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Off, Normal, Normal` | Smith:4 |
+| 5 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Off, Off, Novice` | Smith:5 |
+| 6 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Off, Off, Off` | NSASim:5 |
+| 7 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Off, Off, Off` | NSASim:6 |
+| 8 | `BOTTYPE_GENERAL` | `MPHEAD_PEER_S` | `MPBODY_CARREVENINGSUIT` | `MPTEAM_1` | `Off, Off, Off, Off` | NSASim:7 |
 
 ## Goals / how it is won
 
-- Hold the briefcase for the required time to score.
+- First team to the score limit wins; at the time limit, most kills wins.
 - A challenge completes for the host when no player aborted and team 0 is top of the ranking; cheats used invalidate the completion.
 - Completion ticks the record for the number of human players in the match (1-4 stars), independent of the standard challenge record.
 
 ## Editing notes
 
+- Music can name a file tune by its manifest title (assets/music/music.txt);
+  a machine without that tune falls back to its own selection.
 - All values are C identifiers from `src/include/constants.h`; keep them verbatim.
 - Keep 8 to 16 simulant rows, each with exactly 4 difficulties in the one cell.
 - The `bonus_requirement`, `silver`, `gold` and `perfect` fields drive the Challenge+ medal stars. After editing, regenerate `mpconfigsplus.c` / `mpstringsplus.c` from these files.

@@ -198,6 +198,43 @@ s32 mpstatsGetPlayerKillCount(void)
 	return g_Vars.currentplayerstats->killcount;
 }
 
+/**
+ * The kills-only score for one chr: an enemy killed adds one, a teammate
+ * killed takes one away (the same sign the default scenario score gives a
+ * friendly-fire kill), and suicides are not kills at all. Objective points
+ * are deliberately absent: a King of the Hill score has nothing to do with
+ * how many people a player shot, which is what the KILLS bonus grades.
+ *
+ * killcounts is indexed by config/chr number, not by chr slot, and is
+ * replicated for simulants too, so this works for every row of the end
+ * screen's player dropdown as well as for the host's grading.
+ */
+s32 mpstatsGetPlayerKillScore(s32 chrnum)
+{
+	struct mpchrconfig *mpchr;
+	s32 score = 0;
+	s32 i;
+
+	if (chrnum < 0 || chrnum >= MAX_MPCHRS) {
+		return 0;
+	}
+
+	mpchr = MPCHR(chrnum);
+	for (i = 0; i < MAX_MPCHRS; i++) {
+		if (i == chrnum) {
+			continue;
+		}
+
+		if ((g_MpSetup.options & MPOPTION_TEAMSENABLED) && MPCHR(i)->team == mpchr->team) {
+			score -= mpchr->killcounts[i];
+		} else {
+			score += mpchr->killcounts[i];
+		}
+	}
+
+	return score;
+}
+
 void mpstatsIncrementPlayerGgKillCount(void)
 {
 	g_Vars.currentplayerstats->ggkillcount++;

@@ -610,6 +610,7 @@ static const char *const s_ExtStatNames[] = {
 	"Damage dealt\n",
 	"Objective time (s)\n",
 	"Cloak time (s)\n",
+	"Kill score\n",
 };
 
 // The character to show: whatever the stats dropdown selects, or -1 when the
@@ -650,6 +651,7 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 {
 	static char text[24];
 	s32 chrslot = mpExtendedStatsChr();
+	s32 chrnum = chrslot >= 0 ? mpGetChrIndexBySlotNum(chrslot) : -1;
 	s32 prevplayernum = g_Vars.currentplayernum;
 	struct playerstats *stats;
 	s32 deaths = 0;
@@ -676,7 +678,11 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// every playerstats-backed row is a dash - the alternative was wearing
 	// the host's numbers.
 	if (!mpExtendedStatsHasPlayer(chrslot)) {
-		if (item->param == 1) {
+		if (item->param == 14) {
+			// the replicated kill table is all a sim has, and it is all
+			// this row needs
+			snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
+		} else if (item->param == 1) {
 			s32 kills = 0;
 
 			for (i = 0; i < MAX_MPCHRS; i++) {
@@ -771,6 +777,9 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	case 13:
 		snprintf(text, sizeof(text), "%d\n", stats->cloaktime / 60);
 		break;
+	case 14:
+		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
+		break;
 	default:
 		text[0] = 0;
 		break;
@@ -810,7 +819,7 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	// used to be a MENUITEMFLAG_NEWCOLUMN here (two columns of seven, for
 	// the end screen's height). The dialog is a plain MENUDIALOGTYPE_DEFAULT
 	// with no scroll-disable flag, so the same engine that scrolls the
-	// 24-row ranking panel scrolls these fifteen rows.
+	// 24-row ranking panel scrolls these sixteen rows.
 	EXTSTAT_ROW(7),
 	EXTSTAT_ROW(8),
 	EXTSTAT_ROW(9),
@@ -818,6 +827,7 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	EXTSTAT_ROW(11),
 	EXTSTAT_ROW(12),
 	EXTSTAT_ROW(13),
+	EXTSTAT_ROW(14),
 	{ MENUITEMTYPE_END },
 };
 

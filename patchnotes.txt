@@ -40,6 +40,12 @@
 #
 # mod-base 69
 
+notes 187 2026-12-15
+Challenges+: Dodge This challenges now get one-hit kills and Plasma Tag challenges fast movement, as the modes set for themselves in normal games.
+
+notes 186 2026-12-15
+Challenges+: the Kills bonus grades a kill score that discounts friendly-fire kills, and the end screen shows that score as a new row.
+
 notes 185 2026-12-14
 Combat Simulator: a new Predator sim - always cloaked with a bottomless cloak cell, general stats, 20% less health.
 
