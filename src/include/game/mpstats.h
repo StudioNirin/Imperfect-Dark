@@ -16,6 +16,10 @@ u8 mpstatsGetTotalKnockoutCount(void);
 u32 mpstatsGetTotalKillCount(void);
 void mpstatsRecordPlayerKill(void);
 s32 mpstatsGetPlayerKillCount(void);
+// Enemy kills minus kills of teammates, for one chr. Unlike the scenario
+// score this ignores objective points and suicides: it is the kills-only
+// figure the KILLS bonus grades and the end screen shows as Kill score.
+s32 mpstatsGetPlayerKillScore(s32 chrnum);
 void mpstatsRecordPlayerDeath(void);
 void mpstatsRecordPlayerSuicide(void);
 void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum);

@@ -3221,9 +3221,9 @@ void lvTick(void)
 
 	// Handle MP match ending
 	if (g_Vars.normmplayerisrunning && STAGE_IS_LEVEL(g_Vars.stagenum)) {
-		// Zombies runs its own per-round clock in the scenario; the engine's
+		// Close Encounters runs its own per-round clock in the scenario; the engine's
 		// match limit would end the whole match at the first round timeout.
-		if (g_MpTimeLimit60 > 0 && g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+		if (g_MpTimeLimit60 > 0 && g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
 			s32 elapsed = g_StageTimeElapsed60;
 			s32 nexttime = g_Vars.lvupdate60 + g_StageTimeElapsed60;
 			s32 warntime = TICKS(g_MpTimeLimit60) - TICKS(3600);
@@ -3262,7 +3262,7 @@ void lvTick(void)
 			// A seat nobody plays (an open seat on a host) is dead and hidden
 			// for the match: it never finishes a death animation, and it is
 			// nothing to wait for - the match's own end rule (LMS's lives left,
-			// Zombies' rounds) is what ends it.
+			// Close Encounters' rounds) is what ends it.
 			for (i = 0; i < PLAYERCOUNT(); i++) {
 #ifndef PLATFORM_N64
 				if (netPlayerOutOfPlay(i)) {
@@ -3294,7 +3294,7 @@ void lvTick(void)
 			// One Shall Stand...'s score is remaining lives, and Gun
 			// Game's is ladder progress, so a score limit has no meaning there;
 			// their own match-over rules end the match.
-			if (g_MpScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
+			if (g_MpScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
 				struct ranking rankings[MAX_MPCHRS];
 				s32 count = mpGetPlayerRankings(rankings);
 
@@ -3305,7 +3305,7 @@ void lvTick(void)
 				}
 			}
 
-			if (g_MpTeamScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_ZOMBIES && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
+			if (g_MpTeamScoreLimit > 0 && g_MpSetup.scenario != MPSCENARIO_LASTMANSTANDING && g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS && g_MpSetup.scenario != MPSCENARIO_GUNGAME) {
 				struct ranking rankings[MAX_MPCHRS];
 				s32 count = mpGetTeamRankings(rankings);
 
@@ -3327,8 +3327,8 @@ void lvTick(void)
 				g_NumReasonsToEndMpMatch++;
 			}
 
-			// Zombies: the match ends once the last round is over.
-			if (zombiesMatchOver()) {
+			// Close Encounters: the match ends once the last round is over.
+			if (closeEncountersMatchOver()) {
 				g_NumReasonsToEndMpMatch++;
 			}
 

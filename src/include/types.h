@@ -4755,7 +4755,7 @@ struct scenariodata_ctc {
 	/*0x58*/ struct prop *tokens[4];
 };
 
-struct scenariodata_zombies {
+struct scenariodata_closeencounters {
 	s32 round;
 	s32 roundtime60;
 	s32 phase;
@@ -4765,7 +4765,7 @@ struct scenariodata_zombies {
 	u8 startedas[MAX_MPCHRS];
 	s16 score[MAX_MPCHRS];
 	s16 infections[MAX_MPCHRS];
-	// One mark per possible player: a Zombies room seats up to MAX_PLAYERS,
+	// One mark per possible player: a Close Encounters room seats up to MAX_PLAYERS,
 	// not the four local ones. A mark for a seat past four was previously
 	// impossible to set or read, so those humans never rebuilt at all.
 	bool bodystale[MAX_PLAYERS];
@@ -4789,7 +4789,7 @@ struct scenariodata {
 		struct scenariodata_pac pac;
 		struct scenariodata_koh koh;
 		struct scenariodata_ctc ctc;
-		struct scenariodata_zombies zombies;
+		struct scenariodata_closeencounters closeencounters;
 		struct scenariodata_gungame gungame;
 	};
 };

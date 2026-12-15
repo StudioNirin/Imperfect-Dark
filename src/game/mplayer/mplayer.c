@@ -1347,10 +1347,10 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 				rankablescore = ((score + 0x8000) << 16) | (u32) kills;
 			}
 
-			// Zombies: points decide; ties go to the most infections and
+			// Close Encounters: points decide; ties go to the most infections and
 			// then the fewest deaths. chr index is the final stable order.
-			if (g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-				s32 infections = g_ScenarioData.zombies.infections[i];
+			if (g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+				s32 infections = g_ScenarioData.closeencounters.infections[i];
 				s32 tiedeaths = deaths;
 
 				if (infections > 0xff) {
@@ -1911,12 +1911,12 @@ s32 mpGetSpawnWeapon(void)
 	s32 count = 0;
 	s32 i;
 
-	// Zombies is fists only. Instagib and Plasma Tag hand out their one gun
+	// Close Encounters is fists only. Instagib and Plasma Tag hand out their one gun
 	// in playerSpawnWeapons()/botSpawn() after clearing the weapon slots. A
 	// Random draw here would give a simulant a second gun none of these modes
 	// gives the player, so none of the three draws from Start Armed at all.
 	if (g_Vars.normmplayerisrunning
-			&& (g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+			&& (g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 				|| g_MpSetup.scenario == MPSCENARIO_INSTAGIB
 				|| g_MpSetup.scenario == MPSCENARIO_PLASMATAG
 				|| g_MpSetup.scenario == MPSCENARIO_GUNGAME
@@ -6922,9 +6922,17 @@ void mpApplyConfig(struct mpconfigfull *config)
 	chrslots = g_MpSetup.chrslots;
 #endif
 
-	scenarioInit();
-
 	g_MpSetup = config->config.setup;
+
+	// The scenario's own rules land after the config's whole setup, not
+	// before it: scenarioInit() writes the scenario's loadout and options
+	// into g_MpSetup itself (Dodge This forces One-Hit Kills, Plasma Tag
+	// forces Fast Movement and clears its slots), so writing the stored
+	// options over the top afterwards wiped exactly those. In a normal
+	// match the user picks the scenario, the init runs on their then-current
+	// setup and their option edits come after it - a challenge record only
+	// reads correctly if the init lands last, over the stored setup.
+	scenarioInit();
 
 	// A whole setup arrived: any fixed-loadout snapshot would hold the
 	// choices from before it, not the guns this setup just supplied.
@@ -7557,7 +7565,7 @@ s32 mpWeaponSetStockOfferedFirst(void)
  * (a mod can renumber the weapon numbers those rows name), so a row has to be
  * checked against the live table before it is handed out. A row that cannot
  * name a gun falls back to the stock Falcon 2 / Shotgun rows, found by their
- * weapon numbers - the same default Zombies uses.
+ * weapon numbers - the same default Close Encounters uses.
  */
 s32 mpLoadoutRowForWeapon(s32 weaponnum, s32 fallbackrow)
 {
@@ -7600,7 +7608,7 @@ void mpLoadoutResolve(void)
  * The weapon number of the first/second loadout gun. The player's own choice
  * is the weapon page's first two slots (the "1:" and "2:" dropdowns), which is
  * where a Loadout player naturally sets them. The separate config keys are the
- * fallback for a slot left unset - and the source Zombies uses when it clears
+ * fallback for a slot left unset - and the source Close Encounters uses when it clears
  * the slots for its no-pickup arenas.
  */
 s32 mpLoadoutWeaponNum(s32 index)
@@ -7664,7 +7672,7 @@ void mpLoadoutSelfTest(void)
 
 	// The weapon page's first two slots are the ordinary-mode source: what a
 	// player picks in the "1:" and "2:" dropdowns is what they spawn with,
-	// not the config keys (which are the Zombies/fallback source).
+	// not the config keys (which are the Close Encounters/fallback source).
 	{
 		const s32 key1 = g_ModOptions.loadoutweapon1;
 		const s32 key2 = g_ModOptions.loadoutweapon2;

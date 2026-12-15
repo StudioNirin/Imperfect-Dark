@@ -1,11 +1,11 @@
 #!/bin/bash
-# zombiesnettest.sh - Zombies on a real host-plus-client pair: does every
+# netcloseencounterstest.sh - Close Encounters on a real host-plus-client pair: does every
 # published-infected chr wear BODY_SKEDAR on BOTH machines?
 #
 # The reported bug was a subset of simulants staying human-bodied while the
 # host's AI read them as infected (they punched each other with no damage).
 # A single machine cannot show both halves of that, so this runs a listen host
-# and one client on loopback with sims, both with --zombies-trace, and reads
+# and one client on loopback with sims, both with --close-encounters-trace, and reads
 # the mode's own log lines rather than guessing from the screen:
 #
 #   - host:   the roll line for each chr (role and worn body after the round's
@@ -13,14 +13,14 @@
 #   - client: the last rebuild line for each chr the host published as infected
 #   - both:   no rebuild reports allocfail; the round actually rolled infected
 #
-# Env: OUT (build/zombiesnet-out), PORT (27280), BIN (pd.x86_64), MODDIR,
+# Env: OUT (build/netcloseencounters-out), PORT (27280), BIN (pd.x86_64), MODDIR,
 #      SEEDS ("7 11"), BODIES ("0 20" - stock fade and a kept-body pool),
 #      STAGE (0x32 Skedar), SIMS (4), TIMELIMIT (1 minute).
 # Exit status: 0 all good, 1 a check failed, 2 a run failed to start.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BUILD=${BUILD:-$ROOT/build}
-OUT=${OUT:-$BUILD/zombiesnet-out}; PORT=${PORT:-27280}
+OUT=${OUT:-$BUILD/netcloseencounters-out}; PORT=${PORT:-27280}
 MODDIR=${MODDIR:-mod_allinone}
 STAGE=${STAGE:-0x32}; SIMS=${SIMS:-4}; TIMELIMIT=${TIMELIMIT:-1}
 SEEDS=${SEEDS:-7 11}; BODIES=${BODIES:-0 20}
@@ -62,12 +62,12 @@ runcase() {
 	game "$name-host" $((TIMELIMIT * 60 + 90)) "$bodies" --moddir "$MODDIR" --host "$port" \
 		--net-test-host 1 --net-test-stage "$STAGE" --net-test-sims "$SIMS" \
 		--net-test-scenario 9 --net-test-teams 0 --net-test-timelimit "$TIMELIMIT" \
-		--rng-seed "$seed" --zombies-trace --exit-frame "$hostframes" &
+		--rng-seed "$seed" --close-encounters-trace --exit-frame "$hostframes" &
 	local host=$!
 	waitfor "$OUT/$name-host.log" "net: hosting on UDP port" 60 || { echo "FAIL: host did not start"; kill -TERM $host; status=2; return; }
 
 	game "$name-client" $((TIMELIMIT * 60 + 80)) "$bodies" --moddir "$MODDIR" --connect "127.0.0.1:$port" \
-		--net-test-join --rng-seed "$seed" --zombies-trace --exit-frame "$frames" &
+		--net-test-join --rng-seed "$seed" --close-encounters-trace --exit-frame "$frames" &
 	local client=$!
 	waitfor "$OUT/$name-client.log" "net: accepted by" 60 || { echo "FAIL: client did not connect"; kill -TERM $client; status=2; return; }
 	waitfor "$OUT/$name-client.log" "net: match 1: GO" 120 || echo "     client did not reach GO in time"
@@ -94,10 +94,10 @@ def read(p):
 def bad(m): print("FAIL %s: %s" % (name, m)); return 1
 def ok(m): print("ok   %s: %s" % (name, m)); return 0
 st = 0
-roll = re.compile(r"zombies: roll round (\d+) idx (\d+) chrnum (\d+) role (\d+) body (\w+) bot (-?\d+)")
-rebuild = re.compile(r"zombies: rebuild idx (\d+) chrnum (\d+) role (\d+) want (\w+) worn (\w+) (\w+)")
+roll = re.compile(r"closeencounters: roll round (\d+) idx (\d+) chrnum (\d+) role (\d+) body (\w+) bot (-?\d+)")
+rebuild = re.compile(r"closeencounters: rebuild idx (\d+) chrnum (\d+) role (\d+) want (\w+) worn (\w+) (\w+)")
 H, C = read(hostlog), read(clientlog)
-if not any("zombies: round" in l for l in H):
+if not any("closeencounters: round" in l for l in H):
     st |= bad("host has no round log line (wrong build?)")
 rolls = [m for m in (roll.search(l) for l in H) if m]
 if rolls:
@@ -105,7 +105,7 @@ if rolls:
     byidx = {int(m.group(2)): m for m in rolls if int(m.group(1)) == last}
     # Seats rebuild on the next tick through their bodystale mark, so at the
     # instant of the roll trace they can still be in the body they died in.
-    # Only simulants are rebuilt inside zombiesStartRound()'s botSpawn loop.
+    # Only simulants are rebuilt inside closeEncountersStartRound()'s botSpawn loop.
     sims = {i: m for i, m in byidx.items() if m.group(6) != "-1"}
     infected = {i: m for i, m in sims.items() if m.group(4) == "1"}
     wrong = [(i, m.group(5)) for i, m in infected.items() if m.group(5) != "skedar"]
@@ -137,7 +137,7 @@ else:
         st |= bad("client has infected chr in a human body: %s" % wrong)
     done = sum(1 for m in rb if m.group(6) == "done")
     ok("client rebuilt %d chrs into Skedar (%d rebuild lines)" % (done, len(rb)))
-veto = [l for l in H if "zombies: fetch refused" in l]
+veto = [l for l in H if "closeencounters: fetch refused" in l]
 if not veto:
     st |= bad("host never refused a simulant fetch (bots still hunting drops?)")
 else:
@@ -146,7 +146,7 @@ else:
     # runs the bot AI, not how many times it spoke
     ok("host refused simulant fetches (%d trace lines, throttled)" % len(veto))
 for side, lines in (("host", H), ("client", C)):
-    allocfail = [l for l in lines if "zombies: rebuild" in l and l.endswith(" allocfail")]
+    allocfail = [l for l in lines if "closeencounters: rebuild" in l and l.endswith(" allocfail")]
     if allocfail:
         st |= bad("%s lost %d models to a failed allocation" % (side, len(allocfail)))
 sys.exit(st)

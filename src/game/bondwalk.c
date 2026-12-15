@@ -2596,13 +2596,13 @@ void bwalkApplyMoveData(struct movedata *data)
 		// adds the same ground in every direction - the ROM's own 1.08 forward
 		// lean is left exactly as it was.
 		//
-		// Zombies: the infected already carry sprint's own 1.5 as their base
+		// Close Encounters: the infected already carry sprint's own 1.5 as their base
 		// (the chase is the mode's threat, and the sprint's price is a gun they
 		// do not hold), so the sprint multiplier stands down for them instead
 		// of stacking: a sprinting Skedar would otherwise cover 2.25 times the
 		// survivors' ground, which is a chase nobody outruns.
 #ifndef PLATFORM_N64
-		const bool zombieinfected = zombiesSeatIsInfected(g_Vars.currentplayernum);
+		const bool zombieinfected = closeEncountersSeatIsInfected(g_Vars.currentplayernum);
 
 		if (zombieinfected) {
 			g_Vars.currentplayer->speedforwards *= ZOMBIE_SPEED_MULT;

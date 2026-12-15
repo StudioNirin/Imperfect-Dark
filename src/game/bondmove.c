@@ -2381,7 +2381,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 
 	// --falcon-debug (pdmain.c): hold the trigger in so the Falcon gate can
 	// be measured headless. Debug aid only; the two-second lockout is what
-	// turns this into one lunge every two seconds. Zombies now arms everyone
+	// turns this into one lunge every two seconds. Close Encounters now arms everyone
 	// with guns, so the debug seat has to put them away to throw a punch.
 	if (g_ModFalconDebug && g_Vars.currentplayernum == 0
 			&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED) {

@@ -414,12 +414,14 @@ void mainLoop(void)
 			g_ModTestFlashHold = 1;
 		}
 
-		// --zombies-trace: one line per role roll, body rebuild and mid-round
-		// conversion on each machine. A net match never runs zombiesInit(), so
+		// --close-encounters-trace: one line per role roll, body rebuild and mid-round
+		// conversion on each machine. A net match never runs closeEncountersInit(), so
 		// the flag is read here rather than there.
 		{
-			extern bool g_ZombiesTrace;
-			g_ZombiesTrace = sysArgCheck("--zombies-trace") != 0;
+			extern bool g_CloseEncountersTrace;
+			// The old spelling stays as an alias: gates and notes name it.
+			g_CloseEncountersTrace = sysArgCheck("--close-encounters-trace") != 0
+				|| sysArgCheck("--zombies-trace") != 0;
 		}
 
 		// --bot-weapon-trace: the simulant's kit, the delayed equip in its

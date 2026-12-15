@@ -360,8 +360,8 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 			lmsHandleDeath(aplayernum, vplayernum);
 		}
 
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES && !NET_CLIENT) {
-			zombiesHandleDeath(aplayernum, vplayernum);
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && !NET_CLIENT) {
+			closeEncountersHandleDeath(aplayernum, vplayernum);
 		}
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME && !NET_CLIENT) {
@@ -409,8 +409,8 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 			lmsHandleDeath(aplayernum, vplayernum);
 		}
 
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES && !NET_CLIENT) {
-			zombiesHandleDeath(aplayernum, vplayernum);
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && !NET_CLIENT) {
+			closeEncountersHandleDeath(aplayernum, vplayernum);
 		}
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME && !NET_CLIENT) {

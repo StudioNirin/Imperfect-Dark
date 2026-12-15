@@ -101,7 +101,7 @@ static struct {
 
 /**
  * Whether a scenario fixes the loadout rather than letting the player choose
- * it. Our own two modes do; Zombies does not, because its two guns are
+ * it. Our own two modes do; Close Encounters does not, because its two guns are
  * host-customisable (a future Start Armed "Loadout" mode will own those).
  */
 bool mpScenarioHasFixedLoadout(s32 scenario)
@@ -112,7 +112,7 @@ bool mpScenarioHasFixedLoadout(s32 scenario)
 
 /**
  * Whether a scenario dictates the loadout and must hand the player's own
- * choices back on leaving. Zombies joins the two fixed-loadout modes here:
+ * choices back on leaving. Close Encounters joins the two fixed-loadout modes here:
  * it fills the first two weapon slots with its survivor guns and clears the
  * rest, so without a restore a later Combat match would inherit them. It is
  * not a fixed-loadout mode for the Weapons tab - those two slots stay
@@ -120,7 +120,7 @@ bool mpScenarioHasFixedLoadout(s32 scenario)
  */
 static bool scenarioOwnsLoadout(s32 scenario)
 {
-	return mpScenarioHasFixedLoadout(scenario) || scenario == MPSCENARIO_ZOMBIES
+	return mpScenarioHasFixedLoadout(scenario) || scenario == MPSCENARIO_CLOSEENCOUNTERS
 		|| scenario == MPSCENARIO_DODGETHIS;
 }
 
@@ -173,7 +173,7 @@ void scenarioSelect(s32 scenario)
 #ifndef PLATFORM_N64
 #include "modloader.h"
 #include "gexplus.h"
-#include "gebean.h" // the zombies body round-trip repeats botmgr.c's rig pair
+#include "gebean.h" // the Close Encounters body round-trip repeats botmgr.c's rig pair
 #include "net/net.h"
 #endif
 
@@ -316,7 +316,7 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/instagib.inc"
 #include "scenarios/lastmanstanding.inc"
 #include "scenarios/plasmaTag.inc"
-#include "scenarios/zombies.inc"
+#include "scenarios/closeencounters.inc"
 #include "scenarios/gungame.inc"
 #include "scenarios/dodgethis.inc"
 
@@ -453,24 +453,24 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		NULL,
 	}, {
-		&g_ZombiesOptionsMenuDialog,
-		zombiesInit,
+		&g_CloseEncountersOptionsMenuDialog,
+		closeEncountersInit,
 		NULL,
 		NULL,
-		zombiesTick,
+		closeEncountersTick,
 		NULL,
-		zombiesRenderHud,
-		zombiesCalculatePlayerScore,
+		closeEncountersRenderHud,
+		closeEncountersCalculatePlayerScore,
 		NULL,
-		zombiesRadarChr,
-		NULL,
-		NULL,
-		NULL,
+		closeEncountersRadarChr,
 		NULL,
 		NULL,
 		NULL,
-		zombiesReadSave,
-		zombiesWriteSave,
+		NULL,
+		NULL,
+		NULL,
+		closeEncountersReadSave,
+		closeEncountersWriteSave,
 	}, {
 		&g_GunGameOptionsMenuDialog,
 		gungameInit,
@@ -523,7 +523,7 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, false }, // "Instagib", "Instagib" - patched at runtime by instaInitNames()
 	{ 0, 0, 0, false }, // "One Shall Stand...", "One Shall Stand..." - patched by lmsInitNames()
 	{ 0, 0, 0, false }, // "Plasma Tag", "Plasma Tag" - patched by plasmaTagInitNames()
-	{ 0, 0, 0, false }, // "Zombies", "Zombies" - patched by zombiesInitNames()
+	{ 0, 0, 0, false }, // "Close Encounters", "Close Encounters" - patched by closeEncountersInitNames()
 	{ 0, 0, 0, false }, // "Gun Game", "Gun Game" - patched by gungameInitNames()
 	{ 0, 0, 0, false }, // "Dodge This", "Dodge This" - patched by dodgethisInitNames()
 };
@@ -578,16 +578,16 @@ static void plasmaTagInitNames(void)
 }
 
 /**
- * Patch the Zombies names with port text IDs.
+ * Patch the Close Encounters names with port text IDs.
  */
-static void zombiesInitNames(void)
+static void closeEncountersInitNames(void)
 {
 	static bool done = false;
 	if (done) return;
 	done = true;
 
-	g_MpScenarioOverviews[MPSCENARIO_ZOMBIES].name = langAddPortText("Zombies\n");
-	g_MpScenarioOverviews[MPSCENARIO_ZOMBIES].shortname = langAddPortText("Zombies\n");
+	g_MpScenarioOverviews[MPSCENARIO_CLOSEENCOUNTERS].name = langAddPortText("Close Encounters\n");
+	g_MpScenarioOverviews[MPSCENARIO_CLOSEENCOUNTERS].shortname = langAddPortText("Close Encounters\n");
 }
 
 /**
@@ -635,7 +635,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_INSTAGIB,
 	MPSCENARIO_LASTMANSTANDING,
 	MPSCENARIO_PLASMATAG,
-	MPSCENARIO_ZOMBIES,
+	MPSCENARIO_CLOSEENCOUNTERS,
 	MPSCENARIO_GUNGAME,
 	MPSCENARIO_DODGETHIS,
 	MPSCENARIO_KINGOFTHEHILL,
@@ -705,7 +705,7 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 	instaInitNames();
 	lmsInitNames();
 	plasmaTagInitNames();
-	zombiesInitNames();
+	closeEncountersInitNames();
 	gungameInitNames();
 	dodgethisInitNames();
 
@@ -1280,16 +1280,16 @@ void scenarioReset(void)
 	case MPSCENARIO_KINGOFTHEHILL:
 		g_ScenarioData.koh.hillcount = 0;
 		break;
-	case MPSCENARIO_ZOMBIES:
+	case MPSCENARIO_CLOSEENCOUNTERS:
 		// Ticks can run on a stage that is about to be set up again - the
 		// boot's catch-up before a match's real first frame. Anything the
 		// mode began there, a round's countdown included, was spent before
 		// anyone was watching; start the mode's state from scratch with the
 		// stage.
-		zombiesStageReset();
+		closeEncountersStageReset();
 		break;
 	case MPSCENARIO_GUNGAME:
-		// Same stage-load race as Zombies: level ticks can run on a stage
+		// Same stage-load race as Close Encounters: level ticks can run on a stage
 		// that is about to be set up again, so the mode's state starts fresh.
 		gungameStageReset();
 		break;
@@ -2024,16 +2024,16 @@ void fixedLoadoutSelfTest(void)
 	FIXED_CHECK(g_MpSetup.options == 0x1234,
 			"the player's own options come back");
 
-	// Zombies owns the loadout too: it seeds the first two slots with the
+	// Close Encounters owns the loadout too: it seeds the first two slots with the
 	// survivor pair, keeps the Weapons tab open, and hands the player's own
 	// slots back on leaving - the same revert as the two fixed modes.
-	scenarioSelect(MPSCENARIO_ZOMBIES);
+	scenarioSelect(MPSCENARIO_CLOSEENCOUNTERS);
 	FIXED_CHECK(mpLoadoutWeaponNum(0) == WEAPON_DBSHOTGUN && mpLoadoutWeaponNum(1) == WEAPON_FALCON2_SCOPE,
-			"Zombies seeds the survivor pair in slots 1 and 2");
+			"Close Encounters seeds the survivor pair in slots 1 and 2");
 	FIXED_CHECK(!(g_MpAdvancedSetupMenuItems[3].flags & MENUITEMFLAG_ALWAYSDISABLED),
-			"Zombies keeps the Weapons tab open");
+			"Close Encounters keeps the Weapons tab open");
 	FIXED_CHECK(g_MpSetup.weapons[2] == MPWEAPON_NONE,
-			"Zombies clears the floor-pickup slots");
+			"Close Encounters clears the floor-pickup slots");
 
 	// The per-slot grey-out is asked of the row's own handler with
 	// normmplayerisrunning false: that is the setup menu, before a match
@@ -2045,14 +2045,14 @@ void fixedLoadoutSelfTest(void)
 		memset(&item, 0, sizeof(item));
 		memset(&d, 0, sizeof(d));
 		item.param3 = i;
-		sprintf(text, "Zombies slot %d is %s", i + 1, i < 2 ? "selectable" : "greyed out");
+		sprintf(text, "Close Encounters slot %d is %s", i + 1, i < 2 ? "selectable" : "greyed out");
 		FIXED_CHECK(menuhandlerMpWeaponSlot(MENUOP_CHECKDISABLED, &item, &d) == (u32) (i >= 2), text);
 	}
 	g_Vars.normmplayerisrunning = savednorm;
 
 	scenarioSelect(MPSCENARIO_COMBAT);
 	FIXED_CHECK(g_MpSetup.weapons[0] == 1 && g_MpSetup.weapons[5] == 6,
-			"leaving Zombies restores the player's own weapons");
+			"leaving Close Encounters restores the player's own weapons");
 
 	// Dodge This owns the loadout too: it seeds slot 1 with the DMR-392,
 	// clears slots 2-6, forces teams off and one-hit kills on, keeps the

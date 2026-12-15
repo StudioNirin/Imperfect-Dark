@@ -46,13 +46,13 @@ extern u8 g_LmsNetLives[MAX_MPCHRS];
 extern u8 g_LmsNetOut[MAX_MPCHRS];
 extern bool g_LmsNetBlockSeen;
 
-extern u8 g_ZombiesNetRole[MAX_MPCHRS];
-extern s16 g_ZombiesNetScore[MAX_MPCHRS];
-extern u8 g_ZombiesNetRound;
-extern u8 g_ZombiesNetPhase;
-extern u16 g_ZombiesNetTime60;
-extern bool g_ZombiesNetBlockSeen;
-extern bool g_ZombiesTrace; // --zombies-trace: role, body and conversion log lines
+extern u8 g_CloseEncountersNetRole[MAX_MPCHRS];
+extern s16 g_CloseEncountersNetScore[MAX_MPCHRS];
+extern u8 g_CloseEncountersNetRound;
+extern u8 g_CloseEncountersNetPhase;
+extern u16 g_CloseEncountersNetTime60;
+extern bool g_CloseEncountersNetBlockSeen;
+extern bool g_CloseEncountersTrace; // --close-encounters-trace: role, body and conversion log lines
 #endif
 
 // Gun Game: the ladder every seat climbs, per-seat progress and the win.
@@ -86,24 +86,24 @@ extern u8 g_DodgeThisNetBullets[MAX_MPCHRS];
 extern bool g_DodgeThisNetBlockSeen;
 #endif
 
-// Zombies: rounds, roles, scoring and the body rebuild request.
-// Defined in scenarios/zombies.inc (included into scenarios.c).
-extern s32 g_ZombiesRounds;
-extern bool g_ZombiesRadarZombies;
-s32 zombiesMatchOver(void);
-void zombiesHandleDeath(s32 attackerindex, s32 victimindex);
-void zombiesSeedLoadout(void);
-bool zombiesBodyStaleIs(s32 playernum);
-bool zombiesBodyStaleTakeForPlayer(s32 playernum);
-bool zombiesIsInfected(struct chrdata *chr);
-bool zombiesSeatIsInfected(s32 playernum);
-void zombiesSeatWokeUp(s32 playernum);
-bool zombiesRoundInProgress(void);
-bool zombiesCountdownActive(void);
-bool zombiesRadarChr(Gfx **gdl, struct prop *prop);
-bool zombiesBodyStaleTake(void);
-void zombiesNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool *sp60);
-s32 zombiesBodyNumForChr(struct chrdata *chr);
-void zombiesPrepareBotSpawn(struct chrdata *chr);
+// Close Encounters: rounds, roles, scoring and the body rebuild request.
+// Defined in scenarios/closeencounters.inc (included into scenarios.c).
+extern s32 g_CloseEncountersRounds;
+extern bool g_CloseEncountersRadarInfected;
+s32 closeEncountersMatchOver(void);
+void closeEncountersHandleDeath(s32 attackerindex, s32 victimindex);
+void closeEncountersSeedLoadout(void);
+bool closeEncountersBodyStaleIs(s32 playernum);
+bool closeEncountersBodyStaleTakeForPlayer(s32 playernum);
+bool closeEncountersIsInfected(struct chrdata *chr);
+bool closeEncountersSeatIsInfected(s32 playernum);
+void closeEncountersSeatWokeUp(s32 playernum);
+bool closeEncountersRoundInProgress(void);
+bool closeEncountersCountdownActive(void);
+bool closeEncountersRadarChr(Gfx **gdl, struct prop *prop);
+bool closeEncountersBodyStaleTake(void);
+void closeEncountersNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool *sp60);
+s32 closeEncountersBodyNumForChr(struct chrdata *chr);
+void closeEncountersPrepareBotSpawn(struct chrdata *chr);
 
 #endif

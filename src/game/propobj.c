@@ -20628,16 +20628,16 @@ s32 propPickupByPlayer(struct prop *prop, bool showhudmsg)
 	// the weapon slots so nothing spawns, but this guards against any
 	// leftover pickups in converted maps or mods, and against what a death
 	// or a disarm leaves on the floor.
-	if (g_MpSetup.scenario == MPSCENARIO_INSTAGIB || g_MpSetup.scenario == MPSCENARIO_ZOMBIES || g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
+	if (g_MpSetup.scenario == MPSCENARIO_INSTAGIB || g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS || g_MpSetup.scenario == MPSCENARIO_DODGETHIS || g_MpSetup.scenario == MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG) {
 		if (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 				|| obj->type == OBJTYPE_MULTIAMMOCRATE) {
-			// Zombies splits this one by role: the mode spawns no guns, but
+			// Close Encounters splits this one by role: the mode spawns no guns, but
 			// what a disarm puts on the floor the survivor who owned it - or
 			// any other survivor - takes back up; being permanently disarmed
 			// by one punch is not the fight. The infected never touch one:
 			// their arsenal is their fists whatever is lying around.
-			if (g_MpSetup.scenario != MPSCENARIO_ZOMBIES
-					|| zombiesSeatIsInfected(g_Vars.currentplayernum)) {
+			if (g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS
+					|| closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
 				return TICKOP_NONE;
 			}
 		}

@@ -40,7 +40,7 @@ floor shield spots are suppressed in this mode).
 Slot 1 is seeded to the DMR-392 row whenever the mode is selected; the
 host can then pick a different gun on the Weapons page (including a random
 group, which rolls once per match on the host). Leaving the mode hands the
-player's own weapon slots and options back, as with Zombies.
+player's own weapon slots and options back, as with Close Encounters.
 
 ## Verification
 

@@ -657,9 +657,9 @@ void playerStartNewLife(void)
 	mpDeathScoreboardReset();
 
 #ifndef PLATFORM_N64
-	// Zombies: a seat the infected caught starts its new life with a banner
+	// Close Encounters: a seat the infected caught starts its new life with a banner
 	// saying so.
-	zombiesSeatWokeUp(g_Vars.currentplayernum);
+	closeEncountersSeatWokeUp(g_Vars.currentplayernum);
 #endif
 
 #ifndef PLATFORM_N64
@@ -1303,14 +1303,14 @@ static void playerSpawnWeapons(void)
 		return;
 	}
 
-	// Zombies: the infected fight with their fists - a zombie with a shotgun
+	// Close Encounters: the infected fight with their fists - a zombie with a shotgun
 	// stops being the threat of the mode. Survivors get the two Loadout guns,
 	// defaulting to a PD Shotgun and a Falcon 2, both with half their spare
 	// ammo, single wield so the second is cycled to normally. No map pickups
-	// for the infected (zombiesInit() clears the slots and propPickupByPlayer()
+	// for the infected (closeEncountersInit() clears the slots and propPickupByPlayer()
 	// guards against leftovers); survivors can take what is dropped.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-		if (zombiesSeatIsInfected(g_Vars.currentplayernum)) {
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+		if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
 			invGiveSingleWeapon(WEAPON_UNARMED);
 			g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = WEAPON_NONE;
 			g_Vars.currentplayer->spawnweaponnums[HAND_RIGHT] = WEAPON_UNARMED;
@@ -1343,7 +1343,7 @@ static void playerSpawnWeapons(void)
 			bgunEquipWeapon2(HAND_LEFT, WEAPON_NONE);
 			bgunEquipWeapon2(HAND_RIGHT, weapon1);
 			if (g_NetMode != NETMODE_NONE) {
-				sysLogPrintf(LOG_NOTE, "net: zombies survivor loadout seat %d guns %d %d",
+				sysLogPrintf(LOG_NOTE, "net: closeencounters survivor loadout seat %d guns %d %d",
 						g_Vars.currentplayernum, weapon1, weapon2);
 			}
 			return;
@@ -1389,7 +1389,7 @@ static void playerSpawnWeapons(void)
 	// normal pickups apply. This is outside the scenarios above so Combat and
 	// the other ordinary modes can use it too.
 	if (g_Vars.normmplayerisrunning && modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
-			&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+			&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
 		const s32 weapon1 = mpLoadoutWeaponNum(0);
 		const s32 weapon2 = mpLoadoutWeaponNum(1);
 
@@ -2206,9 +2206,9 @@ void playerTickChrBody(void)
 	bool bodystale = modSpectateTakeBodyStale();
 
 #ifndef PLATFORM_N64
-	// Zombies: an infected player has to change body the moment their role
+	// Close Encounters: an infected player has to change body the moment their role
 	// changes, mid-round as well as at the start of one.
-	bodystale = zombiesBodyStaleTake() || bodystale;
+	bodystale = closeEncountersBodyStaleTake() || bodystale;
 #endif
 
 #ifndef PLATFORM_N64
@@ -2349,9 +2349,9 @@ void playerTickChrBody(void)
 			sp60 = false;
 		}
 
-		// Zombies: the infected wear Skedar. After the spectator override so
+		// Close Encounters: the infected wear Skedar. After the spectator override so
 		// the mode wins, but before the model is built.
-		zombiesNotifyChrSpawn(g_Vars.currentplayer->prop->chr, &bodynum, &headnum, &sp60);
+		closeEncountersNotifyChrSpawn(g_Vars.currentplayer->prop->chr, &bodynum, &headnum, &sp60);
 
 		if (g_Vars.tickmode == TICKMODE_CUTSCENE) {
 			weaponnum = g_DefaultWeapons[0];
@@ -2558,7 +2558,7 @@ void playerTickChrBody(void)
 			// Skedar bodies roll a random 65-85% scale whenever varyheight is set.
 		// A zombie has to stay the same size through every rebuild.
 		varyheight = !(g_Vars.normmplayerisrunning
-				&& g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+				&& g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 				&& bodynum == modBuiltinSkedarBody());
 		g_Vars.currentplayer->model00d4 = body0f02ce8c(bodynum, headnum, bodymodeldef, headmodeldef, false, model, true, varyheight);
 		}
@@ -2578,7 +2578,7 @@ void playerTickChrBody(void)
 		// Skedar bodies roll a random 65-85% scale whenever varyheight is set.
 		// A zombie has to stay the same size through every rebuild.
 		varyheight = !(g_Vars.normmplayerisrunning
-				&& g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+				&& g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 				&& bodynum == modBuiltinSkedarBody());
 		g_Vars.currentplayer->model00d4 = body0f02ce8c(bodynum, headnum, bodymodeldef, headmodeldef, false, model, true, varyheight);
 #endif
@@ -6764,7 +6764,7 @@ void playerTick(bool arg0)
 		if ((modSpectateBodyIsStale()
 #ifndef PLATFORM_N64
 					|| (g_NetMode != NETMODE_NONE && netPlayerBodyStaleIs(g_Vars.currentplayernum))
-					// Zombies: a role flip changes the body a standing human
+					// Close Encounters: a role flip changes the body a standing human
 					// wears (Skedar for the infected). The NETSCEN block sets
 					// the stale mark on a conversion, but an already-built body
 					// in first person is never rebuilt by the branches below,
@@ -6773,9 +6773,9 @@ void playerTick(bool arg0)
 					// playerTickChrBody(); Is here only asks, so the mark
 					// survives until that rebuild starts.
 					// Leave the mark for the respawn instead of rebuilding a
-					// corpse that died as a survivor: zombiesHandleDeath sets
+					// corpse that died as a survivor: closeEncountersHandleDeath sets
 					// it while the victim is still on the floor.
-					|| (zombiesBodyStaleIs(g_Vars.currentplayernum) && !g_Vars.currentplayer->isdead)
+					|| (closeEncountersBodyStaleIs(g_Vars.currentplayernum) && !g_Vars.currentplayer->isdead)
 #endif
 					) && g_Vars.currentplayer->haschrbody) {
 			playerTickChrBody();
@@ -6804,11 +6804,11 @@ void playerTick(bool arg0)
 		if (g_PlayersWithControl[g_Vars.currentplayernum]
 #ifndef PLATFORM_N64
 				&& !geWatchMpHoldsInput()
-				// Zombies: nobody moves or fires while the round's countdown
+				// Close Encounters: nobody moves or fires while the round's countdown
 				// banner shows - the same no-control path a menu takes, so
 				// the pad is read as idle and a net client sends neutral
 				// commands the way it does through the opening swirl.
-				&& !zombiesCountdownActive()
+				&& !closeEncountersCountdownActive()
 #endif
 				) {
 			if (g_NetPass == NETPASS_PRESENT_ONLY) netPredictPresentBegin(); // netplay: a frame drawn between ticks moves nobody

@@ -3009,6 +3009,11 @@ s32 langpackIsCjk(void);
 #define MPBODY_DALTON           0x3b
 #define MPBODY_DJBOND           0x3c
 
+// The bundled PD Plus character content puts the Skedar body (body 132) that
+// Close Encounters' infected wear in this MP body slot, with its own head.
+// Without that content the slot is the stock Pelagic Guard above.
+#define MPBODY_BUILTIN_SKEDAR   0x37
+
 #define MPCONFIG_TEMPLE      0x00
 #define MPCONFIG_PISTOLS     0x01
 #define MPCONFIG_FARSIGHT    0x02
@@ -3463,7 +3468,7 @@ s32 langpackIsCjk(void);
 #define MPSCENARIO_INSTAGIB          6
 #define MPSCENARIO_LASTMANSTANDING   7
 #define MPSCENARIO_PLASMATAG         8
-#define MPSCENARIO_ZOMBIES           9
+#define MPSCENARIO_CLOSEENCOUNTERS           9
 #define MPSCENARIO_GUNGAME           10
 #define MPSCENARIO_DODGETHIS         11
 
@@ -5633,7 +5638,7 @@ enum weaponnum {
 #define SPRINT_SPEED_MULT  1.5f
 #define SPRINT_RECOVERY60  TICKS(60)
 
-// Zombies: the infected's standing ground speed, sprint's own 1.5 as a
+// Close Encounters: the infected's standing ground speed, sprint's own 1.5 as a
 // permanent base (the mode's threat is the chase, and the sprint's price is
 // a gun the infected do not carry). bondwalk.c stands the sprint multiplier
 // down for them so the two never stack into 2.25x, and bot.c gives the

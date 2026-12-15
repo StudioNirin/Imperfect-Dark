@@ -5553,7 +5553,7 @@ void bgunTickMasterLoad(void)
 			playerChooseBodyAndHead(&bodynum, &headnum, NULL);
 
 			// The body actually being worn can differ from the selected one
-			// (Zombies turns infected players into Skedar). Use it for the
+			// (Close Encounters turns infected players into Skedar). Use it for the
 			// first-person hands so they match what is drawn in third person.
 			if (player->prop && player->prop->chr && player->prop->chr->bodynum != bodynum) {
 				bodynum = player->prop->chr->bodynum;
@@ -5567,7 +5567,7 @@ void bgunTickMasterLoad(void)
 
 			filenum = weaponGetFileNum(newweaponnum);
 
-			// Zombies' fists arrive as WEAPON_NONE, which has no gun file.
+			// Close Encounters' fists arrive as WEAPON_NONE, which has no gun file.
 			// The bundled characters have their own fist model in the body's
 			// handfilenum, so route it through the unarmed load path below.
 			if (filenum == 0 && newweaponnum == WEAPON_NONE && handfilenum != 0
@@ -5602,7 +5602,7 @@ void bgunTickMasterLoad(void)
 #endif
 
 					if ((newweaponnum == WEAPON_UNARMED
-								// Zombies' fists arrive as WEAPON_NONE. The
+								// Close Encounters' fists arrive as WEAPON_NONE. The
 								// bundled characters have their own fist
 								// model, so give it the unarmed load path.
 								|| (newweaponnum == WEAPON_NONE && bgunBundledCharacterHands()))
@@ -15170,12 +15170,12 @@ bool bgunIsUsingSecondaryFunctionForHand(s32 handnum)
 		? player->gunctrl.leftweaponnum : player->gunctrl.weaponnum;
 
 #ifndef PLATFORM_N64
-	// Zombies: the infected's one attack, the punch, converts; the unarmed's
+	// Close Encounters: the infected's one attack, the punch, converts; the unarmed's
 	// second function - the disarm - disarms without converting, which leaves
 	// the victim armed and the mode's one-hit turn unspent. Whatever the
 	// player's saved function toggle or the alt button holds, the infected
 	// hand fires primary.
-	if (zombiesSeatIsInfected(g_Vars.currentplayernum)) {
+	if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
 		return false;
 	}
 #endif
@@ -15230,9 +15230,9 @@ bool bgunIsUsingSecondaryFunction(void)
 	s32 weaponnum = player->gunctrl.weaponnum;
 
 #ifndef PLATFORM_N64
-	// Zombies: the infected fire primary - the punch that converts. See
+	// Close Encounters: the infected fire primary - the punch that converts. See
 	// bgunIsUsingSecondaryFunctionForHand().
-	if (zombiesSeatIsInfected(g_Vars.currentplayernum)) {
+	if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {
 		return false;
 	}
 #endif

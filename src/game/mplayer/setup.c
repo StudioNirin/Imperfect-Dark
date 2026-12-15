@@ -664,14 +664,14 @@ MenuItemHandlerResult menuhandlerMpWeaponSlot(s32 operation, struct menuitem *it
 
 	switch (operation) {
 	case MENUOP_CHECKDISABLED:
-		// Zombies uses only the first two slots (the survivors' guns); slots
+		// Close Encounters uses only the first two slots (the survivors' guns); slots
 		// 3-6 are the floor pickups this mode never places, so grey them out
 		// rather than let a player set guns that do nothing. Dodge This uses
 		// only slot 1, so slots 2-6 grey out instead. The scenario is the
 		// authority here: the Weapons page is reached before a match starts,
 		// while normmplayerisrunning is still false.
 		return item
-			&& ((g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item->param3 >= 2)
+			&& ((g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && item->param3 >= 2)
 				|| (g_MpSetup.scenario == MPSCENARIO_DODGETHIS && item->param3 >= 1));
 	case MENUOP_GETOPTIONCOUNT:
 		data->dropdown.value = numoptions;
@@ -691,7 +691,7 @@ MenuItemHandlerResult menuhandlerMpWeaponSlot(s32 operation, struct menuitem *it
 		// A greyed row can still be focused when the scenario changes under
 		// it: refuse the set as well as greying the row (the lobby page does
 		// the same for its whole-tab lock).
-		if (item && ((g_MpSetup.scenario == MPSCENARIO_ZOMBIES && item->param3 >= 2)
+		if (item && ((g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && item->param3 >= 2)
 				|| (g_MpSetup.scenario == MPSCENARIO_DODGETHIS && item->param3 >= 1))) {
 			break;
 		}

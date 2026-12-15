@@ -11,7 +11,7 @@
  *
  * Everything is host-authoritative. A net client only renders the state
  * published in the NETSCEN block (see netscen.c's GG_* offsets), the same
- * way One Shall Stand... publishes lives and Zombies publishes roles.
+ * way One Shall Stand... publishes lives and Close Encounters publishes roles.
  */
 
 #include <string.h>

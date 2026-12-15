@@ -221,7 +221,7 @@ void botReset(struct chrdata *chr, u8 respawning)
 			// successful pickup ever clears that stamp (botPickupProp) - so
 			// every refused or abandoned fetch hid the item from every bot's
 			// item scan for the rest of the match, most visibly an infected
-			// Zombies fetch, which can never succeed. Release the target the
+			// Close Encounters fetch, which can never succeed. Release the target the
 			// way a finished fetch does, before forgetting it.
 			if (aibot->gotoprop && aibot->gotoprop->obj) {
 				aibot->gotoprop->obj->flags3 &= ~OBJFLAG3_ISFETCHTARGET;
@@ -623,8 +623,8 @@ static void botUpdateComebackMood(struct chrdata *chr)
 
 void botSpawn(struct chrdata *chr, u8 respawning)
 {
-	// Zombies: a converted simulant comes back in its new body.
-	zombiesPrepareBotSpawn(chr);
+	// Close Encounters: a converted simulant comes back in its new body.
+	closeEncountersPrepareBotSpawn(chr);
 
 	f32 thing;
 	struct prop *prop;
@@ -656,7 +656,7 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		thing = scenarioChooseSpawnLocation(chr->radius, &pos, rooms, chr->prop);
 		chr->hidden |= CHRHFLAG_WARPONSCREEN;
 		chrMoveToPos(chr, &pos, rooms, thing, true);
-		// zombiesPrepareBotSpawn() has to free the old model before asking
+		// closeEncountersPrepareBotSpawn() has to free the old model before asking
 		// for the new one, so a failed allocation leaves this chr with no
 		// model at all. Keep its old angle rather than dereferencing NULL
 		// here; the client's next NETSCEN block asks for the rebuild again.
@@ -668,7 +668,7 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		chr->aibot->speedtheta = 0;
 		chr->aibot->moveratex = 0;
 		chr->aibot->moveratey = 0;
-		// zombiesPrepareBotSpawn() can leave this chr with no model when the
+		// closeEncountersPrepareBotSpawn() can leave this chr with no model when the
 		// body file failed to load. Skip the animation setup rather than
 		// dereferencing NULL; the next NETSCEN block asks for the rebuild.
 		if (chr->model) {
@@ -676,14 +676,14 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		}
 
 #ifndef PLATFORM_N64
-		// Zombies: the survivors among the simulants get the same kit as the
-		// players - the two Loadout guns, defaulting to a PD Shotgun and a
-		// Falcon 2, each with half its spare ammo. The infected fight with
-		// their fists, and botSpawn()'s reset takes the kit off a sim the
-		// zombies caught at the round turn. mpGetSpawnWeapon() returns -1
+		// Close Encounters: the survivors among the simulants get the same kit as the
+		// players - the two Loadout guns, defaulting to a DB Shotgun and a
+		// Falcon 2 Scope, each with half its spare ammo. The infected fight
+		// with their fists, and botSpawn()'s reset takes the kit off a sim
+		// turned at the round turn. mpGetSpawnWeapon() returns -1
 		// here (the slots were cleared), so handle it like the player's.
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-			if (!zombiesIsInfected(chr)) {
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+			if (!closeEncountersIsInfected(chr)) {
 				const s32 weapon1 = mpLoadoutWeaponNum(0);
 				const s32 weapon2 = mpLoadoutWeaponNum(1);
 
@@ -715,7 +715,7 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 		// Loadout in any other mode: simulants get the same two guns as the
 		// players, with a full magazine, and normal pickups still apply.
 		if (g_Vars.normmplayerisrunning && modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
-				&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES
+				&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS
 			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 			const s32 weapon1 = mpLoadoutWeaponNum(0);
 			const s32 weapon2 = mpLoadoutWeaponNum(1);
@@ -910,11 +910,11 @@ u32 botPickupProp(struct prop *prop, struct chrdata *chr)
 	}
 
 #ifndef PLATFORM_N64
-	// Zombies: the infected never touch a gun or its ammo - neither what
+	// Close Encounters: the infected never touch a gun or its ammo - neither what
 	// survives a disarm on the floor nor anything else. Their one attack is
 	// the punch; a Skedar walking around with a shotgun breaks the mode.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-			&& zombiesIsInfected(chr)
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+			&& closeEncountersIsInfected(chr)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 					|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return 0;
@@ -1143,10 +1143,10 @@ bool botTestPropForPickup(struct prop *prop, struct chrdata *chr)
 	}
 
 #ifndef PLATFORM_N64
-	// Zombies: an infected simulant does not fetch guns either, so it never
+	// Close Encounters: an infected simulant does not fetch guns either, so it never
 	// walks toward one (the pick-up itself is refused in botPickupProp()).
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-			&& zombiesIsInfected(chr)
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+			&& closeEncountersIsInfected(chr)
 			&& (obj->type == OBJTYPE_WEAPON || obj->type == OBJTYPE_AMMOCRATE
 					|| obj->type == OBJTYPE_MULTIAMMOCRATE)) {
 		return false;
@@ -1836,11 +1836,11 @@ static f32 botSurgeProgress(void)
 	s32 duration;
 	f32 progress;
 
-	if (g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-		// Zombies turns its round over in botSpawn(), so a round gets its
+	if (g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+		// Close Encounters turns its round over in botSpawn(), so a round gets its
 		// own ramp instead of carrying the last one's strength forward.
 		duration = g_MpTimeLimit60 > 0 ? TICKS(g_MpTimeLimit60) : TICKS(SECSTOTIME60(180));
-		progress = 1.0f - (f32) g_ScenarioData.zombies.roundtime60 / (f32) duration;
+		progress = 1.0f - (f32) g_ScenarioData.closeencounters.roundtime60 / (f32) duration;
 	} else {
 		duration = g_MpTimeLimit60 > 0 ? TICKS(g_MpTimeLimit60) : TICKS(SECSTOTIME60(300));
 		progress = (f32) lvGetStageTime60() / (f32) duration;
@@ -2159,12 +2159,12 @@ f32 botCalculateMaxSpeed(struct chrdata *chr)
 		speed *= g_ModFastMoveScale;
 	}
 
-	// Zombies: the infected sims chase at the survivors' sprint speed as
+	// Close Encounters: the infected sims chase at the survivors' sprint speed as
 	// their base, the same half again bondwalk.c gives the infected players.
 	// Applied here rather than at botTickMovement's call so the waypoint
 	// timings that also read this speed plan the run the bot then makes.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-			&& zombiesIsInfected(chr)) {
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+			&& closeEncountersIsInfected(chr)) {
 		speed *= ZOMBIE_SPEED_MULT;
 	}
 #endif
@@ -2209,10 +2209,10 @@ void bot0f1921f8(struct chrdata *chr, f32 *move)
 
 	if (g_Vars.lvframe60 < 145
 #ifndef PLATFORM_N64
-			// Zombies: the round's countdown holds the simulants standing
+			// Close Encounters: the round's countdown holds the simulants standing
 			// still exactly as the match's first seconds do (above); the
 			// attacks go quiet beside this in botTickUnpaused.
-			|| zombiesCountdownActive()
+			|| closeEncountersCountdownActive()
 #endif
 			) {
 		move[0] = 0;
@@ -3367,7 +3367,7 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 	}
 
 #ifndef PLATFORM_N64
-	// Zombies: no simulant plans a walk to a world item. The mode hands
+	// Close Encounters: no simulant plans a walk to a world item. The mode hands
 	// everyone a two-gun kit and the arena's only other guns are death
 	// drops, and a fetch route is wrong for both roles. The infected must
 	// not touch a gun at all, and the guards on the walk-over scan
@@ -3381,9 +3381,9 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 	// abandoned fetches used to leave behind is released in botReset().
 	// (2026-11-29, from a report of Skedar sims wandering off to fetch
 	// guns they cannot carry.)
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-		if (g_ZombiesTrace) {
-			static s32 sZombiesFetchVeto60;
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+		if (g_CloseEncountersTrace) {
+			static s32 sCloseEncountersFetchVeto60;
 			s32 nprops = 0;
 
 			for (i = 0; i < ARRAYCOUNT(weapproplist); i++) {
@@ -3392,10 +3392,10 @@ struct prop *botFindPickup(struct chrdata *chr, s32 criteria)
 			for (i = 0; i < ARRAYCOUNT(ammoproplist); i++) {
 				nprops += ammoproplist[i] != NULL;
 			}
-			if (nprops > 0 && --sZombiesFetchVeto60 <= 0) {
-				sZombiesFetchVeto60 = 600;
-				sysLogPrintf(LOG_NOTE, "zombies: fetch refused chrnum %d infected %d props %d",
-						chr->chrnum, zombiesIsInfected(chr), nprops);
+			if (nprops > 0 && --sCloseEncountersFetchVeto60 <= 0) {
+				sCloseEncountersFetchVeto60 = 600;
+				sysLogPrintf(LOG_NOTE, "closeencounters: fetch refused chrnum %d infected %d props %d",
+						chr->chrnum, closeEncountersIsInfected(chr), nprops);
 			}
 		}
 		return NULL;
@@ -4863,12 +4863,12 @@ void botTickUnpaused(struct chrdata *chr)
 				// the dodge is never seen.
 				if (aibot->skrocket == NULL && aibot->changeguntimer60 <= 0
 #ifndef PLATFORM_N64
-						// Zombies: the countdown's hold covers attacks as
+						// Close Encounters: the countdown's hold covers attacks as
 						// well as feet - punches and shots both wait for
 						// the fight to open (movement is held in the
 						// simulant's move function).
 						&& !botIsRolling(chr)
-						&& !zombiesCountdownActive()
+						&& !closeEncountersCountdownActive()
 #endif
 						) {
 					if (aibot->ismeleeweapon) {

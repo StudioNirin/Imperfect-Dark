@@ -4997,11 +4997,11 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		return;
 	}
 
-	// Zombies: the countdown before a round belongs to nobody - no punch and
+	// Close Encounters: the countdown before a round belongs to nobody - no punch and
 	// no bullet lands until the fight starts. aprop is every attacker the
 	// arena can have; the floor keeps its teeth.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-			&& aprop && !zombiesRoundInProgress()) {
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+			&& aprop && !closeEncountersRoundInProgress()) {
 		return;
 	}
 #endif
@@ -5088,11 +5088,11 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			achr = g_Vars.currentplayer->prop->chr;
 		}
 
-		if (g_MpSetup.scenario == MPSCENARIO_ZOMBIES) {
-			bool attackerinfected = zombiesIsInfected(achr);
-			bool victiminfected = zombiesIsInfected(chr);
+		if (g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS) {
+			bool attackerinfected = closeEncountersIsInfected(achr);
+			bool victiminfected = closeEncountersIsInfected(chr);
 
-			// Zombies cannot hurt one another, whatever friendly fire says.
+			// Close Encounters cannot hurt one another, whatever friendly fire says.
 			if (attackerinfected && victiminfected) {
 				return;
 			}
@@ -5108,7 +5108,7 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		// reached a player (the player block returns first) or an aibot.
 		// The bonus damage and lunge stay the player's own, but a simulant
 		// landing a stock punch in the back takes a player down with it too;
-		// sim-on-sim keeps the stock two-hit kill, and in Zombies the rule
+		// sim-on-sim keeps the stock two-hit kill, and in Close Encounters the rule
 		// above has already turned any live punch there outright. The
 		// FUNC_PRIMARY test matters as much: the disarm function is the same
 		// unarmed melee, and behind it is where you catch people off their
@@ -5152,12 +5152,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			&& gset->weaponnum == WEAPON_UNARMED
 			&& (vprop->type == PROPTYPE_PLAYER || g_Vars.normmplayerisrunning)
 #ifndef PLATFORM_N64
-			// Zombies: the infected's unarmed is the conversion, whatever
+			// Close Encounters: the infected's unarmed is the conversion, whatever
 			// function reached it - the mode strips the disarm at the source
 			// (botinv.c, bondgun.c), and this is the backstop that keeps a
 			// stray one from zeroing the damage that turns the victim.
-			&& !(g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-					&& zombiesIsInfected(aprop ? aprop->chr : NULL))
+			&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+					&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 #endif
 			) {
 		damage = 0;
@@ -5638,11 +5638,11 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 				// Handle player losing gun
 				if (gsetHasFunctionFlags(gset, FUNCFLAG_DISARM)
 #ifndef PLATFORM_N64
-						// Zombies: the infected never take a gun off a
+						// Close Encounters: the infected never take a gun off a
 						// survivor - their hit converts (see the damage gate
 						// above for the same rule).
-						&& !(g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-								&& zombiesIsInfected(aprop ? aprop->chr : NULL))
+						&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+								&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 #endif
 						) {
 					bgunDisarm(aprop);
@@ -5802,9 +5802,9 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		if (gsetHasFunctionFlags(gset, FUNCFLAG_DISARM)
 				&& ((chr->flags & CHRFLAG0_CANLOSEGUN) || chr->aibot)
 #ifndef PLATFORM_N64
-				// Zombies: the infected never take a gun off a survivor.
-				&& !(g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-						&& zombiesIsInfected(aprop ? aprop->chr : NULL))
+				// Close Encounters: the infected never take a gun off a survivor.
+				&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+						&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 #endif
 				) {
 			if (chr->aibot) {
@@ -7821,12 +7821,12 @@ bool chrGoToRoomPos(struct chrdata *chr, struct coord *pos, RoomNum *room, u32 g
 	s32 numwaypoints = 0;
 
 #ifndef PLATFORM_N64
-	// Zombies: no simulant steps an inch while the round's countdown holds
+	// Close Encounters: no simulant steps an inch while the round's countdown holds
 	// (the human seats take the same hold through player.c's no-control
 	// pad path, and the simulants' strafing and attacks are refused in
 	// bot.c). The route and the goal are left as they were, so everybody
 	// resumes the very step they were on when the fight opens.
-	if (zombiesCountdownActive()) {
+	if (closeEncountersCountdownActive()) {
 		return false;
 	}
 #endif
@@ -17934,17 +17934,17 @@ bool chrCompareTeams(struct chrdata *chr1, struct chrdata *chr2, u8 checktype)
 		}
 
 #ifndef PLATFORM_N64
-		// Zombies: the two roles are the match's two teams to the AI's eye.
+		// Close Encounters: the two roles are the match's two teams to the AI's eye.
 		// The simulant AI chooses its targets by team alone, so in this
-		// free-for-all it read everyone as an enemy: a roomful of zombies
+		// free-for-all it read everyone as an enemy: a roomful of infected
 		// punched at nothing forever (the melee rules make a hit between
 		// them worth zero, and punching a wall you cannot hurt is a loop
 		// the AI has no way out of by itself), and the survivor simulants
 		// shot one another through the chase instead of holding one line
 		// against the infected. Same role is friends, cross role is war -
 		// the whole mode is one long two-sided fight.
-		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-				&& zombiesIsInfected(chr1) == zombiesIsInfected(chr2)) {
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+				&& closeEncountersIsInfected(chr1) == closeEncountersIsInfected(chr2)) {
 			return checktype == COMPARE_FRIENDS;
 		}
 #endif

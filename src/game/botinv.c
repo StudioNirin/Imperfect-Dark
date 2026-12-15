@@ -768,7 +768,7 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			}
 
 #ifndef PLATFORM_N64
-			// Zombies: the shotgun tops every simulant's scavenging, whatever
+			// Close Encounters: the shotgun tops every simulant's scavenging, whatever
 			// profile the host picked - the mode's fight is close, one blast
 			// is what a survivor wins with, and fetch routes are off (see
 			// botFindPickup), so this decides which of two dropped guns wins
@@ -776,8 +776,8 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			// from BoomstickSim above, but keyed to the scenario rather than
 			// the sim type, and a notch over its 300 so even a rocket sim
 			// here reaches for the shotgun first.
-			if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
-					&& !zombiesIsInfected(chr)) {
+			if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
+					&& !closeEncountersIsInfected(chr)) {
 				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
 					score1 = extra + 400;
 				} else if (weaponHost(weaponnum) == WEAPON_DBSHOTGUN) {
@@ -1137,14 +1137,14 @@ bool botinvAllowsWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum)
 	bool allow = true;
 
 #ifndef PLATFORM_N64
-	// Zombies: an infected simulant's only unarmed function is the punch.
+	// Close Encounters: an infected simulant's only unarmed function is the punch.
 	// The disarm function is the same unarmed melee but FUNCFLAG_DISARM -
 	// it yanks the survivor's gun and zeroes the damage that would turn
 	// them, spending the one-hit convert on a weapon take. The scorer tries
 	// both functions, so this is where the second one is refused.
-	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 			&& funcnum != FUNC_PRIMARY && weaponHost(weaponnum) == WEAPON_UNARMED
-			&& zombiesIsInfected(chr)) {
+			&& closeEncountersIsInfected(chr)) {
 		return false;
 	}
 #endif

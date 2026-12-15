@@ -752,7 +752,7 @@ void setupCreateObject(struct defaultobj *obj, s32 cmdindex)
  * Whether the match in progress hands the two Loadout guns to every player at
  * spawn, in which case neither gun may also be lying on the floor.
  *
- * Both modes that do this are covered: Start Armed on Loadout, and Zombies,
+ * Both modes that do this are covered: Start Armed on Loadout, and Close Encounters,
  * whose survivors' kit is the same two slots (player.c's scenario branch).
  * The test is by gun, not by weapon slot, because a floor copy of a gun the
  * player already holds is the hand-out leaking back as a pickup however the
@@ -775,7 +775,7 @@ static bool mpKitHandsOutGun(s32 weaponnum)
 	}
 
 	if (modGetSpawnWeapon() != SPAWNWEAPON_LOADOUT
-			&& g_MpSetup.scenario != MPSCENARIO_ZOMBIES) {
+			&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
 		return false;
 	}
 
@@ -979,7 +979,7 @@ void setupPlaceWeapon(struct weaponobj *weapon, s32 cmdindex)
 				// This also covers a saved setup or room that still carries
 				// weapon slots while naming one of these modes.
 				if (mpScenarioHasFixedLoadout(g_MpSetup.scenario)
-						|| g_MpSetup.scenario == MPSCENARIO_ZOMBIES
+						|| g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 						|| g_MpSetup.scenario == MPSCENARIO_DODGETHIS) {
 					createweapon = false;
 				}

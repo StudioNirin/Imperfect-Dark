@@ -105,14 +105,14 @@
 #define LMS_LIVES   (OFF_BODY + 0)
 #define LMS_OUT     (LMS_LIVES + MAX_MPCHRS)
 
-// Zombies overlays the same region: only one scenario is active at a time.
-#define ZOM_ROLE    (OFF_BODY + 0)
-#define ZOM_SCORE   (ZOM_ROLE + MAX_MPCHRS)
-#define ZOM_ROUND   (ZOM_SCORE + MAX_MPCHRS * 2)
-#define ZOM_PHASE   (ZOM_ROUND + 1)
-#define ZOM_TIME    (ZOM_PHASE + 1)
-// The round clock only runs in the fight; scenarios/zombies.inc's phase id.
-#define NETZOM_PHASE_FIGHT 1
+// Close Encounters overlays the same region: only one scenario is active at a time.
+#define CE_ROLE    (OFF_BODY + 0)
+#define CE_SCORE   (CE_ROLE + MAX_MPCHRS)
+#define CE_ROUND   (CE_SCORE + MAX_MPCHRS * 2)
+#define CE_PHASE   (CE_ROUND + 1)
+#define CE_TIME    (CE_PHASE + 1)
+// The round clock only runs in the fight; scenarios/closeencounters.inc's phase id.
+#define NETCE_PHASE_FIGHT 1
 
 // Gun Game overlays the same region: only one scenario is active at a time.
 #define GG_LEVEL    (OFF_BODY + 0)
@@ -131,7 +131,7 @@
 
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
-		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && ZOM_TIME + 2 <= NETSCEN_SIZE
+		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE
 		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
@@ -541,27 +541,27 @@ static void netScenCapture(u8 *out)
 		}
 		break;
 	}
-	case MPSCENARIO_ZOMBIES: {
-		struct scenariodata_zombies *d = &g_ScenarioData.zombies;
+	case MPSCENARIO_CLOSEENCOUNTERS: {
+		struct scenariodata_closeencounters *d = &g_ScenarioData.closeencounters;
 
 		for (i = 0; i < g_MpNumChrs; i++) {
 			const s32 slot = netScenSlotOf(i);
 
 			if (slot >= 0) {
-				out[ZOM_ROLE + slot] = d->infected[i] ? 1 : 0;
-				put16(out + ZOM_SCORE + slot * 2, (u16)(s16)d->score[i]);
+				out[CE_ROLE + slot] = d->infected[i] ? 1 : 0;
+				put16(out + CE_SCORE + slot * 2, (u16)(s16)d->score[i]);
 			}
 		}
 
-		out[ZOM_ROUND] = (u8)d->round;
-		out[ZOM_PHASE] = (u8)d->phase;
+		out[CE_ROUND] = (u8)d->round;
+		out[CE_PHASE] = (u8)d->phase;
 		// u16 on the wire: a Time Limit of over 18 minutes would wrap. The
 		// countdown before a round publishes its phase clock instead, so a
 		// client counts down from the same number as the host.
 		{
-			const s32 time60 = d->phase == NETZOM_PHASE_FIGHT ? d->roundtime60 : d->phasetime60;
+			const s32 time60 = d->phase == NETCE_PHASE_FIGHT ? d->roundtime60 : d->phasetime60;
 
-			put16(out + ZOM_TIME, (u16)(time60 > 0 ? (time60 > 65535 ? 65535 : time60) : 0));
+			put16(out + CE_TIME, (u16)(time60 > 0 ? (time60 > 65535 ? 65535 : time60) : 0));
 		}
 		break;
 	}
@@ -646,16 +646,16 @@ void netScenHostSeatCleared(s32 slot)
 	g_ScenarioData.htm.dltime240[idx] = 0;
 	g_ScenarioData.pac.killcounts[idx] = 0;
 	g_ScenarioData.pac.survivalcounts[idx] = 0;
-	g_ScenarioData.zombies.infected[idx] = 0;
-	g_ScenarioData.zombies.score[idx] = 0;
-	g_ScenarioData.zombies.infections[idx] = 0;
-	g_ScenarioData.zombies.startedas[idx] = 0;
-	g_ScenarioData.zombies.homebody[idx] = -1;
-	g_ScenarioData.zombies.homehead[idx] = -1;
+	g_ScenarioData.closeencounters.infected[idx] = 0;
+	g_ScenarioData.closeencounters.score[idx] = 0;
+	g_ScenarioData.closeencounters.infections[idx] = 0;
+	g_ScenarioData.closeencounters.startedas[idx] = 0;
+	g_ScenarioData.closeencounters.homebody[idx] = -1;
+	g_ScenarioData.closeencounters.homehead[idx] = -1;
 	g_DodgeThisNetBullets[idx] = 0;
 
-	if (idx < ARRAYCOUNT(g_ScenarioData.zombies.bodystale)) {
-		g_ScenarioData.zombies.bodystale[idx] = false;
+	if (idx < ARRAYCOUNT(g_ScenarioData.closeencounters.bodystale)) {
+		g_ScenarioData.closeencounters.bodystale[idx] = false;
 	}
 
 	for (pn = 0; pn < PLAYERCOUNT(); pn++) {
@@ -1236,12 +1236,12 @@ static void netScenLocalInventory(const u8 *b)
 	setCurrentPlayerNum(prev);
 }
 
-// --zombies-trace bookkeeping for the client's sim reconcile below. The call
+// --close-encounters-trace bookkeeping for the client's sim reconcile below. The call
 // is level-triggered, so a refusal (a dead puppet, a slot that maps to
 // nothing) must be logged as a state edge, never per block, or the log fills
 // with lines that all say the same thing.
-static const char *const s_ZombiesNetSkipNames[] = {"", "nomap", "noaibot", "noprop", "dead"};
-static u8 s_ZombiesNetSkip[MAX_MPCHRS];
+static const char *const s_CloseEncountersNetSkipNames[] = {"", "nomap", "noaibot", "noprop", "dead"};
+static u8 s_CloseEncountersNetSkip[MAX_MPCHRS];
 
 static void netScenApply(const u8 *b, u32 tick, const char *tag)
 {
@@ -1340,32 +1340,32 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		g_LmsNetBlockSeen = true;
 		break;
 	}
-	case MPSCENARIO_ZOMBIES: {
-		const bool firstblock = !g_ZombiesNetBlockSeen;
+	case MPSCENARIO_CLOSEENCOUNTERS: {
+		const bool firstblock = !g_CloseEncountersNetBlockSeen;
 
-		// The loop below rebuilds sim bodies, and zombiesIsInfected() on a
+		// The loop below rebuilds sim bodies, and closeEncountersIsInfected() on a
 		// client only trusts the published roles once a block has been seen.
 		// Marking it after the loop used to make the first block's converts
 		// read as survivors - and the role byte was already stored, so the
 		// flip never came round again and a client never respawns its sims.
-		g_ZombiesNetBlockSeen = true;
+		g_CloseEncountersNetBlockSeen = true;
 
 		for (i = 0; i < g_MpNumChrs; i++) {
 			const s32 slot = netScenSlotOf(i);
 
 			if (slot >= 0) {
-				const u8 newrole = b[ZOM_ROLE + slot];
-				const bool changed = newrole != g_ZombiesNetRole[i];
+				const u8 newrole = b[CE_ROLE + slot];
+				const bool changed = newrole != g_CloseEncountersNetRole[i];
 
-				g_ZombiesNetRole[i] = newrole;
+				g_CloseEncountersNetRole[i] = newrole;
 
-				if (slot < MAX_PLAYERS && i < ARRAYCOUNT(g_ScenarioData.zombies.bodystale)) {
+				if (slot < MAX_PLAYERS && i < ARRAYCOUNT(g_ScenarioData.closeencounters.bodystale)) {
 					// A player seat wears the new body. The normal player
 					// tick (or, on a client, the puppet tick) takes this
 					// mark and rebuilds a body that is already standing.
 					// The array is MAX_PLAYERS wide so every seat fits.
 					if (changed) {
-						g_ScenarioData.zombies.bodystale[i] = true;
+						g_ScenarioData.closeencounters.bodystale[i] = true;
 					}
 				} else {
 					// Resolve the simulant by the config slot the host
@@ -1382,32 +1382,32 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 					// keeps the body it died in until it lives again, the
 					// same rule the seat path applies.
 					if (bot && bot->aibot && bot->prop && !chrIsDead(bot)) {
-						zombiesPrepareBotSpawn(bot);
-						s_ZombiesNetSkip[i] = 0;
-					} else if (g_ZombiesTrace && i < (s32) ARRAYCOUNT(s_ZombiesNetSkip)) {
+						closeEncountersPrepareBotSpawn(bot);
+						s_CloseEncountersNetSkip[i] = 0;
+					} else if (g_CloseEncountersTrace && i < (s32) ARRAYCOUNT(s_CloseEncountersNetSkip)) {
 						// The one refusal the rebuild helper's own log cannot
 						// see: the call never happens. Say which guard held it
 						// off, once per change of state.
 						const s32 reason = !bot ? 1 : !bot->aibot ? 2 : !bot->prop ? 3 : 4;
 
-						if (s_ZombiesNetSkip[i] != reason) {
-							s_ZombiesNetSkip[i] = reason;
-							sysLogPrintf(LOG_NOTE, "zombies: skip idx %d slot %d chrnum %d role %d reason %s",
-									i, slot, bot ? bot->chrnum : -1, newrole, s_ZombiesNetSkipNames[reason]);
+						if (s_CloseEncountersNetSkip[i] != reason) {
+							s_CloseEncountersNetSkip[i] = reason;
+							sysLogPrintf(LOG_NOTE, "closeencounters: skip idx %d slot %d chrnum %d role %d reason %s",
+									i, slot, bot ? bot->chrnum : -1, newrole, s_CloseEncountersNetSkipNames[reason]);
 						}
 					}
 				}
 
-				g_ZombiesNetScore[i] = gets16(b + ZOM_SCORE + slot * 2);
+				g_CloseEncountersNetScore[i] = gets16(b + CE_SCORE + slot * 2);
 			}
 		}
 
 		{
-			const u8 oldround = g_ZombiesNetRound;
+			const u8 oldround = g_CloseEncountersNetRound;
 
-			g_ZombiesNetRound = b[ZOM_ROUND];
-			g_ZombiesNetPhase = b[ZOM_PHASE];
-			g_ZombiesNetTime60 = get16(b + ZOM_TIME);
+			g_CloseEncountersNetRound = b[CE_ROUND];
+			g_CloseEncountersNetPhase = b[CE_PHASE];
+			g_CloseEncountersNetTime60 = get16(b + CE_TIME);
 
 			// A new round: the host has started new lives for its own seats;
 			// a client asks the engine for the same for its own. The first
@@ -1416,7 +1416,7 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 			// handed out with local zeroed roles - a seat the host will make
 			// infected got the survivor kit. Re-spawn under the now-known
 			// role. bodystale was set above for any role that changed.
-			if (g_ZombiesNetRound != oldround && (firstblock || oldround != 0)) {
+			if (g_CloseEncountersNetRound != oldround && (firstblock || oldround != 0)) {
 				s32 p;
 
 				for (p = 0; p < PLAYERCOUNT() && p < ARRAYCOUNT(g_Vars.players); p++) {

@@ -1105,7 +1105,7 @@
  *          Capture the Case: s16 teamindexes[4], s16 playercounts[4],
  *            s16 baserooms[4], REF5 tokens[4]
  *          One Shall Stand...: u8 livesleft[92], u8 out[92]
- *          Zombies: u8 infected[92], s16 score[92], u8 round, u8 phase,
+ *          Close Encounters: u8 infected[92], s16 score[92], u8 round, u8 phase,
  *            u16 roundtime60
  *          Gun Game: u8 level[92], u8 winner (0xff = nobody yet)
  *          Dodge This: u8 bullets[92] (loaded + reserve, primary pool)
