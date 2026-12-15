@@ -11120,8 +11120,12 @@ void bgunTickMaulerCharge(void)
 				} else {
 					hand->matmot1 = 0;
 				}
-			} else if (hand->gset.weaponfunc == FUNC_SECONDARY) {
-				// Charging or fully charged
+			} else if (weaponHost(hand->gset.weaponnum) == WEAPON_MAULER
+					&& hand->gset.weaponfunc == FUNC_SECONDARY) {
+				// Charging or fully charged. The host check is this hand's
+				// own: with the tick running for either hand (below), the
+				// other hand's non-Mauler secondary must not fill here and
+				// spend its magazine on a charge it cannot fire.
 				s32 oldvalue = hand->matmot1;
 				s32 newvalue;
 
@@ -11139,8 +11143,10 @@ void bgunTickMaulerCharge(void)
 				if (oldvalue != newvalue && hand->loadedammo[0] >= 2) {
 					hand->loadedammo[0]--;
 				}
-			} else {
-				// Using primary function - make the charge wear off slowly
+			} else if (weaponHost(hand->gset.weaponnum) == WEAPON_MAULER) {
+				// Using primary function - make the charge wear off slowly.
+				// (A non-Mauler hand's matmot1 is not this machine's to wear:
+				// the plasma pistol's charge rounds live in the same field.)
 				hand->matmot1 -= g_Vars.lvupdate60freal * 0.005f;
 
 				if (hand->matmot1 < 0) {
@@ -11229,8 +11235,13 @@ void bgunTickGameplay2(void)
 
 	// The Mauler's charge, and the Rail-Laser's, which is the same machine
 	// driving the same field so that its cues - the rising loop, the red build -
-	// come with it (raillaser.c)
-	if (weaponChargesLikeMauler(player->gunctrl.weaponnum)) {
+	// come with it (raillaser.c). Either hand may be the gun that charges:
+	// akimbo with the Mauler (or Rail-Laser) in the left hand and anything
+	// else in the right never filled matmot1, because this gate asked only
+	// after the right-hand gun (gunctrl.weaponnum) and the left hand's
+	// charge simply never ticked.
+	if (weaponChargesLikeMauler(player->hands[HAND_RIGHT].gset.weaponnum)
+			|| weaponChargesLikeMauler(player->hands[HAND_LEFT].gset.weaponnum)) {
 		bgunTickMaulerCharge();
 	}
 
