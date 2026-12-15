@@ -2679,6 +2679,19 @@ bool botPassesCowardCheck(struct chrdata *botchr, struct chrdata *otherchr)
 	s32 theirscore1;
 	s32 theirscore2;
 
+#ifndef PLATFORM_N64
+	// SpartanSim with its shield broken does not stand and fight: it will
+	// only engage at point-blank range, and otherwise this refusal drops
+	// its attack (the attack action checks this gate too) while it falls
+	// back to regenerate. A partial shield still fights normally, and
+	// with Spartan Shield off there is no shield to lose.
+	if (aibot->config->type == BOTTYPE_SPARTAN
+			&& spartanshieldIsOn()
+			&& botchr->cshield <= 0.0f) {
+		return chrGetDistanceToCoord(botchr, &otherchr->prop->pos) < 250.0f;
+	}
+#endif
+
 	if (aibot->config->type == BOTTYPE_COWARD) {
 		otherweaponnum = botGetWeaponNum(otherchr);
 
@@ -3977,8 +3990,12 @@ void botTickUnpaused(struct chrdata *chr)
 			aibot->rcp120cloakenabled = false;
 		}
 
-		// KazeSims will attack on sight
-		if (aibot->config->type == BOTTYPE_KAZE
+		// KazeSims will attack on sight, and so will a SpartanSim whose
+		// shield is full: at full shield it presses straight in.
+		if ((aibot->config->type == BOTTYPE_KAZE
+						|| (aibot->config->type == BOTTYPE_SPARTAN
+								&& spartanshieldIsOn()
+								&& chr->cshield >= 8.0f))
 				&& chr->target != -1
 				&& aibot->targetinsight
 				&& chr->myaction != MA_AIBOTATTACK) {
@@ -4575,6 +4592,34 @@ void botTickUnpaused(struct chrdata *chr)
 						newaction = MA_AIBOTFOLLOW;
 						aibot->canbreakfollow = false;
 						aibot->followingplayernum = playernum;
+					}
+				} else if (aibot->config->type == BOTTYPE_SPARTAN
+						&& spartanshieldIsOn()) {
+					// Full shield: press the target it can already see.
+					// Broken shield: fall back away from the visible enemy
+					// and let the countdown and refill run. A partial
+					// shield sets no action here and fights as normal.
+					if (chr->cshield >= 8.0f) {
+						if (chr->target != -1 && aibot->targetinsight) {
+							newaction = MA_AIBOTATTACK;
+							aibot->attackingplayernum = mpPlayerGetIndex(chrGetTargetProp(chr)->chr);
+							aibot->abortattacktimer60 = -1;
+						}
+					} else if (chr->cshield <= 0.0f
+							&& chr->target != -1 && aibot->targetinsight) {
+						struct chrdata *enemy = chrGetTargetProp(chr)->chr;
+						f32 dx = chr->prop->pos.x - enemy->prop->pos.x;
+						f32 dz = chr->prop->pos.z - enemy->prop->pos.z;
+						f32 dist = chrGetDistanceToCoord(chr, &enemy->prop->pos);
+
+						if (dist >= 250.0f && dist > 0.0f) {
+							aibot->gotopos.x = chr->prop->pos.x + dx / dist * 500.0f;
+							aibot->gotopos.y = chr->prop->pos.y;
+							aibot->gotopos.z = chr->prop->pos.z + dz / dist * 500.0f;
+							roomsCopy(chr->prop->rooms, aibot->gotorooms);
+							aibot->inhill = false;
+							newaction = MA_AIBOTGOTOPOS;
+						}
 					}
 				}
 			}

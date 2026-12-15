@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 189 2026-12-15
+Combat Simulator: a new Spartan sim - with Spartan Shield on, aggressive at full shield and retreats when it breaks to recharge.
+
 notes 188 2026-12-15
 Combat Simulator: melee, gun and hat hits and shots that only struck objects no longer count towards accuracy, and the end screen shows shots fired, total hits and headshots.
 

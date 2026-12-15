@@ -12,6 +12,7 @@ the long form.
 - **Boomstick, Vulture and Surge: three new simulant types** — chrs-and-memory.md, the section of that name: the profile table gained a description field because blurbs were `L_MISC_106 + profile index` and the ROM has no spare slot at index 18; names and blurbs are port text patched in `mpInit()`; their fields must be `u16` because port ids wrap negative in the ROM's `s16` and crash the type menu; Surge ramps skill values from Meat to Perfect without changing `config->difficulty`, and Zombies uses its round clock; Vulture's patience lives on the aibot and is reset with it; netplay's RULES gate had to move off `BOTTYPE_VENGE`
 - **Marksman, Stormtrooper, Comeback, Objective and Gunslinger** — chrs-and-memory.md, the section of that name (2026-12-09): the skill seam takes a field and stacks mood then type modifier, settle never touched; Comeback deals its strength on respawn from score gap only; Gunslinger's tap cadence comes from the bot-only shoot interval, per weapon; Objective is a close-threat target gate; Reprisal resets on death and Disarm wants armed targets
 - **PredatorSim: always cloaked, 20% less health** — chrs-and-memory.md, the section of that name (2026-12-14): health is `maxdamage` 3.2 against the stock 4, set absolutely each spawn so it cannot compound; cloak is the enabled flag plus a pool `chr.c` refuses to drain for this type only, not the all-ammo unlimited flag
+- **SpartanSim: aggressive at full shield, retreats when it breaks** — chrs-and-memory.md, the section of that name (2026-12-15): only acts with Spartan Shield on; full shield borrows Kaze's attack-on-sight and close band, broken shield refuses fights beyond point-blank through the coward gate and falls back 500 units away from the visible enemy
 - **A head past the Combat Simulator's list** — chrs-and-memory.md, "A head past the Combat Simulator's list: Perfect Heads the port never has" (2026-09-22): an `mpheadnum` at or past `mpGetNumHeads2()` means a Perfect Head, whose store `pheadInit()` never allocates on the port, and the list shrinks under a saved number when the release's pool or a mod's borrowed heads come off its tail - `mpHeadNumSafe()` at every reader, `modGhostCiHead()` for the Institute's pick
 - **Chrs above 60 FPS** — chrs-and-memory.md, "Chrs above 60 FPS: what runs per frame and what per 60th" (2026-10-10): an alert chr's list and action tick ran every frame; the shapes that keep a count, a roll or a timer per 60th; `chraTick()`'s `runlist` gate (`diffframe240 >= 4 || lvupdate60 > 0`, a chr's first tick exempt); off-screen props' turns in `propsTickPlayer()` (`bgturn`) once per 60th; probing chraiExecute with gdb
 
@@ -844,3 +845,26 @@ Firing still breaks the cloak briefly through the stock `cloakpause` path.
 `tools/ci/customsims.sh` asserts the general-stat delay, the full cell, and
 that the cell still reads 18000 (and the cloaked flag set) hundreds of frames
 later, where a draining cell would read lower.
+
+
+## SpartanSim: aggressive at full shield, retreats when it breaks (2026-12-15)
+
+SpartanSim only does anything when Spartan Shield is on (`spartanshieldIsOn()`:
+the option ticked, not one-hit-kills, not a GoldenEye room), because with no
+recharging shield there is nothing to retreat *for*. Three states:
+
+- **Full shield (8):** Kaze rules - attack on sight (`forcemainloop`) and the
+  close 150-250 band in `botcmdTickDistMode()`, via the same two sites the
+  KazeSim uses.
+- **Partial shield:** fights normally. The type sets no action and the gates pass.
+- **Broken shield (0):** the refusal lives in `botPassesCowardCheck()`, beside
+  the CowardSim logic it already shares with the attack action's break-out: a
+  Spartan with no shield only engages inside 250 units. The type branch in
+  `botTickUnpaused()` then picks a fallback point 500 units directly away from
+  the visible enemy in its own rooms and goes there, so the retreat reads as
+  leaving the fight rather than wandering off. The 3-second delay and 6-second
+  refill in spartanshield.c do the rest.
+
+`tools/ci/customsims.sh` boots one with the option forced on and asserts the
+general-stat delay, the granted full shield, that the full-shield check passes
+and the broken-shield check refuses a distant enemy.

@@ -577,6 +577,7 @@ s32 langpackIsCjk(void);
 #define BOTTYPE_OBJECTIVE 19 // Prioritises the scenario objective over distant fights
 #define BOTTYPE_GUNSLINGER 20 // Pistols: fastest tap cadence and better aim in hand
 #define BOTTYPE_PREDATOR 21 // Always cloaked, general stats, 20% less health
+#define BOTTYPE_SPARTAN 22 // With Spartan Shield on: aggressive at full shield, retreats when it breaks
 
 #define BRIEFINGTYPE_LOCATION 0
 #define BRIEFINGTYPE_TEXT_PA  1

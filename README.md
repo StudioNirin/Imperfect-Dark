@@ -179,6 +179,12 @@ never runs out — so it is cloaked all the time, even in arenas with no cloak
 spawn. It saves and hosts like the others, and an older client will refuse a
 room whose rules name it.
 
+**Spartan** is built for the Spartan Shield option. With it on, a Spartan at
+full shield presses in aggressively; once its shield breaks it falls back out
+of the fight to let the shield recharge, only brawling at point-blank range.
+With the option off it is an ordinary general sim. It saves and hosts like the
+others, and an older client will refuse a room whose rules name it.
+
 ### Bodies
 
 Bodies stay where they fell instead of vanishing. **Bodies** caps how many are

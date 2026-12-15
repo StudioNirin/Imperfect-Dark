@@ -4482,6 +4482,7 @@ struct botprofile g_BotProfiles[] = {
 	{ BOTTYPE_OBJECTIVE,  BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_LABTECH,    0                         },
 	{ BOTTYPE_GUNSLINGER, BOTDIFF_NORMAL,  0,          0,          MPBODY_PELAGIC_GUARD, 0                         },
 	{ BOTTYPE_PREDATOR,   BOTDIFF_NORMAL,  0,          0,          MPBODY_DDSHOCK,       0                         },
+	{ BOTTYPE_SPARTAN,    BOTDIFF_NORMAL,  0,          0,          MPBODY_G5_SWAT_GUARD, 0                         },
 };
 
 #ifndef PLATFORM_N64
@@ -4583,6 +4584,9 @@ static void mpInitSimulantText(void)
 
 	g_BotProfiles[30].name = langAddPortText("Predator\n");
 	g_BotProfiles[30].description = langAddPortText("Predator: always cloaked with a full cloak cell, but 20% less health.\n");
+
+	g_BotProfiles[31].name = langAddPortText("Spartan\n");
+	g_BotProfiles[31].description = langAddPortText("Spartan: with Spartan Shield on, aggressive at full shield and retreats when it breaks.\n");
 }
 #endif
 
