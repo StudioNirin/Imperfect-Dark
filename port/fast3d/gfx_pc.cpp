@@ -1928,7 +1928,10 @@ static void import_texture(int i, int tile, bool importReplacement) {
     const uint8_t* orig_addr = loaded_texture.addr;
     SUPPORT_CHECK(orig_addr);
 
-    if (!orig_addr || (uintptr_t) orig_addr < 0x10000000u) {
+    // An unreplaced texture-number marker (0xabcdNNNN, as texLoad tests it),
+    // not merely a low address: Windows heap pointers routinely sit below
+    // 0x10000000 and are real loaded textures there.
+    if (!orig_addr || ((uintptr_t) orig_addr & 0xffff0000u) == 0xabcd0000u) {
         // The load above found no pixels either (a glyph with no pixel data,
         // a texture that was never loaded, a segment address nobody resolved
         // - all of which gfx_dp_set_texture_image already warns about as
@@ -7116,7 +7119,7 @@ static void gfx_dp_set_scissor(uint32_t mode, uint32_t ulx, uint32_t uly, uint32
 
 static void gfx_dp_set_texture_image(uint32_t format, uint32_t size, uint32_t width, uint32_t tex_flags, const void* addr) {
     gfx_mark_state_dirty();
-    if ((uintptr_t)addr < 0x10000000u) {
+    if (((uintptr_t)addr & 0xffff0000u) == 0xabcd0000u) {
         // The game replaces a display list's texture-number marker (0xabcdNNNN)
         // with a pointer to the loaded texture; one still here at draw time
         // is a texture that was never loaded, and it draws white. Say so,
