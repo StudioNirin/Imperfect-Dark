@@ -2554,10 +2554,13 @@ file table is empty and moddata registers every name as a new slot. Applied
 before an overlay mod's own config so a mod can override it. `nethash.c`
 hashes the same six files as a `builtin` component.
 
-Packaging: `tools/package/package.sh` copies `assets/`; `updateWantAsset()`
-accepts `assets/` for future assets archives. There is no assets archive in
-CI yet, so Check for Updates alone does not install the files into an old
-folder.
+Packaging: `tools/package/package.sh` copies `assets/`; CI likewise
+copies it into both platform packages and zips it as the
+`pd-assets-x86_64-*.zip` archive named in the update manifest, and
+`updateWantAsset()` accepts its `assets/` entries, so Check for Updates
+installs these files into an old folder too. The title logo lettering
+rides the same path from `assets/logo/` (titleobj.c); its ROM dumps in
+`pd-logo-models/` are dev-only reference and are not shipped.
 
 Known gaps: no XBLA `xbla_<record>` material mapping yet, so the characters
 use the PD+ low-res textures; the screenshot-based third-person pose check
@@ -2572,7 +2575,7 @@ PD+'s name text ids point into its own `LoptionsE`, which is not bundled, so
 `mpGetBodyName()` calls `modBuiltinBodyName()` for bodies 132 and 112; without
 that they read as stock strings and look absent in the 100-row XBLA list.
 Zombies spawns infected chrs with `BODY_SKEDAR` (92), which PD+ never changed,
-so `zombies.inc` and the player's `varyheight` checks now ask
+so `closeencounters.inc` and the player's `varyheight` checks now ask
 `modBuiltinSkedarBody()` (132 when the bundled data is active, 92 otherwise).
 
 The XBLA fit for the bundled Skedar is `model-packs/builtin/Cskedar2Z.obj`,
@@ -2624,9 +2627,9 @@ GoldenEye Arenas or any other mod mounted first, the slot pointed at that mod's
 files/ and Cskedar2Z was never found, leaving a zeroed modeldef and a crash in
 botSpawn during Zombies. Pass the 0-based dir index. The symptom is a
 "modeldefLoad: file 2016 (Cskedar2Z) has no root node" line followed by a crash
-in func0f02e9a0 <- botSpawn <- zombiesStartRound.
+in func0f02e9a0 <- botSpawn <- closeEncountersStartRound.
 
-botSpawn() now skips func0f02e9a0() when zombiesPrepareBotSpawn() left the chr
+botSpawn() now skips func0f02e9a0() when closeEncountersPrepareBotSpawn() left the chr
 with no model, instead of dereferencing chr->model->anim. This is the second
 half of the same failure: the first half was the file slot pointing at the wrong
 mod directory, which the off-by-one fix addresses.

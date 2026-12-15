@@ -725,7 +725,7 @@ things were not automatic:
   blends the aim/reaction numbers from Meat toward Perfect using the match
   clock, and `botGetStatScale()` grows damage, toughness and speed. A Dark
   ceiling is not reachable by dividing a nonzero error, hence the blend.
-  Zombies has its own round clock in `g_ScenarioData.zombies.roundtime60`,
+  Zombies has its own round clock in `g_ScenarioData.closeencounters.roundtime60`,
   so its ramp restarts with each round.
 
 Vulture's patience is an aibot field, cleared by `botReset()`, and its target

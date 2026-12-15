@@ -51,7 +51,7 @@ done
 	|| fail 'every scenario kit must set the bot flag'
 
 # Start Armed = Random must not hand these modes a second gun the player
-# never gets (mpGetSpawnWeapon's early return already does this for Zombies).
+# never gets (mpGetSpawnWeapon's early return already does this for Close Encounters).
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \
 	| grep -q 'MPSCENARIO_PLASMATAG' || fail 'Random still arms simulants in the one-gun modes'
 awk '/^s32 mpGetSpawnWeapon\(void\)/,/^\s*if \(modGetSpawnWeapon/' "$MPL" \

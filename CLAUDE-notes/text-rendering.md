@@ -151,6 +151,6 @@ and the alpha *parameter* is separate. Not every colour array in the game is
 in that order: the radar's `g_TeamColours` (radar.c) is the swapped order,
 which `radarDrawDot()` reorders itself - hand one of its words to
 `textRender()` and it draws invisible black with zero alpha. The Zombies HUD
-(`src/game/mplayer/scenarios/zombies.inc`) keeps a `ZOM_TEXT_RED 0xff0000ff`
+(`src/game/mplayer/scenarios/closeencounters.inc`) keeps a `CE_TEXT_RED 0xff0000ff`
 for its centre notices for exactly this reason, while its radar hook still
 passes `g_TeamColours[0]` to `radarDrawDot()`, where it is correct.

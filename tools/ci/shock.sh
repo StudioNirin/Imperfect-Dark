@@ -218,7 +218,7 @@ grep -qF '#define NET_PROTOCOL_VERSION 52' "$ROOT/port/include/net/netproto.h" \
 # Both sides of that list, load and save, have to weigh the new version: one of the
 # two is enough to write a file the other misreads by one bit, and everything after
 # the list in the block is then shifted.
-between=$(grep -c "version >= MPSETUP_VERSION_GESHOTGUN ? NUM_MPWEAPONS" "$ROOT/src/game/mplayer/mplayer.c")
+between=$(grep -c "version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS" "$ROOT/src/game/mplayer/mplayer.c")
 if [ "$between" -lt 2 ]; then
 	fail "only $between of the 2 curated-list widths weigh the Shock Rifle's version, so a saved set is read shifted"
 fi
@@ -420,6 +420,6 @@ grep -qF 'if (mpweapon->secammotype > 0) {' "$ROOT/src/game/player.c" \
 grep -qF 'playerSpawnGiveGunAmmo(weapon1, 1.0f)' "$ROOT/src/game/player.c" \
 	|| fail "a Loadout Shock Rifle still spawns with cells and no orbs"
 grep -qF 'playerSpawnGiveGunAmmo(weapon1, 0.5f)' "$ROOT/src/game/player.c" \
-	|| fail "a zombies survivor's second magazine is left empty"
+	|| fail "a close encounters survivor's second magazine is left empty"
 
 echo "shock: as expected"

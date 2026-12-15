@@ -163,7 +163,7 @@ Rows are *moved*, not copied: a handler must live in one page. Item text is
 until the language packs are redone, which is how new copy already behaves.
 
 The two defaults that came with the page are fresh-install defaults like entry 74's:
-`sprint` on, `roll` `MODROLL_EVERYONE` (`modoptions.c`'s positional defaults list -
+`sprint` on, `roll` `MODROLL_OFF` since 2026-12-13 (was `MODROLL_EVERYONE`; `modoptions.c`'s positional defaults list -
 **at the end of it**, never inserted into the middle).
 
 ## A command holds several bindings, and the two pages that show them

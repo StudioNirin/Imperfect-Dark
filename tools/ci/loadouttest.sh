@@ -1,7 +1,7 @@
 #!/bin/bash
 # loadouttest.sh - Start Armed's Loadout mode: two configured guns as every
 # player's kit, no map pickup for them, long respawn for the spare slots, and
-# the Zombies survivor pair. The port self-tests drive the row resolution;
+# the Close Encounters survivor pair. The port self-tests drive the row resolution;
 # source pins hold the spawn hand-out and suppression in place.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -47,15 +47,15 @@ grep -qF '{ "Mod.LoadoutWeapon2",          NETKEY_SYNC }' "$P/src/net/netrules.c
 grep -qF '#define NET_PROTOCOL_VERSION 52' "$P/include/net/netproto.h" || fail 'the protocol was not bumped for the new difficulty tiers'
 
 # Both humans (player.c) and sims (bot.c) get the two guns, in ordinary modes
-# and for Zombies survivors; infected keep fists.
+# and for Close Encounters survivors; infected keep fists.
 grep -qF 'modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT' "$S/game/player.c" || fail 'players do not get the Loadout kit'
 grep -qF 'modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT' "$S/game/bot.c" || fail 'simulants do not get the Loadout kit'
 grep -qF 'invGiveSingleWeapon(weapon1)' "$S/game/player.c" || fail 'player does not get gun one'
 grep -qF 'invGiveSingleWeapon(weapon2)' "$S/game/player.c" || fail 'player does not get gun two'
 grep -qF 'botinvGiveSingleWeapon(chr, weapon1)' "$S/game/bot.c" || fail 'sim does not get gun one'
 grep -qF 'botinvGiveSingleWeapon(chr, weapon2)' "$S/game/bot.c" || fail 'sim does not get gun two'
-grep -qF 'zombiesSeatIsInfected(g_Vars.currentplayernum)' "$S/game/player.c" || fail 'infected player no longer gets fists'
-grep -qF 'zombiesIsInfected(chr)' "$S/game/bot.c" || fail 'infected sim no longer gets fists'
+grep -qF 'closeEncountersSeatIsInfected(g_Vars.currentplayernum)' "$S/game/player.c" || fail 'infected player no longer gets fists'
+grep -qF 'closeEncountersIsInfected(chr)' "$S/game/bot.c" || fail 'infected sim no longer gets fists'
 
 # Kit guns never place a pickup or the crate beside them, by gun name, so a
 # level's own weapon records cannot leak the kit either; the spare slots
