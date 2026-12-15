@@ -5366,6 +5366,17 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		}
 
 		if (shield > 0) {
+#ifndef PLATFORM_N64
+			// The plasma pistol's charged orb drains a shield twice as fast:
+			// the shield loses double, the health keeps the shot's own
+			// damage - the bonus is against the shield only, regular and
+			// Spartan alike (both are this one pool here). shieldmult below
+			// is that factor; everything else drains at one.
+			const f32 shieldmult = (gset && gset->weaponnum == WEAPON_PLASMAPISTOL
+					&& gset->weaponfunc == FUNC_SECONDARY) ? 2.0f : 1.0f;
+			f32 shielddamage = 0;
+#endif
+
 			if (g_Vars.normmplayerisrunning) {
 #if VERSION >= VERSION_PAL_FINAL
 				// Fixing a @bug?
@@ -5401,9 +5412,17 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 #endif
 				damage = 0;
 				chrSetShield(chr, 0);
+#ifndef PLATFORM_N64
+			} else if (shield >= (shielddamage = damage / armourscale * shieldmult)) {
+#else
 			} else if (shield >= damage / armourscale) {
+#endif
 				// Has enough shield to sustain the damage
+#ifndef PLATFORM_N64
+				shield -= shielddamage;
+#else
 				shield -= damage / armourscale;
+#endif
 				damage = 0;
 				chrSetShield(chr, shield);
 			} else {
@@ -5411,8 +5430,10 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 #ifndef PLATFORM_N64
 				if (geRoomActive()) {
 					// GoldenEye's armour takes what it can and the body
-					// the rest (record_damage_kills())
-					damage -= shield * armourscale;
+					// the rest (record_damage_kills()). A plasma charge
+					// spent its drain at double rate, so the shield it
+					// broke absorbed half this much of the shot.
+					damage -= shield * armourscale / shieldmult;
 				} else
 #endif
 				if (!g_ModShieldBreakHits) {

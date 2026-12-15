@@ -108,6 +108,13 @@ echo "$ROW" | sed 's://.*::' | grep -qF 'FUNCFLAG_ONEPRESS' \
 	&& fail "the bolt carries the snipers' one-press rule: a held trigger would repeat nothing"
 echo "$ROW" | grep -qF 'SFX_8043, // shootsound' \
 	|| fail "the bolt does not fire with the Laser's pulse - it is back on the crossbow's release"
+# The charge drains a shield twice as fast (chrDamage's shield block): the
+# shield loses double, health keeps the shot's own damage. Runtime cannot
+# stage a shielded victim here, so the wiring is pinned at the source.
+grep -qF 'gset->weaponnum == WEAPON_PLASMAPISTOL' "$ROOT/src/game/chraction.c" \
+	|| fail "chrDamage no longer names the plasma pistol's charge against shields"
+grep -qF '? 2.0f : 1.0f;' "$ROOT/src/game/chraction.c" \
+	|| fail "the charge orb no longer drains a shield at double rate"
 echo "$ROW" | grep -qF '20, // traveldist' \
 	|| fail "the bolt no longer flies the 20 it was cut on (the Bowcaster's old speed)"
 
