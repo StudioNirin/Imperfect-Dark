@@ -3015,6 +3015,13 @@ s32 langpackIsCjk(void);
 // Without that content the slot is the stock Pelagic Guard above.
 #define MPBODY_BUILTIN_SKEDAR   0x37
 
+// 4J's Agent 4 from the XBLA release, appended to the MP body/head lists past
+// the stock rows when the release package is readable (xblaagent4.c): slot
+// 61, right after the bundled Skedar/Caroll pair. With no readable release
+// the row is absent and this index falls back to Dark Combat in mpGetBodyId.
+#define MPBODY_XBLA_AGENT4      0x3d
+#define MPHEAD_XBLA_AGENT4      0x3d
+
 #define MPCONFIG_TEMPLE      0x00
 #define MPCONFIG_PISTOLS     0x01
 #define MPCONFIG_FARSIGHT    0x02

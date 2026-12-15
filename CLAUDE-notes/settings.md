@@ -287,3 +287,13 @@ landed punches (5.0 each, `func0f0341dc` attributed to the pressing seat's prop)
 were seen there, with the lock-on arming off the button exactly as the fire button
 arms it. Zombies do not run in a `--net-test-host` match, so a client's melee hit
 over the wire is the one part left to a playtest.
+
+## Falcon lockout halved (2026-12-15)
+
+`ZOM_FALCON_COOLDOWN` is one second (`TICKS(60)`), not two. The lockout is
+the one `meleecooldown60` every Falcon Punch melee shares - the fire
+button's unarmed lunge, the melee button with Falcon Punch on (locked or
+whiffed), and the gun whip that button swings - so all of them cycle in a
+second now. The plain melee button without Falcon Punch keeps its own
+36-tick swing. The closeencounters gate's dash-gap window follows
+(50-80 frames for a lock that occurs).

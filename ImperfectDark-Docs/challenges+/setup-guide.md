@@ -108,11 +108,10 @@ team 0, rather than all of their hits and shots pooled. It is not capped at
 once per person hit. Simulants on the team do not enter the mean. A human who
 fired no counted shots has an accuracy of 0% and still counts in the mean.
 Melee (punches, whips, knife strokes) never counts as a shot or a hit, and
-neither do gun or hat hits (those deal no damage) or shots that only struck
-an object, so none of them can inflate the score. A hit a shield absorbs
-still counts - the shot connected and drained armour. The end screen's
-"Shots fired", "Total hits" and "Headshots" rows show the same counted
-figures.
+neither do shots that only struck an object. Gun and hat hits deal no
+damage but still count - the shot connected - as does a hit a shield
+absorbs. The end screen's "Shots fired", "Total hits" and "Headshots" rows
+show the same counted figures.
 
 `KILLS` grades the kill score, not the raw kill count: each enemy killed adds
 one and each teammate killed takes one away, the same sign the match's default

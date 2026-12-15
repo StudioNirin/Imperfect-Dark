@@ -228,20 +228,19 @@ grep -qF '(func->type & 0xff) == INVENTORYFUNCTYPE_MELEE' "$MPSTATS" || fail 'me
 [ "$(grep -cF '!mpstatsGsetIsMelee(gset)' "$MPSTATS")" -ge 3 ] || fail 'a shot/hit counter still accepts melee'
 grep -qF 'aprop != vprop && !ismelee' "$SRC/game/chraction.c" || fail 'chrDamage still counts melee hits'
 grep -qF 's32 mpstatsGetPlayerHitCount(void)' "$MPSTATS" || fail 'total hits helper missing'
-# Only damaging enemy hits count: gun/hat hits deal no damage (chrDamage
-# zeroes them) and object hits struck a destructible prop, so the helper
-# sums head/body/limb only - and the stock career accuracy in mplayer.c
-# reads through it rather than re-adding the excluded regions.
-grep -qF 'i <= SHOTREGION_LIMB' "$MPSTATS" || fail 'total hits still sums gun/hat/object regions'
-grep -qF 'sum = mpstatsGetPlayerHitCount();' "$MP" || fail 'career accuracy does not use the damaging-hits count'
-# And the count is gated on the hit having dealt damage: chrDamage takes
+# Enemy hits count: gun/hat hits deal no damage but still count - the shot
+# connected - so the helper sums head/body/limb/gun/hat. Object hits struck
+# a destructible prop, not an enemy, so they stay out. The stock career
+# accuracy in mplayer.c reads through the helper rather than re-adding
+# regions itself.
+grep -qF 'i <= SHOTREGION_HAT' "$MPSTATS" || fail 'total hits does not sum gun/hat regions'
+grep -qF 'sum = mpstatsGetPlayerHitCount();' "$MP" || fail 'career accuracy does not use the hit count'
+# And the count is gated on the shot having connected: chrDamage takes
 # dealtDamage before the shield block (a shield hit still counts - it
-# connected and drained armour) and the hat block clears it when it zeroes
-# a normal/metal hat hit, so neither a nulled hat hit nor a shot that
-# stopped at armour inflates accuracy. The thrown knife's embed path
-# counts the same way (its damage went through chrDamage first).
+# connected and drained armour), so a fully absorbed hit counts but a shot
+# that arrived with no damage at all does not. The thrown knife's embed
+# path counts the same way (its damage went through chrDamage first).
 grep -qF 'bool dealtDamage = damage > 0;' "$SRC/game/chraction.c" || fail 'chrDamage does not capture dealt damage before the shield block'
-grep -qF 'dealtDamage = false;' "$SRC/game/chraction.c" || fail 'a zeroed hat hit still counts as dealt damage'
 grep -qF 'aprop != vprop && !ismelee && dealtDamage' "$SRC/game/chraction.c" || fail 'chrDamage counts hits that dealt no damage'
 grep -qF '"Shots fired\n"' "$INGAME" || fail 'shots fired row missing from the stats panel'
 grep -qF '"Total hits\n"' "$INGAME" || fail 'total hits row missing from the stats panel'
