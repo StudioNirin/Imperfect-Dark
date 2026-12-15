@@ -33,7 +33,7 @@ you need one.
 
 A playable **Skedar** and **Dr Caroll** from Wreck's *Perfect Dark Plus* v1 are
 built in, with their own first-person hands. They are in the Combat Simulator's
-character list from a fresh profile and need no pd+ ROM or patch. Zombies also
+character list from a fresh profile and need no pd+ ROM or patch. Close Encounters also
 uses the built-in Skedar for infected players and simulants. They currently
 use the mod's N64 textures, except the Skedar, whose mesh is fitted with the
 XBLA release's HD texture record when that release is installed. The stock
@@ -150,7 +150,7 @@ hunts shotguns but picks up and uses any other gun it finds, **Vulture** holds
 back until somebody is hurt and then goes after the wounded, and **Surge**
 starts as a MeatSim and grows to PerfectSim over the match. Surge ignores the
 difficulty setting; its ramp follows the time limit, or five minutes in an
-untimed match, and Zombies restarts it each round. All three save and host
+untimed match, and Close Encounters restarts it each round. All three save and host
 normally, but an older client will refuse a room whose rules name one.
 
 Four extra difficulty tiers fill the gaps between the stock six: **Casual**
@@ -178,6 +178,12 @@ is set to, but 20% less health, and it spawns with a cloaking device whose cell
 never runs out — so it is cloaked all the time, even in arenas with no cloak
 spawn. It saves and hosts like the others, and an older client will refuse a
 room whose rules name it.
+
+**Spartan** is built for the Spartan Shield option. With it on, a Spartan at
+full shield presses in aggressively; once its shield breaks it falls back out
+of the fight to let the shield recharge, only brawling at point-blank range.
+With the option off it is an ordinary general sim. It saves and hosts like the
+others, and an older client will refuse a room whose rules name it.
 
 ### Bodies
 

@@ -481,10 +481,6 @@ s32 botactGetShootInterval60(struct chrdata *chr, s32 weaponnum, s32 funcnum)
 		}
 	}
 
-	if (result < 1) {
-		result = 1;
-	}
-
 	return result;
 }
 

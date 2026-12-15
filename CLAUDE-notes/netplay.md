@@ -4902,7 +4902,7 @@ Three things read it as a player for years:
   lives-left count and in the score table. An open seat can never be infected,
   so the round could never end and the match sat on the fight forever.
 
-The same seam now covers both: `zombiesOutOfPlay()` / `lmsOutOfPlay()` are
+The same seam now covers both: `closeEncountersOutOfPlay()` / `lmsOutOfPlay()` are
 `netPlayerOutOfPlay` on the chr index, matching the Pop a Cap/co-op pattern,
 and the round logic, the pick-up loops, the death handling, the score and
 `netScenHostSeatCleared` (the dropped seat's counts now clear the mode's too)
@@ -4915,11 +4915,11 @@ The same seat is also what unhooked the Skedar puppet: the host published the
 role byte, the client applied it, but nothing consumed it for a body that was
 already built - the flag existed only for a first build. A player puppet's
 role change now takes the stale flag the block's apply set and forces the
-rebuild, and the sim body is rebuilt the same way (`zombiesPrepareBotSpawn`).
-`zombiesNotifyChrSpawn()` also reads the seat as the fallback when the chr is
+rebuild, and the sim body is rebuilt the same way (`closeEncountersPrepareBotSpawn`).
+`closeEncountersNotifyChrSpawn()` also reads the seat as the fallback when the chr is
 not yet in the match's list, which is what the host's own first build and the
 client's puppet first build hit. The same flag gates the dostartnewlife loops
-in `zombiesStartRound` and the kill-table accounting in `lv.c`.
+in `closeEncountersStartRound` and the kill-table accounting in `lv.c`.
 
 Everything still comes from the host: the client follows the published block
 and rebuilds its own bodies under it, which is the same shape as the
@@ -4929,7 +4929,7 @@ the client's next puppet pass, so the body is one tick behind the host's.
 **The client's first build** still lands one tick behind the host's for the
 same reason: the first block arrives from a snapshot, not from the render
 clock, so the role byte is read before the puppet first registers. The
-seat-based fallback in `zombiesNotifyChrSpawn` covers it.
+seat-based fallback in `closeEncountersNotifyChrSpawn` covers it.
 
 ## Challenge record tiers on open seats (2026-11-23, no wire change)
 
@@ -5001,8 +5001,8 @@ its human model in other players' views, and a killed survivor's corpse briefly
 turned Skedar before coming back as a human-model infected.
 
 The Skedar override was never the problem. A role flip only marks the seat's
-body stale (`g_ScenarioData.zombies.bodystale`); something has to act on that
-mark. Simulants rebuild directly in `zombiesPrepareBotSpawn()` (bot.c:471,
+body stale (`g_ScenarioData.closeencounters.bodystale`); something has to act on that
+mark. Simulants rebuild directly in `closeEncountersPrepareBotSpawn()` (bot.c:471,
 netscen.c:1295), which is why they worked. Humans rebuild only through
 `playerTickChrBody()`, and the host's normal tick gate (player.c:6534) checked
 spectate and roster staleness but not Zombies staleness - an already-built body
@@ -5011,11 +5011,11 @@ consumer to the client puppet path only, so remote humans on clients sometimes
 converted, but the host's view and the normal path did not.
 
 The corpse flicker was the same mark consumed at the wrong time:
-`zombiesHandleDeath()` sets infected and bodystale while the victim is still on
+`closeEncountersHandleDeath()` sets infected and bodystale while the victim is still on
 the floor, and `netClientPuppetPlayerTick()` had no isdead guard, so it rebuilt
 the dying chr into Skedar mid-death.
 
-`zombiesBodyStaleIs(playernum)` now asks without consuming, and the normal tick
+`closeEncountersBodyStaleIs(playernum)` now asks without consuming, and the normal tick
 gate uses it (guarded by !isdead) to rebuild a standing human body. The client
 puppet tick takes the mark by an explicit playernum and also waits until the
 player is alive. The mark is consumed inside playerTickChrBody(), so the mark
@@ -5038,7 +5038,7 @@ a dead or missing puppet - one edge line per change of refusal
 role-with-a-refusal is exactly the hole a real report needed, so the refusal
 is now the loud case and the steady state is quiet.
 
-tools/ci/zombies.sh pins the tick gate, the isdead guard, the per-player take,
+tools/ci/closeencounters.sh pins the tick gate, the isdead guard, the per-player take,
 the widened array and the header declaration.
 
 ## End-game stats screen online: the host's table goes to every machine (2026-11-28, protocol 40)

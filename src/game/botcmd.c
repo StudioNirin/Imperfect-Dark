@@ -14,6 +14,7 @@
 #include "game/botinv.h"
 #include "game/mplayer/mplayer.h"
 #include "game/propobj.h"
+#include "game/spartanshield.h"
 #include "bss.h"
 #include "lib/rng.h"
 #include "data.h"
@@ -56,7 +57,11 @@ void botcmdTickDistMode(struct chrdata *chr)
 	f32 limit3;
 	u32 stack;
 
-	if (aibot->config->type == BOTTYPE_KAZE) {
+	if (aibot->config->type == BOTTYPE_KAZE
+			|| (aibot->config->type == BOTTYPE_SPARTAN
+					&& spartanshieldIsOn()
+					&& chr->cshield >= 8.0f)) {
+		// SpartanSim at full shield presses in like a KazeSim.
 		confignum = BOTDISTCFG_KAZE;
 	} else if (aibot->config->type == BOTTYPE_MARKSMAN && botinvIsRangedWeapon(aibot->weaponnum)) {
 		// A Marksman with a long gun keeps the Farsight band even when the

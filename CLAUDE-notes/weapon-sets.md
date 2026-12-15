@@ -1303,7 +1303,7 @@ rows stayed selectable and slots 3-6 merely showed "Nothing" (2026-12-04).
 The scenario field alone now gates the check. `fixedLoadoutSelfTest()`
 (`scenarios.c`) calls the handler with the running flag false and checks all
 six rows, so `tools/ci/raillaser.sh`'s fixed-loadout run catches a return of
-the old guard; `tools/ci/zombies.sh` pins the return statement itself.
+the old guard; `tools/ci/closeencounters.sh` pins the return statement itself.
 
 mpGetMpWeaponByLocation() counts the nth enabled slot with wraparound - a
 location is not a slot index - so placement now asks for the chosen slot via
@@ -1345,6 +1345,6 @@ gotoprop. And role flips need no state work of their own: Zombies respawns
 sims in place each round through botSpawn(chr, true), whose reset clears
 the fetch target and re-kits survivors.
 
-netzombietest.sh asserts the veto's `zombies: fetch refused` trace line on
+netcloseencounterstest.sh asserts the veto's `zombies: fetch refused` trace line on
 the host per case (the host runs the bot AI); the first run logged 38
 infected and 35 survivor refusals across the four cases.

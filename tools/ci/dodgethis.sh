@@ -2,7 +2,7 @@
 # dodgethis.sh - the Dodge This mode: one bullet, banked by kills, no floor
 # guns or ammunition, one-hit kills, ordinary deathmatch scoring.
 #
-# The mode is a hybrid of the two fork precedents: Zombies' seeded slot 1
+# The mode is a hybrid of the two fork precedents: Close Encounters' seeded slot 1
 # with per-row greying for slots 2-6, and Gun Game's host-only kill hook.
 # This gate pins the registration, the resolver, the spawn hand-out, the
 # grant, the floor suppression and the NETSCEN mirror, then runs a headless

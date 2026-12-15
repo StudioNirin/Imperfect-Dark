@@ -146,18 +146,18 @@ for log in "$SH" "$SC"; do
 done
 pass 'a Shock Rifle given at spawn arrives with orbs as well as cells, on both machines'
 
-# --- Zombies online: survivors get the configured pair, infected get fists ---
+# --- Close Encounters online: survivors get the configured pair, infected get fists ---
 # The role is rolled by the host; both machines must hand a survivor the same
 # two guns, and an infected seat must never get the loadout (fists only).
 ZH=$OUT/zh-host.log; ZC=$OUT/zh-client.log
 game zh-host 200 --host "$((PORT + 1))" --net-test-host 1 --net-test-end-frame 720 --rng-seed 7 \
 	--net-test-scenario 9 --net-test-sims 4 --mp-weapons 9,9,9,9,9,9 &
 zh=$!
-waitfor "$ZH" "net: hosting on UDP port" 90 || { fail "zombies host did not start"; kill -TERM "$zh"; wait "$zh" 2>/dev/null; exit 2; }
+waitfor "$ZH" "net: hosting on UDP port" 90 || { fail "close encounters host did not start"; kill -TERM "$zh"; wait "$zh" 2>/dev/null; exit 2; }
 game zh-client 190 --connect "127.0.0.1:$((PORT + 1))" --net-test-join &
 zc=$!
-waitfor "$ZC" "net: match 1: GO" 150 || fail "zombies client never got GO"
-waitfor "$ZH" "net: match 1 ended; scores and awards sent" 120 || fail "zombies host never ended the match"
+waitfor "$ZC" "net: match 1: GO" 150 || fail "close encounters client never got GO"
+waitfor "$ZH" "net: match 1 ended; scores and awards sent" 120 || fail "close encounters host never ended the match"
 sleep 2
 
 for p in $(pgrep -x "$(basename "$BIN" | cut -c1-15)" 2>/dev/null); do
@@ -167,11 +167,11 @@ wait "$zh" 2>/dev/null
 wait "$zc" 2>/dev/null
 
 # At least one survivor on each machine gets the configured pair.
-# Zombies seeds its first two weapon slots with the stock survivor pair:
+# Close Encounters seeds its first two weapon slots with the stock survivor pair:
 # DB Shotgun (140) and Falcon 2 Scope (4), the order the Weapons page shows them.
-grep -q 'net: zombies survivor loadout seat .* guns 140 4' "$ZH" || fail "no zombies survivor on the host got the default pair: $(grep -i 'survivor loadout' "$ZH" | head -2)"
-grep -q 'net: zombies survivor loadout seat .* guns 140 4' "$ZC" || fail "no zombies survivor on the client got the default pair: $(grep -i 'survivor loadout' "$ZC" | head -2)"
-pass 'zombies survivors get the configured pair on both machines'
+grep -q 'net: closeencounters survivor loadout seat .* guns 140 4' "$ZH" || fail "no close encounters survivor on the host got the default pair: $(grep -i 'survivor loadout' "$ZH" | head -2)"
+grep -q 'net: closeencounters survivor loadout seat .* guns 140 4' "$ZC" || fail "no close encounters survivor on the client got the default pair: $(grep -i 'survivor loadout' "$ZC" | head -2)"
+pass 'close encounters survivors get the configured pair on both machines'
 
 # And the kit stays in the survivors' hands: the seeded pair's floor pickups
 # and the crates beside their spots are culled at load on both machines, the
@@ -179,8 +179,8 @@ pass 'zombies survivors get the configured pair on both machines'
 # every crate the arena stacks lands beside the pair's spots.
 for m in zh-host zh-client; do
 	for gun in 140 4; do
-		grep -qF "setup: kit gun $gun floor pickup at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun on the floor"
-		grep -qF "setup: kit gun $gun crate at spot" "$OUT/$m.log" || fail "the zombies $m still places survivor gun $gun's ammunition"
+		grep -qF "setup: kit gun $gun floor pickup at spot" "$OUT/$m.log" || fail "the close encounters $m still places survivor gun $gun on the floor"
+		grep -qF "setup: kit gun $gun crate at spot" "$OUT/$m.log" || fail "the close encounters $m still places survivor gun $gun's ammunition"
 	done
 done
 pass 'the survivors' guns and their ammunition are culled from the map on both machines'
@@ -188,11 +188,11 @@ pass 'the survivors' guns and their ammunition are culled from the map on both m
 # The infected must not be handed a gun: player.c's infected branch returns
 # with fists before the survivor log line, so an infected seat has no loadout
 # spawn line. Source pin the guard so a regression cannot hand them weapons.
-grep -qF 'if (zombiesSeatIsInfected(g_Vars.currentplayernum)) {' "$ROOT/src/game/player.c" \
+grep -qF 'if (closeEncountersSeatIsInfected(g_Vars.currentplayernum)) {' "$ROOT/src/game/player.c" \
 	|| fail 'infected players are not given fists'
-grep -qF 'if (!zombiesIsInfected(chr)) {' "$ROOT/src/game/bot.c" \
+grep -qF 'if (!closeEncountersIsInfected(chr)) {' "$ROOT/src/game/bot.c" \
 	|| fail 'infected simulants are not given fists'
-grep -qF 'zombiesSeatIsInfected(g_Vars.currentplayernum)' "$ROOT/src/game/propobj.c" \
+grep -qF 'closeEncountersSeatIsInfected(g_Vars.currentplayernum)' "$ROOT/src/game/propobj.c" \
 	|| fail 'infected players are not blocked from weapon pickups'
 pass 'infected players and sims get fists and no pickups'
 

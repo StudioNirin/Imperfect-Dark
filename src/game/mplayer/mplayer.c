@@ -2,6 +2,7 @@
 #ifndef PLATFORM_N64
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
+#include "mptrackfilters.h"
 #endif
 #include <stddef.h>
 #include "constants.h"
@@ -4481,6 +4482,7 @@ struct botprofile g_BotProfiles[] = {
 	{ BOTTYPE_OBJECTIVE,  BOTDIFF_NORMAL,  0,          0,          MPBODY_DD_LABTECH,    0                         },
 	{ BOTTYPE_GUNSLINGER, BOTDIFF_NORMAL,  0,          0,          MPBODY_PELAGIC_GUARD, 0                         },
 	{ BOTTYPE_PREDATOR,   BOTDIFF_NORMAL,  0,          0,          MPBODY_DDSHOCK,       0                         },
+	{ BOTTYPE_SPARTAN,    BOTDIFF_NORMAL,  0,          0,          MPBODY_G5_SWAT_GUARD, 0                         },
 };
 
 #ifndef PLATFORM_N64
@@ -4582,6 +4584,9 @@ static void mpInitSimulantText(void)
 
 	g_BotProfiles[30].name = langAddPortText("Predator\n");
 	g_BotProfiles[30].description = langAddPortText("Predator: always cloaked with a full cloak cell, but 20% less health.\n");
+
+	g_BotProfiles[31].name = langAddPortText("Spartan\n");
+	g_BotProfiles[31].description = langAddPortText("Spartan: with Spartan Shield on, aggressive at full shield and retreats when it breaks.\n");
 }
 #endif
 
@@ -5904,6 +5909,11 @@ void mpSetTrackSlotEnabled(s32 slot)
 {
 	if (mpGetUsingMultipleTunes()) {
 		mpSetMultiTrackSlotEnabled(slot, 1 - mpIsMultiTrackSlotEnabled(slot));
+#ifndef PLATFORM_N64
+		// past the boss file's 48 bits the pool lives in mptrackfilters.c's
+		// file: remember the ticks there, by tune (see its header)
+		mpTrackPoolSaveCurrent();
+#endif
 	} else {
 		g_BossFile.tracknum = mpGetTrackNumAtSlotIndex(slot);
 	}
@@ -5921,6 +5931,7 @@ void mpEnableAllMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = 0xff;
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -5936,6 +5947,7 @@ void mpDisableAllMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = 0;
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -5951,6 +5963,7 @@ void mpRandomiseMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = rngRandom();
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -6934,7 +6947,7 @@ void mpApplyConfig(struct mpconfigfull *config)
 
 	// A whole setup arrived: any fixed-loadout snapshot would hold the
 	// choices from before it, not the guns this setup just supplied.
-	scenarioFixedLoadoutInvalidate();
+		scenarioFixedLoadoutInvalidate();
 
 #ifndef PLATFORM_N64
 	// A challenge record, a preset or a Load Settings hands over the six slots whole,

@@ -40,6 +40,9 @@
 #include "romdata.h"
 #include "xbla4jintro.h"
 #include "sndfile.h"
+#include "filemusic.h" // the intro track (assets/logo/Halo-intro.wav), port only
+#include "input.h" // VK_ESCAPE, the intro's one skip key, port only
+#include "titleobj.h" // edited logo lettering (assets/logo), port only
 #endif
 
 #ifdef PLATFORM_N64
@@ -162,6 +165,52 @@ void titleSetLight(Lights1 *light, u8 r, u8 g, u8 b, f32 luminosity, struct coor
 	light->l[0].l.dir[2] = dir->z * 127.0f;
 }
 
+#ifndef PLATFORM_N64
+// The intro plays one file track (filemusicPlayIntro) from the legal
+// screen through the PD logo, holding the finished logo until it ends.
+// Escape is the one key that skips it (no joypad button does); either
+// way the menu stage follows, not the demo's opening level, so
+// g_IsTitleDemo is cleared for titleInitSkip's stage pick.
+static bool g_TitleIntroHaloWanted = false;
+static bool g_TitleIntroHalo = false;
+
+static void titleIntroGoToMenu(void)
+{
+	if (g_TitleIntroHalo) {
+		filemusicFade(TRACKTYPE_PRIMARY, 0.35f, 0);
+		g_TitleIntroHalo = false;
+	}
+
+	g_TitleIntroHaloWanted = false;
+	g_IsTitleDemo = false;
+	g_TitleButtonPressed = false;
+	g_TitleFastForward = false;
+	titleSetNextMode(TITLEMODE_SKIP);
+}
+
+// The intro track is over (ended, or Escape cut it): stop it dead,
+// start the snap and the main menu track together (the snap's quiet
+// tail overlaps the menu music's start, and both are path slots that
+// survive the stage change), then move to the menu at once.
+static void titleIntroBeginSnap(void)
+{
+	if (g_TitleIntroHalo) {
+		filemusicStop(TRACKTYPE_PRIMARY);
+		g_TitleIntroHalo = false;
+	}
+
+	g_TitleIntroHaloWanted = false;
+	(void)filemusicPlayIntroSnap();
+	(void)filemusicPlayIntroMain();
+	titleIntroGoToMenu();
+}
+
+static bool titleIntroEscapePressed(void)
+{
+	return inputKeyPressedThisFrame(VK_ESCAPE) != 0;
+}
+#endif
+
 void titleInitLegal(void)
 {
 	musicQueueStopAllEvent();
@@ -169,6 +218,13 @@ void titleInitLegal(void)
 	g_TitleTimer = 0;
 	g_TitleButtonPressed = false;
 	g_TitleFastForward = false;
+
+#ifndef PLATFORM_N64
+	// a previous menu session's snap/main slots do not carry over
+	filemusicStopIntroSlots();
+	g_TitleIntroHaloWanted = true;
+	g_TitleIntroHalo = false;
+#endif
 
 #if VERSION == VERSION_PAL_BETA
 	// Play a sound if player has successfully enabled the crash screen.
@@ -190,6 +246,19 @@ void titleTickLegal(void)
 	viSetAspect(TITLE_ASPECT);
 	viSetZRange(100, 10000);
 	viSetUseZBuf(false);
+
+#ifndef PLATFORM_N64
+	// the intro track starts here; restart it if the stop-all queued by
+	// titleInitLegal is processed after the first start
+	if (g_TitleIntroHaloWanted && !filemusicSlotLoaded(TRACKTYPE_PRIMARY)) {
+		g_TitleIntroHalo = filemusicPlayIntro() != 0;
+	}
+
+	if (titleIntroEscapePressed()) {
+		titleIntroBeginSnap();
+		return;
+	}
+#endif
 
 	g_TitleTimer += g_Vars.lvupdate60;
 
@@ -801,6 +870,14 @@ void titleInitPdLogo(void)
 		modelSetRootPosition(g_TitleModelPdThree, &coord);
 	}
 
+#ifndef PLATFORM_N64
+	// Edited lettering (assets/logo): rebuild both models'
+	// dl parts from the OBJs in memory, before the morph buffers below
+	// are sized from FRONTSIDE's counts (titleobj.c). No override files,
+	// no change: the ROM parts stand.
+	// titleObjApplyToModels stays unhooked: see titleobj.c (mesh-reader incompatibility)
+#endif
+
 	{
 		struct modelrodata_dl *rodata = (struct modelrodata_dl *)modelGetPartRodata(g_ModelStates[MODEL_PDTWO].modeldef, MODELPART_LOGO_FRONTSIDE);
 
@@ -835,9 +912,16 @@ void titleInitPdLogo(void)
 		g_PdLogo4JSpinTimer = 0;
 #endif
 
+#ifndef PLATFORM_N64
+		// the PD logo always plays at its regular speed now: no
+		// skip-to-lettering teleport (Escape exits to the menu instead)
+		g_TitleButtonPressed = false;
+		g_TitleFastForward = false;
+#else
 		if (g_TitleButtonPressed) {
 			titleSkipToPdTitle();
 		}
+#endif
 	}
 }
 
@@ -883,6 +967,21 @@ void titleTickPdLogo(void)
 	}
 #endif
 
+#ifndef PLATFORM_N64
+	// Hold the finished logo until the intro track ends, then move on
+	// to the menu. Escape ends the intro (and the track) at once.
+	if (g_TitleIntroHalo) {
+		if (titleIntroEscapePressed()
+				|| !filemusicSlotLoaded(TRACKTYPE_PRIMARY)
+				|| filemusicIntroEnded(TRACKTYPE_PRIMARY)) {
+			titleIntroBeginSnap();
+			g_PdLogoTriggerExit = false;
+		} else {
+			g_PdLogoTriggerExit = false;
+		}
+	}
+#endif
+
 	if (g_PdLogoTriggerExit) {
 		// Exiting due to player not pressing anything
 		if (g_AltTitleEnabled && IS8MB()) {
@@ -907,6 +1006,7 @@ void titleTickPdLogo(void)
 		titleSetNextMode(TITLEMODE_SKIP);
 	}
 
+#ifdef PLATFORM_N64
 	if (joyGetButtonsPressedThisFrame(0, 0xffffffff)) {
 		g_TitleButtonPressed = g_TitleFastForward = true;
 
@@ -914,6 +1014,7 @@ void titleTickPdLogo(void)
 			titleSetNextMode(TITLEMODE_PDLOGO);
 		}
 	}
+#endif
 }
 
 Gfx *titleRenderPdLogoModel(Gfx *gdl, struct model *model, bool arg2, f32 arg3, s32 arg4, f32 arg5, Mtxf *arg6, Vtx *vertices, Col *colours)
@@ -1428,7 +1529,7 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 	f32 logoinc = 0.004f;
 	f32 unusedrotinc = 0.006282185f;
 	f32 step0inc = 0.025f;
-	f32 step1inc = 0.09f;
+	f32 step1inc = 0.0083f; // ~120 frames: the lettering fades and slides in over about two seconds
 	f32 step2inc = 0.1f;
 
 	s32 tmp;
@@ -1640,7 +1741,8 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 	if (g_PdLogoPreTitleTimer != 0) {
 		g_PdLogoPreTitleTimer += g_Vars.lvupdate60;
 
-		if (g_PdLogoPreTitleTimer > TICKS(20)) {
+		// a two-second hold on the settled cube before the lettering
+		if (g_PdLogoPreTitleTimer > TICKS(120)) {
 			g_PdLogoPreTitleTimer = 0;
 			g_PdLogoPointlessTimerEnabled = true;
 		}
@@ -2136,18 +2238,58 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 		} else if (g_PdLogoTitleStep == 1) {
 			bool visible = g_PdLogoTitleStepFrac < 0.5f;
 			model = g_TitleModelPdThree;
-			gdl = titleRenderPdLogoModel(gdl, model, visible, g_PdLogoTitleStepFrac, 255, g_PdLogoTitleStepFrac, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+#ifndef PLATFORM_N64
+			// an edited lettering (assets/logo, titleobj.c):
+			// flat copy first, solid after the midpoint, as the ROM models do;
+			// it fades in from nothing, rising a little as it settles
+			if (titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
+				s32 alpha = (s32)(g_PdLogoTitleStepFrac * 255.0f);
+
+				if (alpha < 0) {
+					alpha = 0;
+				}
+				if (alpha > 255) {
+					alpha = 255;
+				}
+				gdl = titleObjRenderPdText(gdl, visible ? 3 : 2, &sp230, alpha,
+						-(1.0f - g_PdLogoTitleStepFrac) * 50.0f);
+			} else
+#endif
+			{
+				gdl = titleRenderPdLogoModel(gdl, model, visible, g_PdLogoTitleStepFrac, 255, g_PdLogoTitleStepFrac, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+			}
 		} else if (g_PdLogoTitleStep == 2) {
 			bool visible = g_PdLogoTitleStepFrac < 0.5f;
 			model = g_TitleModelPdTwo;
-			gdl = titleRenderPdLogoModel(gdl, model, visible, 1.0f - g_PdLogoTitleStepFrac, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+#ifndef PLATFORM_N64
+			if (titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
+				gdl = titleObjRenderPdText(gdl, 2, &sp230, 255, 0.0f);
+			} else
+#endif
+			{
+				gdl = titleRenderPdLogoModel(gdl, model, visible, 1.0f - g_PdLogoTitleStepFrac, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+			}
 		} else if (g_PdLogoTitleStep == 3) {
 			bool visible = g_PdLogoTitleStepFrac < 0.5f;
 			model = g_TitleModelPdTwo;
-			gdl = titleRenderPdLogoModel(gdl, model, visible, g_PdLogoTitleStepFrac, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+#ifndef PLATFORM_N64
+			if (titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
+				gdl = titleObjRenderPdText(gdl, 2, &sp230, 255, 0.0f);
+			} else
+#endif
+			{
+				gdl = titleRenderPdLogoModel(gdl, model, visible, g_PdLogoTitleStepFrac, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+			}
 		} else {
 			model = g_TitleModelPdTwo;
-			gdl = titleRenderPdLogoModel(gdl, model, false, 1.0f, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+#ifndef PLATFORM_N64
+			if (titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
+				gdl = titleObjRenderPdText(gdl, 2, &sp230, 255, 0.0f);
+			} else
+#endif
+			{
+				gdl = titleRenderPdLogoModel(gdl, model, false, 1.0f, 255, 1.0f, &sp230, g_PdLogoVertices[g_PdLogoVtxColIndex], g_PdLogoColours[g_PdLogoVtxColIndex]);
+			}
 		}
 	}
 #endif
@@ -2296,7 +2438,8 @@ void titleInitNintendoLogo(void)
 	g_TitleFastForward = false;
 
 	if (g_TitleButtonPressed) {
-		g_TitleTimer = VERSION == VERSION_PAL_FINAL ? TICKS(160) : TICKS(180);
+		// half-speed timings, as titleTickNintendoLogo times the card
+		g_TitleTimer = VERSION == VERSION_PAL_FINAL ? TICKS(320) : TICKS(360);
 	} else {
 		g_TitleTimer = 0;
 	}
@@ -2312,7 +2455,9 @@ void titleInitNintendoLogo(void)
 		modelSetRootPosition(g_TitleModel, &coord);
 
 #ifndef PLATFORM_N64
-		g_TitleXblaNintendoSplit = xblaMeshModeldefDrawsMesh(g_ModelStates[MODEL_NINTENDOLOGO].modeldef);
+		// The Microsoft Game Studios half of this slot is dropped: the
+		// card always plays the Nintendo lettering, at half speed.
+		g_TitleXblaNintendoSplit = false;
 #endif
 
 		var800624f4 = 1;
@@ -2339,12 +2484,20 @@ void titleTickNintendoLogo(void)
 	viSetZRange(100, 10000);
 	viSetUseZBuf(false);
 
+#ifndef PLATFORM_N64
+	if (titleIntroEscapePressed()) {
+		titleIntroBeginSnap();
+		return;
+	}
+#endif
+
 	g_TitleTimer += g_Vars.lvupdate60;
 
 	if (g_TitleFastForward) {
 		g_TitleTimer += g_Vars.lvupdate60;
 	}
 
+#ifdef PLATFORM_N64
 	if (joyGetButtonsPressedThisFrame(0, 0xffffffff)) {
 		if (osResetType == RESETTYPE_WARM) {
 			g_TitleButtonPressed = true;
@@ -2353,17 +2506,19 @@ void titleTickNintendoLogo(void)
 			g_TitleFastForward = true;
 		}
 	}
+#endif
 
-	if (g_TitleFastForward && !g_TitleButtonPressed && g_TitleTimer > TICKS(140)) {
+	if (g_TitleFastForward && !g_TitleButtonPressed && g_TitleTimer > TICKS(280)) {
 		g_TitleButtonPressed = true;
 		g_TitleFastForward = false;
 		titleSetNextMode(TITLEMODE_PDLOGO);
 	}
 
+	// half speed: the N64's 220/240 ticks doubled, render divisor to match
 #if VERSION == VERSION_PAL_FINAL
-	if (g_TitleTimer > TICKS(220))
+	if (g_TitleTimer > TICKS(440))
 #else
-	if (g_TitleTimer > TICKS(240))
+	if (g_TitleTimer > TICKS(480))
 #endif
 	{
 		titleSetNextMode(TITLEMODE_PDLOGO);
@@ -2376,11 +2531,15 @@ Gfx *titleRenderNintendoLogo(Gfx *gdl)
 	s32 i;
 	s32 j;
 	Mtxf sp108;
-	f32 fracdone = g_TitleTimer / (VERSION == VERSION_PAL_FINAL ? 183.0f : TICKS(240.0f));
+	f32 fracdone = g_TitleTimer / (VERSION == VERSION_PAL_FINAL ? 366.0f : TICKS(480.0f)); // half speed, as timed in titleTickNintendoLogo
 	struct coord lightdir = {0, 0, 0};
 	s32 v0;
 #ifndef PLATFORM_N64
-	bool nintendo = false;
+	// The Microsoft half of the slot is dropped (titleInitNintendoLogo
+	// forces the split off): nintendo starts true so the mesh is always
+	// bypassed and the game's own Nintendo lettering draws, never the
+	// release's Microsoft Game Studios mesh.
+	bool nintendo = true;
 	bool xblamgs;
 
 	// With the release on, the slot plays two logos: Microsoft Game Studios
@@ -2536,7 +2695,16 @@ void titleInitRareLogo(void)
 
 		var800624f4 = 1;
 
+#ifndef PLATFORM_N64
+		// the intro track started on the legal screen plays across this
+		// card: a stop-all here would kill it (filemusicStopAll)
+		g_TitleIntroHaloWanted = false;
+		if (!g_TitleIntroHalo) {
+#endif
 		musicQueueStopAllEvent();
+#ifndef PLATFORM_N64
+		}
+#endif
 		joy00014810(false);
 
 		if (!g_IsTitleDemo && IS8MB()) {
@@ -2552,14 +2720,9 @@ void titleExitRareLogo(void)
 }
 
 /**
- * If a button is pressed between 0-59 ticks, set the timer to 100 and schedule
- * the next mode for 140 (ie. in 40 ticks time).
- *
- * If a button is pressed at 60+ ticks, set the next mode immediately.
- *
- * So the fastest way to skip through the Rare logo is to press a button as
- * early as possible, but if you press the button between 20-59 ticks it'll end
- * up taking longer than if you'd waited a second.
+ * The Rare logo plays at half speed (480 ticks; the renderer's fracdone
+ * divisor matches) and hands to the Nintendo card below. On the port no
+ * joypad button skips anything here - Escape ends the intro.
  */
 void titleTickRareLogo(void)
 {
@@ -2572,32 +2735,21 @@ void titleTickRareLogo(void)
 		g_TitleTimer++;
 	} else {
 		if (g_TitleTimer == 0) {
+#ifndef PLATFORM_N64
+			// the intro track started on the legal screen; nothing here
+#else
 			musicQueueStartEvent(TRACKTYPE_PRIMARY, MUSIC_TITLE1, 0, 0x7fff);
+#endif
 		}
 
 		g_TitleTimer += g_Vars.lvupdate60;
 
-		if (joyGetButtonsPressedThisFrame(0, 0xffffffff)) {
-			if (osResetType == RESETTYPE_WARM) {
-				g_TitleButtonPressed = true;
-				titleSetNextMode(TITLEMODE_PDLOGO);
-			} else if (!g_TitleButtonPressed) {
-				if (g_TitleTimer < TICKS(60)) {
-					g_TitleButtonPressed = true;
-
-					if (g_TitleTimer < TICKS(100)) {
-						g_TitleTimer = TICKS(100);
-					}
-				} else {
-					g_TitleFastForward = true;
-					g_TitleButtonPressed = true;
-				}
-			}
-		}
-
-		if (g_TitleTimer > TICKS(240)
-				|| g_TitleFastForward
-				|| (g_TitleButtonPressed && g_TitleTimer > TICKS(140))) {
+#ifndef PLATFORM_N64
+		if (titleIntroEscapePressed()) {
+			titleIntroBeginSnap();
+		} else
+#endif
+		if (g_TitleTimer > TICKS(480)) {
 			titleSetNextMode(TITLEMODE_NINTENDOLOGO);
 		}
 	}
@@ -2612,7 +2764,7 @@ Gfx *titleRenderRareLogo(Gfx *gdl)
 {
 	struct modelrenderdata renderdata = { NULL, true, 3 };
 	s32 i;
-	f32 fracdone = g_TitleTimer / TICKS(240.0f);
+	f32 fracdone = g_TitleTimer / TICKS(480.0f); // half speed, as titleTickRareLogo times it
 	Mtxf sp118;
 	s32 j;
 	s32 s0;

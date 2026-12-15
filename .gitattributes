@@ -3,3 +3,8 @@
 # stock file and every one would be registered as a new file slot.
 assets/pdplus/segs/data.names text eol=lf
 assets/pdplus/modconfig.txt text eol=lf
+# The logo loader reads these line by line too; a stray \r would ride
+# along in the last token of a line (the MTL parser trims it, the OBJ
+# parser's sscanf does not care, but LF keeps both honest).
+assets/logo/*.obj text eol=lf
+assets/logo/*.mtl text eol=lf
