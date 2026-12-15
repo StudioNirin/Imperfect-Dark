@@ -1939,8 +1939,17 @@ static void import_texture(int i, int tile, bool importReplacement) {
 
         import_enhance_scale = 1;
         gfx_upload_texture(blank, 1, 1, false);
-        rendering_state.textures[i]->second.replaced = true;
-        rendering_state.textures[i]->second.source = 'n';
+        // The slot written through here is normally bound by the cache
+        // lookup further down, which a no-pixels texture never reaches.
+        // Most draws it still holds the previous entry, but after a cache
+        // delete/eviction - or before the unit's first lookup - it is
+        // null, and writing replaced through null is a write at 0x2f
+        // (second.replaced sits 47 bytes into the node) and a crash
+        // before the game starts. No entry, nothing to mark.
+        if (rendering_state.textures[i]) {
+            rendering_state.textures[i]->second.replaced = true;
+            rendering_state.textures[i]->second.source = 'n';
+        }
         return;
     }
 
