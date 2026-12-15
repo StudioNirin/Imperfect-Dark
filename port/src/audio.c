@@ -9,6 +9,7 @@
 #include "mixer.h"
 #include "record.h"
 #include "sndfile.h"
+#include "filemusic.h"
 #include "system.h"
 #include "video.h"
 
@@ -388,10 +389,11 @@ void audioEndFrame(void)
 				rec = recBuf;
 			}
 
-			// A loose sound file over the game's mix (sndfile.c). The game's
-			// buffer is its own, so the mix is copied and the copies are what
-			// is queued and recorded. The shot advances once, after both.
-			if (sndFileIsPlaying()) {
+			// A loose sound file over the game's mix (sndfile.c), and a file
+			// tune under it (filemusic.c). The game's buffer is its own, so
+			// the mix is copied and the copies are what is queued and
+			// recorded. Each advances once, after both copies are mixed.
+			if (sndFileIsPlaying() || filemusicAnyPlaying()) {
 				const u32 frames = nextSize / 4;
 
 				if (shotMixSize < outSize) {
@@ -400,7 +402,10 @@ void audioEndFrame(void)
 				}
 
 				memcpy(shotMix, out, outSize);
-				sndFileMix(shotMix, frames, channels, sndFilePos());
+				if (sndFileIsPlaying()) {
+					sndFileMix(shotMix, frames, channels, sndFilePos());
+				}
+				filemusicMix(shotMix, frames, channels);
 				out = shotMix;
 
 				if (shotRecSize < nextSize) {
@@ -409,10 +414,16 @@ void audioEndFrame(void)
 				}
 
 				memcpy(shotRec, rec, nextSize);
-				sndFileMix(shotRec, frames, 2, sndFilePos());
+				if (sndFileIsPlaying()) {
+					sndFileMix(shotRec, frames, 2, sndFilePos());
+				}
+				filemusicMix(shotRec, frames, 2);
 				rec = shotRec;
 
-				sndFileAdvance(frames);
+				if (sndFileIsPlaying()) {
+					sndFileAdvance(frames);
+				}
+				filemusicAdvance(frames);
 			}
 
 			// the speakers only: the recorder below still gets rec

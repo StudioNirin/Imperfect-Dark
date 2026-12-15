@@ -13,6 +13,7 @@
 #include "game/coop.h"
 #ifndef PLATFORM_N64
 #include "system.h"
+#include "filemusic.h" // a pool tune from assets/music, routed in the handlers below
 #endif
 
 #define RESULT_FAIL     0
@@ -53,6 +54,87 @@ s32 musicHandlePlayEvent(struct musicevent *event, s32 result)
 
 	osSyncPrintf(" after %d %s\n", event->failcount, event->failcount != 1 ? "Attempts" : "Attempt");
 
+#ifndef PLATFORM_N64
+	// A file tune (filemusic.c) has no sequence to hand a player: it takes
+	// a channel entry as its mark - the seqinstance's tracknum says so -
+	// and the port's player does the playing. The allocation below must
+	// not hand that entry, whose player sits stopped, to another tune.
+	if (filemusicIsFileTrack(event->tracknum)) {
+		s32 slot = -1;
+		s32 k;
+
+		for (k = 0; k < 3; k++) {
+			if (g_SeqChannels[k].tracktype == event->tracktype) {
+				slot = k;
+				break;
+			}
+		}
+		if (slot < 0) {
+			for (k = 0; k < 3; k++) {
+				if (g_SeqChannels[k].tracktype == TRACKTYPE_NONE) {
+					slot = k;
+					break;
+				}
+			}
+		}
+		if (slot < 0) {
+			return RESULT_FAIL; // retry next tick, as an unallocatable sequence does
+		}
+
+		for (k = 0; k < 3; k++) {
+			if (k != slot && g_SeqChannels[k].tracktype == event->tracktype) {
+				n_alSeqpStop((N_ALSeqPlayer *)g_SeqInstances[k].seqp);
+				g_SeqChannels[k].tracktype = TRACKTYPE_NONE;
+				g_SeqChannels[k].inuse = false;
+				g_SeqChannels[k].keepafterfade = false;
+				g_SeqChannels[k].unk0c = 0;
+				g_SeqInstances[k].tracknum = -1;
+			}
+		}
+
+		n_alSeqpStop((N_ALSeqPlayer *)g_SeqInstances[slot].seqp);
+		g_SeqChannels[slot].tracktype = event->tracktype;
+		g_SeqChannels[slot].inuse = true;
+		g_SeqChannels[slot].keepafterfade = false;
+		g_SeqChannels[slot].unk0c = 0;
+		g_SeqInstances[slot].tracknum = event->tracknum;
+
+		if (!filemusicPlay(event->tracktype, event->tracknum, event->volume, event->unk0c)) {
+			g_SeqChannels[slot].tracktype = TRACKTYPE_NONE;
+			g_SeqChannels[slot].inuse = false;
+			g_SeqInstances[slot].tracknum = -1;
+		}
+
+		return RESULT_OK_BREAK;
+	}
+
+	// Halo-main holds the menu slot as the menu music (a path slot,
+	// filemusic.c): a sequenced menu tune queued over it - the stock
+	// menu track at menu open, an MP setup preview - does not replace
+	// it. It ends by menu-close fades and level entry, not by losing
+	// a queue event.
+	if (event->tracktype == TRACKTYPE_MENU && filemusicIntroMainActive()) {
+		return RESULT_OK_BREAK;
+	}
+
+	// A sequence tune taking a track type a file tune holds (the level
+	// coming back under a menu tune, say): the file tune stops first.
+	if (filemusicSlotLoaded(event->tracktype)) {
+		s32 k;
+
+		filemusicStop(event->tracktype);
+		for (k = 0; k < 3; k++) {
+			if (g_SeqChannels[k].tracktype == event->tracktype) {
+				g_SeqChannels[k].tracktype = TRACKTYPE_NONE;
+				g_SeqChannels[k].inuse = false;
+				g_SeqChannels[k].keepafterfade = false;
+				g_SeqChannels[k].unk0c = 0;
+				g_SeqInstances[k].tracknum = -1;
+			}
+		}
+	}
+#endif
+
 	// Check if this tracktype is currently in use. If it is then that's
 	// an error - the caller should have stopped the existing track first.
 	for (i = 0; i < 3; i++) {
@@ -91,7 +173,11 @@ s32 musicHandlePlayEvent(struct musicevent *event, s32 result)
 			 * For GCC, it's more likely to occur, so we introduce a new state:
 			 * AL_STARTING. This is assigned to the sequence player in seqPlay.
 			 */
-			if (n_alCSPGetState(g_SeqInstances[i].seqp) == AL_STOPPED) {
+			if (n_alCSPGetState(g_SeqInstances[i].seqp) == AL_STOPPED
+#ifndef PLATFORM_N64
+					&& !filemusicIsFileTrack(g_SeqInstances[i].tracknum)
+#endif
+			) {
 				osSyncPrintf("MUSIC(Play) : Starting, Guid=%u, Midi=%d, Tune=%d\n", event->id, 0, event->tracktype);
 
 #ifndef PLATFORM_N64
@@ -173,6 +259,10 @@ s32 musicHandleStopEvent(struct musicevent *event, s32 result)
 {
 	s32 i;
 
+#ifndef PLATFORM_N64
+	filemusicStop(event->tracktype); // a file tune on this type, if any; the loop below clears its channel entry
+#endif
+
 	for (i = 0; i < 3; i++) {
 		if (event->tracktype == g_SeqChannels[i].tracktype) {
 			n_alSeqpStop((N_ALSeqPlayer *)g_SeqInstances[i].seqp);
@@ -194,6 +284,22 @@ s32 musicHandleFadeEvent(struct musicevent *event, s32 result)
 	s32 i;
 	s32 j;
 
+#ifndef PLATFORM_N64
+	if (filemusicSlotLoaded(event->tracktype)) {
+		// the file player's ramp takes the caller's seconds as written;
+		// the channel entry follows the same inuse rule as below
+		filemusicFade(event->tracktype, event->unk0c, event->keepafterfade);
+		for (i = 0; i < 3; i++) {
+			if (g_SeqChannels[i].tracktype == event->tracktype) {
+				g_SeqChannels[i].inuse = event->keepafterfade;
+				g_SeqChannels[i].keepafterfade = event->keepafterfade;
+				g_SeqChannels[i].unk0c = 0;
+			}
+		}
+		return RESULT_OK_NEXT;
+	}
+#endif
+
 	for (i = 0; i < 3; i++) {
 		if (event->tracktype == g_SeqChannels[i].tracktype && g_SeqChannels[i].inuse) {
 			for (j = 0; j < 16; j++) {
@@ -212,6 +318,10 @@ s32 musicHandleFadeEvent(struct musicevent *event, s32 result)
 s32 musicHandleStopAllEvent(s32 result)
 {
 	s32 i;
+
+#ifndef PLATFORM_N64
+	filemusicStopAll();
+#endif
 
 	for (i = 0; i < 3; i++) {
 		n_alSeqpStop((N_ALSeqPlayer *)g_SeqInstances[i].seqp);
@@ -901,6 +1011,24 @@ void musicTickEvents(void)
 
 	if (!g_SndDisabled) {
 		if (g_MusicEventQueueLength);
+
+#ifndef PLATFORM_N64
+		// Release a file tune's channel once its slot has freed itself at
+		// the end of a fade to stop (the sequence loop below never sees it:
+		// its player is stopped throughout, by design)
+		for (i = 0; i < 3; i++) {
+			if (g_SeqChannels[i].tracktype != TRACKTYPE_NONE
+					&& filemusicIsFileTrack(g_SeqInstances[i].tracknum)
+					&& !g_SeqChannels[i].inuse
+					&& !filemusicSlotLoaded(g_SeqChannels[i].tracktype)) {
+				g_SeqChannels[i].tracktype = TRACKTYPE_NONE;
+				g_SeqChannels[i].inuse = false;
+				g_SeqChannels[i].keepafterfade = false;
+				g_SeqChannels[i].unk0c = 0;
+				g_SeqInstances[i].tracknum = -1;
+			}
+		}
+#endif
 
 		// Release channels if their track has finished fading out
 		for (i = 0; i < 3; i++) {

@@ -1,0 +1,72 @@
+#!/bin/bash
+# musictest.sh - the file tunes and the music groups, run at startup under
+# --test-filemusic and --test-musicgroups
+#
+#   filemusicSelfTest (port/src/filemusic.c) - the manifest's tune decoded a
+#   frame at a time, mixed, faded to a pause, resumed, faded to a stop and
+#   looped past a short file. It drives the player directly: under
+#   --no-sound the music queue accepts nothing (musicQueueStartEvent), so
+#   the queue-routing half of the test only runs with sound on, and the
+#   in-engine routing (a menu play reaching the player) wants a stage tick
+#   this startup test does not have. The player half is what a screen cannot
+#   be blamed for.
+#
+#   mpTrackFiltersSelfTest (port/src/mptrackfilters.c) - the groups' store
+#   and the remembered pool. The check that matters is the moved table: a
+#   group keeps tunes by identity (sequence number, filename, displayed
+#   name), so swapping two rows whole - what a mod's import does to
+#   g_MpTracks - must move the selection with the tunes, not leave it on
+#   the rows. Also the pool file round trip past the boss file's 48 bits.
+#
+# Both write scratch files ($S/mptrackfilters-test.bin,
+# $S/mptrackpool-test.bin), so a run never touches the player's own groups
+# or pool, and must leave neither behind - a pool save later in the boot
+# goes to the real pool file once the scratch paths are handed back
+# (mpTrackFiltersUseRealFiles).
+set -u
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+BUILD=${BUILD:-$ROOT/build}
+BIN=${BIN:-$BUILD/pd.x86_64}
+OUT=${OUT:-$BUILD/music-out}
+LOG=$OUT/musictest.log
+
+[ -x "$BIN" ] || { echo "no $BIN"; exit 1; }
+[ -f "$BUILD/data/pd.ntsc-final.z64" ] || { echo "no $BUILD/data/pd.ntsc-final.z64"; exit 1; }
+[ -f "$ROOT/assets/music/music.txt" ] || { echo "no $ROOT/assets/music/music.txt (the filemusic test needs a tune to play)"; exit 1; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/save"
+
+( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 240 "$BIN" \
+	--savedir "$OUT/save" --skip-intro --no-sound --test-musicgroups --test-filemusic --exit-frame 120 \
+	> "$LOG" 2>&1 )
+rc=$?
+[ $rc -eq 0 ] || { echo "run failed ($rc): see $LOG"; tail -20 "$LOG"; exit 2; }
+
+grep -E "filemusic test|mptrackfilters test" "$LOG" | sed 's/^.*test:/test:/'
+
+FAILED=$(grep -c "test: FAIL" "$LOG")
+if [ "$FAILED" -gt 0 ]; then
+	echo "musictest: $FAILED check(s) failed"
+	exit 1
+fi
+
+# Two halves, two verdicts: a run that reported one is missing the other,
+# which is how a half that never ran would otherwise pass
+grep -q "mptrackfilters test: .* checks as expected" "$LOG" || { echo "musictest: the groups test did not report"; exit 1; }
+grep -q "filemusic test: .* checks as expected" "$LOG" || { echo "musictest: the filemusic test did not report"; exit 1; }
+grep -qE "filemusic: [0-9]+ file tune\(s\) in the Combat Simulator's list" "$LOG" || {
+	echo "musictest: assets/music/music.txt did not register its tunes"
+	exit 1
+}
+
+ls "$OUT/save" | sed 's/^/     file: /'
+test ! -e "$OUT/save/mptrackfilters-test.bin" || {
+	echo "musictest: the scratch groups file outlived the test"
+	exit 1
+}
+test ! -e "$OUT/save/mptrackpool-test.bin" || {
+	echo "musictest: the scratch pool file outlived the test"
+	exit 1
+}
+echo "musictest: as expected"

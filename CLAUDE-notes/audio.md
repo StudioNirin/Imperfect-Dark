@@ -211,6 +211,94 @@ see it: under `SDL_VIDEODRIVER=offscreen` the window has no focus for its first
 ~3 s, and a dump with the option on is silent until then (F3 20261011-072446).
 
 
+## File tunes in the Combat Simulator's list (2026-12-12)
+
+`assets/music/music.txt` lists loose audio files - `filename<TAB>seconds<TAB>title`,
+one per line, `#` comments - and `port/src/filemusic.c` registers each as one
+more row of `g_MpTracks` at startup (before GE-X's borrowed tracks are appended,
+so the 96-row cap cannot take a shipped tune's place), under
+`FILEMUSIC_BASE + n` pseudo sequence numbers. The manifest, not a directory
+scan, is the list: a song removed from a later release cannot reappear out of
+a stale file, which matters because assets extraction is additive
+(updater.md). A blank title falls back to the filename prettified; a missing
+length is read out of a WAV header, else a nominal two minutes.
+
+Playback is streamed, not sndfile.c's whole-file mono decode: the compressed
+bytes stay in memory, minimp3 (or the WAV cursor) decodes a frame at a time
+into a source queue at the file's own rate, and a resampler renders the
+22020 Hz output queue the mix reads. Slots are per track type (PRIMARY and
+MENU), loop at EOF like a sequence, and fade over the seconds the music queue
+asked for, pause keeping the place. Routing lives in `src/lib/music.c`'s event
+handlers: a file number allocates a channel entry marked by the seqinstance's
+tracknum (allocation below it skips file entries, whose players sit stopped),
+fades/stops for the type go to the player, a sequence tune taking a held type
+stops the file tune first, and StopAll frees every slot. Music volume changes
+reach a playing file tune (`musicSetVolume`).
+
+The title intro is the one non-looping player of the same machinery
+(`filemusicPlayIntro`, filemusic.c): `assets/logo/Halo-intro.wav` -
+shipped in `assets/logo/`, deliberately not a manifest tune, so it never
+joins the Combat Simulator list - starts on the legal screen
+(`titleInitLegal`/`titleTickLegal`, restarted if the legal screen's own
+stop-all lands after the first start) and plays across the Rare card
+(2x: 480 ticks, `titleTickRareLogo`), the Nintendo card (half speed:
+480/440-tick exits, doubled render divisors and preset,
+`titleTickNintendoLogo`; the Microsoft Game Studios half of its slot is
+forced off - `g_TitleXblaNintendoSplit = false` in init and
+`nintendo = true` in the render, so the release mesh stays bypassed
+and only the game's own Nintendo lettering ever draws there) and the
+PD logo, which holds its finished
+lettering (`g_PdLogoTriggerExit` suppressed while the slot lives) until
+the file ends; `filemusicIntroEnded` reads the slot's output-frame
+cursor against the WAV's total (`totalout` from its header). Both that
+ending and an Escape cut it dead (`titleIntroBeginSnap`,
+`filemusicPlayIntroSnap`) and at the same moment start
+`assets/logo/PD-introSnap.wav` (primary slot) and
+`assets/logo/Halo-main.wav` (menu slot, looping:
+`filemusicPlayIntroMain`) - the snap's quiet tail overlaps the menu
+music's start rather than gating it - then move to the menu at once.
+The two path slots (tune -2) survive the stage-change stop-all
+(`filemusicStopAll`/`filemusicStop` exempt them); Halo-main then *is*
+the menu music: `musicStartMenu` leaves it playing (pausing the stage
+tunes under it as stock does) and a sequenced MENU play queued over it
+is suppressed in `musicHandlePlayEvent`, while menu-close fades,
+level entry (`musicSetStageAndStartMusic` stops the intro slots for
+any stage but title/CITRAINING/4MBMENU) and a title re-entry
+(`titleInitLegal` stops them) end it through the normal hooks. With
+no snap/main file the menu falls back to the stock sequenced tune.
+Inside
+PDLOGO the settled cube now holds two seconds before the lettering
+presents (`g_PdLogoPreTitleTimer` 20 -> 120 ticks) and the lettering's
+presenting step runs about two seconds (`step1inc` 0.09 -> 0.0083):
+the custom lettering, opaque until now, fades in on the step fraction
+(`titleObjRenderPdText` gained an alpha - translucent render mode below
+255 - and a mesh-local Y slide, both driven from
+`g_PdLogoTitleStepFrac` at the step-1 call site; later steps pass
+255/0), rising a little as it solidifies; the 4J
+card is untouched. No joypad button skips anything on the port (the
+Nintendo card's any-button fast-forward is compiled out): Escape
+(`inputKeyPressedThisFrame(VK_ESCAPE)`) is the one key, from any intro
+card to the menu stage (`titleIntroGoToMenu` clears `g_IsTitleDemo`, so
+`titleInitSkip` picks CITRAINING over the demo's DEFECTION opening).
+The stock sequenced title tracks (`MUSIC_TITLE1/2`) now only play on
+the N64 build and the AI's skip-to-lettering path is port-dead.
+Verified headlessly: Halo audible from the legal screen (disk-audio
+capture, envelope-matched to the source), Nintendo slot 2279 built by
+frame 900 with no PD lettering yet and PD init by 1400 (Rare 480 +
+Nintendo 480), the lettering still completing inside the track in a
+full run (titleobj lines before sequences 108/89 over `bg_dish.seg`),
+and XTest Escapes during the intro reaching the menu with no PD
+lettering at all. `musictest.sh` still passes (8/8).
+
+The tune plays through `--audio-dump` verified: a menu play of the test wav at
+the title screen is a pure 440 Hz at 12000 x 3/4 in the dump for as long as
+nothing replaces it. `tools/ci/musictest.sh` runs `--test-filemusic` (decode,
+mix, fade, loop - direct, since the queue accepts nothing under `--no-sound`)
+and `--test-musicgroups` (mptrackfilters.c: named groups by tune identity -
+sequence number, manifest filename, or displayed name for an appended
+sequence - plus the remembered pool past the boss file's 48 bits, keyed the
+same way, so a mod rewriting the rows cannot re-mean a tick).
+
 ## The title screen's sound after an update (2026-11-17)
 
 `titleRenderLegal()` plays a sound once per run when `updateWasJustInstalled()`

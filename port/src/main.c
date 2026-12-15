@@ -23,6 +23,8 @@
 #include "game/player.h"
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
+#include "filemusic.h"
+#include "mptrackfilters.h"
 #include "raillaser.h"
 #include "shock.h"
 #include "plasmapistol.h"
@@ -108,6 +110,8 @@ s32 g_PosePush = 0; // --test-anim-push FWD|BACK|LEFT|RIGHT: shove the body alon
 s32 g_TestDodge = false; // --test-dodge: the crouch double tap put through every direction (lvTestDodgeTick)
 s32 g_TestMpWeaponSets = false; // --test-mpweaponsets: the saved weapon sets' store (mpWeaponSetsSelfTest)
 s32 g_TestRandomGroups = false; // --test-randomgroups: the random weapon groups' store and the roll they steer (mpweaponfilters.c, mplayer.c)
+s32 g_TestMusicGroups = false; // --test-musicgroups: the music groups' store and the remembered pool (mptrackfilters.c)
+s32 g_TestFileMusic = false; // --test-filemusic: a file tune decoded, mixed, faded and looped (filemusic.c)
 s32 g_TestSimList = false; // --test-simlist: the Add/Change Simulant list's interleaved difficulty order (setup.c)
 s32 g_TestDeathMenu = false; // --test-deathmenu: the death phase boundary (player.c)
 s32 g_TestStartArmed = false; // --test-startarmed: what a Start Armed spawn is handed, and how many of it (mpStartArmedSelfTest)
@@ -364,6 +368,11 @@ int main(int argc, const char **argv)
 		modConfigLoad(MOD_CONFIG_FNAME);
 	}
 
+	// The file tunes (assets/music/music.txt) go on the track list before a
+	// borrowed mod's tracks are appended after them, so the list's row cap
+	// cannot take a shipped tune's place (filemusic.c, modborrow.c).
+	filemusicInit();
+
 	// after the mod's own tables, which the arenas go on top of
 	modBorrowArenas();
 
@@ -376,6 +385,8 @@ int main(int argc, const char **argv)
 	// the test's scratch file has to be the one it finds
 	g_TestMpWeaponSets = sysArgCheck("--test-mpweaponsets");
 	g_TestRandomGroups = sysArgCheck("--test-randomgroups");
+	g_TestMusicGroups = sysArgCheck("--test-musicgroups");
+	g_TestFileMusic = sysArgCheck("--test-filemusic");
 	g_TestSimList = sysArgCheck("--test-simlist");
 	g_TestDeathMenu = sysArgCheck("--test-deathmenu");
 
@@ -387,8 +398,16 @@ int main(int argc, const char **argv)
 		mpWeaponFiltersTestFile();
 	}
 
+	if (g_TestMusicGroups) {
+		// The store reads its files at startup, scratch first, as above
+		mpTrackFiltersTestFile();
+	}
+
 	mpWeaponSetsInit();
 	mpWeaponFiltersInit();
+	// After the mod lists and the file tunes are in: the remembered pool is
+	// read back onto the rows they registered (mptrackfilters.c).
+	mpTrackFiltersInit();
 	// Now that a mod's weapon table is in, resolve the Loadout rows: a saved
 	// row that named a gun the mod renumbered has to fall back to a real one.
 	mpLoadoutResolve();
@@ -435,6 +454,18 @@ int main(int argc, const char **argv)
 		// deletes it, which writes the file back. The gate says what a run that
 		// leaves it behind looks like (tools/ci/randomgroupstest.sh)
 		mpWeaponFiltersTestFile();
+	}
+
+	if (g_TestMusicGroups) {
+		mpTrackFiltersSelfTest();
+		// Back on the player's own files, scratch gone: a pool save later
+		// in this boot (a tick written by the menu's own defaults) would
+		// otherwise recreate the scratch pool after the test removed it
+		mpTrackFiltersUseRealFiles();
+	}
+
+	if (g_TestFileMusic) {
+		filemusicSelfTest();
 	}
 
 	// The Start Armed row's own decisions: one gun or two, and how much of its
