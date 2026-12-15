@@ -297,3 +297,38 @@ whiffed), and the gun whip that button swings - so all of them cycle in a
 second now. The plain melee button without Falcon Punch keeps its own
 36-tick swing. The closeencounters gate's dash-gap window follows
 (50-80 frames for a lock that occurs).
+
+## Disable GE Armour (2026-12-15)
+
+**A match option, Spartan Shield's shape.** `MPOPTION_NOGEARMOUR` is a
+checkbox on all twelve scenario Options pages (after Spartan Shield where
+that row exists, after No Auto-Aim in GunGame and Dodge This, which have no
+Spartan row), read through the generic `menuhandlerMpCheckboxOption`, so the
+offline Combat Simulator setup and the online lobby's Scenario Options page
+share the one row and the one bit, and RULES carries it to clients before
+the stage loads (netrules.c writes `g_MpSetup.options` whole). Nothing goes
+on the wire that was not already going.
+
+**The bit is Start Armed's old one.** Bit 28 was
+`MPOPTION_SPAWNWITHRANDOMWEAPON`, retired when Start Armed became a global
+setting and reserved unread with a warning that handing it to something else
+would read old setups as asking for it. It is handed over anyway, with the
+warning answered: `MPSETUP_VERSION_NOGEARMOUR` (18) is the first format
+whose bit 28 means this, `mpsetupfileLoadWad` clears the bit from anything
+older, and `mpsetupLiveVersion` will not write a ticked setup below it.
+Spartan Shield's own bit was reused the same way (constants.h), this just
+clears at decode instead of in the data. The Jump bits (29-31) stay
+reserved and unread.
+
+**The gate is at the lay, in setup.c's OBJTYPE_SHIELD case**, after the
+Japanese force-on so an explicit match choice beats the region flavour:
+bit set, a norm MP match running, a remake stage
+(`modloaderStageIsRemake`, so GoldenEye Arenas, Goldfinger and every other
+GE map in MP), and the record is not `MODEL_CHRSHIELD` - the body-armour
+test `gesfx.c` already uses. A PD shield spawns exactly as before, whether
+the weapon set hands it out at a location slot or a PD setup lays one.
+Solo and co-op GE missions keep their armour: the option only exists in MP
+setup and `normmplayerisrunning` is false there. `tools/ci/gearmourtest.sh`
+pins the rows and plays Complex with the bit patched in at
+`setupCreateProps` (the log line per suppressed pad is the evidence), plus
+the option-off and a PD-map control.

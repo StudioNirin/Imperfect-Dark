@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 192 2026-12-15
+Combat Simulator: a new Options row, Disable GE Armour, keeps GoldenEye's body armour off GoldenEye maps (a Perfect Dark shield in the weapon set still spawns).
+
 notes 191 2026-12-15
 Combat Simulator: shots that hit an enemy's gun or hat count towards accuracy again (they connect, they just deal no damage).
 
