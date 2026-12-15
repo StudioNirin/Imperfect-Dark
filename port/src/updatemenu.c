@@ -214,15 +214,39 @@ static MenuItemHandlerResult menuhandlerUpdateNotesPopup(s32 operation, struct m
 static MenuItemHandlerResult menuhandlerUpdateNoticeEnabled(s32 operation, struct menuitem *item, union handlerdata *data);
 
 /**
- * The two channels, side by side: what the last check found on each.
+ * The channels, side by side: what the last check found on each.
  *
  * "patch N" is the newest entry in that build's patch notes, which is what puts
  * a dev build and a stable release in order - both are numbered from the same
  * file - and the date is that entry's.
  */
-static const char *updatemenuChannelName(const char *channel)
+static const char *updatemenuChannelName(s32 channel)
 {
-	return strcmp(channel, "stable") == 0 ? langTr("Stable") : langTr("Dev");
+	if (channel == UPDATE_CHANNEL_STABLE) {
+		return langTr("Stable");
+	}
+	if (channel == UPDATE_CHANNEL_DEVTEST) {
+		return langTr("Dev-Test");
+	}
+
+	return langTr("Dev");
+}
+
+/** The which-th (0 or 1) channel that is not this build's own. */
+static s32 updatemenuOtherChannel(s32 which)
+{
+	s32 ci;
+
+	for (ci = 0; ci < UPDATE_NUM_CHANNELS; ci++) {
+		if (ci != updateThisChannel()) {
+			if (which == 0) {
+				return ci;
+			}
+			which--;
+		}
+	}
+
+	return UPDATE_CHANNEL_DEV;
 }
 
 static void updatemenuDescribe(char *out, u32 outsize, const char *version, s32 notes, const char *date)
@@ -236,14 +260,14 @@ static void updatemenuDescribe(char *out, u32 outsize, const char *version, s32 
 
 static char *menutextUpdateChannels(struct menuitem *item)
 {
-	static char text[256];
+	static char text[384];
 	char mine[96];
-	char theirs[96];
-	struct updaterel other;
 	s32 state = updateGetState();
 	bool checked = state == UPDATE_FOUND || state == UPDATE_CURRENT || state == UPDATE_STAGED;
 	s32 num;
 	char date[16];
+	s32 ci;
+	u32 len = 0;
 
 	if (checked) {
 		updateGetNotesNewest(&num, date, sizeof(date));
@@ -252,15 +276,26 @@ static char *menutextUpdateChannels(struct menuitem *item)
 		snprintf(mine, sizeof(mine), "%s", langTr("not checked"));
 	}
 
-	if (updateGetOther(&other)) {
-		updatemenuDescribe(theirs, sizeof(theirs), other.version, other.notesnum, other.notesdate);
-	} else {
-		snprintf(theirs, sizeof(theirs), "%s", langTr(updateOtherWasAsked() && state != UPDATE_BUSY ? "not found" : "not checked"));
-	}
+	for (ci = 0; ci < UPDATE_NUM_CHANNELS; ci++) {
+		char desc[96];
 
-	snprintf(text, sizeof(text), langTr("%s (yours): %s\n%s: %s\n"),
-			updatemenuChannelName(VERSION_CHANNEL), mine,
-			updatemenuChannelName(updateOtherChannel()), theirs);
+		if (ci == updateThisChannel()) {
+			snprintf(desc, sizeof(desc), "%s", mine);
+		} else {
+			struct updaterel other;
+
+			if (updateGetChannelRel(ci, &other)) {
+				updatemenuDescribe(desc, sizeof(desc), other.version, other.notesnum, other.notesdate);
+			} else {
+				snprintf(desc, sizeof(desc), "%s", langTr(updateChannelWasAsked(ci) && state != UPDATE_BUSY ? "not found" : "not checked"));
+			}
+		}
+
+		len += snprintf(text + len, sizeof(text) - len, langTr("%s%s: %s\n"),
+				updatemenuChannelName(ci),
+				ci == updateThisChannel() ? langTr(" (yours)") : "",
+				desc);
+	}
 
 	return text;
 }
@@ -271,33 +306,63 @@ extern struct menudialogdef g_UpdateSwitchMenuDialog;
 // entry this feature ships in; see menutextUpdateSwitchInfo().
 #define UPDATE_SWITCH_FIRST_NOTES 20
 
-static char *menutextUpdateSwitch(struct menuitem *item)
+/** The channel the switch confirm page currently describes. */
+static s32 g_SwitchTargetMenu = UPDATE_CHANNEL_DEV;
+
+static char *menutextUpdateSwitchFor(s32 which, char *text, u32 textsize)
 {
-	static char text[80];
+	const s32 idx = updatemenuOtherChannel(which);
 	struct updaterel other;
 
-	if (updateGetOther(&other)) {
-		snprintf(text, sizeof(text), langTr(strcmp(updateOtherChannel(), "stable") == 0
-				? "Switch to Stable (%s)\n" : "Switch to Dev (%s)\n"), other.version);
-		return text;
+	if (updateGetChannelRel(idx, &other)) {
+		snprintf(text, textsize, langTr("Switch to %s (%s)\n"), updatemenuChannelName(idx), other.version);
+	} else {
+		snprintf(text, textsize, langTr("Switch to %s\n"), updatemenuChannelName(idx));
 	}
 
-	return (char *)langTr(strcmp(updateOtherChannel(), "stable") == 0 ? "Switch to Stable\n" : "Switch to Dev\n");
+	return text;
 }
 
-static MenuItemHandlerResult menuhandlerUpdateSwitch(s32 operation, struct menuitem *item, union handlerdata *data)
+static char *menutextUpdateSwitch0(struct menuitem *item)
 {
+	static char text[80];
+
+	return menutextUpdateSwitchFor(0, text, sizeof(text));
+}
+
+static char *menutextUpdateSwitch1(struct menuitem *item)
+{
+	static char text[80];
+
+	return menutextUpdateSwitchFor(1, text, sizeof(text));
+}
+
+static MenuItemHandlerResult menuhandlerUpdateSwitchFor(s32 which, s32 operation)
+{
+	const s32 idx = updatemenuOtherChannel(which);
+
 	if (operation == MENUOP_CHECKDISABLED) {
 		s32 state = updateGetState();
 
-		return !updateGetOther(NULL) || state == UPDATE_BUSY || state == UPDATE_STAGED;
+		return !updateGetChannelRel(idx, NULL) || state == UPDATE_BUSY || state == UPDATE_STAGED;
 	}
 
 	if (operation == MENUOP_SET) {
+		g_SwitchTargetMenu = idx;
 		menuPushDialog(&g_UpdateSwitchMenuDialog);
 	}
 
 	return 0;
+}
+
+static MenuItemHandlerResult menuhandlerUpdateSwitch0(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return menuhandlerUpdateSwitchFor(0, operation);
+}
+
+static MenuItemHandlerResult menuhandlerUpdateSwitch1(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return menuhandlerUpdateSwitchFor(1, operation);
 }
 
 /**
@@ -311,17 +376,20 @@ static char *menutextUpdateSwitchInfo(struct menuitem *item)
 	s32 mine = patchnotesBuildNumber();
 	u32 len;
 
-	if (!updateGetOther(&other)) {
+	if (!updateGetChannelRel(g_SwitchTargetMenu, &other)) {
 		return "\n";
 	}
 
 	len = snprintf(text, sizeof(text), langTr("Replace this build (%s %s, patch %d)\nwith %s from the %s channel.\n"),
-			updatemenuChannelName(VERSION_CHANNEL), VERSION_HASH, mine, other.version,
-			updatemenuChannelName(updateOtherChannel()));
+			updatemenuChannelName(updateThisChannel()), VERSION_HASH, mine, other.version,
+			updatemenuChannelName(g_SwitchTargetMenu));
 
 	if (len < sizeof(text)) {
-		len += snprintf(text + len, sizeof(text) - len, "%s", strcmp(updateOtherChannel(), "stable") == 0
+		len += snprintf(text + len, sizeof(text) - len, "%s",
+				g_SwitchTargetMenu == UPDATE_CHANNEL_STABLE
 				? langTr("\nStable is the safe fallback, but it may still\nhave bugs that Dev has already fixed.\n")
+				: g_SwitchTargetMenu == UPDATE_CHANNEL_DEVTEST
+				? langTr("\nDev-Test gets newest work first, ahead of\nDev. It is rougher: expect surprises.\n")
 				: langTr("\nDev is newer and gets fixes first. Stable is\nalways here to switch back to.\n"));
 	}
 
@@ -355,14 +423,14 @@ static char *menutextUpdateSwitchInfo(struct menuitem *item)
 static MenuItemHandlerResult menuhandlerUpdateSwitchConfirm(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	if (operation == MENUOP_SET) {
-		g_SwitchBackupOk = updateBackupSaves(g_SwitchBackup, sizeof(g_SwitchBackup));
+		g_SwitchBackupOk = updateBackupSaves(g_SwitchBackup, sizeof(g_SwitchBackup), g_SwitchTargetMenu);
 
 		if (!g_SwitchBackupOk) {
 			// Nothing is replaced when the copy could not be made: the whole
 			// point of it is having something to go back to.
 			sysLogPrintf(LOG_ERROR, "update: switch cancelled, backup to %s failed", g_SwitchBackup);
 		} else {
-			updateSwitchChannel();
+			updateSwitchChannelTo(g_SwitchTargetMenu);
 			g_UpdateFocusAction = true;
 		}
 
@@ -551,12 +619,12 @@ struct menuitem g_UpdateMenuItems[] = {
 		NULL,
 	},
 	{
-		// What the two channels are for, in the owner's words. Kept to lines
+		// What the channels are for, in the owner's words. Kept to lines
 		// that fit the page at 640x480.
 		MENUITEMTYPE_LABEL,
 		0,
 		MENUITEMFLAG_LESSLEFTPADDING | MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Dev gets fixes first and likely fixes bugs that\nStable still has. Stable is the safe fallback:\nif Dev won't start or misbehaves, use Stable.\n",
+		(uintptr_t)"Dev-Test gets newest work first.\nDev follows it; Stable is the safe fallback\nif either testing build misbehaves.\n",
 		0,
 		NULL,
 	},
@@ -564,9 +632,17 @@ struct menuitem g_UpdateMenuItems[] = {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		0,
-		(uintptr_t)&menutextUpdateSwitch,
+		(uintptr_t)&menutextUpdateSwitch0,
 		0,
-		menuhandlerUpdateSwitch,
+		menuhandlerUpdateSwitch0,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		0,
+		(uintptr_t)&menutextUpdateSwitch1,
+		0,
+		menuhandlerUpdateSwitch1,
 	},
 	{
 		MENUITEMTYPE_SEPARATOR,
@@ -731,6 +807,7 @@ static s32 g_NoticeState = NOTICE_OFF;
 static bool g_NoticeFreshInstall = false;
 static bool g_NoticeFake = false;
 static char g_NoticeVersion[UPDATE_MAXVERSION + 1] = "";
+static char g_NoticeCommit[UPDATE_MAXCOMMIT + 1] = "";
 static s32 g_NoticeIdle = 0;
 static char g_NoticeText[192];
 
@@ -770,7 +847,11 @@ static bool updatenoticeDiffers(const char *commit)
 
 static void updatenoticeFound(const char *version, const char *commit)
 {
-	if (!updatenoticeDiffers(commit) || version[0] == '\0') {
+	// The same build with files this install has not applied (a failed
+	// assets fetch under the old path, say) is news of the same kind: the
+	// manifest for it is in hand on the check path (updateAssetsStale),
+	// while the cached path has no manifest and so answers false there.
+	if ((!updatenoticeDiffers(commit) && !updateAssetsStale()) || version[0] == '\0') {
 		g_NoticeState = NOTICE_DONE;
 		return;
 	}
@@ -782,6 +863,7 @@ static void updatenoticeFound(const char *version, const char *commit)
 	}
 
 	snprintf(g_NoticeVersion, sizeof(g_NoticeVersion), "%s", version);
+	snprintf(g_NoticeCommit, sizeof(g_NoticeCommit), "%s", commit);
 	g_NoticeState = NOTICE_READY;
 	sysLogPrintf(LOG_NOTE, "updatenotice: %s is out (this is %s)", version, VERSION_HASH);
 }
@@ -944,6 +1026,13 @@ static char *menutextUpdateNotice(struct menuitem *item)
 
 	// g_NoticeVersion is the release's own name, which the release job writes
 	// with that release's stamp, so both builds show theirs.
+	if (!updatenoticeDiffers(g_NoticeCommit)) {
+		// this build, its files: the same release, unapplied assets
+		snprintf(g_NoticeText, sizeof(g_NoticeText), langTr("New game files are available.\nThis build is %s%s%s (%s).\n"),
+				VERSION_HASH, stamp[0] ? " " : "", stamp, VERSION_CHANNEL);
+		return g_NoticeText;
+	}
+
 	snprintf(g_NoticeText, sizeof(g_NoticeText), langTr("%s is out.\nThis build is %s%s%s (%s).\n"),
 			g_NoticeVersion, VERSION_HASH, stamp[0] ? " " : "", stamp, VERSION_CHANNEL);
 

@@ -62,8 +62,9 @@
 // Dev names its tag because the rolling prerelease is one tag that the release
 // job keeps moving, and "latest" would never point at it.
 #define UPDATE_REPO "https://github.com/StudioNirin/Imperfect-Dark/releases"
-#define UPDATE_URL_STABLE UPDATE_REPO "/latest/download"
-#define UPDATE_URL_DEV    UPDATE_REPO "/download/imperfect-dark-dev"
+#define UPDATE_URL_STABLE   UPDATE_REPO "/latest/download"
+#define UPDATE_URL_DEV      UPDATE_REPO "/download/imperfect-dark-dev"
+#define UPDATE_URL_DEVTEST  UPDATE_REPO "/download/imperfect-dark-dev-test"
 
 // The manifest, which is the only thing here that is not a file the CI already
 // had a reason to build. It is written by the release job and read by this.
@@ -92,7 +93,7 @@
 #define UPDATE_JOB_NONE    0
 #define UPDATE_JOB_CHECK   1
 #define UPDATE_JOB_INSTALL 2
-#define UPDATE_JOB_SWITCH  3 // install the other channel's build (updateSwitchChannel())
+#define UPDATE_JOB_SWITCH  3 // install another channel's build (updateSwitchChannelTo())
 
 /**
  * Where to look instead, when somebody is testing this.
@@ -160,13 +161,82 @@ static char g_AssetArchive[64] = { 0 };
 static char g_AssetSha[65] = { 0 };
 static u32 g_AssetSize = 0;
 
-// The other channel's latest build: stable's for a dev build, dev's for a
-// stable one. Asked for alongside this channel's by a check the player made
-// (never by the startup one), so the page can offer the switch. g_OtherKnown
-// says whether the last check found it.
-static struct updaterel g_Other;
-static bool g_OtherKnown = false;
-static bool g_OtherAsked = false;
+// The assets sha this install has actually unpacked, one per channel
+// (Mod.UpdateAssetsShaDev / Mod.UpdateAssetsShaStable in pd.ini): the record
+// a fetch writes only on success, and the one a check compares the manifest
+// against. Without it an assets failure was a log line and a lie of an
+// "Installed" - the build swapped, the check then said current, and nothing
+// ever asked for the files again.
+static char g_AppliedAssetsShaDev[65] = { 0 };
+static char g_AppliedAssetsShaStable[65] = { 0 };
+static char g_AppliedAssetsShaDevTest[65] = { 0 };
+static bool g_AssetsRecordPending = false; // written by the worker, saved from the main thread
+
+static const char *const s_ChannelNames[UPDATE_NUM_CHANNELS] = { "stable", "dev", "dev-test" };
+
+s32 updateThisChannel(void)
+{
+	if (strcmp(VERSION_CHANNEL, "stable") == 0) {
+		return UPDATE_CHANNEL_STABLE;
+	}
+	if (strcmp(VERSION_CHANNEL, "dev-test") == 0) {
+		return UPDATE_CHANNEL_DEVTEST;
+	}
+
+	return UPDATE_CHANNEL_DEV;
+}
+
+const char *updateChannelName(s32 channel)
+{
+	if (channel < 0 || channel >= UPDATE_NUM_CHANNELS) {
+		channel = UPDATE_CHANNEL_DEV;
+	}
+
+	return s_ChannelNames[channel];
+}
+
+static char *updateAppliedAssetsShaSlotFor(s32 channel)
+{
+	switch (channel) {
+	case UPDATE_CHANNEL_STABLE:
+		return g_AppliedAssetsShaStable;
+	case UPDATE_CHANNEL_DEVTEST:
+		return g_AppliedAssetsShaDevTest;
+	default:
+		return g_AppliedAssetsShaDev;
+	}
+}
+
+PD_CONSTRUCTOR static void updateAssetsConfigInit(void)
+{
+	configRegisterString("Mod.UpdateAssetsShaDev", g_AppliedAssetsShaDev, sizeof(g_AppliedAssetsShaDev));
+	configRegisterString("Mod.UpdateAssetsShaStable", g_AppliedAssetsShaStable, sizeof(g_AppliedAssetsShaStable));
+	configRegisterString("Mod.UpdateAssetsShaDevTest", g_AppliedAssetsShaDevTest, sizeof(g_AppliedAssetsShaDevTest));
+}
+
+/** Save a recorded assets sha. Called from the main thread (menu poll, shutdown), never the worker. */
+static void updateFlushAssetsRecord(void)
+{
+	bool pending;
+
+	SDL_LockMutex(g_Lock);
+	pending = g_AssetsRecordPending;
+	g_AssetsRecordPending = false;
+	SDL_UnlockMutex(g_Lock);
+
+	if (pending) {
+		configSave(CONFIG_PATH);
+	}
+}
+
+// The other channels' latest builds, by channel index (this build's own
+// slot unused). Asked for alongside this channel's by a check the player
+// made (never by the startup one), so the page can offer the switches.
+// g_OthersKnown[idx] says whether the last check found it.
+static struct updaterel g_Others[UPDATE_NUM_CHANNELS];
+static bool g_OthersKnown[UPDATE_NUM_CHANNELS] = { 0 };
+static bool g_OthersAsked[UPDATE_NUM_CHANNELS] = { 0 };
+static s32 g_SwitchChannel = UPDATE_CHANNEL_DEV; // set by updateSwitchChannelTo, read by the switch job
 
 // This channel's release's newest patch notes entry and its date, from the
 // notes the check fetched; 0 and "" when it had none.
@@ -365,35 +435,48 @@ static bool updateParseManifest(const char *text, struct updaterel *out, char *e
 /**
  * The release this build follows, as a URL to fetch files out of.
  */
+static const char *updateChannelLiteralUrl(s32 channel)
+{
+	switch (channel) {
+	case UPDATE_CHANNEL_STABLE:
+		return UPDATE_URL_STABLE;
+	case UPDATE_CHANNEL_DEVTEST:
+		return UPDATE_URL_DEVTEST;
+	default:
+		return UPDATE_URL_DEV;
+	}
+}
+
 static const char *updateBaseUrl(void)
 {
 	if (g_UpdateUrl[0]) {
 		return g_UpdateUrl;
 	}
 
-	return strcmp(VERSION_CHANNEL, "stable") == 0 ? UPDATE_URL_STABLE : UPDATE_URL_DEV;
-}
-
-const char *updateOtherChannel(void)
-{
-	return strcmp(VERSION_CHANNEL, "stable") == 0 ? "dev" : "stable";
+	return updateChannelLiteralUrl(updateThisChannel());
 }
 
 /**
- * Where the other channel's releases are. With Mod.UpdateServer set, a folder
- * named after the channel under it - "<server>/stable" or "<server>/dev" -
- * so one test server can play both channels; with it unset, GitHub's.
+ * Where a channel's releases are. With Mod.UpdateServer set, a folder
+ * named after the channel under it - "<server>/stable", "<server>/dev"
+ * or "<server>/dev-test" - so one test server can play every channel
+ * (this build's own channel is the server root, as before); with it
+ * unset, GitHub's.
  */
-static const char *updateOtherBaseUrl(void)
+static const char *updateBaseUrlFor(s32 channel)
 {
 	static char url[300];
 
 	if (g_UpdateUrl[0]) {
-		snprintf(url, sizeof(url), "%s/%s", g_UpdateUrl, updateOtherChannel());
+		if (channel == updateThisChannel()) {
+			return g_UpdateUrl;
+		}
+
+		snprintf(url, sizeof(url), "%s/%s", g_UpdateUrl, updateChannelName(channel));
 		return url;
 	}
 
-	return strcmp(updateOtherChannel(), "stable") == 0 ? UPDATE_URL_STABLE : UPDATE_URL_DEV;
+	return updateChannelLiteralUrl(channel);
 }
 
 /**
@@ -432,11 +515,11 @@ static bool updateFetchManifestFrom(const char *base, struct updaterel *out, cha
  * The other channel's manifest and the newest number in its notes. Failure is
  * only a line on the page ("not found"), never the check's result.
  */
-static void updateFetchOther(void)
+static void updateFetchChannel(s32 channel)
 {
 	struct updaterel rel;
 	char err[160] = { 0 };
-	bool ok = updateFetchManifestFrom(updateOtherBaseUrl(), &rel, err, sizeof(err));
+	bool ok = updateFetchManifestFrom(updateBaseUrlFor(channel), &rel, err, sizeof(err));
 
 	if (ok) {
 		struct ghostnetbuf buf = { NULL, 0, NULL, 0 };
@@ -445,7 +528,7 @@ static void updateFetchOther(void)
 		s32 status = 0;
 		char nerr[160] = { 0 };
 
-		snprintf(url, sizeof(url), "%s/%s", updateOtherBaseUrl(), UPDATE_NOTES);
+		snprintf(url, sizeof(url), "%s/%s", updateBaseUrlFor(channel), UPDATE_NOTES);
 		memset(&req, 0, sizeof(req));
 		req.url = url;
 		req.redirect = true;
@@ -457,18 +540,18 @@ static void updateFetchOther(void)
 		}
 
 		free(buf.data);
-		sysLogPrintf(LOG_NOTE, "update: %s channel has %s (%s), notes %d", updateOtherChannel(),
+		sysLogPrintf(LOG_NOTE, "update: %s channel has %s (%s), notes %d", updateChannelName(channel),
 				rel.version, rel.commit, rel.notesnum);
 	} else {
-		sysLogPrintf(LOG_NOTE, "update: %s channel not found (%s)", updateOtherChannel(), err);
+		sysLogPrintf(LOG_NOTE, "update: %s channel not found (%s)", updateChannelName(channel), err);
 	}
 
 	SDL_LockMutex(g_Lock);
-	g_OtherKnown = ok;
-	g_OtherAsked = true;
+	g_OthersKnown[channel] = ok;
+	g_OthersAsked[channel] = true;
 
 	if (ok) {
-		g_Other = rel;
+		g_Others[channel] = rel;
 	}
 
 	SDL_UnlockMutex(g_Lock);
@@ -641,7 +724,7 @@ u32 updateGetNotesGeneration(void)
  * checkout has a hash and no version. Two builds of the same commit are the
  * same program whatever they were called at the time.
  */
-static bool updateIsNewer(void)
+static bool updateExeDiffers(void)
 {
 	u32 mine = (u32)strlen(VERSION_HASH);
 	u32 theirs;
@@ -664,6 +747,27 @@ static bool updateIsNewer(void)
 	SDL_UnlockMutex(g_Lock);
 
 	return differs;
+}
+
+bool updateAssetsStale(void)
+{
+	bool stale;
+
+	SDL_LockMutex(g_Lock);
+	stale = g_AssetSha[0] != '\0' && strcmp(g_AssetSha, updateAppliedAssetsShaSlotFor(updateThisChannel())) != 0;
+	SDL_UnlockMutex(g_Lock);
+
+	return stale;
+}
+
+/**
+ * Newer, the whole of it: a different build, or the same build with files
+ * this install has not applied. The second half is what makes a failed
+ * assets fetch retried by the next check instead of forgotten by it.
+ */
+static bool updateIsNewer(void)
+{
+	return updateExeDiffers() || updateAssetsStale();
 }
 
 /**
@@ -711,7 +815,7 @@ bool updateIsForced(void)
  * neither an old game nor a new one is the one outcome worth going out of the
  * way to avoid.
  */
-static bool updateDownload(bool other, char *msg, u32 msgsize)
+static bool updateDownload(s32 channel, char *msg, u32 msgsize)
 {
 	struct ghostnetbuf *buf = &g_Download;
 	struct ghostnetreq req;
@@ -726,12 +830,14 @@ static bool updateDownload(bool other, char *msg, u32 msgsize)
 	s32 status = 0;
 	FILE *f;
 
+	const bool other = channel != updateThisChannel();
+
 	SDL_LockMutex(g_Lock);
 
 	if (other) {
-		snprintf(asset, sizeof(asset), "%s", g_OtherKnown ? g_Other.asset : "");
-		snprintf(want, sizeof(want), "%s", g_Other.sha);
-		size = g_Other.size;
+		snprintf(asset, sizeof(asset), "%s", g_OthersKnown[channel] ? g_Others[channel].asset : "");
+		snprintf(want, sizeof(want), "%s", g_Others[channel].sha);
+		size = g_Others[channel].size;
 	} else {
 		snprintf(asset, sizeof(asset), "%s", g_Asset);
 		snprintf(want, sizeof(want), "%s", g_Sha);
@@ -760,7 +866,7 @@ static bool updateDownload(bool other, char *msg, u32 msgsize)
 		return false;
 	}
 
-	snprintf(url, sizeof(url), "%s/%s", other ? updateOtherBaseUrl() : updateBaseUrl(), asset);
+	snprintf(url, sizeof(url), "%s/%s", updateBaseUrlFor(channel), asset);
 
 	memset(&req, 0, sizeof(req));
 	req.url = url;
@@ -851,7 +957,7 @@ static bool updateDownload(bool other, char *msg, u32 msgsize)
 
 		if (m) {
 			SDL_LockMutex(g_Lock);
-			fprintf(m, "%s\n", other ? g_Other.version : g_Version);
+			fprintf(m, "%s\n", other ? g_Others[channel].version : g_Version);
 			SDL_UnlockMutex(g_Lock);
 			fclose(m);
 		}
@@ -902,7 +1008,7 @@ static s32 updateWantAsset(const char *name, void *arg)
 	return 0;
 }
 
-static bool updateFetchAssets(bool other, char *msg, u32 msgsize)
+static bool updateFetchAssets(s32 channel, char *msg, u32 msgsize)
 {
 	struct ghostnetbuf *buf = &g_Download;
 	struct ghostnetreq req;
@@ -916,11 +1022,13 @@ static bool updateFetchAssets(bool other, char *msg, u32 msgsize)
 	s32 status = 0;
 	FILE *f;
 
+	const bool other = channel != updateThisChannel();
+
 	SDL_LockMutex(g_Lock);
 	if (other) {
-		snprintf(archive, sizeof(archive), "%s", g_OtherKnown ? g_Other.assetArchive : "");
-		snprintf(sha, sizeof(sha), "%s", g_Other.assetSha);
-		size = g_Other.assetSize;
+		snprintf(archive, sizeof(archive), "%s", g_OthersKnown[channel] ? g_Others[channel].assetArchive : "");
+		snprintf(sha, sizeof(sha), "%s", g_Others[channel].assetSha);
+		size = g_Others[channel].assetSize;
 	} else {
 		snprintf(archive, sizeof(archive), "%s", g_AssetArchive);
 		snprintf(sha, sizeof(sha), "%s", g_AssetSha);
@@ -931,6 +1039,21 @@ static bool updateFetchAssets(bool other, char *msg, u32 msgsize)
 	// A release with no assets line leaves the install alone.
 	if (archive[0] == '\0') {
 		return true;
+	}
+
+	// Already applied, by the record: an exe-only update must not make the
+	// player download the same files a second time to learn nothing changed.
+	{
+		bool applied;
+
+		SDL_LockMutex(g_Lock);
+		applied = sha[0] != '\0' && strcmp(sha, updateAppliedAssetsShaSlotFor(channel)) == 0;
+		SDL_UnlockMutex(g_Lock);
+
+		if (applied) {
+			sysLogPrintf(LOG_NOTE, "update: assets already at %s, not downloaded again", archive);
+			return true;
+		}
 	}
 
 	// The game's root is beside the binary - fsFullPath of the $E placeholder
@@ -954,7 +1077,7 @@ static bool updateFetchAssets(bool other, char *msg, u32 msgsize)
 		return false;
 	}
 
-	snprintf(url, sizeof(url), "%s/%s", other ? updateOtherBaseUrl() : updateBaseUrl(), archive);
+	snprintf(url, sizeof(url), "%s/%s", updateBaseUrlFor(channel), archive);
 
 	memset(&req, 0, sizeof(req));
 	req.url = url;
@@ -1014,6 +1137,16 @@ static bool updateFetchAssets(bool other, char *msg, u32 msgsize)
 		sysLogPrintf(LOG_NOTE, "update: %d asset file(s) unpacked into %s", written, destDir);
 	}
 
+	// Recorded only here, on a unpack that happened: a failed fetch leaves
+	// the old sha in pd.ini, so the next check still finds the files stale
+	// and offers them again (updateAssetsStale).
+	{
+		SDL_LockMutex(g_Lock);
+		snprintf(updateAppliedAssetsShaSlotFor(channel), sizeof(g_AppliedAssetsShaDev), "%s", sha);
+		g_AssetsRecordPending = true;
+		SDL_UnlockMutex(g_Lock);
+	}
+
 	remove(newpath);
 
 	return true;
@@ -1043,10 +1176,16 @@ static int updateWorker(void *arg)
 		quiet = g_Quiet;
 		SDL_UnlockMutex(g_Lock);
 
-		// The other channel only for a player on the page: the startup check
-		// has no use for it and makes as few requests as it can.
+		// The other channels only for a player on the page: the startup
+		// check has no use for them and makes as few requests as it can.
 		if (!quiet) {
-			updateFetchOther();
+			s32 ci;
+
+			for (ci = 0; ci < UPDATE_NUM_CHANNELS; ci++) {
+				if (ci != updateThisChannel()) {
+					updateFetchChannel(ci);
+				}
+			}
 		}
 
 		if (!fetched) {
@@ -1061,10 +1200,17 @@ static int updateWorker(void *arg)
 				updateSetResult(UPDATE_ERROR, msg);
 			}
 		} else if (updateIsNewer()) {
+			// asked before the lock below: updateExeDiffers takes it itself,
+			// and this mutex is not recursive
+			const bool exediffers = updateExeDiffers();
+
 			SDL_LockMutex(g_Lock);
 
 			if (g_Force) {
 				snprintf(msg, sizeof(msg), "Ready to install %s again.", g_Version);
+			} else if (!exediffers) {
+				// the same build, files this install has not applied
+				snprintf(msg, sizeof(msg), "New game files are available for %s.", g_Version);
 			} else {
 				const char *stamp = patchnotesVersionSuffix();
 
@@ -1080,32 +1226,71 @@ static int updateWorker(void *arg)
 					: "This is the latest dev build.");
 		}
 	} else if (job == UPDATE_JOB_SWITCH) {
-		if (updateDownload(true, msg, sizeof(msg))) {
-			// the other channel's assets follow the build through the same gate
-			if (!updateFetchAssets(true, msg, sizeof(msg))) {
-				sysLogPrintf(LOG_WARNING, "update: the other channel's assets were not unpacked: %s", msg);
-			}
+		s32 target;
 
-			SDL_LockMutex(g_Lock);
-			snprintf(msg, sizeof(msg), "Switched to %s (%s).\nRestart to start using it.",
-					updateOtherChannel(), g_Other.version);
-			SDL_UnlockMutex(g_Lock);
-			sysLogPrintf(LOG_NOTE, "update: switched to %s", updateOtherChannel());
-			updateSetResult(UPDATE_STAGED, msg);
+		SDL_LockMutex(g_Lock);
+		target = g_SwitchChannel;
+		SDL_UnlockMutex(g_Lock);
+
+		if (updateDownload(target, msg, sizeof(msg))) {
+			// the other channel's assets follow the build through the same gate
+			if (!updateFetchAssets(target, msg, sizeof(msg))) {
+				// the build is swapped in and staged either way, but the
+				// files are not: say so in the result (not only the log),
+				// and leave the sha unrecorded so the switched build -
+				// following the other channel now - finds its own files
+				// stale on its first check and offers them again.
+				char assetsmsg[160];
+
+				snprintf(assetsmsg, sizeof(assetsmsg), "%s", msg);
+				sysLogPrintf(LOG_WARNING, "update: the other channel's assets were not unpacked: %s", assetsmsg);
+				snprintf(msg, sizeof(msg), "Switched, but its files failed: %s\nRestart, then install them from Check for Updates.", assetsmsg);
+				updateSetResult(UPDATE_ERROR, msg);
+			} else {
+				SDL_LockMutex(g_Lock);
+				snprintf(msg, sizeof(msg), "Switched to %s (%s).\nRestart to start using it.",
+						updateChannelName(target), g_Others[target].version);
+				SDL_UnlockMutex(g_Lock);
+				sysLogPrintf(LOG_NOTE, "update: switched to %s", updateChannelName(target));
+				updateSetResult(UPDATE_STAGED, msg);
+			}
 		} else {
 			updateSetResult(UPDATE_ERROR, msg);
 		}
 	} else if (job == UPDATE_JOB_INSTALL) {
-		if (updateDownload(false, msg, sizeof(msg))) {
-			// The new release's model packs, docs and payload checksum list
-			// land with the build. Failure leaves the install whole - the
-			// build is already staged - but says so, as quietly as the assets
-			// are meant to be an update.
-			if (!updateFetchAssets(false, msg, sizeof(msg))) {
-				sysLogPrintf(LOG_WARNING, "update: the new release's assets were not unpacked: %s", msg);
-			}
+		// Only a different build downloads the build. An install offered
+		// for stale files alone (updateAssetsStale) fetches the files and
+		// leaves the running build - and its staged swap - alone.
+		const bool exe = updateExeDiffers() || updateIsForced();
+		bool ok = true;
 
-			updateSetResult(UPDATE_STAGED, "Installed. Restart to start using it.");
+		if (exe) {
+			ok = updateDownload(updateThisChannel(), msg, sizeof(msg));
+		}
+
+		if (ok) {
+			// The new release's model packs, docs and payload checksum list
+			// land with the build. Failure leaves the build staged (or,
+			// for a files-only install, the running build alone) but is
+			// the result now, not a log line under an "Installed": the
+			// sha stays unrecorded, so the next check finds the files
+			// stale again and offers them - the retry the old path lost.
+			if (!updateFetchAssets(updateThisChannel(), msg, sizeof(msg))) {
+				char assetsmsg[160];
+
+				snprintf(assetsmsg, sizeof(assetsmsg), "%s", msg);
+				sysLogPrintf(LOG_WARNING, "update: the new release's assets were not unpacked: %s", assetsmsg);
+				if (exe) {
+					snprintf(msg, sizeof(msg), "Installed, but its files failed: %s\nRestart, then install them from Check for Updates.", assetsmsg);
+				} else {
+					snprintf(msg, sizeof(msg), "The files failed: %s\nCheck again to retry.", assetsmsg);
+				}
+				updateSetResult(UPDATE_ERROR, msg);
+			} else if (exe) {
+				updateSetResult(UPDATE_STAGED, "Installed. Restart to start using it.");
+			} else {
+				updateSetResult(UPDATE_CURRENT, "Game files updated. Restart to use them.");
+			}
 		} else {
 			updateSetResult(UPDATE_ERROR, msg);
 		}
@@ -1190,29 +1375,41 @@ const char *updateGetCommit(void)
 }
 
 /**
- * Put the other channel's latest build in place of this one. The page's
+ * Put another channel's latest build in place of this one. The page's
  * confirm dialog has already backed up the saves (updateBackupSaves()).
  */
-void updateSwitchChannel(void)
+void updateSwitchChannelTo(s32 channel)
 {
 	s32 state = updateGetState();
 
-	if (state == UPDATE_BUSY || state == UPDATE_STAGED || !updateGetOther(NULL)) {
+	if (channel < 0 || channel >= UPDATE_NUM_CHANNELS || channel == updateThisChannel()) {
 		return;
 	}
+
+	if (state == UPDATE_BUSY || state == UPDATE_STAGED || !updateGetChannelRel(channel, NULL)) {
+		return;
+	}
+
+	SDL_LockMutex(g_Lock);
+	g_SwitchChannel = channel;
+	SDL_UnlockMutex(g_Lock);
 
 	updateStart(UPDATE_JOB_SWITCH);
 }
 
-bool updateGetOther(struct updaterel *out)
+bool updateGetChannelRel(s32 channel, struct updaterel *out)
 {
-	bool known;
+	bool known = false;
+
+	if (channel < 0 || channel >= UPDATE_NUM_CHANNELS) {
+		return false;
+	}
 
 	SDL_LockMutex(g_Lock);
-	known = g_OtherKnown;
+	known = g_OthersKnown[channel];
 
 	if (known && out) {
-		*out = g_Other;
+		*out = g_Others[channel];
 	}
 
 	SDL_UnlockMutex(g_Lock);
@@ -1220,12 +1417,16 @@ bool updateGetOther(struct updaterel *out)
 	return known;
 }
 
-bool updateOtherWasAsked(void)
+bool updateChannelWasAsked(s32 channel)
 {
-	bool asked;
+	bool asked = false;
+
+	if (channel < 0 || channel >= UPDATE_NUM_CHANNELS) {
+		return false;
+	}
 
 	SDL_LockMutex(g_Lock);
-	asked = g_OtherAsked;
+	asked = g_OthersAsked[channel];
 	SDL_UnlockMutex(g_Lock);
 
 	return asked;
@@ -1335,7 +1536,7 @@ static void updateBackupOne(const char *name, void *arg)
  * main thread, before the download starts: nothing else writes these files
  * while this runs. outdir gets the folder, as a path the page can show.
  */
-bool updateBackupSaves(char *outdir, u32 outsize)
+bool updateBackupSaves(char *outdir, u32 outsize, s32 toChannel)
 {
 	struct updatebackup b;
 	char stamp[64];
@@ -1379,7 +1580,7 @@ bool updateBackupSaves(char *outdir, u32 outsize)
 		if (f) {
 			fprintf(f, "Saved by %s %s (%s channel) before switching to %s.\n"
 					"To go back: copy these files over the ones in the save folder.\n",
-					VERSION_BRANCH, VERSION_HASH, VERSION_CHANNEL, updateOtherChannel());
+					VERSION_BRANCH, VERSION_HASH, VERSION_CHANNEL, updateChannelName(toChannel));
 			fclose(f);
 		}
 	}
@@ -1411,6 +1612,11 @@ bool updateIsAvailable(void)
 s32 updateGetState(void)
 {
 	s32 state;
+
+	// The menu polls this every frame it is open, on the main thread: the
+	// place to write the worker's recorded assets sha to pd.ini without a
+	// second writer racing it (updateFlushAssetsRecord).
+	updateFlushAssetsRecord();
 
 	SDL_LockMutex(g_Lock);
 	state = g_State;
@@ -1685,6 +1891,9 @@ void updateInit(void)
 
 void updateShutdown(void)
 {
+	// A recorded assets sha whose flush no menu poll got to (installed, then
+	// quit from the title): write it now rather than re-download next time.
+	updateFlushAssetsRecord();
 	// Anything still downloading stops at its next read and fails, which
 	// removes the partial file. Anything past the download - the hash, the
 	// two renames - is short and runs to the end, which is the part that

@@ -91,6 +91,32 @@ A release cut before this feature carries no `asset` line, which parses as
 "no assets" - there is no version floor for the assets the way there is for
 the switch row.
 
+## Assets downloads are recorded, skipped when current, retried when failed (2026-12-12)
+
+The assets archive used to be best-effort: fetched after the build on Install,
+a failure a log line under an "Installed", and nothing remembered - so the
+restarted build, being current, never asked again, and every install
+re-downloaded the whole zip even when only the exe had changed. Now
+(`update.c`):
+
+- `Mod.UpdateAssetsShaDev` / `Mod.UpdateAssetsShaStable` in pd.ini record the
+  assets sha actually unpacked, per channel, written only on a successful
+  unpack. The write is deferred to the main thread (`g_AssetsRecordPending`,
+  flushed by `updateGetState`'s poll and at shutdown) so the worker never
+  races the menu's own config saves.
+- A fetch whose manifest sha matches the record downloads nothing.
+- `updateAssetsStale()` (manifest sha != recorded, empty record included - so
+  an install that applied none under the old path is repaired by one files
+  update) joins `updateIsNewer()`: a check can offer a files-only install,
+  which downloads no build, and a failed fetch is the result text
+  (`UPDATE_ERROR`), with the sha unrecorded so the next check offers it
+  again. The build itself is already swapped in by then on an exe install;
+  the retry runs as a files-only install on the new build. The update notice
+  pops for a files-only update too, in its own words.
+- Extraction stays additive by design (above): a removed file lingers.
+  Consumers that must not resurrect one register from a shipped manifest
+  instead of scanning (assets/music/music.txt, audio.md).
+
 ## Switching channels
 
 A check the player makes also fetches the other channel's `update.txt` and

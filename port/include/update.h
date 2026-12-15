@@ -12,14 +12,15 @@
  * repository knows. This asks, downloads one file, checks it is the file it
  * was promised, and puts it where the running one is.
  *
- * Like follows like. A build cut from a v* tag looks at the stable release; a
- * build off the branch - which is what the rolling imperfect-dark-dev prerelease is,
- * and what anything compiled locally is - looks at the rolling one. Nobody is
- * moved between the two by pressing a button that says "update": a player on
- * stable is never handed whatever the last commit happened to be, and somebody
- * testing the dev build is not quietly put back onto a release from three
- * weeks ago. VERSION_CHANNEL says which this build is, and CMakeLists.txt says
- * why that has to be baked in.
+ * Like follows like. A build cut from a v* tag looks at the stable release;
+ * a build off imperfect-dark - which is what the rolling imperfect-dark-dev
+ * prerelease is, and what anything compiled locally is - looks at that
+ * rolling one; a build off dev-test looks at rolling imperfect-dark-dev-test.
+ * Nobody is moved between channels by pressing a button that says "update":
+ * a player on stable is never handed whatever the last commit happened to
+ * be, and somebody testing the dev build is not quietly put back onto a
+ * release from three weeks ago. VERSION_CHANNEL says which this build is,
+ * and CMakeLists.txt says why that has to be baked in.
  *
  * Asynchronous for the same reason the ghost client is: this is ticked from
  * the render loop and a download is seconds rather than milliseconds. One
@@ -32,6 +33,16 @@
 #define UPDATE_FOUND   3 // asked, and there is a newer one
 #define UPDATE_STAGED  4 // downloaded and swapped in; it runs on the next start
 #define UPDATE_ERROR   5
+
+// The channels a build can follow, by index: stable carries v* tags, dev
+// the rolling imperfect-dark prerelease off imperfect-dark, dev-test the
+// rolling imperfect-dark-dev-test prerelease off the dev-test branch (the
+// owner's testing ground for work not yet on dev). VERSION_CHANNEL says
+// which this build is.
+#define UPDATE_CHANNEL_STABLE   0
+#define UPDATE_CHANNEL_DEV      1
+#define UPDATE_CHANNEL_DEVTEST  2
+#define UPDATE_NUM_CHANNELS     3
 
 // A release name is a tag - "v1.2.0" - and the commit is the short hash the
 // build carries in VERSION_HASH.
@@ -76,27 +87,38 @@ u32 updateGetNotesGeneration(void);
 void updateForceRedownload(void);
 bool updateIsForced(void);
 
+/**
+ * Whether the assets the last check's manifest describes are not the ones
+ * this install has applied (by the sha recorded in pd.ini, per channel).
+ * True on a fresh install that has applied none yet: the first check offers
+ * the files update once, which is also what repairs an install whose assets
+ * fetch failed quietly under the old best-effort path.
+ */
+bool updateAssetsStale(void);
+
 void updateCheck(void);
 
 /**
- * The other channel: stable for a dev build, dev for a stable one.
+ * The other two channels, by index (UPDATE_CHANNEL_*).
  *
- * A check the player makes also asks for the other channel's latest build, and
- * updateSwitchChannel() downloads and puts that one in place through the same
- * path as an update - same size and hash checks, same two renames - except
- * that the build it replaces is kept as <exe>.prev rather than removed. The
- * channel is baked into every build, so the build that arrives follows its own
- * channel from then on: nothing else needs to remember the switch.
+ * A check the player makes also asks for both other channels' latest builds,
+ * and updateSwitchChannelTo() downloads and puts that one in place through
+ * the same path as an update - same size and hash checks, same two renames -
+ * except that the build it replaces is kept as <exe>.prev rather than
+ * removed. The channel is baked into every build, so the build that arrives
+ * follows its own channel from then on: nothing else needs to remember the
+ * switch.
  *
  * updateBackupSaves() copies pd.ini and the saves into a dated folder first;
  * the confirm dialog calls it, on the main thread, before the switch.
  */
-const char *updateOtherChannel(void);
-bool updateGetOther(struct updaterel *out);
-bool updateOtherWasAsked(void);
+s32 updateThisChannel(void);
+const char *updateChannelName(s32 channel);
+bool updateGetChannelRel(s32 channel, struct updaterel *out);
+bool updateChannelWasAsked(s32 channel);
 void updateGetNotesNewest(s32 *num, char *date, u32 datesize);
-void updateSwitchChannel(void);
-bool updateBackupSaves(char *outdir, u32 outsize);
+void updateSwitchChannelTo(s32 channel);
+bool updateBackupSaves(char *outdir, u32 outsize, s32 toChannel);
 
 // The startup check the update notice makes (updatemenu.c). The same request,
 // but a failure goes back to idle without a word, and quitting does not wait
