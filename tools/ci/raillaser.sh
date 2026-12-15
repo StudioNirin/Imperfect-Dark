@@ -325,6 +325,11 @@ grep -qF 'ten-round reload cycles need the same bound' "$ROOT/src/game/bondgun.c
 grep -qF 'MODEL_CHRFLASHBANG' "$ROOT/src/game/invitems.c" || fail "the plasma bolt is not a round glowing ball - it still looks like an arrow"
 grep -qF 'boltbeamSetHeadPos(beamnum, &head)' "$ROOT/src/game/propobj.c" || fail "the plasma bolt's trail does not follow it - the boltbeam ends are never updated in flight"
 grep -qF 'boltbeamSetGlow(beamnum)' "$ROOT/src/game/bondgun.c" || fail "the Bowcaster's beam is not rendered bright and wide"
+# The charge tick runs for either hand (akimbo Mauler/Rail-Laser in the left
+# hand charges), and the Mauler branch inside it is per-hand guarded, so the
+# other hand's non-Mauler secondary cannot fill or be drained by it.
+grep -qF '|| weaponChargesLikeMauler(player->hands[HAND_LEFT].gset.weaponnum))' "$ROOT/src/game/bondgun.c" || fail "the charge tick no longer runs for a left-hand Mauler or Rail-Laser"
+grep -qF 'weaponHost(hand->gset.weaponnum) == WEAPON_MAULER' "$ROOT/src/game/bondgun.c" || fail "the Mauler charge branch is no longer guarded to Mauler-hosted hands"
 [ "$(awk '/^struct weaponfunc_shootprojectile invfunc_bowcaster_/,/^\};/' "$ROOT/src/game/invitems.c" | grep -cF 'SFX_8043, // shootsound')" -eq 2 ] || fail "the Bowcaster is back on the crossbow's release - both its modes fire with the Laser's pulse now, as the Plasma Pistol does"
 grep -qF '#define NUM_BOLTBEAMS 256' "$ROOT/src/include/bss.h" || fail "the boltbeam pool is not large enough for a full room firing continuously"
 # The bolt now draws the Shock orb's round glow sprite at half the radius,
