@@ -200,7 +200,7 @@ grep -q 'falconangle >' "$SRC/game/chraction.c" || fail 'behind KO not wired'
 grep -q 'chr->aibot == NULL' "$SRC/game/chraction.c" || fail 'simulant behind KO not gated off sim-on-sim'
 grep -q 'gset->weaponfunc == FUNC_PRIMARY && achr' "$SRC/game/chraction.c" || fail 'behind KO not gated off the disarm function'
 grep -q 'modGhostTrialRulesApply' "$SRC/game/modoptions.c" || fail 'trial gate missing'
-# One press is one lunge: the two-second lockout, armed at the swing and
+# One press is one lunge: the one-second lockout, armed at the swing and
 # read where the hand enters the melee state machine.
 grep -q 'ZOM_FALCON_COOLDOWN' "$SRC/game/prop.c" || fail 'cooldown constant missing'
 grep -q 'meleecooldown60 = ZOM_FALCON_COOLDOWN' "$SRC/game/prop.c" || fail 'cooldown not armed at the swing'
@@ -310,8 +310,8 @@ pass 'headless 9 chrs'
 # Falcon, headless: --falcon-debug holds the trigger in (bondmove.c). The
 # arena's simulants do not normally line up in front of a stationary seat,
 # so a clean run must show no dash at all: no target means a plain punch.
-# If a lock does occur, consecutive dashes must still be ~121 frames apart
-# (120 cooldown + the swing); a missing lockout would fire every ~21.
+# If a lock does occur, consecutive dashes must still be ~61 frames apart
+# (60 cooldown + the swing); a missing lockout would fire every ~21.
 rm -rf "$OUT/falcon"
 mkdir -p "$OUT/falcon"
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 90 "$BIN" \
@@ -322,8 +322,8 @@ grep -q 'exit-frame 1300 reached' "$OUT/falcon/log" || fail 'falcon headless run
 ! grep -q 'forward dash' "$OUT/falcon/log" || fail 'lunge fired with no target in front'
 grep -q 'fist anim' "$OUT/falcon/log" || fail 'a punch with no target did not animate'
 gaps=$(grep -oE 'falcon: locked at frame [0-9]+' "$OUT/falcon/log" | grep -oE '[0-9]+$' \
-	| awk 'NR > 1 {d = $1 - p; if (d < 100 || d > 140) bad++} {p = $1} END {print bad + 0}')
-[ "$gaps" -eq 0 ] || fail "$gaps dash starts landed inside the two-second lockout"
+	| awk 'NR > 1 {d = $1 - p; if (d < 50 || d > 80) bad++} {p = $1} END {print bad + 0}')
+[ "$gaps" -eq 0 ] || fail "$gaps dash starts landed inside the one-second lockout"
 pass 'falcon lock-only + cooldown headless'
 
 echo "closeencounters: all checks passed"
