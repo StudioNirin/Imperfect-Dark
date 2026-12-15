@@ -1237,6 +1237,6 @@ Gfx *zombiesRenderHud(Gfx *gdl)
  */
 void zombiesSeedLoadout(void)
 {
-	g_MpSetup.weapons[0] = (u8) mpLoadoutRowForWeapon(WEAPON_GESHOTGUN, 0);
+	g_MpSetup.weapons[0] = (u8) mpLoadoutRowForWeapon(WEAPON_DBSHOTGUN, 0);
 	g_MpSetup.weapons[1] = (u8) mpLoadoutRowForWeapon(WEAPON_FALCON2_SCOPE, 0);
 }
