@@ -41,6 +41,7 @@
 #include "mpsetups.h"
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
+#include "mptrackfilters.h"
 
 // defined in the Combat Simulator (mplayer.c), as netrules.c reaches it
 extern s32 g_MpWeaponSetNum;
@@ -7364,6 +7365,226 @@ MenuItemHandlerResult menuhandlerMpMultipleTunes(s32 operation, struct menuitem 
 	return 0;
 }
 
+/**
+ * Music groups, the soundtrack page's half of mptrackfilters.c: the named
+ * selections of the Multiple Tunes pool, the way the Random Weapons page
+ * keeps its groups (above, menuhandlerMpRandomGroup and friends). Manual is
+ * a row because a dropdown cannot show "nothing": a pool ticked by hand is
+ * nobody's group, and picking Manual changes nothing.
+ */
+static s32 s_MusicGroup = -1; // a saved group index, -1 for Manual
+
+extern struct menudialogdef g_MpSaveMusicGroupNameMenuDialog;
+extern struct menudialogdef g_MpRemoveMusicGroupMenuDialog;
+
+static MenuItemHandlerResult menuhandlerMpMusicGroup(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = 1 + mpTrackFiltersNum();
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		if (data->dropdown.value == 0) {
+			return (uintptr_t) "Manual";
+		}
+		return (uintptr_t) mpTrackFiltersShown(data->dropdown.value - 1);
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = s_MusicGroup + 1;
+		break;
+	case MENUOP_SET:
+		s_MusicGroup = (s32)data->dropdown.value - 1;
+		if (s_MusicGroup >= 0 && mpTrackFiltersApply(s_MusicGroup) == 0) {
+			sysLogPrintf(LOG_NOTE, "menu: the music group %d selected nothing here", s_MusicGroup);
+		}
+		break;
+	}
+
+	return 0;
+}
+
+static char s_MusicGroupNameDraft[MPSETUP_MAXNAME + 1];
+
+static MenuItemHandlerResult menuhandlerMpSaveMusicGroupRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		const struct mptrackfilterentry *entry = mpTrackFiltersGet(s_MusicGroup);
+
+		snprintf(s_MusicGroupNameDraft, sizeof(s_MusicGroupNameDraft), "%s", entry != NULL ? entry->name : "");
+		menuPushDialog(&g_MpSaveMusicGroupNameMenuDialog);
+	}
+
+	return 0;
+}
+
+MenuItemHandlerResult menuhandlerMpSaveMusicGroupName(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GETTEXT:
+		snprintf(data->keyboard.string, MPSETUP_MAXNAME + 1, "%s", s_MusicGroupNameDraft);
+		break;
+	case MENUOP_SETTEXT:
+		{
+			s32 found;
+
+			snprintf(s_MusicGroupNameDraft, sizeof(s_MusicGroupNameDraft), "%s", data->keyboard.string);
+			found = mpTrackFiltersFind(s_MusicGroupNameDraft);
+
+			sysLogPrintf(LOG_NOTE, "menu: music group name decision: typed `%s` found %d, groups %d, in use %d",
+					s_MusicGroupNameDraft, found, mpTrackFiltersNum(), s_MusicGroup);
+
+			if (s_MusicGroupNameDraft[0] == '\0') {
+				sysLogPrintf(LOG_NOTE, "menu: a music group saved nothing");
+			} else if (found >= 0) {
+				mpTrackFiltersUpdate(found);
+				s_MusicGroup = found;
+			} else if (mpTrackFiltersSave(s_MusicGroupNameDraft) >= 0) {
+				s_MusicGroup = mpTrackFiltersNum() - 1;
+			} else {
+				sysLogPrintf(LOG_NOTE, "menu: a music group named `%s` saved nothing", s_MusicGroupNameDraft);
+			}
+		}
+		break;
+	}
+
+	return 0;
+}
+
+struct menuitem g_MpSaveMusicGroupNameMenuItems[] = {
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"Enter the group name:\n",
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_KEYBOARD,
+		MPSETUP_MAXNAME,
+		0,
+		0,
+		1,
+		menuhandlerMpSaveMusicGroupName,
+	},
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"Reusing a group's name\noverwrites that group.\n",
+		0,
+		NULL,
+	},
+	{ MENUITEMTYPE_END },
+};
+
+struct menudialogdef g_MpSaveMusicGroupNameMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t)"Music Group Name",
+	g_MpSaveMusicGroupNameMenuItems,
+	NULL,
+	MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
+
+static s32 s_MusicGroupToDelete = -1;
+
+static MenuItemHandlerResult menuhandlerMpRemoveMusicGroupConfirm(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		const s32 deleted = s_MusicGroupToDelete;
+
+		if (mpTrackFiltersDelete(deleted)) {
+			sysLogPrintf(LOG_NOTE, "menu: the music group %d was deleted", deleted);
+			s_MusicGroup = -1;
+		} else {
+			sysLogPrintf(LOG_NOTE, "menu: the music group %d was not there to delete", deleted);
+		}
+
+		s_MusicGroupToDelete = -1;
+	}
+
+	return 0;
+}
+
+static MenuItemHandlerResult menuhandlerMpRemoveMusicGroupRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_CHECKDISABLED:
+		return s_MusicGroup < 0;
+	case MENUOP_SET:
+		s_MusicGroupToDelete = s_MusicGroup;
+		menuPushDialog(&g_MpRemoveMusicGroupMenuDialog);
+		break;
+	}
+
+	return 0;
+}
+
+static char s_RemoveMusicGroupAsk[MPSETUP_MAXNAME + 32];
+
+static char *menutextRemoveMusicGroup(struct menuitem *item)
+{
+	const struct mptrackfilterentry *entry = mpTrackFiltersGet(s_MusicGroupToDelete);
+
+	snprintf(s_RemoveMusicGroupAsk, sizeof(s_RemoveMusicGroupAsk), "Delete the group %s?\n",
+			entry != NULL ? entry->name : "(gone)");
+
+	return s_RemoveMusicGroupAsk;
+}
+
+struct menuitem g_MpRemoveMusicGroupMenuItems[] = {
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t) menutextRemoveMusicGroup,
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"The tunes it selects stay selected.\n",
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_SEPARATOR,
+		0,
+		0,
+		0,
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_SELECTABLE_CENTRE,
+		L_OPTIONS_385, // "No"
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_SELECTABLE_CENTRE,
+		L_OPTIONS_386, // "Yes"
+		0,
+		menuhandlerMpRemoveMusicGroupConfirm,
+	},
+	{ MENUITEMTYPE_END },
+};
+
+struct menudialogdef g_MpRemoveMusicGroupMenuDialog = {
+	MENUDIALOGTYPE_DANGER,
+	(uintptr_t)"Delete Music Group",
+	g_MpRemoveMusicGroupMenuItems,
+	NULL,
+	MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
+
 MenuItemHandlerResult mpTeamNameMenuHandler(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	char *name = data->keyboard.string;
@@ -7540,6 +7761,30 @@ struct menuitem g_MpSoundtrackMenuItems[] = {
 		menuhandlerMpMultipleTunes,
 	},
 	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Music Group\n",
+		0,
+		menuhandlerMpMusicGroup,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Save music group\n",
+		0,
+		menuhandlerMpSaveMusicGroupRow,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Remove music group\n",
+		0,
+		menuhandlerMpRemoveMusicGroupRow,
+	},
+	{
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,
@@ -7558,11 +7803,22 @@ struct menuitem g_MpSoundtrackMenuItems[] = {
 	{ MENUITEMTYPE_END },
 };
 
+static MenuDialogHandlerResult menudialogMpSoundtrack(s32 operation, struct menudialogdef *dialogdef, union handlerdata *data)
+{
+	if (operation == MENUOP_OPEN) {
+		// which group, if any, the pool as it stands spells: the pool may
+		// have been ticked by hand, or restored at startup (above)
+		s_MusicGroup = mpTrackFiltersMatching();
+	}
+
+	return 0;
+}
+
 struct menudialogdef g_MpSoundtrackMenuDialog = {
 	MENUDIALOGTYPE_DEFAULT,
 	L_MPMENU_062, // "Soundtrack"
 	g_MpSoundtrackMenuItems,
-	NULL,
+	menudialogMpSoundtrack,
 	MENUDIALOGFLAG_MPLOCKABLE,
 	NULL,
 };

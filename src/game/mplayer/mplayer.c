@@ -2,6 +2,7 @@
 #ifndef PLATFORM_N64
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
+#include "mptrackfilters.h"
 #endif
 #include <stddef.h>
 #include "constants.h"
@@ -5906,6 +5907,11 @@ void mpSetTrackSlotEnabled(s32 slot)
 {
 	if (mpGetUsingMultipleTunes()) {
 		mpSetMultiTrackSlotEnabled(slot, 1 - mpIsMultiTrackSlotEnabled(slot));
+#ifndef PLATFORM_N64
+		// past the boss file's 48 bits the pool lives in mptrackfilters.c's
+		// file: remember the ticks there, by tune (see its header)
+		mpTrackPoolSaveCurrent();
+#endif
 	} else {
 		g_BossFile.tracknum = mpGetTrackNumAtSlotIndex(slot);
 	}
@@ -5923,6 +5929,7 @@ void mpEnableAllMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = 0xff;
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -5938,6 +5945,7 @@ void mpDisableAllMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = 0;
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -5953,6 +5961,7 @@ void mpRandomiseMultiTracks(void)
 	for (i = 0; i != ARRAYCOUNT(g_MpExtraMultiTracks); i++) {
 		g_MpExtraMultiTracks[i] = rngRandom();
 	}
+	mpTrackPoolSaveCurrent();
 #endif
 }
 
@@ -6936,7 +6945,7 @@ void mpApplyConfig(struct mpconfigfull *config)
 
 	// A whole setup arrived: any fixed-loadout snapshot would hold the
 	// choices from before it, not the guns this setup just supplied.
-	scenarioFixedLoadoutInvalidate();
+		scenarioFixedLoadoutInvalidate();
 
 #ifndef PLATFORM_N64
 	// A challenge record, a preset or a Load Settings hands over the six slots whole,
