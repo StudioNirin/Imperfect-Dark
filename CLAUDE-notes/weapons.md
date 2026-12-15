@@ -1928,3 +1928,15 @@ pin the shapes the runtime cannot distinguish - Chr face counts (3550 GE
 vs 1632 PD) and no slot-2141 dump header - and the hunting rifle's
 self-test now resolves all three spaces. DMR-392/AM-99 were checked and
 are correct: their Chr files are their edited PD body, shared.
+
+## The Mauler charges in the left hand now (2026-12-15)
+
+`bgunTickMaulerCharge` loops both hands, but its caller gated on
+`gunctrl.weaponnum` - the right-hand gun - so akimbo with the Mauler (or
+Rail-Laser) in the left hand and anything else in the right never ticked:
+no charge, no rising loop, no red build. The gate now asks either hand,
+and the Mauler branch inside is guarded per hand to Mauler hosts (both
+the fill and the primary-function decay), so the other hand's non-Mauler
+secondary cannot be filled or drained by a tick meant for its partner -
+its `matmot1` may be the plasma pistol's charge rounds. The plasma
+pistol's own tick already guarded per hand and needed nothing.
