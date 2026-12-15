@@ -4809,12 +4809,10 @@ void mpCalculateAwards(void)
 		metrics[i].longestlife = g_Vars.playerstats[i].longestlife;
 		metrics[i].shortestlife = g_Vars.playerstats[i].shortestlife;
 
-		sum = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_LIMB)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_GUN)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_HAT)
-			+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
+		// The saved career accuracy uses the same damaging-hits numerator
+		// as the end screen and challenge grading: gun and hat hits deal
+		// no damage, and object hits struck a prop, so none of them count.
+		sum = mpstatsGetPlayerHitCount();
 
 		if (metrics[i].numshots > 0) {
 			metrics[i].accuracyfrac = sum / (f32)metrics[i].numshots;
