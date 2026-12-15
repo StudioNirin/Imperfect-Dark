@@ -11,7 +11,7 @@ on:
     # cuts a stable release that is never rewritten afterwards. The old
     # dabs-mod name (renamed 2026-11-14) is no longer a trigger: the rename is
     # done and no clone should still be pushing there.
-    branches: [ "imperfect-dark" ]
+    branches: [ "imperfect-dark", "dev-test" ]
     tags: [ "v*" ]
     # Two builds and a new executable offered to every dev-channel player is
     # too much to ask for a change to a file that is neither in the download
@@ -36,13 +36,13 @@ env:
   # CMakeLists.txt puts `git rev-parse --abbrev-ref HEAD` on the title screen as
   # "Perfect Dark (<branch>)". actions/checkout leaves a detached HEAD, which it
   # reads as "port-custom", so each job names the checked out commit first.
-  MOD_BRANCH: imperfect-dark
+  MOD_BRANCH: ${{ github.ref_name == 'dev-test' && 'dev-test' || 'imperfect-dark' }}
   # Which release the built copy's Check for Updates follows. A tag build is a
   # stable release and looks for the next stable release; everything else is
   # the rolling dev prerelease and looks for the next one of those. The binary
   # cannot work this out for itself, because the checkout step below forces the
   # branch name to imperfect-dark either way.
-  UPDATE_CHANNEL: ${{ github.ref_type == 'tag' && 'stable' || 'dev' }}
+  UPDATE_CHANNEL: ${{ github.ref_name == 'dev-test' && 'dev-test' || (github.ref_type == 'tag' && 'stable' || 'dev') }}
   # ntsc-final only. The mod has never been tested against PAL or JPN, and
   # building all three would triple the time for two ROMs nobody has asked for.
   ROMID: ntsc-final
@@ -480,24 +480,28 @@ jobs:
 
       # The rolling build. The tag is moved rather than added to, so the
       # prerelease always describes the tip of the branch and nothing else.
+      # dev-test gets its own rolling tag and prerelease, so its builds never
+      # overwrite the dev channel's.
       - name: Publish latest dev build
         if: github.ref_type != 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ROLLING_TAG: ${{ github.ref_name == 'dev-test' && 'imperfect-dark-dev-test' || 'imperfect-dark-dev' }}
+          ROLLING_TITLE: ${{ github.ref_name == 'dev-test' && 'Imperfect Dark (latest dev-test build)' || 'Imperfect Dark (latest dev build)' }}
         run: |
-          git tag --force imperfect-dark-dev "$GITHUB_SHA"
-          git push --force origin refs/tags/imperfect-dark-dev
+          git tag --force "$ROLLING_TAG" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$ROLLING_TAG"
           # Upstream's workflow assumes the release already exists, because in
           # its repo someone made it by hand years ago. A fresh repo has no such
           # release and `gh release upload` would fail on the first run.
-          gh release view imperfect-dark-dev >/dev/null 2>&1 || \
-            gh release create imperfect-dark-dev --prerelease \
-              --title "Imperfect Dark (latest dev build)" \
-              --notes "Automatic build of the latest \`imperfect-dark\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM — see README.md inside the download."
-          gh release upload --clobber imperfect-dark-dev ci-release/*
+          gh release view "$ROLLING_TAG" >/dev/null 2>&1 || \
+            gh release create "$ROLLING_TAG" --prerelease \
+              --title "$ROLLING_TITLE" \
+              --notes "Automatic build of the latest \`$MOD_BRANCH\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM — see README.md inside the download."
+          gh release upload --clobber "$ROLLING_TAG" ci-release/*
           # The release page says what the build brings: the newest patch
           # notes entries, the same lines Check for Updates shows in game.
           if [ -f patchnotes.txt ]; then
-            sh tools/patchnotes-md.sh patchnotes.txt "Automatic build of the latest \`imperfect-dark\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM - see README.md inside the download. The pd-i686-windows download is a 32-bit, OpenGL-only build for 32-bit Windows machines such as Atom tablets: on a 2 GB machine start with low simulant counts and low video settings." 5 > dev-notes.md
-            gh release edit imperfect-dark-dev --notes-file dev-notes.md
+            sh tools/patchnotes-md.sh patchnotes.txt "Automatic build of the latest \`$MOD_BRANCH\` commit, which may be ahead of the stable release and less tested. You need your own Perfect Dark \`ntsc-final\` ROM - see README.md inside the download. The pd-i686-windows download is a 32-bit, OpenGL-only build for 32-bit Windows machines such as Atom tablets: on a 2 GB machine start with low simulant counts and low video settings." 5 > dev-notes.md
+            gh release edit "$ROLLING_TAG" --notes-file dev-notes.md
           fi
