@@ -1692,12 +1692,7 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		// per player, uncapped; a human who never fired counts as 0 rather
 		// than dropping out.
 		if (chrnum < MAX_PLAYERS) {
-			hits = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD)
-				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY)
-				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_LIMB)
-				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_GUN)
-				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_HAT)
-				+ mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
+			hits = mpstatsGetPlayerHitCount();
 			shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 			accuracy = shots > 0 ? hits / (f32) shots : 0.0f;
 

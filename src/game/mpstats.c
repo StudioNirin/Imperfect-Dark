@@ -24,6 +24,10 @@
 
 u32 var80070590 = 0x00000000;
 
+// Defined below: the two counters above it need it (this file's header is
+// not included here).
+bool mpstatsGsetIsMelee(struct gset *gset);
+
 // Chr hits are counted once per victim per shot (s_ShotSerial advances on
 // every counted shot). A penetrating shot and a shotgun trigger both reach
 // chrDamage() several times; distinct victims each count, the same victim
@@ -33,9 +37,15 @@ static u32 s_ShotVictimSerial;
 static s32 s_ShotVictimCount;
 static struct prop *s_ShotVictims[40];
 
+// Melee is never a shot: punches, whips and knife strokes do not fire, so
+// they must not enter either side of accuracy. chrDamage reaches here for
+// every landed blow, and a melee-only player otherwise reads hits with no
+// shots behind them - accuracy past 100% for free. The thrown knife and a
+// pistol-whip are both INVENTORYFUNCTYPE_MELEE functions, thrown or not;
+// an explosive throw is a projectile function and stays counted.
 void mpstatsIncrementPlayerShotCount(struct gset *gset, s32 region)
 {
-	if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
+	if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS) && !mpstatsGsetIsMelee(gset)) {
 		g_Vars.currentplayerstats->shotcount[region]++;
 	}
 }
@@ -43,14 +53,14 @@ void mpstatsIncrementPlayerShotCount(struct gset *gset, s32 region)
 void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region)
 {
 	if (region == 0) {
-		if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
+		if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS) && !mpstatsGsetIsMelee(gset)) {
 			var80070590 = 1;
 			g_Vars.currentplayerstats->shotcount[region]++;
 			s_ShotSerial++;
 		}
 	} else {
 		if (var80070590) {
-			if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
+			if (!weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS) && !mpstatsGsetIsMelee(gset)) {
 				g_Vars.currentplayerstats->shotcount[region]++;
 			}
 
@@ -59,11 +69,18 @@ void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region)
 	}
 }
 
+bool mpstatsGsetIsMelee(struct gset *gset)
+{
+	struct weaponfunc *func = gsetGetWeaponFunction(gset);
+
+	return func && (func->type & 0xff) == INVENTORYFUNCTYPE_MELEE;
+}
+
 void mpstatsRecordChrHit(struct gset *gset, struct prop *victim, s32 region)
 {
 	s32 i;
 
-	if (weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS)) {
+	if (weaponHasFlag(gset->weaponnum, WEAPONFLAG_DONTCOUNTSHOTS) || mpstatsGsetIsMelee(gset)) {
 		return;
 	}
 
@@ -93,6 +110,26 @@ void mpstats0f0b0520(void)
 s32 mpstatsGetPlayerShotCountByRegion(u32 type)
 {
 	return g_Vars.currentplayerstats->shotcount[type];
+}
+
+// Every shot that hit an enemy and dealt damage: head, body and limb hits
+// on a chr, plus blast hits (which land in the body region). Melee is
+// excluded at the point of counting. Gun and hat hits are not here -
+// chrDamage zeroes their damage outright ("No damage for gun hits") -
+// and neither are object hits, which are a bullet striking a
+// destructible prop in the world. Both regions stay counted for the solo
+// end screen's own breakdown. This is what accuracy divides by the shots
+// fired, and what the end screen's Total hits row shows.
+s32 mpstatsGetPlayerHitCount(void)
+{
+	s32 total = 0;
+	s32 i;
+
+	for (i = SHOTREGION_HEAD; i <= SHOTREGION_LIMB; i++) {
+		total += g_Vars.currentplayerstats->shotcount[i];
+	}
+
+	return total;
 }
 
 void mpstatsIncrementTotalKillCount(void)

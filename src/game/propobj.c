@@ -8514,7 +8514,13 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 													dead = true;
 												}
 
-												if (!dead) {
+												// Only a hit that dealt damage counts. The blade's
+												// damage went through chrDamage above, which
+												// counts a shield-absorbed hit as a hit; this
+												// block runs after that call, so the shield
+												// question it asks is the same one: a shielded
+												// victim still counts here too.
+												if (!dead && embedchr) {
 													switch (g_EmbedHitPart) {
 													case 0:
 														break;

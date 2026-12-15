@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 188 2026-12-15
+Combat Simulator: melee, gun and hat hits and shots that only struck objects no longer count towards accuracy, and the end screen shows shots fired, total hits and headshots.
+
 notes 187 2026-12-15
 Challenges+: Dodge This challenges now get one-hit kills and Plasma Tag challenges fast movement, as the modes set for themselves in normal games.
 

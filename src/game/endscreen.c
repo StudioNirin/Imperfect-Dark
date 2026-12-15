@@ -274,16 +274,10 @@ char *endscreenMenuTextNumOtherShots(struct menuitem *item)
 char *endscreenMenuTextAccuracy(struct menuitem *item)
 {
 	s32 total = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
-	s32 numhead = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD);
-	s32 numbody = mpstatsGetPlayerShotCountByRegion(SHOTREGION_BODY);
-	s32 numlimb = mpstatsGetPlayerShotCountByRegion(SHOTREGION_LIMB);
-	s32 numgun = mpstatsGetPlayerShotCountByRegion(SHOTREGION_GUN);
-	s32 numhat = mpstatsGetPlayerShotCountByRegion(SHOTREGION_HAT);
-	s32 numobject = mpstatsGetPlayerShotCountByRegion(SHOTREGION_OBJECT);
 	f32 accuracy;
 
 	if (total > 0) {
-		s32 hits = numhead + numbody + numlimb + numgun + numhat + numobject;
+		s32 hits = mpstatsGetPlayerHitCount();
 		accuracy = hits * 100.0f / total;
 	} else {
 		accuracy = 0;

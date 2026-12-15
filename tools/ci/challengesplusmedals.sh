@@ -217,6 +217,38 @@ grep -qF 'MPOPTION_ONEHITKILLS' "$SRC/game/mplayer/scenarios/dodgethis.inc" || f
 grep -qF 'MPOPTION_FASTMOVEMENT' "$SRC/game/mplayer/scenarios/plasmaTag.inc" || fail 'Plasma Tag no longer forces fast movement'
 pass 'scenario init lands after the stored challenge setup'
 
+# --- melee never counts as shots or hits -------------------------------------
+# A punch fires no shot, so a landed melee blow must enter neither side of
+# accuracy: chrDamage skips its counting block for melee, and the three
+# mpstats counters refuse a melee gset on top of that (object hits and the
+# thrown-knife embed path included). The end screen shows the counted
+# figures (shots fired, total hits, headshots) from the same counters.
+grep -qF 'bool mpstatsGsetIsMelee(struct gset *gset)' "$MPSTATS" || fail 'melee detector missing from mpstats'
+grep -qF '(func->type & 0xff) == INVENTORYFUNCTYPE_MELEE' "$MPSTATS" || fail 'melee detector does not test the function type'
+[ "$(grep -cF '!mpstatsGsetIsMelee(gset)' "$MPSTATS")" -ge 3 ] || fail 'a shot/hit counter still accepts melee'
+grep -qF 'aprop != vprop && !ismelee' "$SRC/game/chraction.c" || fail 'chrDamage still counts melee hits'
+grep -qF 's32 mpstatsGetPlayerHitCount(void)' "$MPSTATS" || fail 'total hits helper missing'
+# Only damaging enemy hits count: gun/hat hits deal no damage (chrDamage
+# zeroes them) and object hits struck a destructible prop, so the helper
+# sums head/body/limb only - and the stock career accuracy in mplayer.c
+# reads through it rather than re-adding the excluded regions.
+grep -qF 'i <= SHOTREGION_LIMB' "$MPSTATS" || fail 'total hits still sums gun/hat/object regions'
+grep -qF 'sum = mpstatsGetPlayerHitCount();' "$MP" || fail 'career accuracy does not use the damaging-hits count'
+# And the count is gated on the hit having dealt damage: chrDamage takes
+# dealtDamage before the shield block (a shield hit still counts - it
+# connected and drained armour) and the hat block clears it when it zeroes
+# a normal/metal hat hit, so neither a nulled hat hit nor a shot that
+# stopped at armour inflates accuracy. The thrown knife's embed path
+# counts the same way (its damage went through chrDamage first).
+grep -qF 'bool dealtDamage = damage > 0;' "$SRC/game/chraction.c" || fail 'chrDamage does not capture dealt damage before the shield block'
+grep -qF 'dealtDamage = false;' "$SRC/game/chraction.c" || fail 'a zeroed hat hit still counts as dealt damage'
+grep -qF 'aprop != vprop && !ismelee && dealtDamage' "$SRC/game/chraction.c" || fail 'chrDamage counts hits that dealt no damage'
+grep -qF '"Shots fired\n"' "$INGAME" || fail 'shots fired row missing from the stats panel'
+grep -qF '"Total hits\n"' "$INGAME" || fail 'total hits row missing from the stats panel'
+grep -qF '"Headshots\n"' "$INGAME" || fail 'headshots row missing from the stats panel'
+grep -qF 'mpstatsGetPlayerHitCount()' "$INGAME" || fail 'stats panel does not read total hits'
+pass 'melee excluded from shots and hits, counted figures shown'
+
 # --- kill-streak stats -------------------------------------------------------
 # maxsimulkills cannot express these: four kills inside the two second window is
 # one largest streak but three multi-kills, and a spree counts a whole life

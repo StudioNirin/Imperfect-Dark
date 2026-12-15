@@ -9,6 +9,15 @@ void mpstatsIncrementPlayerShotCount2(struct gset *gset, s32 region);
 void mpstatsRecordChrHit(struct gset *gset, struct prop *victim, s32 region);
 void mpstats0f0b0520(void);
 s32 mpstatsGetPlayerShotCountByRegion(u32 type);
+// Whether this gset's function is a melee function (punch, whip, knife
+// stroke). Melee never counts as a shot or a hit. Exported so chrDamage
+// can skip its counting block rather than only its increments.
+bool mpstatsGsetIsMelee(struct gset *gset);
+// Shots that hit an enemy and dealt damage: head/body/limb. Gun and hat
+// hits deal no damage and object hits struck a prop, so neither counts
+// here (both regions are still tallied for the solo breakdown). Melee is
+// excluded at the counting points.
+s32 mpstatsGetPlayerHitCount(void);
 void mpstatsIncrementTotalKillCount(void);
 void mpstatsIncrementTotalKnockoutCount(void);
 void mpstatsDecrementTotalKnockoutCount(void);
