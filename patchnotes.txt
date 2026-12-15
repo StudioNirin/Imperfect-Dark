@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 193 2026-12-15
+Challenges+: accuracy now averages only the humans who played - simulants and empty seats no longer drag the result down.
+
 notes 192 2026-12-15
 Combat Simulator: a new Options row, Disable GE Armour, keeps GoldenEye's body armour off GoldenEye maps (a Perfect Dark shield in the weapon set still spawns).
 

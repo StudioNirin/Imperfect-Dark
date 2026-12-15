@@ -33,6 +33,7 @@
 #include "romdata.h"
 #include "system.h"
 #include "mod.h"
+#include "net/net.h" // netSeatIsOpen: an open seat is nobody, for grading
 // how many records the trace walks: the ROM's 44, and a mod's longer segment
 // is not read past the configs the game has
 #define NUM_MPCONFIGS_TRACE 44
@@ -1678,6 +1679,22 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 			continue;
 		}
 
+		// Only real humans on the team grade: simulants (chrnum past the
+		// human slots) have no playerstats of their own here, and an open
+		// net seat is nobody - either would otherwise enter the accuracy
+		// mean as a 0% player and drag a two-human match to half its true
+		// value. Team 0 includes ally sims placed there by design, but
+		// their kills/deaths are not part of the human team's record.
+#ifndef PLATFORM_N64
+		if (!mpIsHumanSlotOn(chrnum) || netSeatIsOpen(chrnum)) {
+			continue;
+		}
+#else
+		if (!mpIsHumanSlotOn(chrnum)) {
+			continue;
+		}
+#endif
+
 		setCurrentPlayerNum(i);
 
 		// Kill score, not the raw kill count: a friendly-fire kill must not
@@ -1686,12 +1703,11 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		m->kills += mpstatsGetPlayerKillScore(chrnum);
 		m->deaths += mpchr->numdeaths;
 		m->headshots += mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD);
-		// Accuracy is a mean over the humans on the team: simulants are chrs
-		// past the human slots and never enter it, however the challenge was
-		// staffed. The fraction is the same one the end screen calculates
-		// per player, uncapped; a human who never fired counts as 0 rather
-		// than dropping out.
-		if (chrnum < MAX_PLAYERS) {
+		// Accuracy is a mean over the humans on the team (the walk above
+		// has already kept sims and open seats out). The fraction is the
+		// same one the end screen calculates per player, uncapped; a
+		// human who never fired counts as 0 rather than dropping out.
+		{
 			hits = mpstatsGetPlayerHitCount();
 			shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 			accuracy = shots > 0 ? hits / (f32) shots : 0.0f;

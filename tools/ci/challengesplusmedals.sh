@@ -99,7 +99,12 @@ grep -qF 'setCurrentPlayerNum(i)' "$CHAL" || fail 'grader does not switch curren
 grep -qF 'm->accuracysum += accuracy;' "$CHAL" || fail 'accuracy not averaged from per-human values'
 grep -qF 'm.kills * 1000 / m.deaths' "$CHAL" || fail 'KD ratio not graded as a plain decimal ratio'
 grep -qF 'm->accuracycount++;' "$CHAL" || fail 'zero-shot humans dropped from the accuracy mean'
-grep -qF 'if (chrnum < MAX_PLAYERS)' "$CHAL" || fail 'simulants enter the accuracy mean'
+# Only real humans grade. The walk skips anything that is not a human slot
+# (simulants past the human slots, however staffed) and any open net seat
+# (nobody sitting there): either would otherwise enter the accuracy mean
+# as a 0% player and halve a two-human match's result.
+grep -qF '!mpIsHumanSlotOn(chrnum)' "$CHAL" || fail 'grader does not skip non-human slots'
+grep -qF 'netSeatIsOpen(chrnum)' "$CHAL" || fail 'grader does not skip open seats'
 if grep -qF 'm.hits * 100 / m.shots' "$CHAL"; then
 	fail 'accuracy still pooled from combined shots'
 fi
