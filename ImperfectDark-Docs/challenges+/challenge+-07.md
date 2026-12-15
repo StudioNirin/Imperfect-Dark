@@ -1,11 +1,11 @@
 # Challenge+ 7
 
-> Source config: `MPCONFIG_CHALLENGE07` (index `0x14` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 7 is unaffected.
+> Source config: `MPCONFIG_CHALLENGE+07` (index `0x14` in `g_MpConfigs`). Edit this file to change this Challenges+ entry; the standard Challenge 7 is unaffected.
 
 ## Identity
 
-- **Display name**: Challenge+ 7 (generated; no separate language string)
-- **Config index**: `MPCONFIG_CHALLENGE07`
+- **Display name**: Spartan KOTH 1 (generated; no separate language string)
+- **Config index**: `MPCONFIG_CHALLENGE+07`
 - **Arena**: `STAGE_MP_WAREHOUSE`
 - **Scenario**: `MPSCENARIO_KINGOFTHEHILL`
 - **Description**:
@@ -16,21 +16,21 @@
 | Field | Stored value | Shown in game |
 |-------|--------------|---------------|
 | Time limit | 9 | 10 minutes |
-| Start armed | none | - |
+| Start armed | First | - |
 | Akimbo | off | - |
-| Music | default | - |
+| Music | Halo - Reach Overture | - |
 | Score limit (1p/2p/3p/4p) | `4, 9, 11, 14` | shown = value + 1 (400 = none) |
-| Options | `MPOPTION_ONEHITKILLS | MPOPTION_TEAMSENABLED | MPOPTION_KOH_HILLONRADAR | MPOPTION_KOH_MOBILEHILL` | see MPOPTION_* in constants.h |
+| Options | `MPOPTION_SPARTANSHIELD | MPOPTION_TEAMSENABLED | MPOPTION_KOH_HILLONRADAR | MPOPTION_KOH_MOBILEHILL` | see MPOPTION_* in constants.h |
 | chrslots (sim bits) | `0` | filled from difficulty table at match start |
 
 ## Bonus requirement
 
 | Field | Value |
 |-------|-------|
-| bonus_requirement | `NONE` |
-| silver (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| gold (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| perfect (1p/2p/3p/4p) | `0, 0, 0, 0` |
+| bonus_requirement | `KD_RATIO` |
+| silver (1p/2p/3p/4p) | `1.5, 1.5, 1.5, 1.5` |
+| gold (1p/2p/3p/4p) | `2, 2, 2, 2` |
+| perfect (1p/2p/3p/4p) | `3, 3, 3, 3` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
@@ -48,12 +48,12 @@ read playerstat fields that this build never fills, so avoid them for now.
 
 | Slot | Weapon |
 |------|--------|
-| 1 | `MPWEAPON_FALCON2_SILENCER` |
-| 2 | `MPWEAPON_MAGSEC4` |
-| 3 | `MPWEAPON_CYCLONE` |
-| 4 | `MPWEAPON_GRENADE` |
-| 5 | `MPWEAPON_SHIELD` |
-| 6 | `MPWEAPON_DISABLED` |
+| 1 | `MPWEAPON_MAGSEC4` |
+| 2 | `MPWEAPON_PLASMAPISTOL` |
+| 3 | `MPWEAPON_AR34` |
+| 4 | `MPWEAPON_SHOTGUN` |
+| 5 | `MPWEAPON_DMR392` |
+| 6 | `MPWEAPON_AM99` |
 
 ## Simulants
 
@@ -61,14 +61,14 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
 |---|------|------|------|------|--------------------------|----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Easy, Easy, Easy, Easy` | JoSim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Meat, Easy, Easy` | JoSim:2 |
-| 3 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:5 |
-| 6 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:6 |
-| 7 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:7 |
-| 8 | `BOTTYPE_GENERAL` | `MPHEAD_DARK_COMBAT` | `MPBODY_DARK_COMBAT` | `MPTEAM_1` | `Off, Off, Off, Off` | JoSim:8 |
+| 1 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Normal, Normal, Normal, Normal` | Spartan:1 |
+| 2 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Normal, Normal, Normal, Normal` | Spartan:2 |
+| 3 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Normal, Normal, Normal` | Spartan:3 |
+| 4 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Off, Normal, Normal` | Spartan:4 |
+| 5 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Off, Off, Intermediate` | Spartan:5 |
+| 6 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Off, Off, Off` | Spartan:6 |
+| 7 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Off, Off, Off` | Spartan:7 |
+| 8 | `BOTTYPE_SPARTAN` | `MPHEAD_XBLA_AGENT4` | `MPBODY_XBLA_AGENT4` | `MPTEAM_1` | `Off, Off, Off, Off` | Spartan:8 |
 
 ## Goals / how it is won
 

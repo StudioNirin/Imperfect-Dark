@@ -40,6 +40,12 @@
 #
 # mod-base 69
 
+notes 191 2026-12-15
+Combat Simulator: shots that hit an enemy's gun or hat count towards accuracy again (they connect, they just deal no damage).
+
+notes 190 2026-12-15
+Challenges+: Challenge+ 7 is now Spartan KOTH 1, a King of the Hill challenge against Agent 4 Spartan sims graded on K/D ratio.
+
 notes 189 2026-12-15
 Combat Simulator: a new Spartan sim - with Spartan Shield on, aggressive at full shield and retreats when it breaks to recharge.
 

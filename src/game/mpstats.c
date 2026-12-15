@@ -112,20 +112,19 @@ s32 mpstatsGetPlayerShotCountByRegion(u32 type)
 	return g_Vars.currentplayerstats->shotcount[type];
 }
 
-// Every shot that hit an enemy and dealt damage: head, body and limb hits
-// on a chr, plus blast hits (which land in the body region). Melee is
-// excluded at the point of counting. Gun and hat hits are not here -
-// chrDamage zeroes their damage outright ("No damage for gun hits") -
-// and neither are object hits, which are a bullet striking a
-// destructible prop in the world. Both regions stay counted for the solo
-// end screen's own breakdown. This is what accuracy divides by the shots
-// fired, and what the end screen's Total hits row shows.
+// Every shot that hit an enemy: head, body, limb, gun and hat hits on a
+// chr, plus blast hits (which land in the body region). A gun or hat hit
+// deals no damage but still counts - the shot connected. Melee is excluded
+// at the point of counting, and so are object hits, which are a bullet
+// striking a destructible prop in the world rather than an enemy.
+// This is what accuracy divides by the shots fired, and what the end
+// screen's Total hits row shows.
 s32 mpstatsGetPlayerHitCount(void)
 {
 	s32 total = 0;
 	s32 i;
 
-	for (i = SHOTREGION_HEAD; i <= SHOTREGION_LIMB; i++) {
+	for (i = SHOTREGION_HEAD; i <= SHOTREGION_HAT; i++) {
 		total += g_Vars.currentplayerstats->shotcount[i];
 	}
 

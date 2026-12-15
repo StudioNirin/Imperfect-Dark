@@ -5353,8 +5353,7 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 	// Whether this hit dealt damage, for the shot counting below: taken
 	// before the shield block, which zeroes a fully absorbed hit, because a
 	// shield hit still counts as a hit - the shot connected and drained
-	// armour. The hat block below clears it again when it zeroes a
-	// normal/metal hat hit.
+	// armour.
 	bool dealtDamage = damage > 0;
 
 	// Handle shield damage
@@ -5458,14 +5457,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 		} else if (type != HATTYPE_METAL) {
 			// Normal hat
 			damage = 0;
-			dealtDamage = false;
 			objSetDropped(chr->weapons_held[2], DROPTYPE_HAT);
 			chr->hidden |= CHRHFLAG_DROPPINGITEM;
 		} else {
 			// Metal helmets don't fall off and make a metallic chink noise when shot
 			u16 sounds[] = { SFX_HIT_METAL_807B, SFX_HIT_METAL_8079, SFX_HATHIT_807C };
 			damage = 0;
-			dealtDamage = false;
 
 			psCreate(NULL, chr->prop, sounds[rngRandom() % 3], -1,
 					-1, 0, 0, PSTYPE_NONE, NULL, -1, NULL, -1, -1, -1, -1);
@@ -5479,12 +5476,10 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 	// punch must not inflate accuracy past 100% (the counters refuse melee
 	// too, this just keeps the pointless switch out of the way).
 	//
-	// Only a hit that dealt damage counts: dealtDamage, taken before the
-	// shield block (a fully absorbed hit still counts - it drained armour)
-	// and cleared by the hat block when it zeroes a normal/metal hat hit.
-	// Gun and hat hits below zero damage again on their own branches, and
-	// are excluded by region anyway: they stay tallied for the solo end
-	// screen's breakdown.
+	// Only a shot that connected counts: dealtDamage, taken before the
+	// shield block (a fully absorbed hit still counts - it drained armour).
+	// A gun or hat hit deals no damage and so keeps whatever damage this
+	// shot arrived with; it still counts as a hit, in its own region.
 	if (aprop && aprop->type == PROPTYPE_PLAYER && aprop != vprop && !ismelee && dealtDamage) {
 		bool alreadydead = false;
 		s32 prevplayernum = g_Vars.currentplayernum;

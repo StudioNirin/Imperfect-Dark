@@ -290,14 +290,14 @@ struct mpstrings g_MpStringsPlus[] = {
 	{
 		"Take control of the hill against a team of advanced simulants in the Warehouse. All weapons kill with only one hit.",
 		{
-			"JoSim:1\n",
-			"JoSim:2\n",
-			"JoSim:3\n",
-			"JoSim:4\n",
-			"JoSim:5\n",
-			"JoSim:6\n",
-			"JoSim:7\n",
-			"JoSim:8\n",
+			"Spartan:1\n",
+			"Spartan:2\n",
+			"Spartan:3\n",
+			"Spartan:4\n",
+			"Spartan:5\n",
+			"Spartan:6\n",
+			"Spartan:7\n",
+			"Spartan:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE08
