@@ -15,7 +15,9 @@
  * Like follows like. A build cut from a v* tag looks at the stable release;
  * a build off imperfect-dark - which is what the rolling imperfect-dark-dev
  * prerelease is, and what anything compiled locally is - looks at that
- * rolling one; a build off dev-test looks at rolling imperfect-dark-dev-test.
+ * rolling one. (There used to be a third, dev-test, off its own branch;
+ * the branch is gone and the channel with it, so an old dev-test build
+ * following its channel now lands on dev - the same code, ahead of it.)
  * Nobody is moved between channels by pressing a button that says "update":
  * a player on stable is never handed whatever the last commit happened to
  * be, and somebody testing the dev build is not quietly put back onto a
@@ -35,14 +37,11 @@
 #define UPDATE_ERROR   5
 
 // The channels a build can follow, by index: stable carries v* tags, dev
-// the rolling imperfect-dark prerelease off imperfect-dark, dev-test the
-// rolling imperfect-dark-dev-test prerelease off the dev-test branch (the
-// owner's testing ground for work not yet on dev). VERSION_CHANNEL says
-// which this build is.
+// the rolling imperfect-dark prerelease off imperfect-dark. VERSION_CHANNEL
+// says which this build is.
 #define UPDATE_CHANNEL_STABLE   0
 #define UPDATE_CHANNEL_DEV      1
-#define UPDATE_CHANNEL_DEVTEST  2
-#define UPDATE_NUM_CHANNELS     3
+#define UPDATE_NUM_CHANNELS     2
 
 // A release name is a tag - "v1.2.0" - and the commit is the short hash the
 // build carries in VERSION_HASH.
@@ -99,7 +98,7 @@ bool updateAssetsStale(void);
 void updateCheck(void);
 
 /**
- * The other two channels, by index (UPDATE_CHANNEL_*).
+ * The other channel, by index (UPDATE_CHANNEL_*).
  *
  * A check the player makes also asks for both other channels' latest builds,
  * and updateSwitchChannelTo() downloads and puts that one in place through

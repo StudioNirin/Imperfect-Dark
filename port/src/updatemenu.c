@@ -225,14 +225,10 @@ static const char *updatemenuChannelName(s32 channel)
 	if (channel == UPDATE_CHANNEL_STABLE) {
 		return langTr("Stable");
 	}
-	if (channel == UPDATE_CHANNEL_DEVTEST) {
-		return langTr("Dev-Test");
-	}
-
 	return langTr("Dev");
 }
 
-/** The which-th (0 or 1) channel that is not this build's own. */
+/** The which-th channel that is not this build's own (there is one). */
 static s32 updatemenuOtherChannel(s32 which)
 {
 	s32 ci;
@@ -330,13 +326,6 @@ static char *menutextUpdateSwitch0(struct menuitem *item)
 	return menutextUpdateSwitchFor(0, text, sizeof(text));
 }
 
-static char *menutextUpdateSwitch1(struct menuitem *item)
-{
-	static char text[80];
-
-	return menutextUpdateSwitchFor(1, text, sizeof(text));
-}
-
 static MenuItemHandlerResult menuhandlerUpdateSwitchFor(s32 which, s32 operation)
 {
 	const s32 idx = updatemenuOtherChannel(which);
@@ -358,11 +347,6 @@ static MenuItemHandlerResult menuhandlerUpdateSwitchFor(s32 which, s32 operation
 static MenuItemHandlerResult menuhandlerUpdateSwitch0(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	return menuhandlerUpdateSwitchFor(0, operation);
-}
-
-static MenuItemHandlerResult menuhandlerUpdateSwitch1(s32 operation, struct menuitem *item, union handlerdata *data)
-{
-	return menuhandlerUpdateSwitchFor(1, operation);
 }
 
 /**
@@ -388,9 +372,7 @@ static char *menutextUpdateSwitchInfo(struct menuitem *item)
 		len += snprintf(text + len, sizeof(text) - len, "%s",
 				g_SwitchTargetMenu == UPDATE_CHANNEL_STABLE
 				? langTr("\nStable is the safe fallback, but it may still\nhave bugs that Dev has already fixed.\n")
-				: g_SwitchTargetMenu == UPDATE_CHANNEL_DEVTEST
-				? langTr("\nDev-Test gets newest work first, ahead of\nDev. It is rougher: expect surprises.\n")
-				: langTr("\nDev is newer and gets fixes first. Stable is\nalways here to switch back to.\n"));
+				: langTr("\nDev gets newest work first. Stable is\nalways here to switch back to.\n"));
 	}
 
 	if (len < sizeof(text)) {
@@ -624,7 +606,7 @@ struct menuitem g_UpdateMenuItems[] = {
 		MENUITEMTYPE_LABEL,
 		0,
 		MENUITEMFLAG_LESSLEFTPADDING | MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Dev-Test gets newest work first.\nDev follows it; Stable is the safe fallback\nif either testing build misbehaves.\n",
+		(uintptr_t)"Dev gets newest work first.\nStable is the safe fallback if it\nmisbehaves.\n",
 		0,
 		NULL,
 	},
@@ -635,14 +617,6 @@ struct menuitem g_UpdateMenuItems[] = {
 		(uintptr_t)&menutextUpdateSwitch0,
 		0,
 		menuhandlerUpdateSwitch0,
-	},
-	{
-		MENUITEMTYPE_SELECTABLE,
-		0,
-		0,
-		(uintptr_t)&menutextUpdateSwitch1,
-		0,
-		menuhandlerUpdateSwitch1,
 	},
 	{
 		MENUITEMTYPE_SEPARATOR,

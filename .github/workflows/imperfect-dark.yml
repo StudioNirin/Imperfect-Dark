@@ -11,7 +11,7 @@ on:
     # cuts a stable release that is never rewritten afterwards. The old
     # dabs-mod name (renamed 2026-11-14) is no longer a trigger: the rename is
     # done and no clone should still be pushing there.
-    branches: [ "imperfect-dark", "dev-test" ]
+    branches: [ "imperfect-dark" ]
     tags: [ "v*" ]
     # Two builds and a new executable offered to every dev-channel player is
     # too much to ask for a change to a file that is neither in the download
@@ -36,13 +36,13 @@ env:
   # CMakeLists.txt puts `git rev-parse --abbrev-ref HEAD` on the title screen as
   # "Perfect Dark (<branch>)". actions/checkout leaves a detached HEAD, which it
   # reads as "port-custom", so each job names the checked out commit first.
-  MOD_BRANCH: ${{ github.ref_name == 'dev-test' && 'dev-test' || 'imperfect-dark' }}
+  MOD_BRANCH: imperfect-dark
   # Which release the built copy's Check for Updates follows. A tag build is a
   # stable release and looks for the next stable release; everything else is
   # the rolling dev prerelease and looks for the next one of those. The binary
   # cannot work this out for itself, because the checkout step below forces the
   # branch name to imperfect-dark either way.
-  UPDATE_CHANNEL: ${{ github.ref_name == 'dev-test' && 'dev-test' || (github.ref_type == 'tag' && 'stable' || 'dev') }}
+  UPDATE_CHANNEL: ${{ github.ref_type == 'tag' && 'stable' || 'dev' }}
   # ntsc-final only. The mod has never been tested against PAL or JPN, and
   # building all three would triple the time for two ROMs nobody has asked for.
   ROMID: ntsc-final
@@ -480,14 +480,12 @@ jobs:
 
       # The rolling build. The tag is moved rather than added to, so the
       # prerelease always describes the tip of the branch and nothing else.
-      # dev-test gets its own rolling tag and prerelease, so its builds never
-      # overwrite the dev channel's.
       - name: Publish latest dev build
         if: github.ref_type != 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ROLLING_TAG: ${{ github.ref_name == 'dev-test' && 'imperfect-dark-dev-test' || 'imperfect-dark-dev' }}
-          ROLLING_TITLE: ${{ github.ref_name == 'dev-test' && 'Imperfect Dark (latest dev-test build)' || 'Imperfect Dark (latest dev build)' }}
+          ROLLING_TAG: imperfect-dark-dev
+          ROLLING_TITLE: Imperfect Dark (latest dev build)
         run: |
           git tag --force "$ROLLING_TAG" "$GITHUB_SHA"
           git push --force origin "refs/tags/$ROLLING_TAG"

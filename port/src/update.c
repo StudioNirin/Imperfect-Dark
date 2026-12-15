@@ -64,7 +64,6 @@
 #define UPDATE_REPO "https://github.com/StudioNirin/Imperfect-Dark/releases"
 #define UPDATE_URL_STABLE   UPDATE_REPO "/latest/download"
 #define UPDATE_URL_DEV      UPDATE_REPO "/download/imperfect-dark-dev"
-#define UPDATE_URL_DEVTEST  UPDATE_REPO "/download/imperfect-dark-dev-test"
 
 // The manifest, which is the only thing here that is not a file the CI already
 // had a reason to build. It is written by the release job and read by this.
@@ -169,20 +168,17 @@ static u32 g_AssetSize = 0;
 // ever asked for the files again.
 static char g_AppliedAssetsShaDev[65] = { 0 };
 static char g_AppliedAssetsShaStable[65] = { 0 };
-static char g_AppliedAssetsShaDevTest[65] = { 0 };
 static bool g_AssetsRecordPending = false; // written by the worker, saved from the main thread
 
-static const char *const s_ChannelNames[UPDATE_NUM_CHANNELS] = { "stable", "dev", "dev-test" };
+static const char *const s_ChannelNames[UPDATE_NUM_CHANNELS] = { "stable", "dev" };
 
 s32 updateThisChannel(void)
 {
 	if (strcmp(VERSION_CHANNEL, "stable") == 0) {
 		return UPDATE_CHANNEL_STABLE;
 	}
-	if (strcmp(VERSION_CHANNEL, "dev-test") == 0) {
-		return UPDATE_CHANNEL_DEVTEST;
-	}
-
+	// No dev-test case: that channel and its branch are gone, so a build
+	// still carrying VERSION_CHANNEL "dev-test" follows dev from here.
 	return UPDATE_CHANNEL_DEV;
 }
 
@@ -200,8 +196,6 @@ static char *updateAppliedAssetsShaSlotFor(s32 channel)
 	switch (channel) {
 	case UPDATE_CHANNEL_STABLE:
 		return g_AppliedAssetsShaStable;
-	case UPDATE_CHANNEL_DEVTEST:
-		return g_AppliedAssetsShaDevTest;
 	default:
 		return g_AppliedAssetsShaDev;
 	}
@@ -211,7 +205,6 @@ PD_CONSTRUCTOR static void updateAssetsConfigInit(void)
 {
 	configRegisterString("Mod.UpdateAssetsShaDev", g_AppliedAssetsShaDev, sizeof(g_AppliedAssetsShaDev));
 	configRegisterString("Mod.UpdateAssetsShaStable", g_AppliedAssetsShaStable, sizeof(g_AppliedAssetsShaStable));
-	configRegisterString("Mod.UpdateAssetsShaDevTest", g_AppliedAssetsShaDevTest, sizeof(g_AppliedAssetsShaDevTest));
 }
 
 /** Save a recorded assets sha. Called from the main thread (menu poll, shutdown), never the worker. */
@@ -440,8 +433,6 @@ static const char *updateChannelLiteralUrl(s32 channel)
 	switch (channel) {
 	case UPDATE_CHANNEL_STABLE:
 		return UPDATE_URL_STABLE;
-	case UPDATE_CHANNEL_DEVTEST:
-		return UPDATE_URL_DEVTEST;
 	default:
 		return UPDATE_URL_DEV;
 	}
@@ -458,8 +449,8 @@ static const char *updateBaseUrl(void)
 
 /**
  * Where a channel's releases are. With Mod.UpdateServer set, a folder
- * named after the channel under it - "<server>/stable", "<server>/dev"
- * or "<server>/dev-test" - so one test server can play every channel
+ * named after the channel under it - "<server>/stable" or "<server>/dev"
+ * - so one test server can play every channel
  * (this build's own channel is the server root, as before); with it
  * unset, GitHub's.
  */
