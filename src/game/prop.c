@@ -1733,7 +1733,7 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 // the dash ran, while simulants (smaller stop distance, and walking into the
 // dash) were hit. 90 clears the stop with margin; the anim lead below still
 // starts the swing 8 frames of travel short of the strike.
-#define ZOM_FALCON_COOLDOWN TICKS(60) // one second before the fist swings again
+#define ZOM_FALCON_COOLDOWN TICKS(120) // two seconds before the fist swings again
 #define ZOM_FALCON_ANIMLEAD 8 // animation frames up to the strike keyframe
 #define MELEEBUTTON_COOLDOWN TICKS(36) // the melee button's plain swing: about
 // half a second, the pace Halo keeps its melee at. With the lunge option on
@@ -2020,7 +2020,7 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 void handTickAttack(s32 handnum)
 {
 	// Falcon Punch: the seat's own cooldown bookkeeping. It runs even when
-	// the hand is idle, so the second counts from the punch rather than
+	// the hand is idle, so the two seconds count from the punch rather than
 	// from the next press. The melee button shares the same lockout, so its
 	// own swing is counted down here too.
 	if (handnum == HAND_RIGHT && (modIsFalconPunchEnabled() || modIsMeleeButtonEnabled())
@@ -2191,7 +2191,7 @@ void handTickAttack(s32 handnum)
 				if (falconpunch) {
 					locked = meleeFalconLockOn();
 
-					// One press, one lunge: the fist rests for a second
+					// One press, one lunge: the fist rests for two seconds
 					// from the swing, whether or not a target was in the cone.
 					// The state machine (bondgun.c) keeps the hand out of the
 					// swing until it clears.
