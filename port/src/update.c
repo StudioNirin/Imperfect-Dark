@@ -738,7 +738,15 @@ static bool updateExeDiffers(void)
 	// A prefix match cannot say one is newer than the other and is not asked
 	// to: what it answers is whether the release is a different build, and the
 	// only release ever offered is the latest one on this build's channel.
+	// The patch notes number is the exception: it orders builds across
+	// commits (two CI runs publishing out of order once put nx-132 back
+	// over nx-139, and a 139 build was offered its own downgrade as an
+	// update). Older notes than this build's is never an update.
 	differs = g_Force || strncmp(g_Commit, VERSION_HASH, mine < theirs ? mine : theirs) != 0;
+
+	if (differs && !g_Force && g_NotesNum > 0 && g_NotesNum < patchnotesBuildNumber()) {
+		differs = false;
+	}
 	SDL_UnlockMutex(g_Lock);
 
 	return differs;
