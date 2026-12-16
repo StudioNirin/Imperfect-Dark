@@ -95,11 +95,8 @@ static void bgunProcessInputAltButton(struct movedata *data, s8 contpad, s32 i)
 	s32 buttons = joyGetButtonsOnSample(i, contpad, 0xffffffff);
 	u32 altbuttons = BUTTON_ALTMODE;
 
-	// Akimbo Triggers: D-pad right is the right hand's fire mode button
-	// too, on the N64 D-pad right key so that a menu still reads it as right
-	if (modIsAkimboTriggersOn()) {
-		altbuttons |= R_JPAD;
-	}
+	// D-pad right is the weapon cycle and the right wheel under Akimbo
+	// Triggers now, not a second fire mode button.
 
 	if (buttons & altbuttons) {
 		if (g_Vars.currentplayer->altdowntime >= -1) {
@@ -132,6 +129,60 @@ static void bgunProcessInputAltButton(struct movedata *data, s8 contpad, s32 i)
 		}
 		g_Vars.currentplayer->altdowntime = 0;
 		bgun0f0a8c50();
+	}
+}
+
+/**
+ * The left hand's alt button, mirroring bgunProcessInputAltButton: tap
+ * toggles the left gun's function, hold + left trigger fires its secondary
+ * while held. Only meaningful with a gun in the left hand - with none, the
+ * same bumper is PD-Aim and must not touch the right gun's function.
+ */
+static void bgunProcessInputAltButtonLeft(struct movedata *data, s8 contpad, s32 i)
+{
+	s32 buttons = joyGetButtonsOnSample(i, contpad, 0xffffffff);
+
+	(void)data;
+
+	if (!g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
+		if (g_Vars.currentplayer->leftaltdowntime != 0) {
+			g_Vars.currentplayer->leftaltdowntime = 0;
+			bgun0f0a8c50Left();
+		}
+		return;
+	}
+
+	if (buttons & BUTTON_FIREMODELEFT) {
+		if (g_Vars.currentplayer->leftaltdowntime >= -1) {
+			if ((buttons & BUTTON_FIRELEFT)
+					&& g_Vars.currentplayer->leftaltdowntime >= 0
+					&& bgunConsiderToggleGunFunctionForLeft(g_Vars.currentplayer->leftaltdowntime, true) != USETIMER_CONTINUE) {
+				g_Vars.currentplayer->leftaltdowntime = -3;
+			}
+			if (g_Vars.currentplayer->leftaltdowntime != -4) {
+				if (g_Vars.currentplayer->leftaltdowntime <= 0) {
+					g_Vars.currentplayer->leftaltdowntime++;
+				}
+			}
+		} else {
+			if (g_Vars.currentplayer->leftaltdowntime == -2) {
+				bgunConsiderToggleGunFunctionForLeft(g_Vars.currentplayer->leftaltdowntime, false);
+				g_Vars.currentplayer->leftaltdowntime = -4;
+			}
+		}
+	} else {
+		// Released the alt button
+		if (g_Vars.currentplayer->leftaltdowntime != 0) {
+			const bool trigpressed = (g_Vars.currentplayer->leftaltdowntime == -3);
+			s32 result = bgunConsiderToggleGunFunctionForLeft(g_Vars.currentplayer->leftaltdowntime, trigpressed);
+			if (result == USETIMER_STOP) {
+				g_Vars.currentplayer->leftaltdowntime = -1;
+			} else if (result == USETIMER_REPEAT) {
+				g_Vars.currentplayer->leftaltdowntime = -2;
+			}
+		}
+		g_Vars.currentplayer->leftaltdowntime = 0;
+		bgun0f0a8c50Left();
 	}
 }
 
@@ -1205,7 +1256,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 
 				if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) == AIMCONTROL_HOLD) {
 					for (i = 0; i < numsamples; i++) {
-						aimonhist[i] = allowc1buttons && joyGetButtonsOnSample(i, aimpad, aimallowedbuttons & Z_TRIG);
+						aimonhist[i] = allowc1buttons && joyGetButtonsOnSample(i, aimpad, aimallowedbuttons & Z_TRIG) && !g_Vars.currentplayer->hands[HAND_LEFT].inuse;
 						aimoffhist[i] = !aimonhist[i];
 					}
 
@@ -1217,8 +1268,12 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				if (!lvIsPaused()) {
 					// Handle aiming
 					if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) != AIMCONTROL_HOLD) {
+						// Neither aim works with two guns up.
+						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
+							g_Vars.currentplayer->insightaimmode = false;
+						}
 						for (i = 0; i < numsamples; i++) {
-							if (allowc1buttons && joyGetButtonsPressedOnSample(i, aimpad, aimallowedbuttons & Z_TRIG)) {
+							if (allowc1buttons && joyGetButtonsPressedOnSample(i, aimpad, aimallowedbuttons & Z_TRIG) && !g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
 								g_Vars.currentplayer->insightaimmode = !g_Vars.currentplayer->insightaimmode;
 							}
 
@@ -1227,7 +1282,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						}
 					}
 
-					if (weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_HORIZONSCANNER) {
+					if (weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_HORIZONSCANNER && !g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
 						g_Vars.currentplayer->insightaimmode = true;
 					}
 
@@ -1578,7 +1633,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 
 				if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) == AIMCONTROL_HOLD) {
 					for (i = 0; i < numsamples; i++) {
-						aimonhist[i] = allowc1buttons && joyGetButtonsOnSample(i, contpad1, aimbuttons & c1allowedbuttons);
+						aimonhist[i] = allowc1buttons && joyGetButtonsOnSample(i, contpad1, aimbuttons & c1allowedbuttons) && !g_Vars.currentplayer->hands[HAND_LEFT].inuse;
 						aimoffhist[i] = !aimonhist[i];
 					}
 
@@ -1590,8 +1645,12 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				if (!lvIsPaused()) {
 					// Handle aiming
 					if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) != AIMCONTROL_HOLD) {
+						// Neither aim works with two guns up.
+						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
+							g_Vars.currentplayer->insightaimmode = false;
+						}
 						for (i = 0; i < numsamples; i++) {
-							if (allowc1buttons && joyGetButtonsPressedOnSample(i, contpad1, aimbuttons & c1allowedbuttons)) {
+							if (allowc1buttons && joyGetButtonsPressedOnSample(i, contpad1, aimbuttons & c1allowedbuttons) && !g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
 								g_Vars.currentplayer->insightaimmode = !g_Vars.currentplayer->insightaimmode;
 							}
 
@@ -1600,7 +1659,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						}
 					}
 
-					if (weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_HORIZONSCANNER) {
+					if (weaponHost(bgunGetWeaponNum(HAND_RIGHT)) == WEAPON_HORIZONSCANNER && !g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
 						g_Vars.currentplayer->insightaimmode = true;
 					}
 
@@ -1835,7 +1894,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 									if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNFORWARD)) {
 										movedata.weaponforwardoffset++;
 										g_Vars.currentplayer->invdowntime = -1;
-									} else if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNBACK)) {
+									} else if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNBACK)
+										&& !modIsAkimboTriggersOn()) {
+										// Under Akimbo Triggers a D-pad left tap cycles
+										// back on release instead (the radial block
+										// below), so a hold can open the left wheel.
 										movedata.weaponbackoffset++;
 										g_Vars.currentplayer->invdowntime = -1;
 									}
@@ -1929,11 +1992,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 							bgunProcessInputAltButton(&movedata, contpad1, i);
 
 #ifndef PLATFORM_N64
-							// Akimbo Triggers: the left hand's own fire mode
-							// button, a press for a flip
-							if (modIsAkimboTriggersOn()
-									&& joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_FIREMODELEFT)) {
-								bgunToggleFunctionForHand(HAND_LEFT);
+							// Akimbo Triggers: the left hand's own alt
+							// button - tap flips its function, hold +
+							// left trigger fires its secondary
+							if (modIsAkimboTriggersOn()) {
+								bgunProcessInputAltButtonLeft(&movedata, contpad1, i);
 							}
 #endif
 						}
@@ -1950,6 +2013,46 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						u32 radialbuttons = BUTTON_RADIAL | (modIsAkimboTriggersOn() ? U_JPAD : 0);
 #else
 						u32 radialbuttons = BUTTON_RADIAL;
+#endif
+#ifndef PLATFORM_N64
+						if (modIsAkimboTriggersOn()) {
+							// D-pad right: tap cycles forward, hold opens the
+							// right hand's wheel. D-pad left: tap cycles back,
+							// hold opens the left hand's wheel.
+							for (i = 0; i < numsamples; i++) {
+								if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & R_JPAD)) {
+									if (g_Vars.currentplayer->wheelholdright >= 0) {
+										if (g_Vars.currentplayer->wheelholdright > TICKS(15)) {
+											amOpenForHand(HAND_RIGHT);
+											g_Vars.currentplayer->wheelholdright = -1;
+										} else {
+											g_Vars.currentplayer->wheelholdright += g_Vars.lvupdate60;
+										}
+									}
+								} else {
+									if (g_Vars.currentplayer->wheelholdright > 0) {
+										movedata.weaponforwardoffset++;
+									}
+									g_Vars.currentplayer->wheelholdright = 0;
+								}
+
+								if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & L_JPAD)) {
+									if (g_Vars.currentplayer->wheelholdleft >= 0) {
+										if (g_Vars.currentplayer->wheelholdleft > TICKS(15)) {
+											amOpenForHand(HAND_LEFT);
+											g_Vars.currentplayer->wheelholdleft = -1;
+										} else {
+											g_Vars.currentplayer->wheelholdleft += g_Vars.lvupdate60;
+										}
+									}
+								} else {
+									if (g_Vars.currentplayer->wheelholdleft > 0) {
+										movedata.weaponbackoffset++;
+									}
+									g_Vars.currentplayer->wheelholdleft = 0;
+								}
+							}
+						}
 #endif
 						for (i = 0; i < numsamples; i++) {
 							if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & radialbuttons)) {

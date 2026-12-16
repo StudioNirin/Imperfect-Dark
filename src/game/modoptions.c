@@ -146,7 +146,11 @@ bool modIsJumpEnabled(void)
 	}
 #endif
 
-	return modGetJumpHeight() != 0;
+	// Jump is removed for now (2026-12-16): nobody jumps, whatever the
+	// setting says. The setting, its preset field and its net sync stay,
+	// so reinstating it is this return going away; the Jump rows grey out
+	// in the menu while this holds.
+	return false;
 }
 
 /**

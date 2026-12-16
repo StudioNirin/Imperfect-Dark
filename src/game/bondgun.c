@@ -15148,6 +15148,69 @@ s32 bgunConsiderToggleGunFunction(s32 usedowntime, bool trigpressed, bool fromac
 	}
 }
 
+#ifndef PLATFORM_N64
+/**
+ * The left hand's alt button (Fire Mode Left), mirroring
+ * bgunConsiderToggleGunFunction for HAND_LEFT: a tap toggles the left gun's
+ * saved function, and holding it while the left trigger is pressed fires
+ * the secondary for as long as it is held (invertgunfunc, as the right
+ * hand's chord does; the hand fires on its trigger with the inverted
+ * function). The
+ * weapons that refuse the chord on the right refuse it here too. The
+ * temporary-function weapons (RCP-120, Laptop, Dragon, Remote Mine) get
+ * the momentary secondary only - they have no saved choice to toggle.
+ * The sniper rifle's stand/crouch timing is not mirrored: a left sniper
+ * fires its secondary while the chord is held, like the default case.
+ */
+s32 bgunConsiderToggleGunFunctionForLeft(s32 downtime, bool trigpressed)
+{
+	(void)downtime;
+
+	switch (weaponHost(bgunGetWeaponNum(HAND_LEFT))) {
+	case WEAPON_MAULER:
+	case WEAPON_CMP150:
+	case WEAPON_K7AVENGER:
+	case WEAPON_AR34:
+	case WEAPON_FARSIGHT:
+	case WEAPON_TIMEDMINE:
+		// These weapons disallow the chord, as on the right hand.
+		if (!trigpressed) {
+			bgunToggleFunctionForHand(HAND_LEFT);
+			return USETIMER_STOP;
+		}
+
+		return USETIMER_CONTINUE;
+	case WEAPON_RCP120:
+	case WEAPON_LAPTOPGUN:
+	case WEAPON_DRAGON:
+	case WEAPON_REMOTEMINE:
+		if (trigpressed) {
+			// Invert only, as the right hand's chord does: the left
+			// trigger is held, so the hand fires on triggeron with the
+			// inverted function. Setting activatesecondary here would
+			// fire it again on the release call below.
+			g_Vars.currentplayer->gunctrl.invertgunfunc = true;
+		}
+		return USETIMER_STOP;
+	default:
+		if (trigpressed) {
+			g_Vars.currentplayer->gunctrl.invertgunfunc = true;
+			return USETIMER_STOP;
+		}
+
+		bgunToggleFunctionForHand(HAND_LEFT);
+		return USETIMER_STOP;
+	}
+}
+
+void bgun0f0a8c50Left(void)
+{
+	if (g_Vars.currentplayer->hands[HAND_LEFT].activatesecondary == false) {
+		g_Vars.currentplayer->gunctrl.invertgunfunc = false;
+	}
+}
+#endif
+
 void bgun0f0a8c50(void)
 {
 #ifndef PLATFORM_N64

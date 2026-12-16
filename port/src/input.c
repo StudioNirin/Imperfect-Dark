@@ -273,10 +273,8 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		// weapon back now)
 		{ CK_DPAD_L, SDL_CONTROLLER_BUTTON_DPAD_LEFT,    },
 		{ CK_DPAD_D, SDL_CONTROLLER_BUTTON_LEFTSHOULDER  },
-		// RB stays on fire mode in the table: the melee button takes it only
-		// while Akimbo Triggers is on, since there the D-pad carries fire mode
-		// (inputApplyMeleeButton). A player who wants it the other way can bind
-		// it on the Melee row, which this option adds.
+		// RB is fire mode (the right hand's alt button) and stays there:
+		// the melee button is on B, below.
 		{ CK_LTRIG,  SDL_CONTROLLER_BUTTON_RIGHTSHOULDER },
 		{ CK_RTRIG,  VK_JOY1_LTRIG - VK_JOY1_BEGIN       },
 		{ CK_ZTRIG,  VK_JOY1_RTRIG - VK_JOY1_BEGIN       },
@@ -287,16 +285,17 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		{ CK_C_L,    SDL_CONTROLLER_BUTTON_DPAD_LEFT     },
 		{ CK_ACCEPT, SDL_CONTROLLER_BUTTON_A             },
 		{ CK_CANCEL, SDL_CONTROLLER_BUTTON_B             },
-		// Crouch, and with it the dodge, came off the left stick click and onto
-		// B, which frees the click for sprint. B's other job is menu Cancel, and
-		// the two live in different places: B cancels in a menu and crouches in a
-		// level. Weapon back loses its default B because a crouch and a weapon
-		// switch cannot share a button in the same context, and it keeps D-pad
-		// left, which every config has had it on since.
-		{ CK_8000,   SDL_CONTROLLER_BUTTON_B             },
+		// Crouch, and with it the dodge, came off the left stick click onto
+		// B, and in 2026-12-16 onto the right stick click, B becoming the
+		// melee button's. B's other job is menu Cancel, and the two live in
+		// different places: B cancels in a menu and punches in a level.
+		// Weapon back keeps D-pad left, which every config has had it on
+		// since.
+		{ CK_8000,   SDL_CONTROLLER_BUTTON_RIGHTSTICK    },
+		{ CK_0200,   SDL_CONTROLLER_BUTTON_B             },
 		{ CK_0100,   SDL_CONTROLLER_BUTTON_LEFTSTICK     },
-		// The right stick click is free again now that nothing is bound to it by
-		// default, but the toggle stays where every config has had it since.
+		// The right stick click carried nothing by default until crouch
+		// moved onto it above.
 		{ CK_1000,   SDL_CONTROLLER_BUTTON_BACK          },
 	};
 
@@ -817,15 +816,14 @@ static void inputEnsureBind(s32 ctrl, u32 ck, u32 vk)
 /**
  * Akimbo Triggers, on every controller: the left trigger becomes the left
  * hand's own fire button, aim mode moves from the left trigger to the left
- * bumper, the radial menu moves from the bumper to D-pad up for the right
- * hand's gun and D-pad down for the left's, and D-pad left and right become
- * the fire mode buttons for the left and right hand - the D-pad's duplicates
- * of stick movement give way to all four. Off puts each of them back.
+ * bumper, the left hand's fire mode button joins it there, the radial menu
+ * moves from the bumper to D-pad up for the right hand's gun and D-pad down
+ * for the left's, and D-pad left and right come off the C-buttons for the
+ * weapon cycle and wheels. Off puts each of them back.
  *
- * D-pad right goes to the N64 D-pad right key rather than to the bumper's
- * key, and left to a key of its own, for the reason D-pad up went to N64
- * D-pad up: the menus read them as right and left, and a match reads them
- * as the fire mode buttons - see bondmove.c and menu.c.
+ * D-pad right stays on the N64 D-pad right key, for the reason D-pad up
+ * went to N64 D-pad up: the menus read them as right and left - see
+ * bondmove.c and menu.c.
  *
  * D-pad down goes to the N64 D-pad down key, which a menu reads as down only
  * while the option is on (menu.c), since stock menus take down from C-down
@@ -860,7 +858,6 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 	const u32 base = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS;
 	const u32 lt = base + (VK_JOY1_LTRIG - VK_JOY1_BEGIN);
 	const u32 lb = base + SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
-	const u32 rb = base + SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
 	const u32 dup = base + SDL_CONTROLLER_BUTTON_DPAD_UP;
 	const u32 ddown = base + SDL_CONTROLLER_BUTTON_DPAD_DOWN;
 	const u32 dleft = base + SDL_CONTROLLER_BUTTON_DPAD_LEFT;
@@ -877,21 +874,17 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputRemoveBind(ctrl, CK_C_D, ddown);
 		inputEnsureBind(ctrl, CK_DPAD_D, ddown);
 		inputEnsureBind(ctrl, CK_0040, lt);
-		// D-pad left and right, which duplicated the stick's strafe,
-		// become the fire mode buttons: left hand and right hand
+		// The left hand's fire mode button is the left bumper, beside
+		// PD-Aim on the same button (bondmove only reads one of them,
+		// depending on whether a left gun is held). D-pad left and right,
+		// which duplicated the stick's strafe, come off the C-buttons and
+		// are left to the weapon cycle and wheels.
 		inputRemoveBind(ctrl, CK_C_L, dleft);
-		inputEnsureBind(ctrl, CK_0080, dleft);
+		inputEnsureBind(ctrl, CK_0080, lb);
 		inputRemoveBind(ctrl, CK_C_R, dright);
-		inputRemoveBind(ctrl, CK_LTRIG, dright); // where the first build put it
+		inputRemoveBind(ctrl, CK_LTRIG, dright); // where an old build put it
+		inputRemoveBind(ctrl, CK_0080, dleft); // where an old build put it
 		inputEnsureBind(ctrl, CK_DPAD_R, dright);
-
-		// The melee button's mend owns RB while that is on: RB is the
-		// melee button there, and these D-pad buttons above are fire
-		// mode, so RB must not be pulled back. Ticking the melee option
-		// off puts it back (inputApplyMeleeButton(0)).
-		if (!g_ModOptions.meleebutton) {
-			inputEnsureBind(ctrl, CK_LTRIG, rb);
-		}
 
 		// The keyboard, which is player 1's, has no D-pad up key by
 		// default: G opens the right hand's menu as Q opens the left's.
@@ -934,6 +927,7 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputEnsureBind(ctrl, CK_C_D, ddown);
 		inputEnsureBind(ctrl, CK_DPAD_D, lb);
 		inputEnsureBind(ctrl, CK_C_U, dup);
+		inputRemoveBind(ctrl, CK_0080, lb);
 		inputRemoveBind(ctrl, CK_0080, dleft);
 		inputEnsureBind(ctrl, CK_C_L, dleft);
 		inputRemoveBind(ctrl, CK_LTRIG, dright);
@@ -944,33 +938,15 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 
 static s32 inputHasPadBind(s32 ctrl, u32 ck);
 
-/** Whether any command on this controller has the key bound */
-static s32 inputHasBindAnywhere(s32 ctrl, u32 vk)
-{
-	for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
-		if (inputHasBind(ctrl, ck, vk)) {
-			return 1;
-		}
-	}
-
-	return 0;
-}
-
 /**
- * The melee button's binds (prop.c): RB on pads, R on player 1's keyboard.
+ * The melee button's binds (prop.c): B on pads, R on player 1's keyboard.
  * The Melee row on the Key Bindings pages is a normal bind row, so these
  * moves are a starting layout, not a rule: applied when the option is
  * ticked and baked into the PC defaults, never at startup over whatever
  * the player has bound since.
  *
- * On: RB is fire mode's button in the default table, and it moves to the
- * melee only while Akimbo Triggers is on, because there the D-pad carries
- * both fire mode buttons and RB is the spare the option's own note
- * describes. With the triggers off RB stays on fire mode, which would
- * otherwise be left without a controller button at all; the melee row keeps
- * the keyboard's R, and a pad player can bind their own melee there. An RB
- * bound somewhere else is never moved, and a pad with nothing on RB at all
- * is given the melee.
+ * On: the pad's melee button is B, from the default table; RB is fire
+ * mode's and never moves. The keyboard's R is the melee's key there.
  *
  * The keyboard's R joins the melee whatever the pad did. R only moves off
  * the dead slot the old default parked it in, or is given when it is bound
@@ -994,14 +970,8 @@ static void inputApplyMeleeButtonCtrl(s32 ctrl, s32 on)
 			+ (SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
 
 	if (on) {
-		if (inputHasBind(ctrl, CK_LTRIG, rb)) {
-			if (g_ModOptions.akimbotriggers) {
-				inputRemoveBind(ctrl, CK_LTRIG, rb);
-				inputEnsureBind(ctrl, CK_0200, rb);
-			}
-		} else if (!inputHasBind(ctrl, CK_0200, rb) && !inputHasBindAnywhere(ctrl, rb)) {
-			inputEnsureBind(ctrl, CK_0200, rb);
-		}
+		// The pad's melee button is B, in the default table: RB is fire
+		// mode and is never taken for the melee.
 
 		// Player 1's keyboard. R sat in a slot the game never read; it
 		// moves to the melee when that is where it is, or when it is

@@ -177,6 +177,10 @@ void bgunPlayBgHitSound(struct gset *gset, struct coord *hitpos, s32 texturenum,
 void bgunSetTriggerOn(s32 handnum, bool on);
 s32 bgunConsiderToggleGunFunction(s32 usedowntime, bool trigpressed, bool fromactivemenu, bool fromdedicatedbutton);
 void bgun0f0a8c50(void);
+#ifndef PLATFORM_N64
+s32 bgunConsiderToggleGunFunctionForLeft(s32 downtime, bool trigpressed);
+void bgun0f0a8c50Left(void);
+#endif
 bool bgunIsUsingSecondaryFunction(void);
 void bgunTickGameplay(bool triggeron);
 void bgunSetPassiveMode(bool enable);

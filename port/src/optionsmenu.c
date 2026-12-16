@@ -2812,7 +2812,8 @@ static const char *menubindRowName(s32 idx)
 	if (g_ModOptions.akimbotriggers) {
 		switch (menuBinds[idx].ck) {
 		case CK_ZTRIG:  return LANG_N("Fire Right [ZT]\n");
-		case CK_DPAD_R: return LANG_N("Fire Mode Right [DR]\n");
+		case CK_DPAD_R: return LANG_N("Next Weapon / R Wheel [DR]\n");
+		case CK_DPAD_L: return LANG_N("Prev Weapon / L Wheel [DL]\n");
 		case CK_DPAD_U: return LANG_N("Right Hand Menu [DU]\n");
 		case CK_DPAD_D: return LANG_N("Left Hand Menu [DD]\n");
 		}
@@ -3601,6 +3602,9 @@ static MenuItemHandlerResult menuhandlerModJump(s32 operation, struct menuitem *
 	static const char *opts[JUMPHEIGHT_MAX + 1] = { "Off", "1x", "2x", "3x", "4x", "5x" };
 
 	switch (operation) {
+	case MENUOP_CHECKDISABLED:
+		// Jump is removed for now (modIsJumpEnabled): greyed out, not deleted.
+		return true;
 	case MENUOP_GETOPTIONCOUNT:
 		data->dropdown.value = ARRAYCOUNT(opts);
 		break;
