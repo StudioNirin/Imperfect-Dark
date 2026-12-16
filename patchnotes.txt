@@ -40,6 +40,27 @@
 #
 # mod-base 69
 
+notes 208 2026-12-16
+Challenges+: Golden Shot 1 now plays Bond - Golden Gun.
+
+notes 207 2026-12-16
+Challenges+: 8. Attrition 1 is now an Attrition match (shared pool 10/15/20/25 by player count, headshots for medals) and Spartan KOTH 1's loadout is Plasma Pistol, AR34 and Battle Rifle up front.
+
+notes 206 2026-12-16
+Challenges+: Attrition's Lives row scales by player count now (1p/2p/3p/4p values, like the other tiered fields).
+
+notes 205 2026-12-16
+Challenges+: every template now carries the Lives row (Attrition's team pool size, 15 by default) so it can be authored per challenge.
+
+notes 204 2026-12-16
+New mode: Attrition - teams share a pool of lives (15 by default, 1-99 in its options); deaths spend it, the spent spectate their teammates, and the last team standing wins. Challenges can author their own pool size.
+
+notes 203 2026-12-16
+Challenges+: 8. Capture Flag 1 joins the list - Capture the Case against objective sims carrying the flag, graded on kills.
+
+notes 202 2026-12-16
+Challenges+: Spartan KOTH 1 retuned - 5 minute limit, tougher KD medal thresholds (2/3/4) and harder Spartan sims.
+
 notes 201 2026-12-16
 Challenges+: the converted challenges are named by their numbers in the list now (1. Speed Kill 1, 2. Deadshot 1, and so on), matching their template files.
 
