@@ -293,6 +293,11 @@ s32 inputGetLastKey(void);
 // went down since the last inputUpdate(), like joyGetButtonsPressedThisFrame.
 u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed);
 
+// The assigned pad's physical A and B buttons as A_BUTTON/B_BUTTON bits,
+// bind-independent like the D-pad above: menus read these always, so
+// accept is A and cancel is B on a gamepad whatever is bound for the match.
+u32 inputPadFaceButtons(s32 idx, u32 mask, s32 pressed);
+
 // get/set Input.MouseLockMode
 s32 inputGetMouseLockMode(void);
 void inputSetMouseLockMode(s32 lockmode);

@@ -2428,43 +2428,41 @@ struct menudialogdef g_ExtendedBindKeyMenuDialog = {
 struct menubind {
 	u32 ck;
 	const char *name;
-	const char *n64name;
 };
 
 static const struct menubind menuBinds[] = {
-	{ CK_ZTRIG,  LANG_N("Fire\n"),         LANG_N("N64 Z Trigger\n") },
-	{ CK_LTRIG,  LANG_N("Fire Mode\n"),    LANG_N("N64 L Trigger\n")},
-	{ CK_RTRIG,  LANG_N("PD-Aim\n"),       LANG_N("N64 R Trigger\n") },
-	{ CK_A,      LANG_N("Use / Accept\n"),  LANG_N("N64 A Button\n") },
-	{ CK_B,      LANG_N("Use / Cancel\n"),  LANG_N("N64 B Button\n") },
-	{ CK_START,  LANG_N("Pause Menu\n"),   LANG_N("N64 Start\n") },
-	{ CK_DPAD_U, LANG_N("D-Pad Up\n"),     LANG_N("N64 D-Pad Up\n") },
-	{ CK_DPAD_L, LANG_N("Prev Weapon\n"),  LANG_N("N64 D-Pad Left\n") },
-	{ CK_DPAD_D, LANG_N("Radial Menu\n"),  LANG_N("N64 D-Pad Down\n") },
-	{ CK_C_U,    LANG_N("Forward\n"),      LANG_N("N64 C-Up\n") },
-	{ CK_C_D,    LANG_N("Backward\n"),     LANG_N("N64 C-Down\n") },
-	{ CK_C_R,    LANG_N("Strafe Right\n"), LANG_N("N64 C-Right\n") },
-	{ CK_C_L,    LANG_N("Strafe Left\n"),  LANG_N("N64 C-Left\n") },
-	// Sprint came in with the fork's own control set and had no row, so its
-	// button could only be moved by editing pd.ini. Above Reload because that is
-	// where the running hand already is.
-	{ CK_0100,   LANG_N("Sprint\n"),        LANG_N("N64 Ext 0100\n") },
+	// Movement first: the C-buttons are the keyboard's and 1.x schemes'
+	// movement keys, beside the stick toggles at the top of the device pages.
+	{ CK_C_U,    LANG_N("Forward\n") },
+	{ CK_C_D,    LANG_N("Backward\n") },
+	{ CK_C_L,    LANG_N("Strafe Left\n") },
+	{ CK_C_R,    LANG_N("Strafe Right\n") },
+	{ CK_ZTRIG,  LANG_N("Fire\n") },
+	{ CK_LTRIG,  LANG_N("Fire Mode\n")},
+	{ CK_DPAD_U, LANG_N("D-Pad Up\n") },
+	{ CK_0040,   LANG_N("Fire Left / ADS-Aim\n") },
+	{ CK_0080,   LANG_N("Fire Mode Left\n") },
+	{ CK_DPAD_D, LANG_N("Radial Menu\n") },
+	{ CK_Y,      LANG_N("Next Weapon\n") },
+	{ CK_DPAD_L, LANG_N("Prev Weapon\n") },
+	{ CK_RTRIG,  LANG_N("PD-Aim\n") },
+	{ CK_A,      LANG_N("Use\n") },
+	{ CK_B,      LANG_N("Use / Alt Function\n") },
+	{ CK_X,      LANG_N("Reload\n") },
+	{ CK_0100,   LANG_N("Sprint\n") },
 	// The melee button, likewise the fork's own control: B on pads, R on
 	// the keyboard, a punch whatever the hand holds.
-	{ CK_0200,   LANG_N("Melee\n"),         LANG_N("N64 Ext 0200\n") },
-	{ CK_X,      LANG_N("Reload\n"),        LANG_N("N64 Ext X\n") },
-	{ CK_Y,      LANG_N("Next Weapon\n"),   LANG_N("N64 Ext Y\n") },
-	{ CK_8000,   LANG_N("Cycle Crouch\n"),  LANG_N("N64 Ext 8000\n") },
-	{ CK_4000,   LANG_N("Half Crouch\n"),   LANG_N("N64 Ext 4000\n") },
-	{ CK_2000,   LANG_N("Full Crouch\n"),   LANG_N("N64 Ext 2000\n") },
-	{ CK_0040,   LANG_N("Fire Left / ADS-Aim\n"), LANG_N("N64 Ext 0040\n") },
-	{ CK_0080,   LANG_N("Fire Mode Left\n"), LANG_N("N64 Ext 0080\n") },
+	{ CK_0200,   LANG_N("Melee\n") },
+	{ CK_8000,   LANG_N("Cycle Crouch\n") },
+	{ CK_4000,   LANG_N("Half Crouch\n") },
+	{ CK_2000,   LANG_N("Full Crouch\n") },
+	{ CK_START,  LANG_N("Pause Menu\n") },
 	// Third Person is not here. It belongs to this fork, so it is bound from Dab's
 	// Mod Options with the setting it drives. The combat roll's slot is not here
 	// either, and has no row in that page now either: the dodge it grew into is a
 	// gesture on the three crouch buttons above.
-	{ CK_ACCEPT, LANG_N("UI Accept\n"),     LANG_N("EXT UI Accept\n") },
-	{ CK_CANCEL, LANG_N("UI Cancel\n"),     LANG_N("EXT UI Cancel\n") },
+	{ CK_ACCEPT, LANG_N("UI Accept\n") },
+	{ CK_CANCEL, LANG_N("UI Cancel\n") },
 };
 
 static const char *menutextBind(struct menuitem *item);
@@ -2612,9 +2610,7 @@ static MenuItemHandlerResult menuhandlerDoBind(s32 operation, struct menuitem *i
 
 static const char *menutextBind(struct menuitem *item)
 {
-	return g_PlayerExtCfg[g_ExtMenuPlayer].extcontrols ?
-		langTr(menuBinds[item - g_ExtendedBindsMenuItems].name) :
-		langTr(menuBinds[item - g_ExtendedBindsMenuItems].n64name);
+	return langTr(menuBinds[item - g_ExtendedBindsMenuItems].name);
 }
 
 static MenuItemHandlerResult menuhandlerBind(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -2692,6 +2688,21 @@ static struct menuitem g_ExtendedBindsKbMenuItems[];
 static struct menuitem g_ExtendedBindsPadMenuItems[];
 static const char *menutextBindDevice(struct menuitem *item);
 static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuitem *item, union handlerdata *data);
+static const char *menutextStickToggle(struct menuitem *item);
+static MenuItemHandlerResult menuhandlerStickToggle(s32 operation, struct menuitem *item, union handlerdata *data);
+
+// The two stick rows on top of each device page: not binds, a choice of
+// which stick moves and which aims (the Swap Sticks setting the Controller
+// Options page also carries). param3: 0 movement, 1 aim.
+#define DEFINE_MENU_STICK_TOGGLE(which) \
+	{ \
+		MENUITEMTYPE_DROPDOWN, \
+		0, \
+		0, \
+		(uintptr_t)menutextStickToggle, \
+		(which), \
+		menuhandlerStickToggle, \
+	}
 
 #define DEFINE_MENU_BIND_DEVICE() \
 	{ \
@@ -2712,6 +2723,8 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 	{ MENUITEMTYPE_END }
 
 static struct menuitem g_ExtendedBindsKbMenuItems[] = {
+	DEFINE_MENU_STICK_TOGGLE(0),
+	DEFINE_MENU_STICK_TOGGLE(1),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2726,7 +2739,7 @@ static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
-	DEFINE_MENU_BIND_DEVICE(), // Melee, index 15 with menuBinds[]: after Sprint
+	DEFINE_MENU_BIND_DEVICE(), // Melee (after Sprint)
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2740,6 +2753,8 @@ static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 };
 
 static struct menuitem g_ExtendedBindsPadMenuItems[] = {
+	DEFINE_MENU_STICK_TOGGLE(0),
+	DEFINE_MENU_STICK_TOGGLE(1),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2754,7 +2769,7 @@ static struct menuitem g_ExtendedBindsPadMenuItems[] = {
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
-	DEFINE_MENU_BIND_DEVICE(), // Melee, index 15 with menuBinds[]: after Sprint
+	DEFINE_MENU_BIND_DEVICE(), // Melee (after Sprint)
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2791,7 +2806,10 @@ static struct menuitem *bindDeviceRow(const struct menuitem *item, s32 *family, 
 		return NULL;
 	}
 
-	*idx = item - base;
+	// The two stick toggle rows on top are not binds: command rows start
+	// two items in, so the stick rows and the tail rows both fall outside
+	// the table and are refused here.
+	*idx = item - base - 2;
 
 	if (*idx < 0 || *idx >= (s32) ARRAYCOUNT(menuBinds)) {
 		return NULL;
@@ -2829,8 +2847,37 @@ static const char *menutextBindDevice(struct menuitem *item)
 		return "";
 	}
 
-	return g_PlayerExtCfg[g_ExtMenuPlayer].extcontrols ?
-		langTr(menubindRowName(idx)) : langTr(menuBinds[idx].n64name);
+	return langTr(menubindRowName(idx));
+}
+
+static const char *menutextStickToggle(struct menuitem *item)
+{
+	return langTr(item->param3 ? LANG_N("Aim Stick\n") : LANG_N("Movement Stick\n"));
+}
+
+static MenuItemHandlerResult menuhandlerStickToggle(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	const s32 aim = item->param3 != 0;
+	const s32 swapped = inputControllerGetSticksSwapped(g_ExtMenuPlayer);
+	static const char *opts[] = { "Left Stick", "Right Stick" };
+
+	switch (operation) {
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = ARRAYCOUNT(opts);
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		return (intptr_t)langTr(opts[data->dropdown.value]);
+	case MENUOP_SET:
+		// The value is the stick this row asked for; swapped is its mirror.
+		inputControllerSetSticksSwapped(g_ExtMenuPlayer,
+				aim ? (data->dropdown.value == 0) : (data->dropdown.value == 1));
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = aim ? (swapped ? 0 : 1) : (swapped ? 1 : 0);
+		break;
+	}
+
+	return 0;
 }
 
 static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -2844,6 +2891,19 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 
 	if (bindDeviceRow(item, &family, &idx) == NULL) {
 		return 0;
+	}
+
+	if (operation == MENUOP_CHECKHIDDEN) {
+		// No C-buttons on a modern pad: in the PC scheme their pad binds
+		// do nothing (the sticks move and aim, the D-pad is hardcoded in
+		// menus), so the rows only clutter the Controller page. The
+		// Keyboard page keeps them - WASD lives there - and the N64
+		// scheme's pad page keeps them too.
+		const u32 ck = menuBinds[idx].ck;
+
+		return family == INPUT_BIND_FAMILY_CONTROLLER
+			&& g_PlayerExtCfg[g_ExtMenuPlayer].extcontrols
+			&& (ck == CK_C_U || ck == CK_C_D || ck == CK_C_L || ck == CK_C_R);
 	}
 
 	binds = inputKeyGetBinds(g_ExtMenuPlayer, menuBinds[idx].ck);
@@ -5040,8 +5100,8 @@ static MenuItemHandlerResult menuhandlerModSpectateSpeed(s32 operation, struct m
  * by editing pd.ini.
  */
 static const struct menubind modMenuBinds[] = {
-	{ CK_0400, LANG_N("Spectator\n"), LANG_N("N64 Ext 0400\n") },
-	{ CK_1000, LANG_N("Third Person\n"), LANG_N("N64 Ext 1000\n") },
+	{ CK_0400, LANG_N("Spectator\n") },
+	{ CK_1000, LANG_N("Third Person\n") },
 	// The combat roll had a row of its own until the dodge came onto a double tap
 	// of the crouch buttons above, which are already bound here and need no row of
 	// their own. Its slot in the enum stays, so an old config still loads.
@@ -5051,7 +5111,7 @@ static const struct menubind modMenuBinds[] = {
 	// is on), edited per player there. What is left here is what those pages
 	// do not carry: Spectator, Third Person and PD-Aim, the last parked beside
 	// ADS Aiming on Imperfect Settings.
-	{ CK_RTRIG,  LANG_N("PD-Aim\n"),       LANG_N("N64 R Trigger\n") },
+	{ CK_RTRIG,  LANG_N("PD-Aim\n") },
 };
 
 /**
@@ -5101,8 +5161,7 @@ static const char *menutextModBind(struct menuitem *item)
 		return "";
 	}
 
-	return g_PlayerExtCfg[g_ExtMenuPlayer].extcontrols ?
-		langTr(bind->name) : langTr(bind->n64name);
+	return langTr(bind->name);
 }
 
 static MenuItemHandlerResult menuhandlerModBind(s32 operation, struct menuitem *item, union handlerdata *data)

@@ -5762,9 +5762,12 @@ void menuProcessInput(void)
 
 #ifndef PLATFORM_N64
 			// The pad's D-pad always navigates menus, whatever is bound
-			// to it for the match (sticks already did, via the axes).
+			// to it for the match (sticks already did, via the axes), and
+			// its A and B buttons are always accept and cancel there.
 			buttons |= inputDpadButtons(contpadnums[i], 0xffffffff, 0);
 			buttonsnow |= inputDpadButtons(contpadnums[i], 0xffffffff, 1);
+			buttons |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 0);
+			buttonsnow |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 1);
 #endif
 
 			if (buttonsnow & A_BUTTON) {

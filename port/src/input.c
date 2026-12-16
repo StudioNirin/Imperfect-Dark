@@ -1469,6 +1469,37 @@ u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed)
 	return bits & mask;
 }
 
+static u32 faceBitsPrev[INPUT_MAX_CONTROLLERS];
+
+static u32 inputPadFaceBitsNow(const s32 idx)
+{
+	u32 bits = 0;
+
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS || !pads[idx]) {
+		return 0;
+	}
+
+	if (SDL_GameControllerGetButton(pads[idx], SDL_CONTROLLER_BUTTON_A)) {
+		bits |= A_BUTTON;
+	}
+	if (SDL_GameControllerGetButton(pads[idx], SDL_CONTROLLER_BUTTON_B)) {
+		bits |= B_BUTTON;
+	}
+
+	return bits;
+}
+
+u32 inputPadFaceButtons(s32 idx, u32 mask, s32 pressed)
+{
+	u32 bits = inputPadFaceBitsNow(idx);
+
+	if (pressed && idx >= 0 && idx < INPUT_MAX_CONTROLLERS) {
+		bits &= ~faceBitsPrev[idx];
+	}
+
+	return bits & mask;
+}
+
 static inline s32 inputAxisScale(s32 x, const s32 deadzone, const f32 scale)
 {
 	if (abs(x) < deadzone) {
@@ -1678,6 +1709,7 @@ void inputUpdate(void)
 
 	for (s32 idx = 0; idx < INPUT_MAX_CONTROLLERS; ++idx) {
 		dpadBitsPrev[idx] = inputDpadBitsNow(idx);
+		faceBitsPrev[idx] = inputPadFaceBitsNow(idx);
 	}
 }
 
