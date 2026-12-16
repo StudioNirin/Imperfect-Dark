@@ -40,8 +40,17 @@
 #
 # mod-base 69
 
+notes 200 2026-12-16
+Combat Simulator: the bundled Skedar and Dr Caroll come back after a mod swap too - a swap emptied their files and tables for the rest of the session, so Challenge 3's sims wore a stock human torso on that machine only.
+
+notes 199 2026-12-16
+Combat Simulator: sims on the bundled Skedar body always wear its own head now (or that body's default head under an entered mod's tables), whichever character list is active; a missing Skedar row logs a warning instead of silently falling back.
+
 notes 198 2026-12-16
 Combat Simulator: Challenge 3's Skedar sims no longer spawn as an entered mod's guard - the bundled Skedar row goes on the character list even when the pool refresh bails out on a mod's own tables.
+
+notes 198 2026-12-16
+Menus: the controller's D-pad always moves through menus now, whatever it is bound to in a match, and D-pad right is Next Weapon again instead of a menu bind. Bind names no longer carry their N64 tag in brackets.
 
 notes 197 2026-12-16
 Controller: D-pad left cycles menus left again, and D-pad up/down no longer open the weapon wheels - hold D-pad right or left for a wheel instead, tap them to cycle. The hand menu binds on the Controller page are those holds; the second option on a bind row makes any bind a hold bind.

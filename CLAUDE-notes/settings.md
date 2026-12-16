@@ -394,6 +394,17 @@ the double path is gone; keyboard Q/G keeps its immediate slots. Menus
 read D-pad left again (menu.c gained L_JPAD beside BUTTON_FIREMODELEFT,
 whose button moved to the bumper).
 
+**Menus read the pad's D-pad directly (2026-12-16).** `menuProcessInput()`
+ORs `inputDpadButtons()` - the assigned pad's physical D-pad bits, with
+pressed edges tracked in `inputUpdate()` - into its button masks, so
+gamepad menu navigation cannot be rebound away (sticks already arrived
+via the axes). The D-Pad Right bind row went with it: menu right was its
+only job in PC mode, and its tap job lives on Next Weapon's D-pad Right
+bind. The bind labels also lost their square-bracket N64 contkey tags
+(`[ZT]`, `[+ ]` and friends): with the row gone no two rows share a name,
+and the tags only ever echoed the contkey the row already sits on.
+Prev/Next Weapon are a named pair again (`CK_DPAD_L`/`CK_Y`).
+
 **Jump is out, temporarily.** `modIsJumpEnabled()` returns false whatever
 the setting says; the Jump row greys out (`MENUOP_CHECKDISABLED` on
 `menuhandlerModJump`, Room Rules included) and Jump For already greyed
