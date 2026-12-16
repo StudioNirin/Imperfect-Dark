@@ -1648,6 +1648,10 @@ s32 dialogChangeItemFocus(struct menudialog *dialog, struct menuinputs *inputs)
 
 void menuOpenDialog(struct menudialogdef *dialogdef, struct menudialog *dialog, struct menu *menu)
 {
+#ifndef PLATFORM_N64
+	inputClearPadEdges();
+#endif
+
 	union handlerdata data3;
 	struct menuitem *item;
 	union handlerdata data1;

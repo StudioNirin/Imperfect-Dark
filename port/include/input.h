@@ -298,6 +298,10 @@ u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed);
 // accept is A and cancel is B on a gamepad whatever is bound for the match.
 u32 inputPadFaceButtons(s32 idx, u32 mask, s32 pressed);
 
+// Drop latched D-pad/face edges: menus call this on open, so presses made
+// during a match do not arrive as phantom navigation when one opens.
+void inputClearPadEdges(void);
+
 // get/set Input.MouseLockMode
 s32 inputGetMouseLockMode(void);
 void inputSetMouseLockMode(s32 lockmode);

@@ -938,6 +938,7 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 	const u32 base = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS;
 	const u32 lt = base + (VK_JOY1_LTRIG - VK_JOY1_BEGIN);
 	const u32 lb = base + SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+	const u32 rb = base + SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
 	const u32 dup = base + SDL_CONTROLLER_BUTTON_DPAD_UP;
 	const u32 ddown = base + SDL_CONTROLLER_BUTTON_DPAD_DOWN;
 	const u32 dleft = base + SDL_CONTROLLER_BUTTON_DPAD_LEFT;
@@ -949,16 +950,18 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputRemoveBind(ctrl, CK_DPAD_D, lb);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_C_U, dup);
-		// The hand menus are hold binds on D-pad right and left: holding
-		// the button past the hold threshold opens that hand's wheel,
-		// while the same button's tap binds (Next Weapon on the right,
-		// Prev Weapon on the left) pulse on release. D-pad up and down
-		// come off the radial for good.
+		// The hand menus are hold binds on the bumpers: holding RB past
+		// the hold threshold opens the right hand's wheel, LB the left's,
+		// while their tap binds (Fire Mode on the right, Fire Mode Left
+		// and PD-Aim on the left) pulse on release. D-pad up/down/left/
+		// right come off the radial and C-buttons for good.
 		inputRemoveBind(ctrl, CK_DPAD_U, dup);
-		inputEnsureBindHold(ctrl, CK_DPAD_U, dright);
+		inputRemoveBind(ctrl, CK_DPAD_U, dright); // where an old build put it
+		inputEnsureBindHold(ctrl, CK_DPAD_U, rb);
 		inputRemoveBind(ctrl, CK_C_D, ddown);
 		inputRemoveBind(ctrl, CK_DPAD_D, ddown);
-		inputEnsureBindHold(ctrl, CK_DPAD_D, dleft);
+		inputRemoveBind(ctrl, CK_DPAD_D, dleft); // where an old build put it
+		inputEnsureBindHold(ctrl, CK_DPAD_D, lb);
 		inputEnsureBind(ctrl, CK_0040, lt);
 		// The left hand's fire mode button is the left bumper, beside
 		// PD-Aim on the same button (bondmove only reads one of them,
@@ -1009,8 +1012,9 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputEnsureBind(ctrl, CK_RTRIG, lt);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_DPAD_U, dup);
-		inputRemoveBind(ctrl, CK_DPAD_U, dright);
+		inputRemoveBind(ctrl, CK_DPAD_U, rb);
 		inputRemoveBind(ctrl, CK_DPAD_D, ddown);
+		inputRemoveBind(ctrl, CK_DPAD_D, lb);
 		inputRemoveBind(ctrl, CK_DPAD_D, dleft);
 		inputEnsureBind(ctrl, CK_C_D, ddown);
 		inputEnsureBind(ctrl, CK_DPAD_D, lb);
@@ -1458,15 +1462,32 @@ static u32 inputDpadBitsNow(const s32 idx)
 	return bits;
 }
 
+static u32 dpadEdgePending[INPUT_MAX_CONTROLLERS];
+static u32 faceEdgePending[INPUT_MAX_CONTROLLERS];
+
 u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed)
 {
-	u32 bits = inputDpadBitsNow(idx);
-
-	if (pressed && idx >= 0 && idx < INPUT_MAX_CONTROLLERS) {
-		bits &= ~dpadBitsPrev[idx];
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS) {
+		return 0;
 	}
 
-	return bits & mask;
+	if (pressed) {
+		// Consume-on-read: edges latch in inputUpdate() at render rate
+		// and are handed to the one menu read per tick, so a tap shorter
+		// than a tick still registers exactly once.
+		const u32 bits = dpadEdgePending[idx];
+
+		dpadEdgePending[idx] = 0;
+		return bits & mask;
+	}
+
+	return inputDpadBitsNow(idx) & mask;
+}
+
+void inputClearPadEdges(void)
+{
+	memset(dpadEdgePending, 0, sizeof(dpadEdgePending));
+	memset(faceEdgePending, 0, sizeof(faceEdgePending));
 }
 
 static u32 faceBitsPrev[INPUT_MAX_CONTROLLERS];
@@ -1491,10 +1512,19 @@ static u32 inputPadFaceBitsNow(const s32 idx)
 
 u32 inputPadFaceButtons(s32 idx, u32 mask, s32 pressed)
 {
-	u32 bits = inputPadFaceBitsNow(idx);
+	u32 bits;
 
-	if (pressed && idx >= 0 && idx < INPUT_MAX_CONTROLLERS) {
-		bits &= ~faceBitsPrev[idx];
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS) {
+		return 0;
+	}
+
+	bits = inputPadFaceBitsNow(idx);
+
+	if (pressed) {
+		const u32 pending = faceEdgePending[idx];
+
+		faceEdgePending[idx] = 0;
+		return pending & mask;
 	}
 
 	return bits & mask;
@@ -1708,8 +1738,13 @@ void inputUpdate(void)
 	inputUpdateHoldTimers();
 
 	for (s32 idx = 0; idx < INPUT_MAX_CONTROLLERS; ++idx) {
-		dpadBitsPrev[idx] = inputDpadBitsNow(idx);
-		faceBitsPrev[idx] = inputPadFaceBitsNow(idx);
+		const u32 dpadNow = inputDpadBitsNow(idx);
+		const u32 faceNow = inputPadFaceBitsNow(idx);
+
+		dpadEdgePending[idx] |= dpadNow & ~dpadBitsPrev[idx];
+		faceEdgePending[idx] |= faceNow & ~faceBitsPrev[idx];
+		dpadBitsPrev[idx] = dpadNow;
+		faceBitsPrev[idx] = faceNow;
 	}
 }
 
