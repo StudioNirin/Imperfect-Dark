@@ -1339,7 +1339,10 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 			// (Attrition: the team's pool), so the low half of the
 			// rankable score is free to break a tie on kills. The
 			// displayed score and deaths stay as the scenario reports them.
-			if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING || g_MpSetup.scenario == MPSCENARIO_ATTRITION) {
+			// CounterStrike: score is rounds won, same tie-break. VIP:
+			// score is the team's VIP points, same tie-break again.
+			if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING || g_MpSetup.scenario == MPSCENARIO_ATTRITION
+					|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE || g_MpSetup.scenario == MPSCENARIO_VIP) {
 				s32 kills = mpchr->killcounts[i];
 
 				if (kills > 0xffff) {
@@ -1534,6 +1537,24 @@ s32 mpCalculateTeamScore(s32 teamnum, s32 *result)
 
 			*result = pool;
 			return ((pool + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
+		}
+
+		// CounterStrike: the team's score is its rounds won, counted
+		// once, for the same reason. Kills break a tie.
+		if (g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE) {
+			const s32 rounds = counterStrikeRoundsWon(teamnum);
+
+			*result = rounds;
+			return ((rounds + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
+		}
+
+		// VIP: the team's score is its VIP points, counted once, for
+		// the same reason. Kills break a tie.
+		if (g_MpSetup.scenario == MPSCENARIO_VIP) {
+			const s32 points = vipPoints(teamnum);
+
+			*result = points;
+			return ((points + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
 		}
 #endif
 		*result = teamscore;

@@ -431,6 +431,11 @@ void modBodiesTick(void)
 				continue;
 			}
 
+			// CounterStrike: the same, while dead this round.
+			if (counterStrikeRoundSpent(chr)) {
+				continue;
+			}
+
 			if (!modBodyIsKept(chr) || chr->act_dead.fadenow || !modBodyHandOff(chr)) {
 				chr->keptbody60 = -1;
 				chr->fadealpha = 0;

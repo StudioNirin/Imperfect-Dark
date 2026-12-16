@@ -1,3 +1,6 @@
+#ifndef PLATFORM_N64
+#include "system.h"
+#endif
 /**
  * Pop a Cap
  *
@@ -134,6 +137,159 @@ struct menudialogdef g_PacOptionsMenuDialog = {
 	&g_ExtGameOptionsMenuDialog,
 };
 
+/**
+ * Fill victims[] with this match's order. Teams on: team cycles (see the
+ * branch). Teams off: the plain shuffled permutation Pop a Cap always had.
+ * Called by pacReset, and again by pacApplyNextVictim for the first victim
+ * when teams are on - pacInitProps runs at stage load, before every seat's
+ * config pointer exists, so the teams read there can bucket a chr wrongly;
+ * by the first tick every config is registered and the order is rebuilt.
+ */
+static void pacGenerateVictims(void)
+{
+	s32 i;
+	s32 j;
+	struct scenariodata_pac *data = &g_ScenarioData.pac;
+
+	i = 0;
+
+	if (g_MpSetup.options & MPOPTION_TEAMSENABLED) {
+		// Teams on: the order cycles teams as well as players. Each pass
+		// over the (reshuffled) team order takes the next player from
+		// each team that still has one, so every team is represented once
+		// per cycle and every player exactly once overall. An exhausted
+		// team drops out of later cycles. A team value outside the table
+		// folds into team 0 rather than dropping the chr from the order.
+		s32 buckets[MAX_TEAMS][MAX_MPCHRS];
+		s32 bucketcount[MAX_TEAMS];
+		s32 buckethead[MAX_TEAMS];
+		s32 order[MAX_TEAMS];
+		s32 presentcount = 0;
+		s32 t;
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			bucketcount[t] = 0;
+			buckethead[t] = 0;
+		}
+
+		for (i = 0; i < g_MpNumChrs; i++) {
+			// A config not registered yet at this early reset (stage load
+			// runs pacInitProps before every seat's config lands) reads
+			// as team 0 for ordering purposes: the permutation stays
+			// complete either way, and the crash it caused was the read.
+			t = g_MpAllChrConfigPtrs[i] ? g_MpAllChrConfigPtrs[i]->team : 0;
+
+			if (t < 0 || t >= MAX_TEAMS) {
+				t = 0;
+			}
+
+			buckets[t][bucketcount[t]++] = i;
+		}
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			s32 k;
+
+			for (k = bucketcount[t] - 1; k > 0; k--) {
+				const s32 r = rngRandom() % (k + 1);
+				const s32 tmp = buckets[t][k];
+
+				buckets[t][k] = buckets[t][r];
+				buckets[t][r] = tmp;
+			}
+
+			if (bucketcount[t] > 0) {
+				order[presentcount++] = t;
+			}
+		}
+
+		i = 0;
+
+		{
+			s32 lastteam = -1;
+
+			while (i < g_MpNumChrs && presentcount > 0) {
+				s32 k;
+
+				for (k = presentcount - 1; k > 0; k--) {
+					const s32 r = rngRandom() % (k + 1);
+					const s32 tmp = order[k];
+
+					order[k] = order[r];
+					order[r] = tmp;
+				}
+
+				// A cycle must not open with the team the last cycle
+				// closed on, while another team still has a player to
+				// give: swap the first such team to the front. (When
+				// only that team is left, the repeat is unavoidable.)
+				if (presentcount > 1 && order[0] == lastteam) {
+					for (k = 1; k < presentcount; k++) {
+						if (order[k] != lastteam && buckethead[order[k]] < bucketcount[order[k]]) {
+							const s32 tmp = order[0];
+
+							order[0] = order[k];
+							order[k] = tmp;
+							break;
+						}
+					}
+				}
+
+				for (k = 0; k < presentcount; k++) {
+					t = order[k];
+
+					if (buckethead[t] < bucketcount[t]) {
+						data->victims[i++] = buckets[t][buckethead[t]++];
+						lastteam = t;
+					}
+				}
+			}
+		}
+	} else {
+		while (i < g_MpNumChrs) {
+			bool isnew;
+			s32 victimplayernum = rngRandom() % g_MpNumChrs;
+
+			for (j = 0, isnew = true; j < i; j++) {
+				if (data->victims[j] == victimplayernum) {
+					isnew = false;
+					break;
+				}
+			}
+
+			if (isnew) {
+				data->victims[i] = victimplayernum;
+				i++;
+			}
+		}
+	}
+
+	osSyncPrintf("PopACapReset -> Generated %d victims for this game : Listing\n", i);
+
+	for (j = 0; j < g_MpNumChrs; j++) {
+		osSyncPrintf("PopACapReset -> Victim %d is player %d\n", j, data->victims[j]);
+	}
+
+#ifndef PLATFORM_N64
+	{
+		// The same order on the log the gates read: osSyncPrintf above
+		// never reaches a redirected log on this port.
+		char ordertext[320];
+		s32 len = sprintf(ordertext, "popacap: order");
+
+		for (j = 0; j < g_MpNumChrs; j++) {
+			const s32 chrindex = data->victims[j];
+			const s32 team = g_MpAllChrConfigPtrs[chrindex] ? g_MpAllChrConfigPtrs[chrindex]->team : 0;
+
+			len += sprintf(ordertext + len, " %d:%d", chrindex, team);
+		}
+
+		sysLogPrintf(LOG_NOTE, "%s", ordertext);
+	}
+#endif
+
+	osSyncPrintf("PopACapReset -> Done\n");
+}
+
 void pacReset(void)
 {
 	s32 i;
@@ -150,32 +306,7 @@ void pacReset(void)
 		data->survivalcounts[i] = 0;
 	}
 
-	i = 0;
-
-	while (i < g_MpNumChrs) {
-		bool isnew;
-		s32 victimplayernum = rngRandom() % g_MpNumChrs;
-
-		for (j = 0, isnew = true; j < i; j++) {
-			if (data->victims[j] == victimplayernum) {
-				isnew = false;
-				break;
-			}
-		}
-
-		if (isnew) {
-			data->victims[i] = victimplayernum;
-			i++;
-		}
-	}
-
-	osSyncPrintf("PopACapReset -> Generated %d victims for this game : Listing\n", i);
-
-	for (j = 0; j < g_MpNumChrs; j++) {
-		osSyncPrintf("PopACapReset -> Victim %d is player %d\n", j, data->victims[j]);
-	}
-
-	osSyncPrintf("PopACapReset -> Done\n");
+	pacGenerateVictims();
 }
 
 void pacInit(void)
@@ -212,6 +343,12 @@ void pacApplyNextVictim(void)
 	s32 vplayernum;
 	char text[64];
 	s32 i;
+
+	// The first victim of the match, teams on: rebuild the order now that
+	// every config is registered (see pacGenerateVictims).
+	if (data->victimindex == -1 && (g_MpSetup.options & MPOPTION_TEAMSENABLED)) {
+		pacGenerateVictims();
+	}
 
 	data->victimindex++;
 

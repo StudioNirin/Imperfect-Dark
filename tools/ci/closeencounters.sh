@@ -24,7 +24,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_CLOSEENCOUNTERS *9' "$SRC/include/constants.h" || fail 'missing scenario id 9'
-grep -q '#define NUM_MPSCENARIOS *12' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *15' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/closeencounters.inc' "$SRC/game/mplayer/scenarios.c" || fail 'closeencounters.inc not included'
 grep -q 'closeEncountersInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_CLOSEENCOUNTERS,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'
@@ -139,7 +139,7 @@ grep -q 'tickmode != TICKMODE_MPSWIRL' "$INC" || fail 'countdown not held during
 grep -q '&& !closeEncountersCountdownActive()' "$SRC/game/player.c" || fail 'human seats not frozen during countdown'
 grep -q '|| closeEncountersCountdownActive()' "$SRC/game/bot.c" || fail 'simulant strafe not frozen during countdown'
 [ "$(grep -c '&& !closeEncountersCountdownActive()' "$SRC/game/bot.c")" -ge 1 ] || fail 'simulant attacks not gated during countdown'
-grep -q 'if (closeEncountersCountdownActive()) {' "$SRC/game/chraction.c" || fail 'simulant walk not frozen during countdown'
+grep -q 'closeEncountersCountdownActive() || counterStrikeCountdownActive()' "$SRC/game/chraction.c" || fail 'simulant walk not frozen during countdown'
 grep -q 'bool closeEncountersCountdownActive(void);' "$SRC/include/game/mplayer/scenarios.h" || fail 'countdown helper not declared'
 # Round 12: both roles are teams - survivor sims must not shoot each other
 # either (the same chrCompareTeams blindness as the round-10 huddle).

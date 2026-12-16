@@ -400,6 +400,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 		pacHandleDeath(aplayernum, vplayernum);
 	}
 
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_VIP && !NET_CLIENT) { // netplay: a client's VIP state is the host's block
+		vipHandleDeath(aplayernum, vplayernum);
+	}
+
 #ifndef PLATFORM_N64
 	killfeedRecord(aplayernum, vplayernum); // the kill feed's line (drawing only)
 #endif
@@ -443,6 +447,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME && !NET_CLIENT) {
 			gungameHandleSuicide(vplayernum);
+		}
+
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE && !NET_CLIENT) {
+			counterStrikeHandleDeath(aplayernum, vplayernum);
 		}
 #endif
 
@@ -500,6 +508,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS && !NET_CLIENT) {
 			dodgeThisHandleKill(aplayernum, vplayernum);
+		}
+
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE && !NET_CLIENT) {
+			counterStrikeHandleDeath(aplayernum, vplayernum);
 		}
 #endif
 

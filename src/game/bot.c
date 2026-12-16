@@ -714,9 +714,10 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 
 		// Loadout in any other mode: simulants get the same two guns as the
 		// players, with a full magazine, and normal pickups still apply.
-		if (g_Vars.normmplayerisrunning && modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
+		if (g_Vars.normmplayerisrunning && (modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
+				|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE)
 				&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS
-			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
+				&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS) {
 			const s32 weapon1 = mpLoadoutWeaponNum(0);
 			const s32 weapon2 = mpLoadoutWeaponNum(1);
 
@@ -858,7 +859,42 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 			chr->maxdamage = 4.0f;
 		}
 
-		const s32 spawnweapon = modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1;
+		// VIP: a simulant that just became (or already is) its team's VIP
+		// spawns with the slot-1 gun, full ammunition and a standard
+		// shield bar. The generic spawn weapon below is skipped for it.
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_VIP) {
+			const bool becamevip = vipAssignIfVacant(mpPlayerGetIndex(chr), chr);
+
+			if (becamevip || vipIsVipChr(chr)) {
+				const s32 weapon = vipWeapon();
+
+				botinvGiveSingleWeapon(chr, weapon);
+				{
+					const struct weapon *def = weaponFindById(weapon);
+					s32 pool;
+
+					for (pool = 0; def && pool < ARRAYCOUNT(def->ammos); pool++) {
+						if (def->ammos[pool]) {
+							botactGiveAmmoByType(aibot, def->ammos[pool]->type,
+									bgunGetAmmoCapacityForWeapon(weapon, pool));
+						}
+					}
+				}
+				botinvSwitchToWeapon(chr, weapon, FUNC_PRIMARY);
+				chrSetShield(chr, 8);
+#ifndef PLATFORM_N64
+				if (g_BotWeaponTrace) {
+					sysLogPrintf(LOG_NOTE, "bot: kit scenario %d chrnum %d weapon %d ammo %d reserve %d flags %x",
+							g_MpSetup.scenario, chr->chrnum, weapon,
+							botactGetAmmoQuantityByWeapon(aibot, weapon, FUNC_PRIMARY, true),
+							botactGetAmmoQuantityByWeapon(aibot, weapon, FUNC_PRIMARY, false), (u32) aibot->flags);
+				}
+#endif
+			}
+		}
+
+		const s32 spawnweapon = (g_MpSetup.scenario == MPSCENARIO_VIP && vipIsVipChr(chr))
+			? -1 : (modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1);
 
 		if (spawnweapon >= 0) {
 			struct mpweapon *mpweapon = &g_MpWeapons[spawnweapon];
@@ -2212,7 +2248,9 @@ void bot0f1921f8(struct chrdata *chr, f32 *move)
 			// Close Encounters: the round's countdown holds the simulants standing
 			// still exactly as the match's first seconds do (above); the
 			// attacks go quiet beside this in botTickUnpaused.
+			// CounterStrike's countdown holds them the same way.
 			|| closeEncountersCountdownActive()
+			|| counterStrikeCountdownActive()
 #endif
 			) {
 		move[0] = 0;
@@ -4911,9 +4949,10 @@ void botTickUnpaused(struct chrdata *chr)
 						// Close Encounters: the countdown's hold covers attacks as
 						// well as feet - punches and shots both wait for
 						// the fight to open (movement is held in the
-						// simulant's move function).
+						// simulant's move function). CounterStrike likewise.
 						&& !botIsRolling(chr)
 						&& !closeEncountersCountdownActive()
+						&& !counterStrikeCountdownActive()
 #endif
 						) {
 					if (aibot->ismeleeweapon) {

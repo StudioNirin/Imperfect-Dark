@@ -3487,6 +3487,8 @@ s32 langpackIsCjk(void);
 #define MPSCENARIO_GUNGAME           10
 #define MPSCENARIO_DODGETHIS         11
 #define MPSCENARIO_ATTRITION         12
+#define MPSCENARIO_COUNTERSTRIKE     13
+#define MPSCENARIO_VIP               14
 
 // Every scenario the two tables in scenarios.c hold, in neither case in menu
 // order (the menu has its own order there). Anything that asks whether a
@@ -3494,7 +3496,7 @@ s32 langpackIsCjk(void);
 // clamp - counts with this rather than naming the last id, so a new mode is
 // not a guard to remember to widen. scenarios.c asserts both tables are this
 // wide.
-#define NUM_MPSCENARIOS             13
+#define NUM_MPSCENARIOS             15
 
 #define MPSETUPMENU_ADVSETUP 1
 #define MPSETUPMENU_GENERAL  2

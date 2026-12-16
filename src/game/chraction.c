@@ -5004,6 +5004,13 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			&& aprop && !closeEncountersRoundInProgress()) {
 		return;
 	}
+
+	// CounterStrike: the same hold for its countdown and end phase - no
+	// bullet or punch lands until the round opens (the floor keeps its teeth).
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE
+			&& aprop && !counterStrikeRoundInProgress()) {
+		return;
+	}
 #endif
 
 	// Don't damage if coop and friendly fire is off (human buddy)
@@ -5162,6 +5169,9 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			&& !(g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 					&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 			&& g_MpSetup.scenario != MPSCENARIO_DODGETHIS
+			// VIP: the VIP is never disarmed - a stray disarm swing on them
+			// lands as the punch it was, damage and all.
+			&& !(g_MpSetup.scenario == MPSCENARIO_VIP && vipIsVipChr(chr))
 #endif
 			) {
 		damage = 0;
@@ -5685,6 +5695,9 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 								&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 						&& !(g_MpSetup.scenario == MPSCENARIO_DODGETHIS
 								&& weaponHost(gset->weaponnum) == WEAPON_UNARMED)
+						// VIP: the VIP keeps the gun - there is no floor copy
+						// guaranteed to take back up.
+						&& !(g_MpSetup.scenario == MPSCENARIO_VIP && vipIsVipChr(chr))
 #endif
 						) {
 					bgunDisarm(aprop);
@@ -5850,6 +5863,7 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 						&& closeEncountersIsInfected(aprop ? aprop->chr : NULL))
 				&& !(g_MpSetup.scenario == MPSCENARIO_DODGETHIS
 						&& weaponHost(gset->weaponnum) == WEAPON_UNARMED)
+				&& !(g_MpSetup.scenario == MPSCENARIO_VIP && vipIsVipChr(chr))
 #endif
 				) {
 			if (chr->aibot) {
@@ -7871,7 +7885,7 @@ bool chrGoToRoomPos(struct chrdata *chr, struct coord *pos, RoomNum *room, u32 g
 	// pad path, and the simulants' strafing and attacks are refused in
 	// bot.c). The route and the goal are left as they were, so everybody
 	// resumes the very step they were on when the fight opens.
-	if (closeEncountersCountdownActive()) {
+	if (closeEncountersCountdownActive() || counterStrikeCountdownActive()) {
 		return false;
 	}
 #endif
@@ -10505,6 +10519,11 @@ void chrTickDead(struct chrdata *chr)
 				if (attritionLivesSpent(chr)) {
 					return;
 				}
+
+				// CounterStrike: a simulant dead this round stays down too.
+				if (counterStrikeRoundSpent(chr)) {
+					return;
+				}
 #endif
 
 				botSpawn(chr, true);
@@ -10519,6 +10538,11 @@ void chrTickDead(struct chrdata *chr)
 
 				// Attrition: the same, once its team's pool is spent.
 				if (attritionLivesSpent(chr)) {
+					return;
+				}
+
+				// CounterStrike: the same, while dead this round.
+				if (counterStrikeRoundSpent(chr)) {
 					return;
 				}
 #endif

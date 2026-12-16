@@ -123,6 +123,19 @@
 // Dodge This overlays the same region: each seat's total bullets (loaded + reserve).
 #define DT_BULLETS  (OFF_BODY + 0)
 
+// CounterStrike overlays the same region: rounds won per team, round state.
+#define CST_WINS    (OFF_BODY + 0)
+#define CST_ROUND   (CST_WINS + MAX_TEAMS)
+#define CST_PHASE   (CST_ROUND + 1)
+#define CST_TIME    (CST_PHASE + 1)
+#define CST_WINNER  (CST_TIME + 2)
+// The round clock only runs in the fight; scenarios/counterstrike.inc's phase id.
+#define NETCST_PHASE_FIGHT 1
+
+// VIP overlays the same region: the VIP chr slot per team, and points per team.
+#define VIP_WHO     (OFF_BODY + 0)
+#define VIP_POINTS  (VIP_WHO + MAX_TEAMS)
+
 #define NETSCEN_TERMINALS 1 // HTM_NUM_TERMINALS (hackthatmac.inc)
 #define NETSCEN_RING      64
 #define NETSCEN_HOLDMAX   120 // ticks a block waits for its events past its tick at most
@@ -135,7 +148,8 @@
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
 		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE && ATTR_POOL + MAX_TEAMS <= NETSCEN_SIZE
-		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE) ? 1 : -1];
+		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE
+		&& CST_WINNER + 1 <= NETSCEN_SIZE && VIP_POINTS + MAX_TEAMS * 2 <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
 static u8 s_HostBlock[NETSCEN_SIZE];
@@ -550,6 +564,39 @@ static void netScenCapture(u8 *out)
 
 			out[ATTR_POOL + i] = (u8)(pool > 0 ? pool : 0);
 		}
+		break;
+	}
+	case MPSCENARIO_VIP: {
+		struct scenariodata_vip *d = &g_ScenarioData.vip;
+		s32 t;
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			const s32 chrindex = d->vip[t];
+			const s32 slot = chrindex >= 0 ? netScenSlotOf(chrindex) : -1;
+
+			out[VIP_WHO + t] = slot >= 0 ? (u8)slot : 0xff;
+			put16(out + VIP_POINTS + t * 2, (u16)d->points[t]);
+		}
+		break;
+	}
+	case MPSCENARIO_COUNTERSTRIKE: {
+		struct scenariodata_counterstrike *d = &g_ScenarioData.counterstrike;
+		s32 t;
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			out[CST_WINS + t] = d->roundswon[t];
+		}
+
+		out[CST_ROUND] = (u8)d->round;
+		out[CST_PHASE] = (u8)d->phase;
+
+		{
+			const s32 time60 = d->phase == NETCST_PHASE_FIGHT ? d->roundtime60 : d->phasetime60;
+
+			put16(out + CST_TIME, (u16)(time60 > 0 ? (time60 > 65535 ? 65535 : time60) : 0));
+		}
+
+		out[CST_WINNER] = (u8)(d->matchwinner < 0 ? 0xff : d->matchwinner);
 		break;
 	}
 	case MPSCENARIO_CLOSEENCOUNTERS: {
@@ -1357,6 +1404,51 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		}
 
 		g_AttritionNetBlockSeen = true;
+		break;
+	}
+	case MPSCENARIO_VIP: {
+		s32 t;
+
+		// Set the block-seen marker first, as Close Encounters does: the
+		// spawn helpers read the mirror from the first block on.
+		g_VipNetBlockSeen = true;
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			g_VipNetVip[t] = b[VIP_WHO + t] == 0xff ? -1 : netScenIndexOf(b[VIP_WHO + t]);
+			g_VipNetPoints[t] = get16(b + VIP_POINTS + t * 2);
+		}
+
+		break;
+	}
+	case MPSCENARIO_COUNTERSTRIKE: {
+		const bool firstblock = !g_CounterStrikeNetBlockSeen;
+		const u8 oldround = g_CounterStrikeNetRound;
+		s32 t;
+
+		g_CounterStrikeNetBlockSeen = true;
+
+		for (t = 0; t < MAX_TEAMS; t++) {
+			g_CounterStrikeNetRoundsWon[t] = b[CST_WINS + t];
+		}
+
+		g_CounterStrikeNetRound = b[CST_ROUND];
+		g_CounterStrikeNetPhase = b[CST_PHASE];
+		g_CounterStrikeNetTime60 = get16(b + CST_TIME);
+		g_CounterStrikeNetWinner = (s8)b[CST_WINNER];
+
+		// A new round: the host starts new lives for its seats; a client
+		// asks the engine for the same for its own (Close Encounters'
+		// first-block rule applies here too).
+		if (g_CounterStrikeNetRound != oldround && (firstblock || oldround != 0)) {
+			s32 p;
+
+			for (p = 0; p < PLAYERCOUNT() && p < ARRAYCOUNT(g_Vars.players); p++) {
+				if (g_Vars.players[p]) {
+					g_Vars.players[p]->dostartnewlife = true;
+				}
+			}
+		}
+
 		break;
 	}
 	case MPSCENARIO_CLOSEENCOUNTERS: {

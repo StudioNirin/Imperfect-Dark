@@ -1384,12 +1384,41 @@ static void playerSpawnWeapons(void)
 		return;
 	}
 
+	// VIP: a seat that just became (or already is) its team's VIP spawns
+	// with the slot-1 gun, full ammunition and a standard shield bar.
+	// Anyone else falls through to the ordinary spawn path below.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_VIP) {
+		struct chrdata *chr = g_Vars.currentplayer->prop ? g_Vars.currentplayer->prop->chr : NULL;
+		const bool becamevip = vipAssignIfVacant(g_Vars.currentplayernum, chr);
+
+		if (becamevip || vipSeatIsVip(g_Vars.currentplayernum)) {
+			const s32 weapon = vipWeapon();
+
+			invGiveSingleWeapon(weapon);
+			playerSpawnGiveGunAmmo(weapon, 1.0f);
+
+			g_Vars.currentplayer->spawnweaponnums[HAND_LEFT] = WEAPON_NONE;
+			g_Vars.currentplayer->spawnweaponnums[HAND_RIGHT] = weapon;
+			bgunEquipHands(weapon, WEAPON_NONE);
+
+			if (chr) {
+				chrSetShield(chr, 8);
+			}
+
+			sysLogPrintf(LOG_NOTE, "vip: spawn seat %d weapon %d", g_Vars.currentplayernum, weapon);
+			return;
+		}
+	}
+
 	// Loadout: the two configured guns go to everyone in the match - human
 	// seats on every machine and sims - as a mode default, like Fiesta. They
 	// are in the inventory together, first equipped, with a full magazine;
 	// normal pickups apply. This is outside the scenarios above so Combat and
 	// the other ordinary modes can use it too.
-	if (g_Vars.normmplayerisrunning && modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
+	// CounterStrike runs the same hand-out by scenario, whatever Start
+	// Armed is set to: slots 1-2 are the kit, 3-6 are the floor.
+	if (g_Vars.normmplayerisrunning && (modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
+			|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE)
 			&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
 		const s32 weapon1 = mpLoadoutWeaponNum(0);
 		const s32 weapon2 = mpLoadoutWeaponNum(1);
@@ -6810,6 +6839,7 @@ void playerTick(bool arg0)
 				// the pad is read as idle and a net client sends neutral
 				// commands the way it does through the opening swirl.
 				&& !closeEncountersCountdownActive()
+				&& !counterStrikeCountdownActive()
 #endif
 				) {
 			if (g_NetPass == NETPASS_PRESENT_ONLY) netPredictPresentBegin(); // netplay: a frame drawn between ticks moves nobody
@@ -8256,6 +8286,11 @@ Gfx *playerRenderHud(Gfx *gdl)
 
 						// Attrition: the same once the team's pool is spent.
 						if (attritionLivesSpent(g_Vars.currentplayer->prop->chr)) {
+							canrestart = false;
+						}
+
+						// CounterStrike: the same while dead in a round.
+						if (counterStrikeRoundSpent(g_Vars.currentplayer->prop->chr)) {
 							canrestart = false;
 						}
 #endif

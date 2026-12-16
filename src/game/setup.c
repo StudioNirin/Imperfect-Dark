@@ -774,8 +774,11 @@ static bool mpKitHandsOutGun(s32 weaponnum)
 		return weaponnum == want || weaponHost(weaponnum) == weaponHost(want);
 	}
 
+	// CounterStrike runs Loadout's kit by scenario: slots 1-2 spawn in
+	// hands, so their floor copies and crates go the same way.
 	if (modGetSpawnWeapon() != SPAWNWEAPON_LOADOUT
-			&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
+			&& g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS
+			&& g_MpSetup.scenario != MPSCENARIO_COUNTERSTRIKE) {
 		return false;
 	}
 

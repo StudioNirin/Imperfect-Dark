@@ -4779,6 +4779,25 @@ struct scenariodata_closeencounters {
 	s32 homehead[MAX_MPCHRS];
 };
 
+struct scenariodata_counterstrike {
+	s32 round;
+	s32 roundtime60;
+	s32 phase;
+	s32 phasetime60;
+	bool inited;
+	u8 roundswon[MAX_TEAMS];
+	s32 lastdeathseq;
+	s32 lastdeathteam;
+	s32 roundwinner;
+	s32 matchwinner;
+};
+
+struct scenariodata_vip {
+	/* chr index holding each team's VIP slot, -1 = vacant */
+	s16 vip[MAX_TEAMS];
+	s16 points[MAX_TEAMS];
+};
+
 struct scenariodata_gungame {
 	/* current ladder index per chr slot, bounded by the ladder's length */
 	u8 level[MAX_MPCHRS];
@@ -4795,6 +4814,8 @@ struct scenariodata {
 		struct scenariodata_ctc ctc;
 		struct scenariodata_closeencounters closeencounters;
 		struct scenariodata_gungame gungame;
+		struct scenariodata_counterstrike counterstrike;
+		struct scenariodata_vip vip;
 	};
 };
 

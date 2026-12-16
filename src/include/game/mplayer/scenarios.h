@@ -68,6 +68,42 @@ extern bool g_CloseEncountersNetBlockSeen;
 extern bool g_CloseEncountersTrace; // --close-encounters-trace: role, body and conversion log lines
 #endif
 
+// CounterStrike: rounds of one life each, best-of majority. Defined in
+// scenarios/counterstrike.inc (included into scenarios.c).
+extern s32 g_CounterStrikeRounds;
+bool counterStrikeRoundSpent(struct chrdata *chr);
+bool counterStrikeRoundInProgress(void);
+bool counterStrikeCountdownActive(void);
+s32 counterStrikeRoundsWon(s32 teamnum);
+void counterStrikeHandleDeath(s32 attackerindex, s32 victimindex);
+void counterStrikeStageReset(void);
+s32 counterStrikeMatchOver(void);
+void counterStrikeSelfTest(void);
+#ifndef PLATFORM_N64
+extern u8 g_CounterStrikeNetRoundsWon[MAX_TEAMS];
+extern u8 g_CounterStrikeNetRound;
+extern u8 g_CounterStrikeNetPhase;
+extern u16 g_CounterStrikeNetTime60;
+extern s8 g_CounterStrikeNetWinner;
+extern bool g_CounterStrikeNetBlockSeen;
+#endif
+
+// VIP: one protected player per team, points for killing the enemy VIP.
+// Defined in scenarios/vip.inc (included into scenarios.c).
+s32 vipWeapon(void);
+bool vipSeatIsVip(s32 chrindex);
+bool vipIsVipChr(struct chrdata *chr);
+bool vipAssignIfVacant(s32 chrindex, struct chrdata *chr);
+void vipHandleDeath(s32 attackerindex, s32 victimindex);
+void vipStageReset(void);
+void vipSelfTest(void);
+s32 vipPoints(s32 teamnum);
+#ifndef PLATFORM_N64
+extern s16 g_VipNetVip[MAX_TEAMS];
+extern u16 g_VipNetPoints[MAX_TEAMS];
+extern bool g_VipNetBlockSeen;
+#endif
+
 // Gun Game: the ladder every seat climbs, per-seat progress and the win.
 // Defined in scenarios/gungame.inc (included into scenarios.c).
 s32 gungameWeaponAt(s32 level);

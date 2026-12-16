@@ -324,6 +324,8 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/instagib.inc"
 #include "scenarios/lastmanstanding.inc"
 #include "scenarios/attrition.inc"
+#include "scenarios/counterstrike.inc"
+#include "scenarios/vip.inc"
 #include "scenarios/plasmaTag.inc"
 #include "scenarios/closeencounters.inc"
 #include "scenarios/gungame.inc"
@@ -537,6 +539,44 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		attritionReadSave,
 		attritionWriteSave,
+	}, {
+		&g_CounterStrikeOptionsMenuDialog,
+		counterStrikeInit,
+		NULL,
+		NULL,
+		counterStrikeTick,
+		NULL,
+		counterStrikeRenderHud,
+		counterStrikeCalculatePlayerScore,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		counterStrikeReadSave,
+		counterStrikeWriteSave,
+	}, {
+		&g_VipOptionsMenuDialog,
+		vipInit,
+		NULL,
+		NULL,
+		vipTick,
+		NULL,
+		vipRenderHud,
+		vipCalculatePlayerScore,
+		NULL,
+		vipRadarChr,
+		vipHighlightProp,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
 	},
 };
 
@@ -555,6 +595,8 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, false }, // "Gun Game", "Gun Game" - patched by gungameInitNames()
 	{ 0, 0, 0, false }, // "Dodge This", "Dodge This" - patched by dodgethisInitNames()
 	{ 0, 0, 0, true }, // "Attrition", "Attrition" - patched by attritionInitNames()
+	{ 0, 0, 0, true }, // "CounterStrike", "CounterStrike" - patched by counterStrikeInitNames()
+	{ 0, 0, 0, true }, // "VIP", "VIP" - patched by vipInitNames()
 };
 
 // Both tables are indexed by scenario id, so a row added to one and not the
@@ -604,6 +646,34 @@ static void attritionInitNames(void)
 
 	g_MpScenarioOverviews[MPSCENARIO_ATTRITION].name = langAddPortText("Attrition\n");
 	g_MpScenarioOverviews[MPSCENARIO_ATTRITION].shortname = langAddPortText("Attrition\n");
+}
+
+/**
+ * Patch the CounterStrike names with port text IDs. Called with the other
+ * fork modes' names before the scenario menu reads them.
+ */
+static void counterStrikeInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_COUNTERSTRIKE].name = langAddPortText("CounterStrike\n");
+	g_MpScenarioOverviews[MPSCENARIO_COUNTERSTRIKE].shortname = langAddPortText("CounterStrike\n");
+}
+
+/**
+ * Patch the VIP names with port text IDs. Called with the other fork
+ * modes' names before the scenario menu reads them.
+ */
+static void vipInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_VIP].name = langAddPortText("VIP\n");
+	g_MpScenarioOverviews[MPSCENARIO_VIP].shortname = langAddPortText("VIP\n");
 }
 
 /**
@@ -683,6 +753,8 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_KINGOFTHEHILL,
 	MPSCENARIO_CAPTURETHECASE,
 	MPSCENARIO_ATTRITION,
+	MPSCENARIO_COUNTERSTRIKE,
+	MPSCENARIO_VIP,
 };
 
 /**
@@ -748,6 +820,8 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 	instaInitNames();
 	lmsInitNames();
 	attritionInitNames();
+	counterStrikeInitNames();
+	vipInitNames();
 	plasmaTagInitNames();
 	closeEncountersInitNames();
 	gungameInitNames();
@@ -1340,6 +1414,14 @@ void scenarioReset(void)
 	case MPSCENARIO_DODGETHIS:
 		// Same stage-load race: the net mirror starts fresh with the stage.
 		dodgeThisStageReset();
+		break;
+	case MPSCENARIO_COUNTERSTRIKE:
+		// Same stage-load race: round state starts fresh with the stage.
+		counterStrikeStageReset();
+		break;
+	case MPSCENARIO_VIP:
+		// Same stage-load race: VIP slots start fresh with the stage.
+		vipStageReset();
 		break;
 	case MPSCENARIO_CAPTURETHECASE:
 		for (i = 0; i < ARRAYCOUNT(g_ScenarioData.ctc.spawnpadsperteam); i++) {

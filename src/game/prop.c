@@ -2320,7 +2320,8 @@ void propExecuteTickOperation(struct prop *prop, s32 op)
 			// fight and the floor guns are a rare change of pace.
 			struct defaultobj *obj = prop->obj;
 
-			prop->timetoregen = modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT ? TICKS(4800) : TICKS(1200);
+			prop->timetoregen = (modGetSpawnWeapon() == SPAWNWEAPON_LOADOUT
+					|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE) ? TICKS(4800) : TICKS(1200);
 
 			obj->damage = 0;
 			obj->hidden |= OBJHFLAG_GONE;

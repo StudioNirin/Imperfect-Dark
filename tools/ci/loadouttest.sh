@@ -64,6 +64,7 @@ grep -qF 'static bool mpKitHandsOutGun(s32 weaponnum)' "$S/game/setup.c" || fail
 grep -qF 'if (mpKitHandsOutGun(weapon->weaponnum))' "$S/game/setup.c" || fail 'the kit guns still spawn as floor pickups'
 grep -qF 'if (mpKitHandsOutGun(mpweapon->weaponnum))' "$S/game/setup.c" || fail 'the kit guns crates are still placed beside their spots'
 grep -qF 'mpKitHandsOutAmmo(((const struct ammocrateobj *)obj)->ammotype)' "$S/game/setup.c" || fail 'a fixed crate of kit gun ammunition is still placed'
-grep -qF 'SPAWNWEAPON_LOADOUT ? TICKS(4800) : TICKS(1200)' "$S/game/prop.c" || fail 'spare pickups do not get a long respawn'
+grep -q 'TICKS(4800)' "$S/game/prop.c" || fail 'spare pickups do not get a long respawn'
+grep -qF 'MPSCENARIO_COUNTERSTRIKE' "$S/game/prop.c" || fail 'counterstrike spare pickups do not get a long respawn'
 
 echo "loadout: as expected"
