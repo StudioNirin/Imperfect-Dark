@@ -32,6 +32,13 @@ on:
       - 'deploy/**'
   workflow_dispatch:
 
+# One run at a time, in push order: the rolling tags are moved by every
+# branch run, and two runs finishing out of order once put a stale
+# manifest back over a newer one (nx-132 over nx-139, 2026-12-16).
+concurrency:
+  group: imperfect-dark-ci
+  cancel-in-progress: false
+
 env:
   # CMakeLists.txt puts `git rev-parse --abbrev-ref HEAD` on the title screen as
   # "Perfect Dark (<branch>)". actions/checkout leaves a detached HEAD, which it

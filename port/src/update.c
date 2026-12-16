@@ -500,7 +500,7 @@ static void updateNewestNotes(const char *text, s32 *num, char *date, u32 datesi
 	}
 }
 
-static bool updateFetchManifestFrom(const char *base, struct updaterel *out, char *err, u32 errsize);
+static bool updateFetchManifestFrom(const char *base, struct updaterel *out, char *err, u32 errsize, s32 timeout);
 
 /**
  * The other channel's manifest and the newest number in its notes. Failure is
@@ -510,7 +510,9 @@ static void updateFetchChannel(s32 channel)
 {
 	struct updaterel rel;
 	char err[160] = { 0 };
-	bool ok = updateFetchManifestFrom(updateBaseUrlFor(channel), &rel, err, sizeof(err));
+	// Informational only (the switch rows): a stalled other channel is
+	// "not found", never worth holding the page up for.
+	bool ok = updateFetchManifestFrom(updateBaseUrlFor(channel), &rel, err, sizeof(err), 10);
 
 	if (ok) {
 		struct ghostnetbuf buf = { NULL, 0, NULL, 0 };
@@ -523,6 +525,7 @@ static void updateFetchChannel(s32 channel)
 		memset(&req, 0, sizeof(req));
 		req.url = url;
 		req.redirect = true;
+		req.timeout = 10;
 		req.cancel = &g_Cancel;
 		buf.maxlen = UPDATE_NOTESMAXBYTES;
 
@@ -552,7 +555,7 @@ static bool updateFetchManifest(char *err, u32 errsize)
 {
 	struct updaterel rel;
 
-	if (!updateFetchManifestFrom(updateBaseUrl(), &rel, err, errsize)) {
+	if (!updateFetchManifestFrom(updateBaseUrl(), &rel, err, errsize, 0)) {
 		return false;
 	}
 
@@ -570,7 +573,7 @@ static bool updateFetchManifest(char *err, u32 errsize)
 	return true;
 }
 
-static bool updateFetchManifestFrom(const char *base, struct updaterel *out, char *err, u32 errsize)
+static bool updateFetchManifestFrom(const char *base, struct updaterel *out, char *err, u32 errsize, s32 timeout)
 {
 	struct ghostnetbuf buf = { NULL, 0, NULL };
 	struct ghostnetreq req;
@@ -583,6 +586,7 @@ static bool updateFetchManifestFrom(const char *base, struct updaterel *out, cha
 	memset(&req, 0, sizeof(req));
 	req.url = url;
 	req.redirect = true;
+	req.timeout = timeout;
 	req.cancel = &g_Cancel;
 
 	if (!ghostnetSend(&req, &buf, &status, err, errsize)) {
@@ -1167,18 +1171,6 @@ static int updateWorker(void *arg)
 		quiet = g_Quiet;
 		SDL_UnlockMutex(g_Lock);
 
-		// The other channels only for a player on the page: the startup
-		// check has no use for them and makes as few requests as it can.
-		if (!quiet) {
-			s32 ci;
-
-			for (ci = 0; ci < UPDATE_NUM_CHANNELS; ci++) {
-				if (ci != updateThisChannel()) {
-					updateFetchChannel(ci);
-				}
-			}
-		}
-
 		if (!fetched) {
 			SDL_LockMutex(g_Lock);
 			quiet = g_Quiet;
@@ -1214,7 +1206,24 @@ static int updateWorker(void *arg)
 		} else {
 			updateSetResult(UPDATE_CURRENT, strcmp(VERSION_CHANNEL, "stable") == 0
 					? "This is the latest release."
+					: strcmp(VERSION_CHANNEL, "dev-test") == 0
+					? "This is the latest dev-test build."
 					: "This is the latest dev build.");
+		}
+
+		// The other channels only for a player on the page: the startup
+		// check has no use for them and makes as few requests as it can.
+		// Fetched after this channel's result is published, so a slow or
+		// stalled other channel (each fetch has its own short timeout)
+		// never holds the answer up: the page shows it as the rows land.
+		if (!quiet) {
+			s32 ci;
+
+			for (ci = 0; ci < UPDATE_NUM_CHANNELS; ci++) {
+				if (ci != updateThisChannel()) {
+					updateFetchChannel(ci);
+				}
+			}
 		}
 	} else if (job == UPDATE_JOB_SWITCH) {
 		s32 target;
