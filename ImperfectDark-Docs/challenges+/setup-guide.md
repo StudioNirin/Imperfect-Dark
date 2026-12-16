@@ -145,9 +145,12 @@ one comma-separated cell in 1p/2p/3p/4p order.
 ```
 
 `MPBODY_BUILTIN_SKEDAR` is the bundled PD Plus Skedar body, the one Close
-Encounters' infected wear. It carries its own head, so the Head column is
-ignored for sims in that body. Without the bundled character content the slot
-is the stock Pelagic Guard.
+Encounters' infected wear. It is a sentinel, not a slot: the Skedar is
+appended to the body list after Agent 4 (its place moves with what else is
+listed), and the preset resolves to it when the config is applied. It
+carries its own head, so the Head column is ignored for sims in that body.
+Without the bundled character content those sims take the stock Pelagic
+Guard.
 
 ### Behaviour types (Type column)
 

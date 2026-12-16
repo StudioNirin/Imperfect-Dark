@@ -2568,6 +2568,19 @@ has not been captured headlessly (the user's own in-game run confirms the
 fix). Swapping a mod from the Perfect Menu may need a restart to restore
 the built-in rows, because `modTablesSnapshot()` runs before this import.
 
+Unswapped again (2026-12-16): the patch's rows 55/56 made Pelagic Guard a
+Skedar and the Maian Soldier Dr Caroll in every match, so FistSim and
+GunslingerSim (Pelagic Guard by profile default) and Challenge 28's sims
+spawned as Skedars nobody set. `modBuiltinInit` now restores the stock
+rows after the import and keeps the patch's rows; `gebeanPoolRefresh`
+appends them after Agent 4 (trimming 132/112 off the tail on its next
+pass, so the stock-count check still passes) and presets name the Skedar
+by the `MPBODY_BUILTIN_SKEDAR` sentinel, resolved in `mpPresetBodySlot`
+at preset apply (Pelagic Guard when the bundled content is absent).
+Saved setups naming GoldenEye pool bodies shift by two slots, Agent 4's
+own place is unchanged, and a saved virtual-Dr-Caroll slot (count+1)
+lands on the appended row either way.
+
 Two follow-ups from playing a build in `run/`: the dev tree keeps the exe in
 `build/` or `run/` while the assets live at the repo root, so
 `fsBuiltinModDir()` also tries `$E/../assets/pdplus` and `./../assets/pdplus`.
