@@ -1383,7 +1383,7 @@ const char *const g_MpPlusChallengeMusicFiles[30] = {
 	NULL,
 	"Doom's Gate.mp3",
 	NULL,
-	NULL,
+	"Bond - Golden Gun.mp3",
 	"SW - Duel Fates Piano.mp3",
 	"Halo - Reach Overture.mp3",
 	NULL,
