@@ -487,9 +487,14 @@ void mpTrackFiltersInit(void)
 
 /* ---- applying -------------------------------------------------------------- */
 
-s32 mpTrackFiltersApply(s32 index)
+/**
+ * Keys into the pool's bits, clearing every other unlocked row - the one
+ * place a selection by identity becomes this machine's bits, shared by a
+ * group's Apply (which then remembers them) and the wire's host selection
+ * (which must not: a client's own remembered pool is its own).
+ */
+static s32 applyPoolKeys(const char keys[][MPTRACKKEY_SIZE], s32 numkeys, const char *what)
 {
-	const struct mptrackfilterentry *entry = mpTrackFiltersGet(index);
 	char rowkeys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
 	s32 unlocked = 0;
 	s32 row;
@@ -497,8 +502,8 @@ s32 mpTrackFiltersApply(s32 index)
 	s32 missing = 0;
 	s32 k;
 
-	if (!entry) {
-		return 0;
+	if (!keys || numkeys < 0) {
+		numkeys = 0;
 	}
 
 	for (row = 0; row < mpGetNumTracks(); row++) {
@@ -516,7 +521,7 @@ s32 mpTrackFiltersApply(s32 index)
 			continue;
 		}
 		slot = mpGetTrackSlotIndex(row);
-		if (keysContain(entry->keys, entry->numkeys, rowkeys[slot])) {
+		if (keysContain(keys, numkeys, rowkeys[slot])) {
 			mpSetMultiTrackSlotEnabled(slot, 1);
 			set++;
 		} else {
@@ -524,12 +529,12 @@ s32 mpTrackFiltersApply(s32 index)
 		}
 	}
 
-	for (k = 0; k < entry->numkeys; k++) {
+	for (k = 0; k < numkeys; k++) {
 		s32 found = 0;
 		s32 u;
 
 		for (u = 0; u < unlocked; u++) {
-			if (strcmp(rowkeys[u], entry->keys[k]) == 0) {
+			if (strcmp(rowkeys[u], keys[k]) == 0) {
 				found = 1;
 				break;
 			}
@@ -540,12 +545,70 @@ s32 mpTrackFiltersApply(s32 index)
 	}
 
 	if (missing > 0) {
-		sysLogPrintf(LOG_NOTE, "mptrackfilters: group `%s` names %d tune(s) this list does not have; %d row(s) selected",
-				entry->name, missing, set);
+		sysLogPrintf(LOG_NOTE, "mptrackfilters: %s names %d tune(s) this list does not have; %d row(s) selected",
+				what, missing, set);
 	}
 
+	return set;
+}
+
+s32 mpTrackFiltersApply(s32 index)
+{
+	const struct mptrackfilterentry *entry = mpTrackFiltersGet(index);
+	char what[MPSETUP_MAXNAME + 16];
+	s32 set;
+
+	if (!entry) {
+		return 0;
+	}
+
+	snprintf(what, sizeof(what), "group `%s`", entry->name);
+	set = applyPoolKeys(entry->keys, entry->numkeys, what);
 	mpTrackPoolSaveCurrent();
 	return set;
+}
+
+void mpTrackKeyOfRow(s32 row, char *out, u32 outsize)
+{
+	if (out && outsize > 0) {
+		out[0] = '\0';
+	}
+
+	if (!out || row < 0 || row >= mpGetNumTracks()) {
+		return;
+	}
+
+	trackKey(row, out, outsize);
+}
+
+void mpTrackPoolKeys(char keys[][MPTRACKKEY_SIZE], s32 *numkeys)
+{
+	currentKeys(keys, numkeys);
+}
+
+s32 mpTrackRowByKey(const char *key)
+{
+	s32 row;
+
+	if (!key) {
+		return -1;
+	}
+
+	for (row = 0; row < mpGetNumTracks(); row++) {
+		char rowkey[MPTRACKKEY_SIZE];
+
+		trackKey(row, rowkey, sizeof(rowkey));
+		if (strcmp(rowkey, key) == 0) {
+			return row;
+		}
+	}
+
+	return -1;
+}
+
+s32 mpTrackApplyPoolKeys(const char keys[][MPTRACKKEY_SIZE], s32 numkeys, const char *what)
+{
+	return applyPoolKeys(keys, numkeys, what ? what : "the given selection");
 }
 
 bool mpTrackFiltersIsCurrent(s32 index)
@@ -688,6 +751,27 @@ void mpTrackFiltersSelfTest(void)
 			mpTrackPoolSaveCurrent();
 			disableAllRows();
 			testCheck("the pool file reads back", loadPoolFile() == 1 && mpTrackFiltersIsCurrent(at));
+
+			// the wire round trip (netrules.c RULES): the pool as keys, then
+			// back into the bits with no group named - a host's selection
+			// arriving on a client whose rows are its own
+			{
+				char netkeys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
+				s32 netnum = 0;
+				s32 netset;
+
+				mpTrackPoolKeys(netkeys, &netnum);
+				disableAllRows();
+				setRowEnabled(rowAtSlot(5), 1);
+				netset = mpTrackApplyPoolKeys(netkeys, netnum, "the host's music selection");
+				testCheck("the wire selection reads back as keys", netnum == 4);
+				testCheck("applying wire keys reselects the pool and clears the rest",
+						netset == 4 && mpTrackFiltersIsCurrent(at) && !rowEnabled(rowAtSlot(5)));
+				testCheck("a key resolves to its tune's row here",
+						mpTrackRowByKey(netkeys[0]) == rowAtSlot(0));
+				testCheck("an unknown key has no row here",
+						mpTrackRowByKey("F:no-such-tune.mp3") < 0);
+			}
 
 			// overwrite goes through Update
 			disableAllRows();

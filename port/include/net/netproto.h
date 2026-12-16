@@ -307,7 +307,11 @@
 //    bytes after it move again - and its Combat Simulator row appends one bit
 //    to RULES' randomfilters, whose width a peer reads first. Same refusal
 //    for older peers.
-#define NET_PROTOCOL_VERSION 52
+// 53 (the host's soundtrack): RULES ends with the host's music selection -
+//    Multiple Tunes or one current tune - written as tune identities
+//    (mptrackfilters.h's keys), which a client resolves against its own
+//    track list and plays for the match. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 53
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2

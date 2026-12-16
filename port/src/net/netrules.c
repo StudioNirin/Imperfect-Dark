@@ -25,6 +25,7 @@
 #include "net/net.h"
 #include "netint.h"
 #include "mpweaponsets.h"
+#include "mptrackfilters.h"
 
 /**
  * The match's rules (CLAUDE-notes/netplay.md): the host's match state and its
@@ -206,6 +207,15 @@ struct netrulesmsg {
 	u8 endless;
 	s32 maxexplosions;
 	u32 cheats[2];            // protocol 28: the host's g_CheatsEnabledBank0/1
+	// protocol 53: the host's soundtrack selection, by tune identity
+	// (mptrackfilters.h): Multiple Tunes and its pool's keys, or one current
+	// tune's key (musichascurrent 0 is Random). A row number would name a
+	// different tune on a client whose track list differs.
+	u8 musicmulti;
+	u8 musichascurrent;
+	char musiccurrent[MPTRACKKEY_SIZE];
+	u8 nmusickeys;
+	char musickeys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
 	struct netcooprules coop; // protocol 12: a mission (CLAUDE-notes/netplay.md)
 	struct netcontentneed content; // protocol 13: the host's mod and ROM hack mode (netcontent.c)
 	struct netkeyvalue keys[NET_MAXKEYS];
@@ -242,6 +252,10 @@ struct netrulessaved {
 	s32 maxexplosions;
 	u8 locktype;
 	u8 challengemode; // protocol 39: this machine's mode before a challenge match
+	u8 musicmulti;    // protocol 53: this machine's own soundtrack selection,
+	s8 musictracknum; //   saved because a match (or a room this machine hosts)
+	u8 musicpool[MP_MAX_TRACKS]; // plays the host's by, per unlocked slot;
+	s32 nmusicpool;   //   restored with the rest, pool file untouched
 	struct missionconfig mission; // a client's own mission settings (co-op)
 	s32 difficulty;
 	s32 coopradaron;
@@ -1178,6 +1192,35 @@ void netRulesWrite(struct netbuf *b, u32 matchid)
 	netRulesTestCheats();
 	netBufWriteU32(b, g_CheatsEnabledBank0);
 	netBufWriteU32(b, g_CheatsEnabledBank1);
+
+	// (protocol 53) the host's soundtrack: Multiple Tunes with its pool by
+	// tune identity, or the one tune it picked (Random when it has none).
+	// The keys resolve on the client against its own list - a file tune by
+	// filename, a stock tune by sequence - so no row number crosses.
+	{
+		char keys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
+		char current[MPTRACKKEY_SIZE];
+		s32 numkeys = 0;
+		s32 hascurrent = 0;
+
+		current[0] = '\0';
+
+		if (mpGetUsingMultipleTunes()) {
+			mpTrackPoolKeys(keys, &numkeys);
+		} else if (g_BossFile.tracknum >= 0 && g_BossFile.tracknum < mpGetNumTracks()) {
+			hascurrent = 1;
+			mpTrackKeyOfRow(g_BossFile.tracknum, current, sizeof(current));
+		}
+
+		netBufWriteU8(b, (u8)(mpGetUsingMultipleTunes() != 0));
+		netBufWriteU8(b, (u8)hascurrent);
+		netWriteStr(b, current, MPTRACKKEY_SIZE - 1);
+		netBufWriteU8(b, (u8)(numkeys > MP_MAX_TRACKS ? MP_MAX_TRACKS : numkeys));
+
+		for (i = 0; i < numkeys && i < MP_MAX_TRACKS; i++) {
+			netWriteStr(b, keys[i], MPTRACKKEY_SIZE - 1);
+		}
+	}
 }
 
 s32 netRulesRead(struct netbuf *b)
@@ -1321,6 +1364,23 @@ s32 netRulesRead(struct netbuf *b)
 	s_NetRules.cheats[0] = netBufReadU32(b);
 	s_NetRules.cheats[1] = netBufReadU32(b);
 
+	// (protocol 53) the host's soundtrack, by tune identity. The keys are
+	// never drawn, only matched against this machine's own - so no
+	// printable pass, which would corrupt a filename's high bytes and
+	// then fail to match the copy this machine computes for the same tune.
+	s_NetRules.musicmulti = netBufReadU8(b) ? 1 : 0;
+	s_NetRules.musichascurrent = netBufReadU8(b) ? 1 : 0;
+	netBufReadString(b, s_NetRules.musiccurrent, sizeof(s_NetRules.musiccurrent));
+	s_NetRules.nmusickeys = netBufReadU8(b);
+
+	if (s_NetRules.nmusickeys > MP_MAX_TRACKS) {
+		b->error = 1;
+	}
+
+	for (i = 0; i < s_NetRules.nmusickeys && netBufOk(b); i++) {
+		netBufReadString(b, s_NetRules.musickeys[i], sizeof(s_NetRules.musickeys[i]));
+	}
+
 	if (s_NetRules.scenario >= NUM_MPSCENARIOS || s_NetRules.timelimit > 60 || s_NetRules.scorelimit > 100
 			|| (s_NetRules.challengeon && s_NetRules.challengeindex >= (u16) ARRAYCOUNT(g_MpChallenges))
 			|| (s_NetRules.challengeon && s_NetRules.challengemode > 1)) {
@@ -1448,6 +1508,13 @@ static void netRulesSaveInto(struct netrulessaved *out)
 	out->maxexplosions = g_MaxExplosionsSetting;
 	out->locktype = g_BossFile.locktype;
 	out->challengemode = (u8) g_ChallengeMode;
+	out->musicmulti = mpGetUsingMultipleTunes() ? 1 : 0;
+	out->musictracknum = g_BossFile.tracknum;
+	out->nmusicpool = mpGetNumUnlockedTracks();
+
+	for (s32 i = 0; i < out->nmusicpool && i < MP_MAX_TRACKS; i++) {
+		out->musicpool[i] = mpIsMultiTrackSlotEnabled(i) ? 1 : 0;
+	}
 	out->lockinfo = g_MpLockInfo;
 	out->mission = g_MissionConfig;
 	out->difficulty = lvGetDifficulty();
@@ -1498,6 +1565,47 @@ static void netRulesPut(const struct netrulesmsg *rules, s32 coop);
 struct mpplayerconfig *netRulesOwnPlayer(void)
 {
 	return s_NetSaved.client ? &s_NetSaved.players[0] : NULL;
+}
+
+/**
+ * Protocol 53: the host's soundtrack over this machine's own for the match
+ * - its Multiple Tunes pool, or its one tune, resolved by identity against
+ * this machine's list (a tune this machine lacks, or has locked, falls
+ * back to Random, the challenge pin's own fallback). The bits are set
+ * without remembering them: netRulesRestoreFrom puts this machine's
+ * selection back after the match, and its pool file is never written.
+ * Reapplied after a mod swap (netSessionModSwapped) against the swapped
+ * table, which is the point of sending identities rather than rows.
+ */
+static void netRulesApplyMusic(const struct netrulesmsg *rules)
+{
+	if (rules->musicmulti) {
+		s32 set = mpTrackApplyPoolKeys(rules->musickeys, rules->nmusickeys, "the host's music selection");
+
+		mpSetUsingMultipleTunes(true);
+		sysLogPrintf(LOG_NOTE, "net: rules: the host's music: Multiple Tunes, %d tune(s) selected here of %d the host named",
+				set, rules->nmusickeys);
+		return;
+	}
+
+	mpSetUsingMultipleTunes(false);
+
+	if (rules->musichascurrent) {
+		s32 row = mpTrackRowByKey(rules->musiccurrent);
+
+		if (row >= 0 && mpIsTrackUnlocked(row)) {
+			g_BossFile.tracknum = (s8)row;
+			sysLogPrintf(LOG_NOTE, "net: rules: the host's music: %s", rules->musiccurrent);
+			return;
+		}
+
+		sysLogPrintf(LOG_NOTE, "net: rules: the host's music `%s` is not on this machine; Random here",
+				rules->musiccurrent);
+	} else {
+		sysLogPrintf(LOG_NOTE, "net: rules: the host's music: Random");
+	}
+
+	g_BossFile.tracknum = -1;
 }
 
 /**
@@ -1660,6 +1768,12 @@ static void netRulesPut(const struct netrulesmsg *rules, s32 coop)
 	memcpy(g_MpFeaturesUnlocked, rules->unlocked, sizeof(rules->unlocked));
 	g_ModUnlocks = rules->modunlocks;
 	g_MpEndlessMatch = rules->endless;
+
+	// protocol 53: the host's soundtrack. A mission plays its stage's own
+	// tracks, so a co-op match leaves this machine's selection alone.
+	if (!rules->coop.on) {
+		netRulesApplyMusic(rules);
+	}
 
 	// puppet explosions must fit as many as the host makes
 	if (rules->maxexplosions > g_MaxExplosionsSetting) {
@@ -1824,6 +1938,12 @@ static void netRulesRestoreFrom(const struct netrulessaved *saved)
 	g_MaxExplosionsSetting = saved->maxexplosions;
 	g_BossFile.locktype = saved->locktype;
 	g_ChallengeMode = saved->challengemode;
+	mpSetUsingMultipleTunes(saved->musicmulti != 0);
+	g_BossFile.tracknum = saved->musictracknum;
+
+	for (i = 0; i < saved->nmusicpool && i < MP_MAX_TRACKS && i < mpGetNumUnlockedTracks(); i++) {
+		mpSetMultiTrackSlotEnabled(i, saved->musicpool[i]);
+	}
 	g_MpLockInfo = saved->lockinfo;
 	g_MpHumanSlotsHi = 0;
 	g_MissionConfig = saved->mission;

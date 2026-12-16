@@ -25,9 +25,11 @@
  * tracks' record, as the game has always kept it; identities the pool file
  * holds override it at startup for the rows it can name.
  *
- * These are a local preference, like the password-free boss file: nothing
- * here is named by a saved setup or a netplay rule, and no other player is
- * asked to have the tunes a group names.
+ * The groups themselves are a local preference, like the password-free boss
+ * file: no saved setup names one. The pool selection they apply is another
+ * matter online: a host's music choice goes to its clients in RULES by these
+ * same identities (the netplay section below), because the rows mean
+ * different tunes on different machines but an identity is the tune itself.
  */
 
 #define MPTRACKFILTER_VERSION   1
@@ -64,6 +66,24 @@ s32 mpTrackFiltersMatching(void);
 
 // Remember the pool as it stands, by tune identity, for the next start
 void mpTrackPoolSaveCurrent(void);
+
+/*
+ * The selection as the wire carries it (netrules.c's RULES, protocol 53):
+ * a host's pool, or its one current tune, written as tune keys - the
+ * identities above, which resolve against the receiving machine's own
+ * table. Applying keys sets the pool's bits for this run only: unlike a
+ * group's Apply it never writes the remembered pool file, so a client
+ * plays the host's selection for the match and keeps its own after it.
+ */
+void mpTrackKeyOfRow(s32 row, char *out, u32 outsize);
+void mpTrackPoolKeys(char keys[][MPTRACKKEY_SIZE], s32 *numkeys);
+// The row holding a key's tune in this machine's table, locked or not, or
+// -1 when this list has no such tune
+s32 mpTrackRowByKey(const char *key);
+// The given keys into the pool, clearing every other unlocked row. `what`
+// names the selection in the log when a key has no tune here ("the host's
+// music selection"). Returns rows set
+s32 mpTrackApplyPoolKeys(const char keys[][MPTRACKKEY_SIZE], s32 numkeys, const char *what);
 
 // --test-musicgroups: scratch files of our own (mpweaponfilters.c's pattern)
 void mpTrackFiltersTestFile(void);

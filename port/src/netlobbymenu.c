@@ -92,6 +92,7 @@ extern struct menudialogdef g_NetRoomMenuDialog;
 extern struct menudialogdef g_NetJoinPasswordMenuDialog;
 extern struct menudialogdef g_NetKickMenuDialog;
 extern struct menudialogdef g_NetRoomSettingsMenuDialog;
+extern struct menudialogdef g_MpSoundtrackMenuDialog;
 extern struct menudialogdef g_MpArenaMenuDialog;
 extern struct menudialogdef g_MpLimitsMenuDialog;
 extern struct menudialogdef g_MpSimulantsMenuDialog;
@@ -3640,13 +3641,26 @@ static MenuItemHandlerResult handlerSetupSimulants(s32 operation, struct menuite
 	return handlerSetupPage(operation, item, &g_MpSimulantsMenuDialog);
 }
 
+// The Combat Simulator's Soundtrack page (its Stuff menu offline): the
+// current tune or the Multiple Tunes pool, which RULES carries to the
+// clients by tune identity (protocol 53, netrules.c) and they play for
+// the match. It edits the boss file's selection, not g_MpSetup - saved
+// and restored with the room's own setup like the team names, and hashed
+// into settingsExtra() below so closing Room Setup notices a change.
+static MenuItemHandlerResult handlerSetupSoundtrack(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return handlerSetupPage(operation, item, &g_MpSoundtrackMenuDialog);
+}
+
 /*
  * The rest of the Combat Simulator's Game Setup (F3 20261009-071718): the
  * scenario's Options, Handicaps, Teams, Load and Save Settings. Every one
  * writes what RULES already carries (g_MpSetup.options, the scenario's save
  * bits, each slot's team and handicap, the sims' teams), so nothing new goes
- * on the wire. Left out: the Player pages (each player's own, set in their
- * own game) and the Soundtrack and Team Names (the Combat Simulator's Stuff,
+ * on the wire. The Soundtrack page (handlerSetupSoundtrack, above) is the
+ * exception that joined later: its selection is the boss file's, and RULES
+ * carries it since protocol 53. Left out: the Player pages (each player's
+ * own, set in their own game) and Team Names (the Combat Simulator's Stuff,
  * not its setup).
  */
 static MenuItemHandlerResult handlerSetupOptions(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -3825,6 +3839,7 @@ static MenuItemHandlerResult handlerSetupRules(s32 operation, struct menuitem *i
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, L_MPMENU_022, 0, handlerSetupTeams }, \
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, L_MPMENU_018, 0, handlerSetupLoad }, \
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, L_MPMENU_026, 0, handlerSetupSave }, \
+	{ MENUITEMTYPE_SELECTABLE, 0, 0, L_MPMENU_041, 0, handlerSetupSoundtrack }, \
 	{ MENUITEMTYPE_DROPDOWN, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Missions", 0, handlerMissionSet }, \
 	{ MENUITEMTYPE_DROPDOWN, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Mission", 0, handlerMission }, \
 	{ MENUITEMTYPE_DROPDOWN, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Difficulty", 0, handlerDifficulty }, \
@@ -5856,7 +5871,8 @@ static u32 s_SettingsExtra;
 /**
  * What the setup pages change outside g_MpSetup and the simulants: the
  * handicaps, the scenario's own option (King of the Hill's hill time, its
- * save bits) and the Room Rules (the host's SYNC settings). The host's own team goes to the room as a Change Team
+ * save bits), the Room Rules (the host's SYNC settings) and the soundtrack
+ * selection (the boss file's). The host's own team goes to the room as a Change Team
  * does, which un-readies nobody
  */
 static u32 settingsExtra(void)
@@ -5875,6 +5891,17 @@ static u32 settingsExtra(void)
 	// changed, and no RULES went out to say so.
 	for (s32 i = 0; i < NUM_MPWEAPONS; i++) {
 		h = (h ^ g_MpWeaponSetRandomFilters[i]) * 16777619u;
+	}
+
+	// The soundtrack selection, likewise: neither in g_MpSetup nor a config
+	// key, edited by its page into the boss file, carried by RULES since
+	// protocol 53. Without this a host changing it in a live room changed
+	// the match's music without the room noticing a settings change.
+	h = (h ^ (mpGetUsingMultipleTunes() ? 1u : 0u)) * 16777619u;
+	h = (h ^ (u32)(g_BossFile.tracknum + 1)) * 16777619u;
+
+	for (s32 i = 0; i < mpGetNumUnlockedTracks(); i++) {
+		h = (h ^ (mpIsMultiTrackSlotEnabled(i) ? 1u : 0u)) * 16777619u;
 	}
 
 	return h;

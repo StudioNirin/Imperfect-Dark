@@ -2559,6 +2559,22 @@ settings would remain static."
   it never launches by itself, gdb calls the pages' handlers between
   ticks, then `netLobbyLaunch(1)` and `lobbyScriptStep(2, ...)`.
 
+**The Soundtrack joined Room Setup (2026-12-16).** The row above's "Left
+out" is half undone: Room Setup gains Soundtrack (`handlerSetupSoundtrack`,
+the Combat Simulator's own page, hidden in a co-op or challenge setup like
+its neighbours), host-only as every Room Setup row is. The page edits the
+boss file's selection, so `settingsExtra()` hashes it (a change un-readies
+the room on close) and `netrulessaved` saves and restores it around a room
+or a match, like the team names. RULES carries the selection since
+protocol 53, by tune identity (`mptrackfilters.h` keys): Multiple Tunes
+with its pool's keys, or the one current tune's key, Random when neither.
+A client resolves each key against its own track list in `netRulesPut`
+(`netRulesApplyMusic`) and plays that for the match, writing nothing to
+its remembered pool; a tune it lacks or has locked falls back to Random.
+Root causes/motivation: the page was unreachable online at all, and each
+machine played its own boss-file music. A Challenges+ pin still wins in
+`mpChooseTrack`, on every machine alike.
+
 ## A host ticks every player's hands: GoldenEye's slap, knife and throw (2026-10-08)
 
 The user, hosting: "unarmed punches are incredibly rapid online", "also
