@@ -1595,6 +1595,12 @@ static void faceShade(const struct objmesh *mesh, const s32 *idx, u8 *rgb, const
  */
 static const f32 *s_TitleObjSortDepths;
 
+/** One channel of the colour fade: mix from the cube tone toward the face colour. */
+static u8 titleObjFadeMix(u32 tone, u32 col, f32 f)
+{
+	return (u8)((f32)tone + ((f32)col - (f32)tone) * f + 0.5f);
+}
+
 static int titleObjFaceDepthCmp(const void *a, const void *b)
 {
 	const s32 ia = *(const s32 *)a;
@@ -1627,6 +1633,17 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 		alpha = 255;
 	}
 
+	// Two-phase fade: the first tenth emerges from transparent in cube
+	// tone (decal pass, sorted, alpha ramping 0-255 while colours sit at
+	// the tone the cube behind them already is, so nothing pops in),
+	// then the rest is the opaque colour ramp from that tone to full
+	// colour. The phases meet at alpha 255/tone on both sides. The ramp
+	// is square-rooted: saturation rises fast at first so the grey
+	// stage does not linger.
+	const s32 decal = alpha < 26;
+	const s32 blendAlpha = decal ? alpha * 10 : 255;
+	const f32 mixF = decal ? 0.0f : sqrtf((f32)(alpha - 26) / 229.0f);
+
 	loadMeshes();
 	mesh = &s_Meshes[which == 3 ? 1 : 0];
 	if (mesh->numverts == 0) {
@@ -1639,7 +1656,7 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 	converted = gfxAllocateMatrix();
 	guMtxF2L(mtx->m, converted);
 
-	if (alpha < 255) {
+	if (decal) {
 		order = malloc((size_t)mesh->numfaces * sizeof(s32));
 		depths = malloc((size_t)mesh->numfaces * sizeof(f32));
 
@@ -1690,8 +1707,8 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 		gDPPipeSync(gdl++);
 		gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 		gDPSetRenderMode(gdl++,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
+				decal ? G_RM_AA_ZB_XLU_DECAL : G_RM_AA_ZB_OPA_SURF,
+				decal ? G_RM_AA_ZB_XLU_DECAL2 : G_RM_AA_ZB_OPA_SURF2);
 		gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);
 
 		for (s32 oi = 0; oi < mesh->numfaces; oi++) {
@@ -1747,10 +1764,10 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 					batchvtx[j].colour = (u8)(j * 4);
 					batchvtx[j].s = 0;
 					batchvtx[j].t = 0;
-					batchcol[j].r = mesh->col[gv * 3 + 0];
-					batchcol[j].g = mesh->col[gv * 3 + 1];
-					batchcol[j].b = mesh->col[gv * 3 + 2];
-					batchcol[j].a = (u8)alpha;
+					batchcol[j].r = titleObjFadeMix(38, mesh->col[gv * 3 + 0], mixF);
+					batchcol[j].g = titleObjFadeMix(52, mesh->col[gv * 3 + 1], mixF);
+					batchcol[j].b = titleObjFadeMix(84, mesh->col[gv * 3 + 2], mixF);
+					batchcol[j].a = (u8)blendAlpha;
 				}
 				gSPColor(gdl++, osVirtualToPhysical(batchcol), numlocals);
 				gSPVertex(gdl++, osVirtualToPhysical(batchvtx), numlocals, 0);
@@ -1795,10 +1812,10 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 				batchvtx[j].colour = (u8)(j * 4);
 				batchvtx[j].s = 0;
 				batchvtx[j].t = 0;
-				batchcol[j].r = mesh->col[gv * 3 + 0];
-				batchcol[j].g = mesh->col[gv * 3 + 1];
-				batchcol[j].b = mesh->col[gv * 3 + 2];
-				batchcol[j].a = (u8)alpha;
+				batchcol[j].r = titleObjFadeMix(38, mesh->col[gv * 3 + 0], mixF);
+				batchcol[j].g = titleObjFadeMix(52, mesh->col[gv * 3 + 1], mixF);
+				batchcol[j].b = titleObjFadeMix(84, mesh->col[gv * 3 + 2], mixF);
+				batchcol[j].a = (u8)blendAlpha;
 			}
 			gSPColor(gdl++, osVirtualToPhysical(batchcol), numlocals);
 			gSPVertex(gdl++, osVirtualToPhysical(batchvtx), numlocals, 0);
@@ -1820,8 +1837,8 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 	gDPPipeSync(gdl++);
 	gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 	gDPSetRenderMode(gdl++,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
+			decal ? G_RM_AA_ZB_XLU_DECAL : G_RM_AA_ZB_OPA_SURF,
+			decal ? G_RM_AA_ZB_XLU_DECAL2 : G_RM_AA_ZB_OPA_SURF2);
 	gDPSetCombineMode(gdl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
 
 	for (s32 oi = 0; oi < mesh->numfaces; oi++) {
@@ -1854,7 +1871,10 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 		faceShade(mesh, idx, rgb,
 				mesh->hasMats ? &mesh->facecol[f * 3] : NULL,
 				mesh->hasMats && mesh->facepm ? mesh->facepm[f] : 0);
-		gDPSetPrimColor(gdl++, 0, 0, rgb[0], rgb[1], rgb[2], (u8)alpha);
+		rgb[0] = titleObjFadeMix(38, rgb[0], mixF);
+		rgb[1] = titleObjFadeMix(52, rgb[1], mixF);
+		rgb[2] = titleObjFadeMix(84, rgb[2], mixF);
+		gDPSetPrimColor(gdl++, 0, 0, rgb[0], rgb[1], rgb[2], (u8)blendAlpha);
 		gSPVertex(gdl++, osVirtualToPhysical(vtx), 3, 0);
 		gSP1Triangle(gdl++, 0, 1, 2, 0);
 	}

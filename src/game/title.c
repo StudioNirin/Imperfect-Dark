@@ -1983,18 +1983,8 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 			rwdata = modelGetNodeRwData(model, node);
 			rwdata->gdl = tmpgdl = gfxAllocate(5 * sizeof(Gfx));
 
-#ifndef PLATFORM_N64
-			if (g_PdLogoTitleStep >= 1 && titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
-				// The custom lettering draws over this part from step 1
-				// on: showing the stock frontside through its fade made
-				// the mid-fade go grey and pop to full colour at the end.
-				gSPEndDisplayList(tmpgdl++);
-			} else
-#endif
-			{
-				gSPSetLights1(tmpgdl++, g_TitleLightPdLogoFront);
-				gSPBranchList(tmpgdl++, rodata->opagdl);
-			}
+			gSPSetLights1(tmpgdl++, g_TitleLightPdLogoFront);
+			gSPBranchList(tmpgdl++, rodata->opagdl);
 		}
 
 		node = modelGetPart(model->definition, MODELPART_LOGO_RIGHTSIDE);
