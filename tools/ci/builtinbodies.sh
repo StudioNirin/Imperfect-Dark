@@ -64,4 +64,25 @@ num() { echo "$line" | sed -n "s/.*$1=\(-*[0-9]*\).*/\1/p"; }
 [ "$(num gunres)" != 132 ] || fail "GunslingerSim default still resolves to the Skedar"
 [ "$(num sentinelres)" = 132 ] || fail "the preset sentinel does not resolve to the Skedar"
 
+# The same read with a mod entered whose tables are not the stock counts
+# (GE-X, when it is installed here): the pool refresh bails out of its
+# appends there, and the bundled rows must still go on the end or the
+# sentinel falls back to slot 55 - in that mod's table, a human guard
+# (Challenge 03's sims spawning as mod characters, headless).
+if [ -d "$BUILD/mods/GE-X_6a_01-19-25" ]; then
+	mkdir -p "$OUT/save-mod"
+	log=$OUT/builtinbodies-mod.log
+	( cd "$BUILD" && SDL_VIDEODRIVER=offscreen SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x0ce6,0x045e/0x028e \
+		SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 SDL_JOYSTICK_HIDAPI=0 \
+		timeout -k 5 600 gdb -q -batch -x "$ROOT/tools/ci/builtinbodies.gdb" --args "$BIN" \
+		--savedir "$OUT/save-mod" --skip-intro --no-sound --moddir "mods/GE-X_6a_01-19-25" \
+		--boot-stage 0x32 --mpsims 2 --spectate --endless --rng-seed 7 --fixed-step --exit-frame 120 ) > "$log" 2>&1
+	[ $? -eq 0 ] || { echo "mod run failed (see $log)"; exit 2; }
+	line=$(grep -a 'BUILTINBODIES pelagic=' "$log" | head -1)
+	[ -n "$line" ] || fail "no BUILTINBODIES line in the mod run (see $log)"
+	echo "$line"
+	[ "$(num skedarslot)" -ge 61 ] || fail "no appended Skedar slot under the entered mod"
+	[ "$(num sentinelres)" = 132 ] || fail "the preset sentinel falls back under the entered mod"
+fi
+
 echo "PASS builtinbodies: stock slots restored, Skedar and Dr Caroll their own"

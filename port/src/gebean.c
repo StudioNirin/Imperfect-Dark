@@ -2580,6 +2580,30 @@ void gebeanPoolRefresh(void)
 
 	if (numbodies != GEBEAN_STOCK_MPBODIES || numheads != GEBEAN_STOCK_MPHEADS) {
 		gebeanOwnRigClear();
+
+		// The bundled PD Plus bodies still go on the end (the append guards
+		// the list cap): presets name the Skedar by bodynum 132 through
+		// mpPresetBodySlot, and without its row the sentinel falls back to
+		// MPBODY_PELAGIC_GUARD - in an entered mod's table, somebody else's
+		// body entirely (a human guard in GoldenEye X's). The found check
+		// keeps a repeated pass from duplicating them when the trim above
+		// cannot take them off (a list shorter than the stock one).
+		if (modBuiltinActive()) {
+			bool found = false;
+			s32 i;
+
+			for (i = 0; i < g_MpListCounts.bodies; i++) {
+				if (g_MpBodies[i].bodynum == 132) {
+					found = true;
+					break;
+				}
+			}
+
+			if (!found) {
+				modBuiltinAppendBodies();
+			}
+		}
+
 		return;
 	}
 
