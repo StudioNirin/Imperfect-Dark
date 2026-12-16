@@ -111,6 +111,18 @@ awk '/^static const struct menubind menuBinds/,/^\};/' "$ROOT/port/src/optionsme
 	&& fail "the menu-only D-Pad Right row is back (menus read the pad's D-pad directly)"
 grep -qF 'inputDpadButtons(contpadnums[i]' "$ROOT/src/game/menu.c" \
 	|| fail "menus do not read the pad's physical D-pad"
+grep -qF 'inputPadFaceButtons(contpadnums[i]' "$ROOT/src/game/menu.c" \
+	|| fail "menus do not read the pad's physical A/B as accept/cancel"
+grep -q 'n64name' "$ROOT/port/src/optionsmenu.c" \
+	&& fail "the N64 naming scheme is back in the bind rows"
+grep -qF 'menuhandlerStickToggle' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the stick toggle rows are gone from the bind pages"
+awk '/^static const struct menubind menuBinds/,/CK_C_U/' "$ROOT/port/src/optionsmenu.c" | grep -q 'CK_C_U' \
+	|| fail "Forward is not the first bind row any more"
+grep -qF 'item - base - 2' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "bindDeviceRow lost its stick-row offset"
+awk '/^static MenuItemHandlerResult menuhandlerBindDevice/,/^}/' "$ROOT/port/src/optionsmenu.c" | grep -q 'CK_C_U' \
+	|| fail "the C-button rows are not hidden on the Controller page"
 
 # ---------------------------------------------------------------------------
 # The 2026-12-16 pad defaults and Jump's removal. The PC pad table is what a
