@@ -200,24 +200,28 @@ def parse_tier_values(value, field, path):
     return nums
 
 
-def manifest_titles(root):
-    # File-tune titles a template's Music row may name, from the manifest the
-    # game itself reads (assets/music/music.txt: filename, seconds, title).
+def manifest_tune_files(root):
+    # File tunes a template's Music row may name, by manifest title, from the
+    # manifest the game itself reads (assets/music/music.txt: filename,
+    # seconds, title). Maps each title to its filename: the generated table
+    # stores the filename, which is the same on every machine even when a
+    # machine's own manifest gives the tune a different display title, so a
+    # pinned song still finds its tune on a client whose titles drift.
     path = os.path.join(root, "assets", "music", "music.txt")
-    titles = []
+    files = {}
     if not os.path.exists(path):
-        return titles
+        return files
     for line in open(path):
         line = line.rstrip("\n")
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
         if len(parts) >= 3 and parts[2]:
-            titles.append(parts[2])
-        else:
+            files[parts[2]] = parts[0]
+        elif parts:
             base = os.path.splitext(parts[0])[0]
-            titles.append(base.replace("-", " ").replace("_", " "))
-    return titles
+            files[base.replace("-", " ").replace("_", " ")] = parts[0]
+    return files
 
 
 def parse_challenge(n):
@@ -293,8 +297,8 @@ def parse_challenge(n):
         data["music"] = -1
     elif data["music"] in TRACK_IDS:
         data["music"] = TRACK_IDS.index(data["music"])
-    elif data["music"] in manifest_titles(root):
-        data["musicfile"] = data["music"]
+    elif data["music"] in manifest_tune_files(root):
+        data["musicfile"] = manifest_tune_files(root)[data["music"]]
         data["music"] = -1
     else:
         raise ValueError(f"{path}: Music must be 'default', a MUSIC_* track id from g_MpTracks, or a file-tune title from assets/music/music.txt, got {data['music']!r}")

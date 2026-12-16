@@ -47,8 +47,10 @@ multiple-tunes pool, changing whenever a track ends. `default` keeps that.
 Any other value is a `MUSIC_*` identifier from the `g_MpTracks` table in
 `src/game/mplayer/mplayer.c` (for example `MUSIC_MAIAN_TEARS`), or the
 manifest title of a file tune in `assets/music/music.txt` (for example
-`Clubbed To Death`), resolved by name on each machine because file tunes
-join the track list per machine. Either way that song
+`Clubbed To Death`), stored as the tune's filename and resolved against
+each machine's track list because file tunes join that list per machine
+(the filename is the same everywhere even if a machine's manifest retitles
+the tune). Either way that song
 plays on every machine for the whole challenge, restarting when it ends.
 The ambient track is unaffected. If a machine does not have that track (a
 shorter track table) or it is still locked in that save, that machine falls

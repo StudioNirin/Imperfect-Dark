@@ -33,6 +33,7 @@
 #include "romdata.h"
 #include "system.h"
 #include "mod.h"
+#include "filemusic.h" // a pinned file tune is matched by its filename too
 #include "net/net.h" // netSeatIsOpen: an open seat is nobody, for grading
 // how many records the trace walks: the ROM's 44, and a mod's longer segment
 // is not read past the configs the game has
@@ -1108,9 +1109,13 @@ s32 challengePlusMusicTrack(void)
 
 	if (g_MpPlusChallengeMusicFiles[g_MpChallengeIndex]) {
 #ifndef PLATFORM_N64
-		// A file tune, named by its manifest title. File tunes join the track
-		// list per machine (assets/music/music.txt) and carry their title as
-		// their port-text name, so the title is resolved against the live
+		// A file tune, named by its filename in the generated table (the
+		// template authors it by manifest title and the importer stores the
+		// file: the filename is the same on every machine even when a
+		// machine's own manifest retitles the tune, so matching by filename
+		// keeps the pin on clients whose display titles drift; a title match
+		// is accepted too). File tunes join the track list per machine
+		// (assets/music/music.txt), so the tune is resolved against the live
 		// track table here rather than at author time. A machine without
 		// that tune falls back to the player's own selection below.
 		s32 i;
@@ -1119,15 +1124,26 @@ s32 challengePlusMusicTrack(void)
 
 		for (i = 0; i < mpGetNumUnlockedTracks(); i++) {
 			const char *name = mpGetTrackName(i);
+			const char *pin = g_MpPlusChallengeMusicFiles[g_MpChallengeIndex];
+			const s32 at = mpGetTrackNumAtSlotIndex(i);
 			size_t len = strlen(name);
+			bool match;
 
 			while (len > 0 && name[len - 1] == '\n') {
 				len--;
 			}
 
-			if (len == strlen(g_MpPlusChallengeMusicFiles[g_MpChallengeIndex])
-					&& memcmp(name, g_MpPlusChallengeMusicFiles[g_MpChallengeIndex], len) == 0) {
-				tracknum = mpGetTrackNumAtSlotIndex(i);
+			match = len == strlen(pin) && memcmp(name, pin, len) == 0;
+
+			if (!match && filemusicIsFileTrack(mpGetTrackMusicNum(i))) {
+				char filename[512];
+
+				filemusicFilename(mpGetTrackMusicNum(i), filename, sizeof(filename));
+				match = strcmp(filename, pin) == 0;
+			}
+
+			if (match) {
+				tracknum = at;
 				break;
 			}
 		}
@@ -1168,6 +1184,22 @@ s32 challengePlusMusicTrack(void)
 #endif
 		return -1;
 	}
+
+#ifndef PLATFORM_N64
+	{
+		static bool pinnedlogged = false;
+
+		if (!pinnedlogged) {
+			pinnedlogged = true;
+			if (g_MpPlusChallengeMusicFiles[g_MpChallengeIndex]) {
+				sysLogPrintf(LOG_NOTE, "challenge: pinned tune '%s' plays on this machine",
+						g_MpPlusChallengeMusicFiles[g_MpChallengeIndex]);
+			} else {
+				sysLogPrintf(LOG_NOTE, "challenge: pinned track %d plays on this machine", tracknum);
+			}
+		}
+	}
+#endif
 
 	return tracknum;
 }

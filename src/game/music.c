@@ -485,6 +485,13 @@ void musicStartTrackAsMenu(s32 tracknum)
 void musicSetStageAndStartMusic(s32 stagenum)
 {
 	g_MusicStageNum = stagenum;
+
+	// A stage's first track gets its full life: an age carried over from the
+	// previous match's last track would cut it short on the spot (the due
+	// check fires at once), and a silence timer left mid-transition would
+	// restart the track seconds in
+	g_MusicAge60 = 0;
+	g_MusicSilenceTimer60 = 0;
 #ifndef PLATFORM_N64
 	geMusicStageReset();
 

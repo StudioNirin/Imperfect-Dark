@@ -60,6 +60,18 @@ grep -qE "filemusic: [0-9]+ file tune\(s\) in the Combat Simulator's list" "$LOG
 	exit 1
 }
 
+# A stage's first track gets its full life: musicSetStageAndStartMusic
+# resets the switching age, so the previous match's leftover age cannot
+# cut the first track short (or restart it off a stale silence timer).
+grep -A10 "void musicSetStageAndStartMusic" "$ROOT/src/game/music.c" | grep -q "g_MusicAge60 = 0" || {
+	echo "musictest: a new stage does not reset the music switching age"
+	exit 1
+}
+grep -A10 "void musicSetStageAndStartMusic" "$ROOT/src/game/music.c" | grep -q "g_MusicSilenceTimer60 = 0" || {
+	echo "musictest: a new stage does not reset the music silence timer"
+	exit 1
+}
+
 ls "$OUT/save" | sed 's/^/     file: /'
 test ! -e "$OUT/save/mptrackfilters-test.bin" || {
 	echo "musictest: the scratch groups file outlived the test"
