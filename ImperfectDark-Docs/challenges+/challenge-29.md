@@ -18,6 +18,7 @@
 | Time limit | 9 | 10 minutes |
 | Start armed | none | - |
 | Akimbo | off | - |
+| Lives | 15 | - |
 | Music | default | - |
 | Score limit (1p/2p/3p/4p) | `9, 19, 24, 29` | shown = value + 1 (400 = none) |
 | Options | `MPOPTION_TEAMSENABLED` | see MPOPTION_* in constants.h |
