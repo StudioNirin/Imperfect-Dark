@@ -141,8 +141,8 @@ grep -qF 'Jump is removed for now' "$ROOT/src/game/modoptions.c" \
 	|| fail "modIsJumpEnabled does not hold jump off"
 awk '/^static MenuItemHandlerResult menuhandlerModJump\(/,/^}/' "$ROOT/port/src/optionsmenu.c" | grep -q 'MENUOP_CHECKDISABLED' \
 	|| fail "the Jump row is not greyed out"
-grep -qF 'inputEnsureBindHold(ctrl, CK_DPAD_U, dright)' "$ROOT/port/src/input.c" \
-	|| fail "the right hand menu is not a hold bind on D-pad right in the akimbo template"
+grep -qF 'inputEnsureBindHold(ctrl, CK_DPAD_U, rb)' "$ROOT/port/src/input.c" \
+	|| fail "the right hand menu is not a hold bind on RB in the akimbo template"
 grep -qF '"/HOLD"' "$ROOT/port/src/input.c" \
 	|| fail "hold binds are not written to pd.ini with the /HOLD suffix"
 grep -qF 'inputBindPressedPad' "$ROOT/port/src/input.c" \
