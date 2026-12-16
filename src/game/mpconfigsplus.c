@@ -1254,7 +1254,7 @@ u8 g_MpChallengesPlusConverted[30] = {
 	1,
 	1,
 	1,
-	0,
+	1,
 	1,
 	0,
 	0,
