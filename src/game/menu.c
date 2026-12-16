@@ -5760,6 +5760,13 @@ void menuProcessInput(void)
 			u32 buttons = joyGetButtons(contpadnums[i], 0xffffffff);
 			u32 buttonsnow = joyGetButtonsPressedThisFrame(contpadnums[i], 0xffffffff);
 
+#ifndef PLATFORM_N64
+			// The pad's D-pad always navigates menus, whatever is bound
+			// to it for the match (sticks already did, via the axes).
+			buttons |= inputDpadButtons(contpadnums[i], 0xffffffff, 0);
+			buttonsnow |= inputDpadButtons(contpadnums[i], 0xffffffff, 1);
+#endif
+
 			if (buttonsnow & A_BUTTON) {
 				inputs.select = 1;
 			}

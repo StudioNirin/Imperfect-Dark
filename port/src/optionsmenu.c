@@ -2432,40 +2432,39 @@ struct menubind {
 };
 
 static const struct menubind menuBinds[] = {
-	{ CK_ZTRIG,  LANG_N("Fire [ZT]\n"),         LANG_N("N64 Z Trigger\n") },
-	{ CK_LTRIG,  LANG_N("Fire Mode [LT]\n"),    LANG_N("N64 L Trigger\n")},
-	{ CK_RTRIG,  LANG_N("PD-Aim [RT]\n"),       LANG_N("N64 R Trigger\n") },
-	{ CK_A,      LANG_N("Use / Accept [A]\n"),  LANG_N("N64 A Button\n") },
-	{ CK_B,      LANG_N("Use / Cancel [B]\n"),  LANG_N("N64 B Button\n") },
-	{ CK_START,  LANG_N("Pause Menu [ST]\n"),   LANG_N("N64 Start\n") },
-	{ CK_DPAD_U, LANG_N("D-Pad Up [DU]\n"),     LANG_N("N64 D-Pad Up\n") },
-	{ CK_DPAD_R, LANG_N("D-Pad Right [DR]\n"),  LANG_N("N64 D-Pad Right\n") },
-	{ CK_DPAD_L, LANG_N("Prev Weapon [DL]\n"),  LANG_N("N64 D-Pad Left\n") },
-	{ CK_DPAD_D, LANG_N("Radial Menu [DD]\n"),  LANG_N("N64 D-Pad Down\n") },
-	{ CK_C_U,    LANG_N("Forward [CU]\n"),      LANG_N("N64 C-Up\n") },
-	{ CK_C_D,    LANG_N("Backward [CD]\n"),     LANG_N("N64 C-Down\n") },
-	{ CK_C_R,    LANG_N("Strafe Right [CR]\n"), LANG_N("N64 C-Right\n") },
-	{ CK_C_L,    LANG_N("Strafe Left [CL]\n"),  LANG_N("N64 C-Left\n") },
+	{ CK_ZTRIG,  LANG_N("Fire\n"),         LANG_N("N64 Z Trigger\n") },
+	{ CK_LTRIG,  LANG_N("Fire Mode\n"),    LANG_N("N64 L Trigger\n")},
+	{ CK_RTRIG,  LANG_N("PD-Aim\n"),       LANG_N("N64 R Trigger\n") },
+	{ CK_A,      LANG_N("Use / Accept\n"),  LANG_N("N64 A Button\n") },
+	{ CK_B,      LANG_N("Use / Cancel\n"),  LANG_N("N64 B Button\n") },
+	{ CK_START,  LANG_N("Pause Menu\n"),   LANG_N("N64 Start\n") },
+	{ CK_DPAD_U, LANG_N("D-Pad Up\n"),     LANG_N("N64 D-Pad Up\n") },
+	{ CK_DPAD_L, LANG_N("Prev Weapon\n"),  LANG_N("N64 D-Pad Left\n") },
+	{ CK_DPAD_D, LANG_N("Radial Menu\n"),  LANG_N("N64 D-Pad Down\n") },
+	{ CK_C_U,    LANG_N("Forward\n"),      LANG_N("N64 C-Up\n") },
+	{ CK_C_D,    LANG_N("Backward\n"),     LANG_N("N64 C-Down\n") },
+	{ CK_C_R,    LANG_N("Strafe Right\n"), LANG_N("N64 C-Right\n") },
+	{ CK_C_L,    LANG_N("Strafe Left\n"),  LANG_N("N64 C-Left\n") },
 	// Sprint came in with the fork's own control set and had no row, so its
 	// button could only be moved by editing pd.ini. Above Reload because that is
 	// where the running hand already is.
-	{ CK_0100,   LANG_N("Sprint [+]\n"),        LANG_N("N64 Ext 0100\n") },
-	// The melee button, likewise the fork's own control: RB, or R on the
-	// keyboard, a punch whatever the hand holds.
-	{ CK_0200,   LANG_N("Melee [+]\n"),         LANG_N("N64 Ext 0200\n") },
-	{ CK_X,      LANG_N("Reload [X]\n"),        LANG_N("N64 Ext X\n") },
-	{ CK_Y,      LANG_N("Next Weapon [Y]\n"),   LANG_N("N64 Ext Y\n") },
-	{ CK_8000,   LANG_N("Cycle Crouch [+]\n"),  LANG_N("N64 Ext 8000\n") },
-	{ CK_4000,   LANG_N("Half Crouch [+]\n"),   LANG_N("N64 Ext 4000\n") },
-	{ CK_2000,   LANG_N("Full Crouch [+]\n"),   LANG_N("N64 Ext 2000\n") },
-	{ CK_0040,   LANG_N("Fire Left / ADS-Aim [+]\n"), LANG_N("N64 Ext 0040\n") },
-	{ CK_0080,   LANG_N("Fire Mode Left [+]\n"), LANG_N("N64 Ext 0080\n") },
+	{ CK_0100,   LANG_N("Sprint\n"),        LANG_N("N64 Ext 0100\n") },
+	// The melee button, likewise the fork's own control: B on pads, R on
+	// the keyboard, a punch whatever the hand holds.
+	{ CK_0200,   LANG_N("Melee\n"),         LANG_N("N64 Ext 0200\n") },
+	{ CK_X,      LANG_N("Reload\n"),        LANG_N("N64 Ext X\n") },
+	{ CK_Y,      LANG_N("Next Weapon\n"),   LANG_N("N64 Ext Y\n") },
+	{ CK_8000,   LANG_N("Cycle Crouch\n"),  LANG_N("N64 Ext 8000\n") },
+	{ CK_4000,   LANG_N("Half Crouch\n"),   LANG_N("N64 Ext 4000\n") },
+	{ CK_2000,   LANG_N("Full Crouch\n"),   LANG_N("N64 Ext 2000\n") },
+	{ CK_0040,   LANG_N("Fire Left / ADS-Aim\n"), LANG_N("N64 Ext 0040\n") },
+	{ CK_0080,   LANG_N("Fire Mode Left\n"), LANG_N("N64 Ext 0080\n") },
 	// Third Person is not here. It belongs to this fork, so it is bound from Dab's
 	// Mod Options with the setting it drives. The combat roll's slot is not here
 	// either, and has no row in that page now either: the dodge it grew into is a
 	// gesture on the three crouch buttons above.
-	{ CK_ACCEPT, LANG_N("UI Accept [+]\n"),     LANG_N("EXT UI Accept\n") },
-	{ CK_CANCEL, LANG_N("UI Cancel [+]\n"),     LANG_N("EXT UI Cancel\n") },
+	{ CK_ACCEPT, LANG_N("UI Accept\n"),     LANG_N("EXT UI Accept\n") },
+	{ CK_CANCEL, LANG_N("UI Cancel\n"),     LANG_N("EXT UI Cancel\n") },
 };
 
 static const char *menutextBind(struct menuitem *item);
@@ -2484,7 +2483,6 @@ static MenuItemHandlerResult menuhandlerResetBindsN64(s32 operation, struct menu
 	}
 
 struct menuitem g_ExtendedBindsMenuItems[] = {
-	DEFINE_MENU_BIND(),
 	DEFINE_MENU_BIND(),
 	DEFINE_MENU_BIND(),
 	DEFINE_MENU_BIND(),
@@ -2728,7 +2726,6 @@ static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
-	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(), // Melee, index 15 with menuBinds[]: after Sprint
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2743,7 +2740,6 @@ static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 };
 
 static struct menuitem g_ExtendedBindsPadMenuItems[] = {
-	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2815,9 +2811,9 @@ static const char *menubindRowName(s32 idx)
 {
 	if (g_ModOptions.akimbotriggers) {
 		switch (menuBinds[idx].ck) {
-		case CK_ZTRIG:  return LANG_N("Fire Right [ZT]\n");
-		case CK_DPAD_U: return LANG_N("Right Hand Menu [DU]\n");
-		case CK_DPAD_D: return LANG_N("Left Hand Menu [DD]\n");
+		case CK_ZTRIG:  return LANG_N("Fire Right\n");
+		case CK_DPAD_U: return LANG_N("Right Hand Menu\n");
+		case CK_DPAD_D: return LANG_N("Left Hand Menu\n");
 		}
 	}
 
@@ -5044,8 +5040,8 @@ static MenuItemHandlerResult menuhandlerModSpectateSpeed(s32 operation, struct m
  * by editing pd.ini.
  */
 static const struct menubind modMenuBinds[] = {
-	{ CK_0400, LANG_N("Spectator [+]\n"), LANG_N("N64 Ext 0400\n") },
-	{ CK_1000, LANG_N("Third Person [+]\n"), LANG_N("N64 Ext 1000\n") },
+	{ CK_0400, LANG_N("Spectator\n"), LANG_N("N64 Ext 0400\n") },
+	{ CK_1000, LANG_N("Third Person\n"), LANG_N("N64 Ext 1000\n") },
 	// The combat roll had a row of its own until the dodge came onto a double tap
 	// of the crouch buttons above, which are already bound here and need no row of
 	// their own. Its slot in the enum stays, so an old config still loads.
@@ -5055,7 +5051,7 @@ static const struct menubind modMenuBinds[] = {
 	// is on), edited per player there. What is left here is what those pages
 	// do not carry: Spectator, Third Person and PD-Aim, the last parked beside
 	// ADS Aiming on Imperfect Settings.
-	{ CK_RTRIG,  LANG_N("PD-Aim [RT]\n"),       LANG_N("N64 R Trigger\n") },
+	{ CK_RTRIG,  LANG_N("PD-Aim\n"),       LANG_N("N64 R Trigger\n") },
 };
 
 /**

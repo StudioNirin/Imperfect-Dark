@@ -287,6 +287,12 @@ void inputApplyMeleeButton(s32 on);
 void inputClearLastKey(void);
 s32 inputGetLastKey(void);
 
+// The assigned pad's physical D-pad as U/D/L/R_JPAD bits, whether or not
+// anything is bound to them: menus read these always, so gamepad menu
+// navigation cannot be rebound away. pressed=1 gives only the bits that
+// went down since the last inputUpdate(), like joyGetButtonsPressedThisFrame.
+u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed);
+
 // get/set Input.MouseLockMode
 s32 inputGetMouseLockMode(void);
 void inputSetMouseLockMode(s32 lockmode);
