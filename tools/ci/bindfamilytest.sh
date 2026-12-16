@@ -91,9 +91,9 @@ for ck in CK_0040 CK_ZTRIG CK_0080 CK_DPAD_R CK_DPAD_U CK_DPAD_D; do
 done
 awk '/^static const struct menubind modMenuBinds/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qE 'CK_0040|CK_0080|CK_ZTRIG|CK_DPAD_R|CK_DPAD_U|CK_DPAD_D' \
 	&& fail "an akimbo bind is still in modMenuBinds"
-grep -qF '"PD-Aim [RT]' "$ROOT/port/src/optionsmenu.c" \
+grep -qF '"PD-Aim\n"' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the aim button row is not labelled PD-Aim"
-grep -qF '"Fire Left / ADS-Aim [+]' "$ROOT/port/src/optionsmenu.c" \
+grep -qF '"Fire Left / ADS-Aim\n"' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the Fire Left row does not carry its ADS-Aim label"
 grep -qF '"COD Style Aiming"' "$ROOT/port/src/optionsmenu.c" \
 	&& fail "COD Style Aiming is still the menu name (ADS Aiming now)"
@@ -107,6 +107,10 @@ grep -qF 'inputApplyMeleeButtonCtrl(cidx, 1)' "$ROOT/port/src/input.c" \
 	|| fail "the melee layout is not baked into the PC defaults"
 grep -qF '{ CK_0200,' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the Melee bind has no row on the Key Bindings pages"
+awk '/^static const struct menubind menuBinds/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -q 'CK_DPAD_R' \
+	&& fail "the menu-only D-Pad Right row is back (menus read the pad's D-pad directly)"
+grep -qF 'inputDpadButtons(contpadnums[i]' "$ROOT/src/game/menu.c" \
+	|| fail "menus do not read the pad's physical D-pad"
 
 # ---------------------------------------------------------------------------
 # The 2026-12-16 pad defaults and Jump's removal. The PC pad table is what a
