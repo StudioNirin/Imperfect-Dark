@@ -1335,10 +1335,11 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 
 			rankablescore = (score + 0x8000) << 16 | (0xffff - deaths);
 
-			// One Shall Stand...: score is remaining lives, so the low half
-			// of the rankable score is free to break a tie on kills. The
+			// One Shall Stand... and Attrition: score is remaining lives
+			// (Attrition: the team's pool), so the low half of the
+			// rankable score is free to break a tie on kills. The
 			// displayed score and deaths stay as the scenario reports them.
-			if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING) {
+			if (g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING || g_MpSetup.scenario == MPSCENARIO_ATTRITION) {
 				s32 kills = mpchr->killcounts[i];
 
 				if (kills > 0xffff) {
@@ -1493,6 +1494,7 @@ s32 mpCalculateTeamScore(s32 teamnum, s32 *result)
 	struct mpchrconfig *mpchr;
 	s32 teamscore = 0;
 	s32 teamdeaths = 0;
+	s32 teamkills = 0;
 	bool teamexists = false;
 	s32 i;
 	u32 stack;
@@ -1517,11 +1519,23 @@ s32 mpCalculateTeamScore(s32 teamnum, s32 *result)
 				teamexists = true;
 				teamscore += score;
 				teamdeaths += deaths;
+				teamkills += mpchr->killcounts[i];
 			}
 		}
 	}
 
 	if (teamexists) {
+#ifndef PLATFORM_N64
+		// Attrition: the team's score is its pool left, counted once -
+		// summing the callback over members would multiply the shared
+		// pool by the team size. Kills break a tie.
+		if (g_MpSetup.scenario == MPSCENARIO_ATTRITION) {
+			const s32 pool = attritionPoolLeft(teamnum);
+
+			*result = pool;
+			return ((pool + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
+		}
+#endif
 		*result = teamscore;
 		return (teamscore + 0x8000) << 16 | (0xffff - teamdeaths);
 	}

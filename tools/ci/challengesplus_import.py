@@ -298,6 +298,18 @@ def parse_challenge(n):
         raise ValueError(f"{path}: Start armed must be none/first/fiesta/loadout, got {data['startarmed']}")
     if data["akimbo"] not in AKIMBO:
         raise ValueError(f"{path}: Akimbo must be off/on, got {data['akimbo']}")
+    # Optional: the Attrition pool size. Absent (or any other scenario)
+    # stores 0, and the scenario's own default applies.
+    livesmatch = re.search(r"^\|\s*Lives\s*\|\s*`?([^|`]+?)`?\s*\|", text, re.M)
+    data["lives"] = 0
+    if livesmatch:
+        try:
+            lives = int(livesmatch.group(1).strip())
+        except ValueError:
+            raise ValueError(f"{path}: Lives must be an integer 1-99, got {livesmatch.group(1).strip()!r}")
+        if not 1 <= lives <= 99:
+            raise ValueError(f"{path}: Lives must be 1-99, got {lives}")
+        data["lives"] = lives
     data["musicfile"] = None
     if data["music"].lower() == "default":
         data["music"] = -1
@@ -415,6 +427,7 @@ def build_arrays(all_data):
     converted = ["u8 g_MpChallengesPlusConverted[30] = {"]
     startarmed = ["u8 g_MpPlusStartArmed[30] = {"]
     akimbo = ["u8 g_MpPlusAkimbo[30] = {"]
+    lives = ["u8 g_MpPlusChallengeLives[30] = {"]
     music = ["s16 g_MpPlusChallengeMusic[30] = {"]
     musicfiles = ["const char *const g_MpPlusChallengeMusicFiles[30] = {"]
     names = ["const char *const g_MpPlusChallengeNames[30] = {"]
@@ -429,6 +442,7 @@ def build_arrays(all_data):
         converted.append(f"\t{1 if d['converted'] else 0},")
         startarmed.append(f"\t{START_ARMED[d['startarmed']]},")
         akimbo.append(f"\t{AKIMBO[d['akimbo']]},")
+        lives.append(f"\t{d['lives']},")
         music.append(f"\t{d['music']},")
         musicfiles.append(f"\t{cstr(d['musicfile']) if d['musicfile'] else 'NULL'},")
         names.append(f"\t{cstr(d['displayname']) if d['displayname'] else 'NULL'},")
@@ -473,6 +487,7 @@ def build_arrays(all_data):
     converted.append("};")
     startarmed.append("};")
     akimbo.append("};")
+    lives.append("};")
     music.append("};")
     musicfiles.append("};")
     names.append("};")
@@ -483,14 +498,14 @@ def build_arrays(all_data):
     tier_desc.append("};")
     return ("\n".join(converted), "\n".join(startarmed), "\n".join(akimbo), "\n".join(music), "\n".join(musicfiles), "\n".join(names), "\n".join(scorelimits),
             "\n".join(bonus), "\n".join(extra_sims), "\n".join(extra_names),
-            "\n".join(tier_desc))
+            "\n".join(tier_desc), "\n".join(lives))
 
 
 all_data = {n: parse_challenge(n) for n in range(1, 31)}
-cv, sa, ak, mu, mf, nm, sl, b, es, en, td = build_arrays(all_data)
+cv, sa, ak, mu, mf, nm, sl, b, es, en, td, lv = build_arrays(all_data)
 config_text = regenerate(configs_path,
                          [config_entry(n, all_data[n]) for n in range(1, 31)],
-                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + mf + "\n\n" + nm + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td)
+                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + mf + "\n\n" + nm + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td + "\n\n" + lv)
 strings_text = regenerate(strings_path,
                           [strings_entry(n, all_data[n]) for n in range(1, 31)],
                           en)

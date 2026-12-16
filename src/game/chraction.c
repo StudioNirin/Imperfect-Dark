@@ -10500,6 +10500,11 @@ void chrTickDead(struct chrdata *chr)
 				if (lmsLivesSpent(chr)) {
 					return;
 				}
+
+				// Attrition: a simulant on a spent pool stays down too.
+				if (attritionLivesSpent(chr)) {
+					return;
+				}
 #endif
 
 				botSpawn(chr, true);
@@ -10509,6 +10514,11 @@ void chrTickDead(struct chrdata *chr)
 				// room list so the spectator camera has something to build
 				// from. The chr is already hidden and cannot be targeted.
 				if (lmsLivesSpent(chr)) {
+					return;
+				}
+
+				// Attrition: the same, once its team's pool is spent.
+				if (attritionLivesSpent(chr)) {
 					return;
 				}
 #endif

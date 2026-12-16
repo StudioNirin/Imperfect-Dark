@@ -19,6 +19,7 @@ importer as a pre-build step.
 | Time limit | stored value; shown in game = value + 1 minutes, `60` = none |
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
 | Akimbo | `off` (default) or `on` |
+| Lives | Attrition only: the shared team pool, 1-99 (absent = 15) |
 | Music | `default` (default), a `MUSIC_*` track id, or a file-tune title |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |

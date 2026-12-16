@@ -426,6 +426,11 @@ void modBodiesTick(void)
 				continue;
 			}
 
+			// Attrition: the same, on a spent team pool.
+			if (attritionLivesSpent(chr)) {
+				continue;
+			}
+
 			if (!modBodyIsKept(chr) || chr->act_dead.fadenow || !modBodyHandOff(chr)) {
 				chr->keptbody60 = -1;
 				chr->fadealpha = 0;

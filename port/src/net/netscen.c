@@ -105,6 +105,9 @@
 #define LMS_LIVES   (OFF_BODY + 0)
 #define LMS_OUT     (LMS_LIVES + MAX_MPCHRS)
 
+// Attrition overlays the same region: the pool left per team.
+#define ATTR_POOL   (OFF_BODY + 0)
+
 // Close Encounters overlays the same region: only one scenario is active at a time.
 #define CE_ROLE    (OFF_BODY + 0)
 #define CE_SCORE   (CE_ROLE + MAX_MPCHRS)
@@ -131,7 +134,7 @@
 
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
-		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE
+		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE && ATTR_POOL + MAX_TEAMS <= NETSCEN_SIZE
 		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
@@ -538,6 +541,14 @@ static void netScenCapture(u8 *out)
 				out[LMS_LIVES + slot] = (u8)(left > 0 ? left : 0);
 				out[LMS_OUT + slot] = (u8)(left <= 0 ? 1 : 0);
 			}
+		}
+		break;
+	}
+	case MPSCENARIO_ATTRITION: {
+		for (i = 0; i < MAX_TEAMS; i++) {
+			const s32 pool = attritionPoolLeft(i);
+
+			out[ATTR_POOL + i] = (u8)(pool > 0 ? pool : 0);
 		}
 		break;
 	}
@@ -1338,6 +1349,14 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		// A zero lives byte is a legitimate value (the chr is out of lives),
 		// so the block's arrival needs its own marker.
 		g_LmsNetBlockSeen = true;
+		break;
+	}
+	case MPSCENARIO_ATTRITION: {
+		for (i = 0; i < MAX_TEAMS; i++) {
+			g_AttritionNetPool[i] = b[ATTR_POOL + i];
+		}
+
+		g_AttritionNetBlockSeen = true;
 		break;
 	}
 	case MPSCENARIO_CLOSEENCOUNTERS: {

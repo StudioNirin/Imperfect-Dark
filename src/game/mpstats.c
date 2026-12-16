@@ -433,6 +433,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 			lmsHandleDeath(aplayernum, vplayernum);
 		}
 
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ATTRITION && !NET_CLIENT) {
+			attritionHandleDeath(aplayernum, vplayernum);
+		}
+
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && !NET_CLIENT) {
 			closeEncountersHandleDeath(aplayernum, vplayernum);
 		}
@@ -480,6 +484,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 		// numdeaths increment above so the message counts the new total.
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING && !NET_CLIENT) {
 			lmsHandleDeath(aplayernum, vplayernum);
+		}
+
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_ATTRITION && !NET_CLIENT) {
+			attritionHandleDeath(aplayernum, vplayernum);
 		}
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS && !NET_CLIENT) {

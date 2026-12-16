@@ -4853,6 +4853,15 @@ static void netTestStartMatch(void)
 				}
 			}
 
+			// --net-test-lives N: Attrition's team pool (1-99, default 15)
+			if (g_MpSetup.scenario == MPSCENARIO_ATTRITION && sysArgGetInt("--net-test-lives", -1) >= 0) {
+				g_AttritionStartingLives = sysArgGetInt("--net-test-lives", 15);
+
+				if (g_AttritionStartingLives < 1 || g_AttritionStartingLives > 99) {
+					g_AttritionStartingLives = 15;
+				}
+			}
+
 			// the time limit ends it unless a score limit was asked for
 			if (sysArgGetInt("--net-test-scorelimit", 0) <= 0) {
 				g_MpSetup.scorelimit = 100;

@@ -141,6 +141,9 @@ static void lmsSpecNextTarget(void)
 	s32 start = -1;
 	s32 i;
 	s32 k;
+	s32 pass;
+	s32 passes = 1;
+	s32 localteam = -1;
 
 	if (s_LmsTargetProp) {
 		for (i = 0; i < g_MpNumChrs; i++) {
@@ -151,20 +154,36 @@ static void lmsSpecNextTarget(void)
 		}
 	}
 
-	for (k = 1; k <= g_MpNumChrs; k++) {
-		struct prop *prop;
+	if (g_MpSetup.scenario == MPSCENARIO_ATTRITION && g_Vars.currentplayerstats) {
+		// Attrition: watch teammates while any are left, then anyone -
+		// the dead co-op two-pass shape, over chrs instead of players.
+		const s32 mpindex = g_Vars.currentplayerstats->mpindex;
 
-		i = (start + k + g_MpNumChrs * 2) % g_MpNumChrs;
-		prop = g_MpAllChrPtrs[i] ? g_MpAllChrPtrs[i]->prop : NULL;
+		if (mpindex >= 0 && mpindex < MAX_MPCHRS && g_MpAllChrConfigPtrs[mpindex]) {
+			localteam = g_MpAllChrConfigPtrs[mpindex]->team;
+			passes = 2;
+		}
+	}
 
-		if (prop && prop->chr && !(prop->chr->chrflags & CHRCFLAG_HIDDEN)
-				&& prop->chr->actiontype != ACT_DEAD) {
-			if (prop != s_LmsTargetProp) {
-				sysLogPrintf(LOG_NOTE, "net: one shall stand...: following chr %d", i);
+	for (pass = 0; pass < passes; pass++) {
+		for (k = 1; k <= g_MpNumChrs; k++) {
+			struct prop *prop;
+
+			i = (start + k + g_MpNumChrs * 2) % g_MpNumChrs;
+			prop = g_MpAllChrPtrs[i] ? g_MpAllChrPtrs[i]->prop : NULL;
+
+			if (prop && prop->chr && !(prop->chr->chrflags & CHRCFLAG_HIDDEN)
+					&& prop->chr->actiontype != ACT_DEAD
+					&& (pass == 1 || localteam < 0 || !g_MpAllChrConfigPtrs[i]
+						|| g_MpAllChrConfigPtrs[i]->team == localteam)) {
+				if (prop != s_LmsTargetProp) {
+					sysLogPrintf(LOG_NOTE, "net: %s: following chr %d",
+							g_MpSetup.scenario == MPSCENARIO_ATTRITION ? "attrition" : "one shall stand...", i);
+				}
+
+				s_LmsTargetProp = prop;
+				return;
 			}
-
-			s_LmsTargetProp = prop;
-			return;
 		}
 	}
 }

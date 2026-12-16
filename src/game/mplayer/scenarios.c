@@ -60,6 +60,14 @@ s32 g_InstagibCharge60 = TICKS(90);
 s32 g_LmsStartingLives = 3;
 
 /**
+ * The shared pool each team starts an Attrition match with. Fifteen by
+ * default; the mode's options slider changes it, and the value travels
+ * in the scenario's 32-bit save word the same way. A Challenge+
+ * Attrition challenge authors its own instead (attritionInit).
+ */
+s32 g_AttritionStartingLives = 15;
+
+/**
  * The Gun Game ladder: the weapon each seat is on, bottom to top. ONE place to
  * edit the weapon order. Every row is a WEAPON_* id from enum weaponnum in
  * constants.h (not an MPWEAPON_* row index - this mode hands guns directly,
@@ -315,6 +323,7 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/popacap.inc"
 #include "scenarios/instagib.inc"
 #include "scenarios/lastmanstanding.inc"
+#include "scenarios/attrition.inc"
 #include "scenarios/plasmaTag.inc"
 #include "scenarios/closeencounters.inc"
 #include "scenarios/gungame.inc"
@@ -509,6 +518,25 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		NULL,
 		NULL,
+	}, {
+		&g_AttritionOptionsMenuDialog,
+		attritionInit,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		attritionRenderHud,
+		attritionCalculatePlayerScore,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		attritionReadSave,
+		attritionWriteSave,
 	},
 };
 
@@ -526,6 +554,7 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, false }, // "Close Encounters", "Close Encounters" - patched by closeEncountersInitNames()
 	{ 0, 0, 0, false }, // "Gun Game", "Gun Game" - patched by gungameInitNames()
 	{ 0, 0, 0, false }, // "Dodge This", "Dodge This" - patched by dodgethisInitNames()
+	{ 0, 0, 0, true }, // "Attrition", "Attrition" - patched by attritionInitNames()
 };
 
 // Both tables are indexed by scenario id, so a row added to one and not the
@@ -562,6 +591,19 @@ static void lmsInitNames(void)
 
 	g_MpScenarioOverviews[MPSCENARIO_LASTMANSTANDING].name = langAddPortText("One Shall Stand...\n");
 	g_MpScenarioOverviews[MPSCENARIO_LASTMANSTANDING].shortname = langAddPortText("One Shall Stand...\n");
+}
+
+/**
+ * Patch the Attrition names with port text IDs, as lmsInitNames does.
+ */
+static void attritionInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_ATTRITION].name = langAddPortText("Attrition\n");
+	g_MpScenarioOverviews[MPSCENARIO_ATTRITION].shortname = langAddPortText("Attrition\n");
 }
 
 /**
@@ -640,6 +682,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_DODGETHIS,
 	MPSCENARIO_KINGOFTHEHILL,
 	MPSCENARIO_CAPTURETHECASE,
+	MPSCENARIO_ATTRITION,
 };
 
 /**
@@ -704,6 +747,7 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 
 	instaInitNames();
 	lmsInitNames();
+	attritionInitNames();
 	plasmaTagInitNames();
 	closeEncountersInitNames();
 	gungameInitNames();

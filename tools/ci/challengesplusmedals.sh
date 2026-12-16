@@ -362,4 +362,14 @@ grep -qF 'f32 damreceived;' "$CHAL" || fail 'the damage-received metric can trun
 grep -qF 'value = (s32)(m.damreceived * 8.0f + 0.5f);' "$CHAL" || fail 'the damage-received bonus is not graded in weapon units'
 pass 'damage-received grades in weapon-damage units, rounded once'
 
+# --- Attrition scenario --------------------------------------------------------
+# The shared-pool team mode: scenario id, respawn gate beside One Shall
+# Stand...'s, and the per-challenge pool authored by the Lives row.
+grep -qF '#define MPSCENARIO_ATTRITION' "$ROOT/src/include/constants.h" || fail 'attrition scenario id missing'
+grep -qF 'attritionLivesSpent' "$ROOT/src/game/player.c" || fail 'attrition respawn gate missing from player.c'
+grep -qF 'attritionMatchOver' "$ROOT/src/game/lv.c" || fail 'attrition end condition missing from lv.c'
+grep -qF 'u8 g_MpPlusChallengeLives[30]' "$CFG" || fail 'per-challenge lives array not generated'
+grep -qF 'g_MpPlusChallengeLives' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition init does not read the authored pool'
+pass 'attrition scenario wired (pool, respawn gate, challenge lives)'
+
 echo "challengesplusmedals: all gates passed"

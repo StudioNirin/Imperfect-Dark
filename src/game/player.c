@@ -8253,6 +8253,11 @@ Gfx *playerRenderHud(Gfx *gdl)
 						if (lmsLivesSpent(g_Vars.currentplayer->prop->chr)) {
 							canrestart = false;
 						}
+
+						// Attrition: the same once the team's pool is spent.
+						if (attritionLivesSpent(g_Vars.currentplayer->prop->chr)) {
+							canrestart = false;
+						}
 #endif
 
 						if (canrestart) {

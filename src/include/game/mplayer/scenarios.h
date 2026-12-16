@@ -45,6 +45,19 @@ void lmsHandleDeath(s32 attackerindex, s32 victimindex);
 extern u8 g_LmsNetLives[MAX_MPCHRS];
 extern u8 g_LmsNetOut[MAX_MPCHRS];
 extern bool g_LmsNetBlockSeen;
+#endif
+
+// Attrition: the shared team pool, elimination, match end and the death
+// feed message. Defined in scenarios/attrition.inc (included into
+// scenarios.c).
+extern s32 g_AttritionStartingLives;
+bool attritionLivesSpent(struct chrdata *chr);
+s32 attritionMatchOver(void);
+void attritionHandleDeath(s32 attackerindex, s32 victimindex);
+s32 attritionPoolLeft(s32 teamnum);
+#ifndef PLATFORM_N64
+extern u8 g_AttritionNetPool[MAX_TEAMS];
+extern bool g_AttritionNetBlockSeen;
 
 extern u8 g_CloseEncountersNetRole[MAX_MPCHRS];
 extern s16 g_CloseEncountersNetScore[MAX_MPCHRS];
