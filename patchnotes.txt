@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 210 2026-12-16
+Controller: hold RB or LB for that hand's weapon wheel now (tap them for fire mode, as before), and menus no longer skip entries or go the wrong way when tapping the D-pad through them.
+
 notes 209 2026-12-16
 Updater: checking for updates answers straight away now, and an older build is never offered as an update.
 Title logo: the words fade in smoothly now instead of segments popping in partway.

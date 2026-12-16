@@ -388,11 +388,20 @@ instead - both in `inputBindPressedPad()`, so bondmove just reads bits.
 A tap bind whose key carries no hold bind presses immediately. The flag
 is per slot (`bindHold` beside `binds`)
 and rides the pd.ini bind string as a `/HOLD` suffix. The Akimbo template
-makes the hand menus hold binds on D-pad right and left (Next/Prev Weapon
-tap the same buttons), so D-pad up/down no longer open wheels in a match -
-the double path is gone; keyboard Q/G keeps its immediate slots. Menus
-read D-pad left again (menu.c gained L_JPAD beside BUTTON_FIREMODELEFT,
-whose button moved to the bumper).
+makes the hand menus hold binds on the bumpers (RB/LB beside their tap
+jobs - Fire Mode, Fire Mode Left
+and PD-Aim - whose alt processors now skip the release toggle when the
+wheel bit fired during the hold), so D-pad up/down no longer open wheels
+in a match - the double path is gone; keyboard Q/G keeps its immediate
+slots. Menus read D-pad left again (menu.c gained L_JPAD beside
+BUTTON_FIREMODELEFT, whose button moved to the bumper).
+
+**Menu hardcode edges latch across frames (2026-12-16).** The physical
+D-pad/face edges `menuProcessInput` reads are latched in `inputUpdate()`
+(render rate) and consumed once by the next menu read, cleared on menu
+open - the first cut compared against the previous `inputUpdate`, so at
+refresh rates above the 60Hz tick an edge could vanish before a tick saw
+it or live for two ticks (skipped rows, taps going the wrong way).
 
 **Menus read the pad's D-pad directly (2026-12-16).** `menuProcessInput()`
 ORs `inputDpadButtons()` - the assigned pad's physical D-pad bits, with
