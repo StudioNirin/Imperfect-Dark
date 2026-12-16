@@ -23,7 +23,7 @@ commands
 		end
 		set $i = $i + 1
 	end
-	printf "BUILTINBODIES pelagic=%d maian=%d skedarslot=%d carollslot=%d fistres=%d gunres=%d sentinelres=%d num=%d\n", g_MpBodies[55].bodynum, g_MpBodies[56].bodynum, $sk, $ca, mpGetBodyId(g_BotProfiles[14].body), mpGetBodyId(g_BotProfiles[29].body), mpGetBodyId(mpPresetBodySlot(255)), mpGetNumBodies()
+	printf "BUILTINBODIES pelagic=%d maian=%d skedarslot=%d carollslot=%d fistres=%d gunres=%d sentinelres=%d num=%d file132=%d unk132=%d name132=%d\n", g_MpBodies[55].bodynum, g_MpBodies[56].bodynum, $sk, $ca, mpGetBodyId(g_BotProfiles[14].body), mpGetBodyId(g_BotProfiles[29].body), mpGetBodyId(mpPresetBodySlot(255)), mpGetNumBodies(), g_HeadsAndBodies[132].filenum, g_HeadsAndBodies[132].unk00_01, romdataFileGetNumForName("Cskedar2Z")
 	continue
 end
 

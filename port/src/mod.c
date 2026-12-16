@@ -2120,13 +2120,47 @@ const char *modBuiltinBodyName(s32 bodynum)
 	return NULL;
 }
 
+/**
+ * The patch's character tables on, with the unswap: the patch puts the
+ * Skedar in the Pelagic Guard's slot and Dr Caroll in the Maian Soldier's,
+ * so keep the stock rows and put them back after the import (the new
+ * characters are appended as their own slots instead,
+ * modBuiltinAppendBodies). Returns 0 on success.
+ */
+static s32 modBuiltinApplyTables(const s32 dir)
+{
+	struct moddataspec spec;
+	char path[FS_MAXPATH + 1];
+	const struct mpbody stockpelagic = g_MpBodies[MPBODY_PELAGIC_GUARD];
+	const struct mpbody stockmaian = g_MpBodies[MPBODY_MAIAN_SOLDIER];
+
+	modDataSpecInit(&spec);
+	snprintf(path, sizeof(path), "%s/segs/data", fsGetModDirAt(dir));
+	modDataSpecSetString(&spec, "file", path);
+	snprintf(path, sizeof(path), "%s/segs/data.names", fsGetModDirAt(dir));
+	modDataSpecSetString(&spec, "names", path);
+	modDataSpecSetValue(&spec, "base", (s32)0x80059fe0);
+	modDataSpecSetTable(&spec, "modelstates", 0x8007b06c, 441);
+	modDataSpecSetTable(&spec, "headsandbodies", 0x8007cf04, 151);
+	modDataSpecSetTable(&spec, "mpbodies", 0x800877bc, 61);
+
+	if (modDataSpecApply(&spec) < 0) {
+		return -1;
+	}
+
+	builtinAppendedRows[0] = g_MpBodies[MPBODY_PELAGIC_GUARD];
+	builtinAppendedRows[1] = g_MpBodies[MPBODY_MAIAN_SOLDIER];
+	g_MpBodies[MPBODY_PELAGIC_GUARD] = stockpelagic;
+	g_MpBodies[MPBODY_MAIAN_SOLDIER] = stockmaian;
+	return 0;
+}
+
 void modBuiltinInit(void)
 {
 	static const char *const files[] = {
 		"Ccarroll2Z", "Ghand_carollZ", "Cskedar2Z", "Ghand_skedarZ",
 	};
 	const s32 dir = fsBuiltinModDir();
-	struct moddataspec spec;
 	char path[FS_MAXPATH + 1];
 
 	if (dir < 0) {
@@ -2148,33 +2182,42 @@ void modBuiltinInit(void)
 		sysLogPrintf(LOG_NOTE, "built-in: %s -> %s (%d bytes)", files[i], path, fsFileSize(path));
 	}
 
-	// The patch puts the Skedar in the Pelagic Guard's slot and Dr Caroll
-	// in the Maian Soldier's. Keep the stock rows, and put them back after
-	// the import: the new characters are appended as their own slots
-	// instead (modBuiltinAppendBodies), so no stock body silently becomes
-	// another character - FistSim and GunslingerSim default to Pelagic
-	// Guard and spawned as Skedars.
-	const struct mpbody stockpelagic = g_MpBodies[MPBODY_PELAGIC_GUARD];
-	const struct mpbody stockmaian = g_MpBodies[MPBODY_MAIAN_SOLDIER];
-
-	modDataSpecInit(&spec);
-	snprintf(path, sizeof(path), "%s/segs/data", fsGetModDirAt(dir));
-	modDataSpecSetString(&spec, "file", path);
-	snprintf(path, sizeof(path), "%s/segs/data.names", fsGetModDirAt(dir));
-	modDataSpecSetString(&spec, "names", path);
-	modDataSpecSetValue(&spec, "base", (s32)0x80059fe0);
-	modDataSpecSetTable(&spec, "modelstates", 0x8007b06c, 441);
-	modDataSpecSetTable(&spec, "headsandbodies", 0x8007cf04, 151);
-	modDataSpecSetTable(&spec, "mpbodies", 0x800877bc, 61);
-
-	if (modDataSpecApply(&spec) < 0) {
+	if (modBuiltinApplyTables(dir) < 0) {
 		sysLogPrintf(LOG_WARNING, "built-in: could not import the PD Plus character tables");
 	} else {
-		builtinAppendedRows[0] = g_MpBodies[MPBODY_PELAGIC_GUARD];
-		builtinAppendedRows[1] = g_MpBodies[MPBODY_MAIAN_SOLDIER];
-		g_MpBodies[MPBODY_PELAGIC_GUARD] = stockpelagic;
-		g_MpBodies[MPBODY_MAIAN_SOLDIER] = stockmaian;
 		builtinActive = true;
+	}
+}
+
+/**
+ * After a mod swap (modSwapFinish): a swap empties every file slot and
+ * puts the stock tables back, the bundled patch's files and tables with
+ * them. Put the files back in the same order (they take the same slots),
+ * and the tables too where the entered mod brings no segments of its own
+ * to win them. Without this, bodynum 132's model is the stock ROM's file
+ * for the rest of the session - a human torso where the Skedar should be,
+ * on this machine only (dbShotgunModelsRefresh's pattern, for these).
+ */
+void modBuiltinRefresh(void)
+{
+	static const char *const files[] = {
+		"Ccarroll2Z", "Ghand_carollZ", "Cskedar2Z", "Ghand_skedarZ",
+	};
+	const s32 dir = fsBuiltinModDir();
+	u32 i;
+
+	if (dir < 0 || !builtinActive) {
+		return;
+	}
+
+	for (i = 0; i < ARRAYCOUNT(files); i++) {
+		if (romdataFileGetNumForName(files[i]) < 0) {
+			romdataRegisterModFile(files[i], dir);
+		}
+	}
+
+	if (!modListHasSegs(-1) && modBuiltinApplyTables(dir) < 0) {
+		sysLogPrintf(LOG_WARNING, "built-in: could not re-import the PD Plus character tables after the mod swap");
 	}
 }
 
@@ -4218,6 +4261,10 @@ void modSwapFinish(void)
 	// again (their animations and sounds are appended once and kept)
 	modBorrowCommit();
 	modBorrowArenas();
+
+	// The bundled patch content went with the swap too: its files and
+	// (where the new mod brings no segments) its tables go back on
+	modBuiltinRefresh();
 
 	// The files were emptied, aliases with them, and the lists are the new mod's
 	gebeanPoolRefresh();

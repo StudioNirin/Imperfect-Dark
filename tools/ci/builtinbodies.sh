@@ -88,4 +88,26 @@ if [ -d "$BUILD/mods/GE-X_6a_01-19-25" ]; then
 	[ "$(num sentinelres)" = 132 ] || fail "the preset sentinel falls back under the entered mod"
 fi
 
+# And after a swap away and back to stock (PDPlus, when it is installed
+# here): the swap empties every file slot and puts the stock tables back,
+# bundled patch with them. Row 132 must be the patch row again (its file
+# and own-head bit), or its model is the stock ROM's human torso for the
+# rest of the session - Challenge 03's sims headless on that machine only.
+if [ -d "$BUILD/mods/PDPlus" ]; then
+	mkdir -p "$OUT/save-swap"
+	log=$OUT/builtinbodies-swap.log
+	( cd "$BUILD" && SDL_VIDEODRIVER=offscreen SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x0ce6,0x045e/0x028e \
+		SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 SDL_JOYSTICK_HIDAPI=0 \
+		timeout -k 5 600 gdb -q -batch -x "$ROOT/tools/ci/builtinbodies.gdb" --args "$BIN" \
+		--savedir "$OUT/save-swap" --skip-intro --no-sound --mod-data-swap "PDPlus,none" \
+		--boot-stage 0x32 --mpsims 2 --spectate --endless --rng-seed 7 --fixed-step --exit-frame 120 ) > "$log" 2>&1
+	[ $? -eq 0 ] || { echo "swap run failed (see $log)"; exit 2; }
+	line=$(grep -a 'BUILTINBODIES pelagic=' "$log" | head -1)
+	[ -n "$line" ] || fail "no BUILTINBODIES line in the swap run (see $log)"
+	echo "$line"
+	[ "$(num sentinelres)" = 132 ] || fail "the preset sentinel does not resolve after the swap"
+	[ "$(num file132)" = "$(num name132)" ] || fail "row 132 does not point at Cskedar2Z after the swap (file $(num file132), name slot $(num name132))"
+	[ "$(num unk132)" = 1 ] || fail "row 132 lost its own-head bit after the swap"
+fi
+
 echo "PASS builtinbodies: stock slots restored, Skedar and Dr Caroll their own"
