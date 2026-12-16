@@ -152,6 +152,7 @@ P7=$!
 game force-join joiner4 $((GPORT + 30)) 300 --net-lobby-script join --net-lobby-room "Force Test" \
 	--net-lobby-no-ready --net-lobby-leave-frame 0 &
 P8=$!
+
 # the lobby's notice while the leave pair's match runs
 NOTICE="Restarting Server for Update in 1 minute, apologies for the inconvenience!"
 (
@@ -387,6 +388,32 @@ if want force; then
 		fail "force: stage hash differs"
 	fi
 	[ "$r7" = 0 ] && [ "$r8" = 0 ] || fail "force: exit codes host $r7 join $r8"
+fi
+
+if want challenge; then
+	# a Challenges+ room (protocol 39) on a lobby of its own (the pairs'
+	# lobby is at its room limit): the pinned song (template Music row)
+	# plays on both machines, resolved from RULES against each track list
+	caselobby challenge
+	SP=$((GPORT + 40))
+	game challenge-host hostguy5 "$SP" 300 --net-lobby-script host --net-lobby-room "Challenge Test" \
+		--net-lobby-challenge-plus 6 --net-lobby-end-frame 720 --rng-seed 13 &
+	P9=$!
+	game challenge-join joiner5 $((SP + 1)) 300 --net-lobby-script join --net-lobby-room "Challenge Test" \
+		--net-lobby-leave-frame 0 &
+	P10=$!
+	wait $P9; r9=$?; wait $P10; r10=$?
+	kill $SLOBBY 2>/dev/null; wait $SLOBBY 2>/dev/null
+	L=$OUT/pdlobbyd-challenge.log
+	meet challenge joiner5
+	H=$OUT/challenge-host.log; J=$OUT/challenge-join.log
+	grep -q "lobby script: host: a Challenges+ room, challenge 6" "$H" && pass "challenge: host made a Challenges+ room" || fail "challenge: host made no challenge room"
+	grep -q "net: the room's Challenges+ challenge: Spartan KOTH 1" "$J" && pass "challenge: join named the room's challenge from RULES" || fail "challenge: join did not name the challenge"
+	for l in host join; do
+		grep -q "challenge: pinned tune 'Halo - Reach Overture.mp3' plays on this machine" "$OUT/challenge-$l.log" \
+			&& pass "challenge: $l plays the pinned tune" || fail "challenge: $l did not play the pinned tune: $(grep -i pinned "$OUT/challenge-$l.log")"
+	done
+	[ "$r9" = 0 ] && [ "$r10" = 0 ] || fail "challenge: exit codes host $r9 join $r10"
 fi
 
 if want seat; then

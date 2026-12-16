@@ -4653,6 +4653,8 @@ void netLobbyShutdown(void)
  *   --net-lobby-keep-endscreen     an end screen stays up (the script closes it otherwise)
  *   --net-lobby-rules K=V,...      host: the room's Room Rules set so (they start at stock)
  *   --net-lobby-teams              host: the room's match is a team match
+ *   --net-lobby-challenge N        host: the room is stock challenge N
+ *   --net-lobby-challenge-plus N   host: the room is Challenges+ N
  *   --net-lobby-anti               host, with --net-lobby-coop: a counter-op mission
  *   --net-lobby-side N             join: its room team (a counter-op room's side, 1 the
  *                                  counter-ops) set before it says READY
@@ -5030,6 +5032,26 @@ static void lobbyScriptTick(void)
 
 				for (i = 0; i < sims && i < MAX_BOTS; i++) {
 					mpSetSimSlotOn(i, true);
+				}
+
+				// --net-lobby-challenge[-plus] N: a challenge room, as the
+				// Game dropdown's Challenge/Challenge+ makes it (the host's
+				// own setup aside until the room ends, the dataset by mode)
+				if (sysArgGetInt("--net-lobby-challenge-plus", -1) >= 0
+						|| sysArgGetInt("--net-lobby-challenge", -1) >= 0) {
+					const s32 plus = sysArgGetInt("--net-lobby-challenge-plus", -1) >= 0;
+					const s32 ci = sysArgGetInt("--net-lobby-challenge-plus",
+							sysArgGetInt("--net-lobby-challenge", 0));
+
+					if (!g_NetChallengeSetup.on) {
+						netChallengeSetupSnapshot();
+					}
+
+					g_NetChallengeSetup.on = 1;
+					g_NetChallengeSetup.index = ci;
+					g_ChallengeMode = plus ? 1 : 0;
+					sysLogPrintf(LOG_NOTE, "lobby script: host: a %s room, challenge %d: %s", plus ? "Challenges+" : "challenge",
+							ci, challengeGetName(ci));
 				}
 
 				if (sims > 0) {
