@@ -55,9 +55,10 @@ extern u8 g_MpPlusStartArmed[30];
 #define CHALAKIMBO_OFF              0
 #define CHALAKIMBO_PLAYERSANDSIMS   1
 extern u8 g_MpPlusAkimbo[30];
-// Per-challenge Attrition pool size from the template's Lives row (1-99),
-// or 0 for the scenario default (15) in any other scenario.
-extern u8 g_MpPlusChallengeLives[30];
+// Per-challenge Attrition pool sizes from the template's Lives row
+// (1p/2p/3p/4p, 1-99 each), or 0s for the scenario default (15) in any
+// other scenario.
+extern u8 g_MpPlusChallengeLives[30][4];
 // Per-challenge music override: a g_MpTracks index, or -1 for the player's
 // own track selection (the normal match behaviour).
 extern s16 g_MpPlusChallengeMusic[30];

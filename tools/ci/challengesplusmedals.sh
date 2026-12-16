@@ -368,7 +368,7 @@ pass 'damage-received grades in weapon-damage units, rounded once'
 grep -qF '#define MPSCENARIO_ATTRITION' "$ROOT/src/include/constants.h" || fail 'attrition scenario id missing'
 grep -qF 'attritionLivesSpent' "$ROOT/src/game/player.c" || fail 'attrition respawn gate missing from player.c'
 grep -qF 'attritionMatchOver' "$ROOT/src/game/lv.c" || fail 'attrition end condition missing from lv.c'
-grep -qF 'u8 g_MpPlusChallengeLives[30]' "$CFG" || fail 'per-challenge lives array not generated'
+grep -qF 'u8 g_MpPlusChallengeLives[30][4]' "$CFG" || fail 'per-challenge lives array not generated'
 grep -qF 'g_MpPlusChallengeLives' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition init does not read the authored pool'
 pass 'attrition scenario wired (pool, respawn gate, challenge lives)'
 

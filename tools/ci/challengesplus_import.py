@@ -298,17 +298,16 @@ def parse_challenge(n):
         raise ValueError(f"{path}: Start armed must be none/first/fiesta/loadout, got {data['startarmed']}")
     if data["akimbo"] not in AKIMBO:
         raise ValueError(f"{path}: Akimbo must be off/on, got {data['akimbo']}")
-    # Optional: the Attrition pool size. Absent (or any other scenario)
-    # stores 0, and the scenario's own default applies.
+    # Optional: the Attrition pool size per player count (1p/2p/3p/4p), one
+    # value for all tiers. Absent stores zeros, and the scenario's own
+    # default applies.
     livesmatch = re.search(r"^\|\s*Lives\s*\|\s*`?([^|`]+?)`?\s*\|", text, re.M)
-    data["lives"] = 0
+    data["lives"] = [0, 0, 0, 0]
     if livesmatch:
-        try:
-            lives = int(livesmatch.group(1).strip())
-        except ValueError:
-            raise ValueError(f"{path}: Lives must be an integer 1-99, got {livesmatch.group(1).strip()!r}")
-        if not 1 <= lives <= 99:
-            raise ValueError(f"{path}: Lives must be 1-99, got {lives}")
+        lives = parse_tier_values(livesmatch.group(1).strip(), "Lives", path)
+        for x in lives:
+            if not 1 <= x <= 99:
+                raise ValueError(f"{path}: Lives value {x} outside 1-99")
         data["lives"] = lives
     data["musicfile"] = None
     if data["music"].lower() == "default":
@@ -427,7 +426,7 @@ def build_arrays(all_data):
     converted = ["u8 g_MpChallengesPlusConverted[30] = {"]
     startarmed = ["u8 g_MpPlusStartArmed[30] = {"]
     akimbo = ["u8 g_MpPlusAkimbo[30] = {"]
-    lives = ["u8 g_MpPlusChallengeLives[30] = {"]
+    lives = ["u8 g_MpPlusChallengeLives[30][4] = {"]
     music = ["s16 g_MpPlusChallengeMusic[30] = {"]
     musicfiles = ["const char *const g_MpPlusChallengeMusicFiles[30] = {"]
     names = ["const char *const g_MpPlusChallengeNames[30] = {"]
@@ -442,7 +441,7 @@ def build_arrays(all_data):
         converted.append(f"\t{1 if d['converted'] else 0},")
         startarmed.append(f"\t{START_ARMED[d['startarmed']]},")
         akimbo.append(f"\t{AKIMBO[d['akimbo']]},")
-        lives.append(f"\t{d['lives']},")
+        lives.append("\t{ " + ", ".join(str(v) for v in d["lives"]) + " },")
         music.append(f"\t{d['music']},")
         musicfiles.append(f"\t{cstr(d['musicfile']) if d['musicfile'] else 'NULL'},")
         names.append(f"\t{cstr(d['displayname']) if d['displayname'] else 'NULL'},")

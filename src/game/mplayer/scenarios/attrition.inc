@@ -189,7 +189,8 @@ void attritionInit(void)
 	}
 
 	if (g_BossFile.locktype == MPLOCKTYPE_CHALLENGE && g_ChallengeMode && g_MpChallengeIndex < 30) {
-		const s32 lives = g_MpPlusChallengeLives[g_MpChallengeIndex];
+		const s32 tier = challengeRecordTier(challengeHumanCount()) - 1;
+		const s32 lives = g_MpPlusChallengeLives[g_MpChallengeIndex][tier];
 
 		if (lives >= 1 && lives <= 99) {
 			g_AttritionStartingLives = lives;
