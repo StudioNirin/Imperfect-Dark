@@ -584,7 +584,8 @@ struct menudialogdef g_MpEndscreenPlayerStatsMenuDialog = {
 };
 
 /**
- * Hidden per-player stats: the graded stats the standard stats panel does not
+ * Hidden per-player stats (plus the match-global Game Time leading the
+ * panel): the graded stats the standard stats panel does not
  * show. Every row is a plain label item (name from param2, value right-aligned
  * from param3), so the menu lays out, colours and scrolls the panel like any
  * other one - no custom display-list code. The player is the one the standard
@@ -592,13 +593,19 @@ struct menudialogdef g_MpEndscreenPlayerStatsMenuDialog = {
  * step.
  */
 static const char *const s_ExtStatNames[] = {
+	// Match-global, not per-player: the same value whichever chr the
+	// dropdown selects, formatted exactly like the pause menu's
+	// "Game Time:" row (menutextMatchTime) - minutes and seconds, with
+	// hours appearing past the hour. It leads the panel so the match
+	// length is visible without scrolling.
+	"Game Time\n",
 	"Accuracy\n",
 	"K/D Ratio\n",
 	"Back shots\n",
 	"Shots fired\n",
 	"Total hits\n",
 	"Headshots\n",
-	// The four time rows carry their unit in the name: the value font's
+	// The plain-number time rows carry their unit in the name: the value font's
 	// lowercase s is a Handel Gothic glyph that reads as a chunky capital
 	// S after the digits, so the plain-number values stay clean and the
 	// (s) sits in the label like the panel's other parentheses (2026-11-28).
@@ -661,6 +668,18 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	s32 shots;
 	s32 i;
 
+	// Game Time is the match's own length, not a per-player stat: it is
+	// answered before the selection checks below so it shows for a
+	// simulant and for a selection naming nobody alike, and it reuses
+	// the pause menu's formatter so the two "Game Time" readings cannot
+	// drift apart (PAL scaling included). The stage timer stops when
+	// mpEndMatch pauses the match as game over, so what is read here on
+	// the end screen is the final length, frozen.
+	if (item->param == 0) {
+		snprintf(text, sizeof(text), "%s\n", menutextMatchTime(0));
+		return text;
+	}
+
 	if (chrslot < 0) {
 		text[0] = 0;
 		return text;
@@ -680,11 +699,11 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// every playerstats-backed row is a dash - the alternative was wearing
 	// the host's numbers.
 	if (!mpExtendedStatsHasPlayer(chrslot)) {
-		if (item->param == 16) {
+		if (item->param == 17) {
 			// the replicated kill table is all a sim has, and it is all
 			// this row needs
 			snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
-		} else if (item->param == 1) {
+		} else if (item->param == 2) {
 			s32 kills = 0;
 
 			for (i = 0; i < MAX_MPCHRS; i++) {
@@ -710,40 +729,41 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	hits = mpstatsGetPlayerHitCount();
 	shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 
+	// (case 0, Game Time, is answered above the selection checks)
 	switch (item->param) {
-	case 0: // accuracy of this match, not the saved cross-game average
+	case 1: // accuracy of this match, not the saved cross-game average
 		snprintf(text, sizeof(text), "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
 		break;
-	case 1:
+	case 2:
 		snprintf(text, sizeof(text), "%.2f\n", deaths > 0
 				? (f32) stats->killcount / deaths : (f32) stats->killcount);
 		break;
-	case 2:
+	case 3:
 		snprintf(text, sizeof(text), "%d\n", stats->backshotcount);
 		break;
-	case 3:
+	case 4:
 		snprintf(text, sizeof(text), "%d\n", shots);
 		break;
-	case 4:
+	case 5:
 		snprintf(text, sizeof(text), "%d\n", hits);
 		break;
-	case 5:
+	case 6:
 		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD));
 		break;
-	case 6: // the unit is in the row's name - see s_ExtStatNames
+	case 7: // the unit is in the row's name - see s_ExtStatNames
 		snprintf(text, sizeof(text), "%d\n", stats->longestlife / 60);
 		break;
-	case 7: // stays at its initial S32_MAX until two kills come in a row
+	case 8: // stays at its initial S32_MAX until two kills come in a row
 		if (stats->fastest2kills >= S32_MAX) {
 			snprintf(text, sizeof(text), "-\n");
 		} else {
 			snprintf(text, sizeof(text), "%d\n", stats->fastest2kills / 60);
 		}
 		break;
-	case 8: // kills that extended a streak, over the whole match
+	case 9: // kills that extended a streak, over the whole match
 		snprintf(text, sizeof(text), "%d\n", stats->multikillcount);
 		break;
-	case 9: // the largest single streak, which cannot pass 4. Under 2 it is
+	case 10: // the largest single streak, which cannot pass 4. Under 2 it is
 		// not a multi-kill at all - every lone kill records a best of 1, so
 		// a "best" of 1 gets a dash. The raw field keeps its 1s: challenge
 		// grading and the awards' tie logic read it, and this row is only
@@ -754,10 +774,10 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 			snprintf(text, sizeof(text), "%d\n", stats->maxsimulkills);
 		}
 		break;
-	case 10: // most kills in one life, from spawn to respawn
+	case 11: // most kills in one life, from spawn to respawn
 		snprintf(text, sizeof(text), "%d\n", stats->maxkills);
 		break;
-	case 11:
+	case 12:
 		snprintf(text, sizeof(text), "%d\n", (s32) (stats->distance / 10000.0f));
 		break;
 	// The damage counters accumulate the engine's applied damage after its
@@ -768,19 +788,19 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// bar, the number a weapon's damage value already carries. One decimal,
 	// so a gun whose hit is 2.5 stays a 2.5. (2026-11-29, from a report
 	// that the rows read like whole lives - they were.)
-	case 12:
+	case 13:
 		snprintf(text, sizeof(text), "%.1f\n", stats->damreceived * 8.0f);
 		break;
-	case 13:
+	case 14:
 		snprintf(text, sizeof(text), "%.1f\n", stats->damtransmitted * 8.0f);
 		break;
-	case 14: // the unit is in the row's name - see s_ExtStatNames
+	case 15: // the unit is in the row's name - see s_ExtStatNames
 		snprintf(text, sizeof(text), "%d\n", stats->tokenheldtime / 240);
 		break;
-	case 15:
+	case 16:
 		snprintf(text, sizeof(text), "%d\n", stats->cloaktime / 60);
 		break;
-	case 16:
+	case 17:
 		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
 		break;
 	default:
@@ -818,12 +838,12 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	EXTSTAT_ROW(4),
 	EXTSTAT_ROW(5),
 	EXTSTAT_ROW(6),
+	EXTSTAT_ROW(7),
 	// one long scrollable column, as asked for on 2026-11-28 - the split
 	// used to be a MENUITEMFLAG_NEWCOLUMN here (two columns of seven, for
 	// the end screen's height). The dialog is a plain MENUDIALOGTYPE_DEFAULT
 	// with no scroll-disable flag, so the same engine that scrolls the
-	// 24-row ranking panel scrolls these seventeen rows.
-	EXTSTAT_ROW(7),
+	// 24-row ranking panel scrolls these eighteen rows.
 	EXTSTAT_ROW(8),
 	EXTSTAT_ROW(9),
 	EXTSTAT_ROW(10),
@@ -833,6 +853,7 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	EXTSTAT_ROW(14),
 	EXTSTAT_ROW(15),
 	EXTSTAT_ROW(16),
+	EXTSTAT_ROW(17),
 	{ MENUITEMTYPE_END },
 };
 
