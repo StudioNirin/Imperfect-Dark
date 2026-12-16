@@ -108,4 +108,28 @@ grep -qF 'inputApplyMeleeButtonCtrl(cidx, 1)' "$ROOT/port/src/input.c" \
 grep -qF '{ CK_0200,' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the Melee bind has no row on the Key Bindings pages"
 
+# ---------------------------------------------------------------------------
+# The 2026-12-16 pad defaults and Jump's removal. The PC pad table is what a
+# fresh install and Reset to PC Defaults both write: B is the melee button,
+# the right stick click is crouch, RB is fire mode. The Akimbo template puts
+# Fire Mode Left on the left bumper beside PD-Aim, and Jump is disabled at
+# modIsJumpEnabled with its menu row greyed out.
+# ---------------------------------------------------------------------------
+grep -qF '{ CK_0200,   SDL_CONTROLLER_BUTTON_B' "$ROOT/port/src/input.c" \
+	|| fail "the melee button is not on B in the PC pad defaults"
+grep -qF '{ CK_8000,   SDL_CONTROLLER_BUTTON_RIGHTSTICK' "$ROOT/port/src/input.c" \
+	|| fail "crouch is not on the right stick click in the PC pad defaults"
+grep -qF 'inputEnsureBind(ctrl, CK_0080, lb)' "$ROOT/port/src/input.c" \
+	|| fail "Fire Mode Left is not on the left bumper in the akimbo template"
+grep -qF 'Jump is removed for now' "$ROOT/src/game/modoptions.c" \
+	|| fail "modIsJumpEnabled does not hold jump off"
+awk '/^static MenuItemHandlerResult menuhandlerModJump\(/,/^}/' "$ROOT/port/src/optionsmenu.c" | grep -q 'MENUOP_CHECKDISABLED' \
+	|| fail "the Jump row is not greyed out"
+grep -qF 'wheelholdright > TICKS(15)' "$ROOT/src/game/bondmove.c" \
+	|| fail "the D-pad hold-to-wheel timer is gone"
+grep -qF 'PF(wheelholdleft)' "$ROOT/port/src/net/netpredict.c" \
+	|| fail "the wheel hold timers are not prediction fields"
+grep -qF 'bgunProcessInputAltButtonLeft' "$ROOT/src/game/bondmove.c" \
+	|| fail "the left hand has no alt-button processor"
+
 echo "bindfamilies: as expected"
