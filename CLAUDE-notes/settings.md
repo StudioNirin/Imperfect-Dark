@@ -7,7 +7,7 @@ The entry CLAUDE.md carried for this, verbatim; the code is the long form.
 - **Defaults and the Settings Preset** — `src/game/modoptions.c` and `g_ModPresets` in `port/src/optionsmenu.c`: since 2026-09-09 a fresh pd.ini is stock Perfect Dark with the fixes on and the additions off (and since 2026-09-13 Smooth Text and Thin Text Outlines - "Clean Text Outlines" until 2026-09-12, and still that in pd.ini and in the code - are off too, in the defaults and in the Vanilla and Ghost Trials presets, so the text is the ROM's), because a tester met a game that jumped, rolled, tilted and flew (F was the Spectator); the fork's old defaults are the "Dab's Settings" preset, and a preset is applied on selection and remembered by nothing - the dropdown reads Custom once any covered setting differs. The third person camera has its own preset and is not covered; a pd.ini written by an older build keeps every value it has, including F
 
 
-- **The five defaults that moved on 2026-11-11, and what a default can reach** — [settings.md](CLAUDE-notes/settings.md): `PLAYER_EXT_CFG_DEFAULT` (`src/game/mplayer/mplayer.c`) is the one macro behind all four `Game.PlayerN.CrosshairHealth` rows, so a per-player default is one edit; `Game.Language` is looked up **by code** among the packs this build embedded and falls back to English (US) with a log line, so its default is `"en-GB"` and never an index - and it is one setting for the whole game, however per-player the page it sits on looks; `Mod.AkimboTriggers` **rewrites the pad's binds** (`inputApplyAkimboTriggers()`: Fire off the right trigger onto Left Shoulder, the D-pad becoming the two fire-mode buttons), which is why it belongs to a fresh install and not to a migration; the Settings Preset dropdown now reads **Custom** on a fresh install, because every preset forces akimbo off and `menuhandlerModPresetMatches()` insists on it; and `Mod.SettingsRevision` was deliberately **not** bumped, so the way to hand an existing install one of these is to delete that one key's line from its pd.ini rather than the file - the binds, `[Net] Name=` and `DirectRecent=`, all of `[Video]` and `Mod.XblaPackage=` live in that file too
+- **The five defaults that moved on 2026-11-11, and what a default can reach** — [settings.md](CLAUDE-notes/settings.md): `PLAYER_EXT_CFG_DEFAULT` (`src/game/mplayer/mplayer.c`) is the one macro behind all four `Game.PlayerN.CrosshairHealth` rows, so a per-player default is one edit; `Game.Language` is looked up **by code** among the packs this build embedded and falls back to English (US) with a log line, so its default is `"en-GB"` and never an index - and it is one setting for the whole game, however per-player the page it sits on looks; `Mod.AkimboTriggers` **rewrites the pad's binds** (`inputApplyAkimboTriggers()`: Fire off the right trigger onto Left Shoulder, the D-pad becoming the two fire-mode buttons), which is why it belongs to a fresh install and not to a migration - since 2026-12-16 only when ticked in the menu, with the layout baked into the PC defaults and nothing applied at startup (see the update under the 2026-11-11 section below); the Settings Preset dropdown now reads **Custom** on a fresh install, because every preset forces akimbo off and `menuhandlerModPresetMatches()` insists on it; and `Mod.SettingsRevision` was deliberately **not** bumped, so the way to hand an existing install one of these is to delete that one key's line from its pd.ini rather than the file - the binds, `[Net] Name=` and `DirectRecent=`, all of `[Video]` and `Mod.XblaPackage=` live in that file too
 
 - **A new `g_ModOptions` field, and the string that holds them all (2026-11-14)** — the section of that name: `Mod.StartArmedAkimbo` defaults **on**, because the pair is what an Akimbo install already handed out and a default that changes what a player sees mid-match is a different decision from a fresh install's defaults; and the enhancements blob (`MODENHANCE_EXTRA_*`, `MODENHANCE_SAVED_VERSION`) grows a field by appending it to the enum and chaining a second "one field short" clause in the read path, so no saved note is dropped - which matters because a dropped note leaves the settings at Vanilla.
 
@@ -55,8 +55,21 @@ which is why the PAL and JPN builds need no guard for this.
 trigger, puts it on Left Shoulder, frees the D-pad's four directions and binds the
 left-hand and right-hand fire modes to them. As a fresh install's default that is
 the point; aimed at somebody's existing config it would be a surprise, which is
-the second reason (after the one below) that this is not a migration. `inputEnsure
-Bind()`/`inputRemoveBind()` are idempotent, so running it every start is fine.
+the second reason (after the one below) that this is not a migration.
+
+**Update 2026-12-16: nothing rewrites binds at startup any more.** The templates
+used to be re-applied in `main.c` on every start, so a button cleared or moved on
+the Key Bindings pages came back. Now `inputSetDefaultKeyBinds()` bakes the layout
+into the PC defaults when the option is on (Akimbo first, then the melee button,
+the old startup order), the templates only run when the option is ticked in the
+menu, and the akimbo bind rows moved off Imperfect Settings onto the Key Bindings
+pages, where they are edited per player like every other row - the rows there
+wear their akimbo names while the option is on (`menubindRowName()`), the aim
+button is PD-Aim (`CK_RTRIG`, still also on Imperfect Settings beside ADS Aiming,
+the renamed COD Style Aiming), and Fire Left carries its second job as
+"Fire Left / ADS-Aim". A config written by the first build (D-pad up on the
+radial menu's own key) is no longer mended at startup; resetting that player's
+binds to the PC defaults is.
 
 ### Why nothing moved for anyone who already has a pd.ini
 
@@ -251,8 +264,12 @@ RB back to fire mode only if fire mode has no controller bind of its own. Player
 1's keyboard R goes to the melee either way: it had sat in `CK_X`, and no code has
 ever read `CK_X` or `CK_Y`, so that row is a dead slot the bind list hides - the
 mend only moves R off it, or takes it when it is bound nowhere, so a player who
-bound R themselves keeps it where they put it. Both mends run at startup
-(`main.c`), after the Akimbo one, which owns D-pad left and right.
+bound R themselves keeps it where they put it. Since 2026-12-16 neither mend
+runs at startup (`main.c` used to apply both, Akimbo first): both layouts are
+baked into the PC defaults in `inputSetDefaultKeyBinds()` and applied only
+when the option is ticked, so the Melee row (`CK_0200` in `menuBinds[]`) is a
+normal customisable bind - clearing RB off it, or moving RB to fire mode,
+now sticks.
 
 **The binds pages are indexed by row position, not by name.** `menuBinds[]` names
 the rows, and `bindDeviceRow()` finds a row's command from `item - base`: the two

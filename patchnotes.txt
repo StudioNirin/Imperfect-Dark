@@ -40,6 +40,15 @@
 #
 # mod-base 69
 
+notes 195 2026-12-16
+Challenges+: a pinned song finds its tune on a client by filename now, so a client whose music list titles the tune differently still plays the challenge's song; the log notes when the pin plays or falls back.
+Combat Simulator music: a match's first track gets its full run now - the switching timer no longer carries over from the previous match and cuts it short.
+
+notes 194 2026-12-16
+Key Bindings: the Akimbo Triggers buttons are on the Keyboard and Controller pages now, set per player, and the duplicate rows under Akimbo Triggers in Imperfect Settings are gone.
+Key Bindings: binds are no longer rewritten at startup, so a button cleared or moved there (Weapon Melee included) stays that way.
+Imperfect Settings: COD Style Aiming is now called ADS Aiming, and the aim button is PD-Aim, to tell the two aims apart.
+
 notes 193 2026-12-15
 Challenges+: accuracy now averages only the humans who played - simulants and empty seats no longer drag the result down.
 
