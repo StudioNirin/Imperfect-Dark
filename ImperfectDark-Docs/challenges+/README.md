@@ -7,7 +7,8 @@ Every Plus challenge is available (no unlock gating) and a Plus completion ticks
 ## Converting a challenge
 
 Templates start as `challenge-NN.md`. When you finish rewriting one, rename it
-to `challenge+-NN.md` and change `MPCONFIG_CHALLENGE NN` to
+to `N. <Display name>.md` (e.g. `3. Slaughter 1.md`: the challenge number and
+its in-game list name) and change `MPCONFIG_CHALLENGE NN` to
 `MPCONFIG_CHALLENGE+NN` inside the file (both the Source config line and the
 Config index line). A renamed template is the marker that the entry is ready:
 the importer sets its flag in `g_MpChallengesPlusConverted`, and the in-game

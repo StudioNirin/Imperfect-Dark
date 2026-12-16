@@ -72,7 +72,7 @@ grep -qF 'u8 g_MpPlusStartArmed[30]' "$CFG" || fail 'start armed setting not gen
 [ "$(count "$CFG" '{ CHALBONUS')" -eq 30 ] || fail 'not all 30 challenges have a bonus record'
 pass 'registry, per-tier goals and generated arrays'
 
-# Only a template renamed to the challenge+-NN format may appear in the Plus
+# Only a template renamed to the numbered format may appear in the Plus
 # list, so the author converts challenges one at a time.
 [ "$(count "$CHAL" 'return challengePlusConverted(challengeindex);')" -eq 3 ] || fail 'Plus list not gated on converted docs'
 pass 'unconverted entries stay out of the Plus lists'
@@ -271,7 +271,10 @@ grep -qF '"Best multi-kill\n"' "$INGAME" || fail 'best-streak row missing from t
 grep -qF '"Longest spree\n"' "$INGAME" || fail 'longest spree row missing from the stats panel'
 grep -qF 'stats->multikillcount' "$INGAME" || fail 'multi-kills row does not read the stat'
 grep -qF 'stats->maxkills' "$INGAME" || fail 'longest spree row does not read the stat'
-TPLS=("$DOCS"/challenge-[0-9][0-9].md "$DOCS"/challenge+-[0-9][0-9].md)
+TPLS=("$DOCS"/challenge-[0-9][0-9].md "$DOCS"/challenge+-[0-9][0-9].md "$DOCS"/[0-9]*.\ *.md)
+EXISTING=()
+for f in "${TPLS[@]}"; do [ -e "$f" ] && EXISTING+=("$f"); done
+TPLS=("${EXISTING[@]}")
 [ "${#TPLS[@]}" -eq 30 ] || fail "expected 30 challenge templates, found ${#TPLS[@]}"
 for f in "${TPLS[@]}"; do
 	grep -qF '`MULTIKILLS`' "$f" || fail "$(basename "$f") does not list the MULTIKILLS tag"

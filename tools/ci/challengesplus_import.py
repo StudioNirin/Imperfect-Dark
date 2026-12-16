@@ -12,6 +12,7 @@ files are regenerated in memory and diffed against what is on disk, so CI can
 catch drift.
 """
 import difflib
+import glob
 import json
 import os
 import re
@@ -225,18 +226,23 @@ def manifest_tune_files(root):
 
 
 def parse_challenge(n):
-    # A template renamed to challenge+-NN.md (or challenge+NN.md) is the
-    # marker that the author has finished converting that challenge. The
-    # in-game Plus list shows only converted entries.
-    for name in (f"challenge+-{n:02d}.md", f"challenge+{n:02d}.md",
-                 f"challenge-{n:02d}.md"):
-        candidate = os.path.join(docs, name)
+    # A template renamed to "N. <Display name>.md" is the marker that the
+    # author has finished converting that challenge (the older
+    # challenge+-NN.md / challenge+NN.md spellings are still recognised).
+    # The in-game Plus list shows only converted entries.
+    numbered = sorted(glob.glob(os.path.join(docs, f"{n}. *.md")))
+    if len(numbered) > 1:
+        raise ValueError(f"challenge {n:02d}: multiple numbered templates: {numbered}")
+    candidates = numbered + [os.path.join(docs, name) for name in
+                             (f"challenge+-{n:02d}.md", f"challenge+{n:02d}.md",
+                              f"challenge-{n:02d}.md")]
+    for candidate in candidates:
         if os.path.exists(candidate):
             path = candidate
             break
     else:
         raise ValueError(f"missing template for challenge {n:02d}")
-    converted = os.path.basename(path).startswith("challenge+")
+    converted = path in numbered or os.path.basename(path).startswith("challenge+")
     text = open(path).read()
 
     m = re.search(r"^- \*\*Description\*\*:\n((?:    .*\n)+)", text, re.M)

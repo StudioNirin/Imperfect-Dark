@@ -6,9 +6,10 @@ of truth; the build regenerates the C datasets from them automatically.
 ## Converting a challenge
 
 Templates start as `challenge-NN.md`. When a challenge is ready, rename it to
-`challenge+-NN.md` and change both `MPCONFIG_CHALLENGE NN` references inside
-the file to `MPCONFIG_CHALLENGE+NN`. Only renamed challenges appear in the
-in-game Challenges+ list. Then just rebuild: `cmake --build build -j8` runs the
+`N. <Display name>.md` (e.g. `3. Slaughter 1.md`: the challenge number and
+its in-game list name) and change both `MPCONFIG_CHALLENGE NN` references
+inside the file to `MPCONFIG_CHALLENGE+NN`. Only renamed challenges appear
+in the in-game Challenges+ list. Then just rebuild: `cmake --build build -j8` runs the
 importer as a pre-build step.
 
 ## Rules / limits

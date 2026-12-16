@@ -1381,7 +1381,7 @@ s16 g_MpPlusChallengeMusic[30] = {
 const char *const g_MpPlusChallengeMusicFiles[30] = {
 	NULL,
 	NULL,
-	"SW - Duel Fates Piano.mp3",
+	"Doom's Gate.mp3",
 	NULL,
 	NULL,
 	"SW - Duel Fates Piano.mp3",
@@ -1412,15 +1412,15 @@ const char *const g_MpPlusChallengeMusicFiles[30] = {
 };
 
 const char *const g_MpPlusChallengeNames[30] = {
-	"Speed Kill 1",
-	"Deadshot 1",
-	"Slaughter 1",
-	"Instagib 1",
-	"Golden Shot 1",
-	"Phantom Menace",
-	"Spartan KOTH 1",
+	"1. Speed Kill 1",
+	"2. Deadshot 1",
+	"3. Slaughter 1",
+	"4. Instagib 1",
+	"5. Golden Shot 1",
+	"6. Phantom Menace",
+	"7. Spartan KOTH 1",
 	NULL,
-	"Bullet Time 1",
+	"9. Bullet Time 1",
 	NULL,
 	NULL,
 	NULL,
