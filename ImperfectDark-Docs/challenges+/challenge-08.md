@@ -4,7 +4,7 @@
 
 ## Identity
 
-- **Display name**: Challenge+ 8 (generated; no separate language string)
+- **Display name**: 8. Capture Flag 1 (generated; no separate language string)
 - **Config index**: `MPCONFIG_CHALLENGE08`
 - **Arena**: `STAGE_MP_SKEDAR`
 - **Scenario**: `MPSCENARIO_CAPTURETHECASE`
@@ -15,9 +15,9 @@
 
 | Field | Stored value | Shown in game |
 |-------|--------------|---------------|
-| Time limit | 9 | 10 minutes |
+| Time limit | 6 | 7 minutes |
 | Start armed | none | - |
-| Akimbo | off | - |
+| Akimbo | on | - |
 | Music | default | - |
 | Score limit (1p/2p/3p/4p) | `8, 8, 8, 8` | shown = value + 1 (400 = none) |
 | Options | `MPOPTION_TEAMSENABLED | MPOPTION_CTC_SHOWONRADAR` | see MPOPTION_* in constants.h |
@@ -27,10 +27,10 @@
 
 | Field | Value |
 |-------|-------|
-| bonus_requirement | `NONE` |
-| silver (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| gold (1p/2p/3p/4p) | `0, 0, 0, 0` |
-| perfect (1p/2p/3p/4p) | `0, 0, 0, 0` |
+| bonus_requirement | `KILLS` |
+| silver (1p/2p/3p/4p) | `10, 10, 10, 10` |
+| gold (1p/2p/3p/4p) | `15, 15, 15, 15` |
+| perfect (1p/2p/3p/4p) | `20, 20, 20, 20` |
 
 Valid `bonus_requirement` tags (all 17, no others):
 `NONE`, `HEADSHOTS`, `ACCURACY`, `KILLS`, `DEATHS`, `KD_RATIO`, `FASTEST_2KILLS`,
@@ -51,8 +51,8 @@ read playerstat fields that this build never fills, so avoid them for now.
 | 1 | `MPWEAPON_MAGSEC4` |
 | 2 | `MPWEAPON_K7AVENGER` |
 | 3 | `MPWEAPON_SHOTGUN` |
-| 4 | `MPWEAPON_SUPERDRAGON` |
-| 5 | `MPWEAPON_SHIELD` |
+| 4 | `MPWEAPON_DMR392` |
+| 5 | `MPWEAPON_HUNTINGRIFLE` |
 | 6 | `MPWEAPON_DISABLED` |
 
 ## Simulants
@@ -61,14 +61,14 @@ Difficulty per human-player count, one comma-separated cell per sim (1p/2p/3p/4p
 
 | # | Type | Head | Body | Team | Difficulties (1p/2p/3p/4p) | Bot name |
 |---|------|------|------|------|--------------------------|----------|
-| 1 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Easy, Easy, Easy, Easy` | SnipeSim:1 |
-| 2 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Easy, Easy, Easy` | SnipeSim:2 |
-| 3 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Meat, Meat` | SnipeSim:3 |
-| 4 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Meat` | SnipeSim:4 |
-| 5 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Off` | SnipeSim:5 |
-| 6 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Off` | SnipeSim:6 |
-| 7 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Off` | SnipeSim:7 |
-| 8 | `BOTTYPE_GENERAL` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Off` | SnipeSim:8 |
+| 1 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Hard, Hard, Hard, Hard` | FlagSim:1 |
+| 2 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Normal, Normal, Normal, Normal` | FlagSim:2 |
+| 3 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Intermediate, Intermediate, Intermediate` | FlagSim:3 |
+| 4 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Intermediate, Intermediate, Intermediate` | FlagSim:4 |
+| 5 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Normal, Normal` | FlagSim:5 |
+| 6 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Intermediate, Intermediate` | FlagSim:6 |
+| 7 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Hard` | FlagSim:7 |
+| 8 | `BOTTYPE_OBJECTIVE` | `MPHEAD_DDSNIPER` | `MPBODY_DDSNIPER` | `MPTEAM_1` | `Off, Off, Off, Off` | FlagSim:8 |
 
 ## Goals / how it is won
 

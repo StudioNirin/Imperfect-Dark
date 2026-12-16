@@ -304,14 +304,14 @@ struct mpstrings g_MpStringsPlus[] = {
 	{
 		"Capture the enemy's flag while defending your own. Killing the flag carrier means the flag returns to the base.",
 		{
-			"SnipeSim:1\n",
-			"SnipeSim:2\n",
-			"SnipeSim:3\n",
-			"SnipeSim:4\n",
-			"SnipeSim:5\n",
-			"SnipeSim:6\n",
-			"SnipeSim:7\n",
-			"SnipeSim:8\n",
+			"FlagSim:1\n",
+			"FlagSim:2\n",
+			"FlagSim:3\n",
+			"FlagSim:4\n",
+			"FlagSim:5\n",
+			"FlagSim:6\n",
+			"FlagSim:7\n",
+			"FlagSim:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE09
