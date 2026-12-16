@@ -2241,9 +2241,14 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 #ifndef PLATFORM_N64
 			// an edited lettering (assets/logo, titleobj.c):
 			// flat copy first, solid after the midpoint, as the ROM models do;
-			// it fades in from nothing, rising a little as it settles
+			// it fades in from nothing, rising a little as it settles. The
+			// smoothstep keeps the ends gentle: letters crossing the cube's
+			// edge against black otherwise pop in over a few frames.
 			if (titleObjPdTextLoaded() && !titleObjModelsRebuilt()) {
-				s32 alpha = (s32)(g_PdLogoTitleStepFrac * 255.0f);
+				const f32 f = g_PdLogoTitleStepFrac < 0.0f ? 0.0f
+						: g_PdLogoTitleStepFrac > 1.0f ? 1.0f : g_PdLogoTitleStepFrac;
+				const f32 eased = f * f * (3.0f - 2.0f * f);
+				s32 alpha = (s32)(eased * 255.0f);
 
 				if (alpha < 0) {
 					alpha = 0;
@@ -2252,7 +2257,7 @@ Gfx *titleRenderPdLogo(Gfx *gdl)
 					alpha = 255;
 				}
 				gdl = titleObjRenderPdText(gdl, visible ? 3 : 2, &sp230, alpha,
-						-(1.0f - g_PdLogoTitleStepFrac) * 50.0f);
+						-(1.0f - eased) * 25.0f);
 			} else
 #endif
 			{
