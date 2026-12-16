@@ -324,18 +324,12 @@ int main(int argc, const char **argv)
 	modListApplySelection();
 	inputInit();
 
-	// Akimbo Triggers rewrites controller binds when it is switched; applying
-	// it again here mends a config written by a build that bound it differently
-	if (g_ModOptions.akimbotriggers) {
-		inputApplyAkimboTriggers(1);
-	}
-	// The same for the melee button: a config written before it existed has
-	// no line for its slot, and this moves RB (and player 1's R) onto it.
-	// After the akimbo mend, which owns D-pad left and right; this one owns
-	// RB and leaves the akimbo function alone while the option is on.
-	if (g_ModOptions.meleebutton) {
-		inputApplyMeleeButton(1);
-	}
+	// Akimbo Triggers and the melee button used to be re-applied here at
+	// every startup, moving binds over whatever the player had set since.
+	// Their layouts are baked into the PC defaults instead
+	// (inputSetDefaultKeyBinds), and the templates only run when the option
+	// is ticked in the menu, so a bind made on the Key Bindings pages is
+	// never rewritten behind the player's back.
 	videoSetCleanTextOutlines(g_ModOptions.cleantext);
 	videoSetTextureEnhance(modGetTextureEnhanceScale(), modGetSmoothTextScale());
 	videoSetVividColours(modGetVividSaturation(), modGetVividContrast());

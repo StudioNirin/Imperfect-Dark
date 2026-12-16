@@ -219,6 +219,13 @@ static s8 vkPrevState[VK_TOTAL_COUNT];
 static s8 vkFrameState[VK_JOY_BEGIN];
 static s8 vkLastFrameState[VK_JOY_BEGIN];
 
+// The per-controller halves of the two layout templates below, shared with
+// the defaults: a fresh install (and a reset to PC defaults) gets the layout
+// the options call for, instead of the templates being re-applied over the
+// player's binds at every startup.
+static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on);
+static void inputApplyMeleeButtonCtrl(s32 ctrl, s32 on);
+
 void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 {
 	// TODO: make VK constants for all these
@@ -357,6 +364,19 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 
 	for (u32 i = 0; i < numjoybinds; ++i) {
 		inputKeyBind(cidx, joybinds[i][0], -1, VK_JOY_BEGIN + cidx * INPUT_MAX_CONTROLLER_BUTTONS + joybinds[i][1]);
+	}
+
+	// The PC layout the options ask for, baked into the defaults where a
+	// player who never touches them still gets it: Akimbo Triggers first,
+	// then the melee button, which owns RB while the triggers are on (the
+	// order startup used to apply them in). The N64 defaults stay stock.
+	if (!n64mode) {
+		if (g_ModOptions.akimbotriggers) {
+			inputApplyAkimboTriggersCtrl(cidx, 1);
+		}
+		if (g_ModOptions.meleebutton) {
+			inputApplyMeleeButtonCtrl(cidx, 1);
+		}
 	}
 }
 
@@ -816,8 +836,11 @@ static void inputEnsureBind(s32 ctrl, u32 ck, u32 vk)
  * D-pad up that sent D-pad down could not climb a menu. Stock gameplay
  * does nothing with N64 D-pad up, so the radial menu simply listens for it
  * as well while the option is on - see bondmove.c and activemenutick.c. The
- * first build of this bound it the other way; on takes it off that key too,
- * and main() applies on at startup, so a config from that build is mended.
+ * first build of this bound it the other way; on takes it off that key too.
+ * Nothing here runs at startup any more: the layout is baked into the PC
+ * defaults (inputSetDefaultKeyBinds), so a config from that build is only
+ * mended by resetting that player's binds, and what a player binds on the
+ * Key Bindings pages is never rewritten behind their back.
  *
  * Only the buttons named are touched, so a controller the player has rebound
  * elsewhere keeps its other changes; and each move adds the new button only
@@ -828,89 +851,94 @@ void inputApplyAkimboTriggers(s32 on)
 	s32 ctrl;
 
 	for (ctrl = 0; ctrl < INPUT_MAX_CONTROLLERS; ++ctrl) {
-		const u32 base = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS;
-		const u32 lt = base + (VK_JOY1_LTRIG - VK_JOY1_BEGIN);
-		const u32 lb = base + SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
-		const u32 rb = base + SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
-		const u32 dup = base + SDL_CONTROLLER_BUTTON_DPAD_UP;
-		const u32 ddown = base + SDL_CONTROLLER_BUTTON_DPAD_DOWN;
-		const u32 dleft = base + SDL_CONTROLLER_BUTTON_DPAD_LEFT;
-		const u32 dright = base + SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
+		inputApplyAkimboTriggersCtrl(ctrl, on);
+	}
+}
 
-		if (on) {
-			inputRemoveBind(ctrl, CK_RTRIG, lt);
-			inputEnsureBind(ctrl, CK_RTRIG, lb);
-			inputRemoveBind(ctrl, CK_DPAD_D, lb);
-			inputRemoveBind(ctrl, CK_DPAD_D, dup);
-			inputRemoveBind(ctrl, CK_C_U, dup);
-			inputEnsureBind(ctrl, CK_DPAD_U, dup);
-			// D-pad down, which duplicated walking back, opens it for the left hand
-			inputRemoveBind(ctrl, CK_C_D, ddown);
-			inputEnsureBind(ctrl, CK_DPAD_D, ddown);
-			inputEnsureBind(ctrl, CK_0040, lt);
-			// D-pad left and right, which duplicated the stick's strafe,
-			// become the fire mode buttons: left hand and right hand
-			inputRemoveBind(ctrl, CK_C_L, dleft);
-			inputEnsureBind(ctrl, CK_0080, dleft);
-			inputRemoveBind(ctrl, CK_C_R, dright);
-			inputRemoveBind(ctrl, CK_LTRIG, dright); // where the first build put it
-			inputEnsureBind(ctrl, CK_DPAD_R, dright);
+static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
+{
+	const u32 base = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS;
+	const u32 lt = base + (VK_JOY1_LTRIG - VK_JOY1_BEGIN);
+	const u32 lb = base + SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+	const u32 rb = base + SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
+	const u32 dup = base + SDL_CONTROLLER_BUTTON_DPAD_UP;
+	const u32 ddown = base + SDL_CONTROLLER_BUTTON_DPAD_DOWN;
+	const u32 dleft = base + SDL_CONTROLLER_BUTTON_DPAD_LEFT;
+	const u32 dright = base + SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
 
-			// The melee button's mend owns RB while that is on: RB is the
-			// melee button there, and these D-pad buttons above are fire
-			// mode, so RB must not be pulled back. Ticking the melee option
-			// off puts it back (inputApplyMeleeButton(0)).
-			if (!g_ModOptions.meleebutton) {
-				inputEnsureBind(ctrl, CK_LTRIG, rb);
-			}
+	if (on) {
+		inputRemoveBind(ctrl, CK_RTRIG, lt);
+		inputEnsureBind(ctrl, CK_RTRIG, lb);
+		inputRemoveBind(ctrl, CK_DPAD_D, lb);
+		inputRemoveBind(ctrl, CK_DPAD_D, dup);
+		inputRemoveBind(ctrl, CK_C_U, dup);
+		inputEnsureBind(ctrl, CK_DPAD_U, dup);
+		// D-pad down, which duplicated walking back, opens it for the left hand
+		inputRemoveBind(ctrl, CK_C_D, ddown);
+		inputEnsureBind(ctrl, CK_DPAD_D, ddown);
+		inputEnsureBind(ctrl, CK_0040, lt);
+		// D-pad left and right, which duplicated the stick's strafe,
+		// become the fire mode buttons: left hand and right hand
+		inputRemoveBind(ctrl, CK_C_L, dleft);
+		inputEnsureBind(ctrl, CK_0080, dleft);
+		inputRemoveBind(ctrl, CK_C_R, dright);
+		inputRemoveBind(ctrl, CK_LTRIG, dright); // where the first build put it
+		inputEnsureBind(ctrl, CK_DPAD_R, dright);
 
-			// The keyboard, which is player 1's, has no D-pad up key by
-			// default: G opens the right hand's menu as Q opens the left's.
-			// It is left alone when the player has given D-pad up a key of
-			// their own, or has bound G to something else - this runs at
-			// every startup, so a rebind must not be undone by it
-			if (ctrl == 0) {
-				const u32 kbkey = VK_KEYBOARD_BEGIN + SDL_SCANCODE_G;
-				s32 taken = 0;
-				s32 b;
-				u32 ck;
-
-				for (b = 0; b < INPUT_MAX_BINDS; ++b) {
-					if (binds[ctrl][CK_DPAD_U][b] && binds[ctrl][CK_DPAD_U][b] < VK_JOY_BEGIN) {
-						taken = 1;
-					}
-				}
-
-				for (ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
-					if (inputHasBind(ctrl, ck, kbkey)) {
-						taken = 1;
-					}
-				}
-
-				if (!taken) {
-					inputKeyBind(ctrl, CK_DPAD_U, -1, kbkey);
-				}
-			}
-		} else {
-			if (ctrl == 0) {
-				inputRemoveBind(ctrl, CK_DPAD_U, VK_KEYBOARD_BEGIN + SDL_SCANCODE_G);
-			}
-
-			inputRemoveBind(ctrl, CK_0040, lt);
-			inputRemoveBind(ctrl, CK_RTRIG, lb);
-			inputEnsureBind(ctrl, CK_RTRIG, lt);
-			inputRemoveBind(ctrl, CK_DPAD_D, dup);
-			inputRemoveBind(ctrl, CK_DPAD_U, dup);
-			inputRemoveBind(ctrl, CK_DPAD_D, ddown);
-			inputEnsureBind(ctrl, CK_C_D, ddown);
-			inputEnsureBind(ctrl, CK_DPAD_D, lb);
-			inputEnsureBind(ctrl, CK_C_U, dup);
-			inputRemoveBind(ctrl, CK_0080, dleft);
-			inputEnsureBind(ctrl, CK_C_L, dleft);
-			inputRemoveBind(ctrl, CK_LTRIG, dright);
-			inputRemoveBind(ctrl, CK_DPAD_R, dright);
-			inputEnsureBind(ctrl, CK_C_R, dright);
+		// The melee button's mend owns RB while that is on: RB is the
+		// melee button there, and these D-pad buttons above are fire
+		// mode, so RB must not be pulled back. Ticking the melee option
+		// off puts it back (inputApplyMeleeButton(0)).
+		if (!g_ModOptions.meleebutton) {
+			inputEnsureBind(ctrl, CK_LTRIG, rb);
 		}
+
+		// The keyboard, which is player 1's, has no D-pad up key by
+		// default: G opens the right hand's menu as Q opens the left's.
+		// It is left alone when the player has given D-pad up a key of
+		// their own, or has bound G to something else - a rebind must
+		// not be undone by it
+		if (ctrl == 0) {
+			const u32 kbkey = VK_KEYBOARD_BEGIN + SDL_SCANCODE_G;
+			s32 taken = 0;
+			s32 b;
+			u32 ck;
+
+			for (b = 0; b < INPUT_MAX_BINDS; ++b) {
+				if (binds[ctrl][CK_DPAD_U][b] && binds[ctrl][CK_DPAD_U][b] < VK_JOY_BEGIN) {
+					taken = 1;
+				}
+			}
+
+			for (ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+				if (inputHasBind(ctrl, ck, kbkey)) {
+					taken = 1;
+				}
+			}
+
+			if (!taken) {
+				inputKeyBind(ctrl, CK_DPAD_U, -1, kbkey);
+			}
+		}
+	} else {
+		if (ctrl == 0) {
+			inputRemoveBind(ctrl, CK_DPAD_U, VK_KEYBOARD_BEGIN + SDL_SCANCODE_G);
+		}
+
+		inputRemoveBind(ctrl, CK_0040, lt);
+		inputRemoveBind(ctrl, CK_RTRIG, lb);
+		inputEnsureBind(ctrl, CK_RTRIG, lt);
+		inputRemoveBind(ctrl, CK_DPAD_D, dup);
+		inputRemoveBind(ctrl, CK_DPAD_U, dup);
+		inputRemoveBind(ctrl, CK_DPAD_D, ddown);
+		inputEnsureBind(ctrl, CK_C_D, ddown);
+		inputEnsureBind(ctrl, CK_DPAD_D, lb);
+		inputEnsureBind(ctrl, CK_C_U, dup);
+		inputRemoveBind(ctrl, CK_0080, dleft);
+		inputEnsureBind(ctrl, CK_C_L, dleft);
+		inputRemoveBind(ctrl, CK_LTRIG, dright);
+		inputRemoveBind(ctrl, CK_DPAD_R, dright);
+		inputEnsureBind(ctrl, CK_C_R, dright);
 	}
 }
 
@@ -930,68 +958,77 @@ static s32 inputHasBindAnywhere(s32 ctrl, u32 vk)
 
 /**
  * The melee button's binds (prop.c): RB on pads, R on player 1's keyboard.
+ * The Melee row on the Key Bindings pages is a normal bind row, so these
+ * moves are a starting layout, not a rule: applied when the option is
+ * ticked and baked into the PC defaults, never at startup over whatever
+ * the player has bound since.
  *
- * On, at every startup. RB is fire mode's button in the default table, and it
- * moves to the melee only while Akimbo Triggers is on, because there the D-pad
- * carries both fire mode buttons and RB is the spare the option's own note
+ * On: RB is fire mode's button in the default table, and it moves to the
+ * melee only while Akimbo Triggers is on, because there the D-pad carries
+ * both fire mode buttons and RB is the spare the option's own note
  * describes. With the triggers off RB stays on fire mode, which would
  * otherwise be left without a controller button at all; the melee row keeps
- * the keyboard's R, and a pad player can bind their own melee there. An RB the
- * player has bound somewhere else is never moved, and a pad with nothing on RB
- * at all is given the melee.
+ * the keyboard's R, and a pad player can bind their own melee there. An RB
+ * bound somewhere else is never moved, and a pad with nothing on RB at all
+ * is given the melee.
  *
- * The keyboard's R joins the melee whatever the pad did. R only moves off the
- * dead slot the old default parked it in, or is given when it is bound
+ * The keyboard's R joins the melee whatever the pad did. R only moves off
+ * the dead slot the old default parked it in, or is given when it is bound
  * nowhere: a player who bound R themselves keeps it where they put it.
  *
- * Off: RB leaves the melee row, and goes back to fire mode if fire mode has no
- * controller button of its own - a hand-made fire mode bind is never
- * overwritten, and with the akimbo triggers on the D-pad holds it, so nothing
- * is moved at all.
+ * Off: RB leaves the melee row, and goes back to fire mode if fire mode has
+ * no controller button of its own - a hand-made fire mode bind is never
+ * overwritten, and with the akimbo triggers on the D-pad holds it, so
+ * nothing is moved at all.
  */
 void inputApplyMeleeButton(s32 on)
 {
 	for (s32 ctrl = 0; ctrl < INPUT_MAX_CONTROLLERS; ++ctrl) {
-		const u32 rb = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS
-				+ (SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+		inputApplyMeleeButtonCtrl(ctrl, on);
+	}
+}
 
-		if (on) {
-			if (inputHasBind(ctrl, CK_LTRIG, rb)) {
-				if (g_ModOptions.akimbotriggers) {
-					inputRemoveBind(ctrl, CK_LTRIG, rb);
-					inputEnsureBind(ctrl, CK_0200, rb);
-				}
-			} else if (!inputHasBind(ctrl, CK_0200, rb) && !inputHasBindAnywhere(ctrl, rb)) {
+static void inputApplyMeleeButtonCtrl(s32 ctrl, s32 on)
+{
+	const u32 rb = VK_JOY_BEGIN + ctrl * INPUT_MAX_CONTROLLER_BUTTONS
+			+ (SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+
+	if (on) {
+		if (inputHasBind(ctrl, CK_LTRIG, rb)) {
+			if (g_ModOptions.akimbotriggers) {
+				inputRemoveBind(ctrl, CK_LTRIG, rb);
 				inputEnsureBind(ctrl, CK_0200, rb);
 			}
+		} else if (!inputHasBind(ctrl, CK_0200, rb) && !inputHasBindAnywhere(ctrl, rb)) {
+			inputEnsureBind(ctrl, CK_0200, rb);
+		}
 
-			// Player 1's keyboard. R sat in a slot the game never read; it
-			// moves to the melee when that is where it is, or when it is
-			// bound nowhere at all.
-			if (ctrl == 0) {
-				const u32 rkey = VK_KEYBOARD_BEGIN + SDL_SCANCODE_R;
-				s32 wherewitis = -1;
+		// Player 1's keyboard. R sat in a slot the game never read; it
+		// moves to the melee when that is where it is, or when it is
+		// bound nowhere at all.
+		if (ctrl == 0) {
+			const u32 rkey = VK_KEYBOARD_BEGIN + SDL_SCANCODE_R;
+			s32 wherewitis = -1;
 
-				for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
-					if (inputHasBind(ctrl, ck, rkey)) {
-						wherewitis = ck;
-					}
-				}
-
-				if (wherewitis == CK_X || wherewitis < 0) {
-					if (wherewitis >= 0) {
-						inputRemoveBind(ctrl, wherewitis, rkey);
-					}
-
-					inputEnsureBind(ctrl, CK_0200, rkey);
+			for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+				if (inputHasBind(ctrl, ck, rkey)) {
+					wherewitis = ck;
 				}
 			}
-		} else if (inputHasBind(ctrl, CK_0200, rb)) {
-			inputRemoveBind(ctrl, CK_0200, rb);
 
-			if (!inputHasPadBind(ctrl, CK_LTRIG)) {
-				inputEnsureBind(ctrl, CK_LTRIG, rb);
+			if (wherewitis == CK_X || wherewitis < 0) {
+				if (wherewitis >= 0) {
+					inputRemoveBind(ctrl, wherewitis, rkey);
+				}
+
+				inputEnsureBind(ctrl, CK_0200, rkey);
 			}
+		}
+	} else if (inputHasBind(ctrl, CK_0200, rb)) {
+		inputRemoveBind(ctrl, CK_0200, rb);
+
+		if (!inputHasPadBind(ctrl, CK_LTRIG)) {
+			inputEnsureBind(ctrl, CK_LTRIG, rb);
 		}
 	}
 }

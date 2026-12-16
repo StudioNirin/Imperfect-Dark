@@ -2434,7 +2434,7 @@ struct menubind {
 static const struct menubind menuBinds[] = {
 	{ CK_ZTRIG,  LANG_N("Fire [ZT]\n"),         LANG_N("N64 Z Trigger\n") },
 	{ CK_LTRIG,  LANG_N("Fire Mode [LT]\n"),    LANG_N("N64 L Trigger\n")},
-	{ CK_RTRIG,  LANG_N("Aim Mode [RT]\n"),     LANG_N("N64 R Trigger\n") },
+	{ CK_RTRIG,  LANG_N("PD-Aim [RT]\n"),       LANG_N("N64 R Trigger\n") },
 	{ CK_A,      LANG_N("Use / Accept [A]\n"),  LANG_N("N64 A Button\n") },
 	{ CK_B,      LANG_N("Use / Cancel [B]\n"),  LANG_N("N64 B Button\n") },
 	{ CK_START,  LANG_N("Pause Menu [ST]\n"),   LANG_N("N64 Start\n") },
@@ -2458,7 +2458,7 @@ static const struct menubind menuBinds[] = {
 	{ CK_8000,   LANG_N("Cycle Crouch [+]\n"),  LANG_N("N64 Ext 8000\n") },
 	{ CK_4000,   LANG_N("Half Crouch [+]\n"),   LANG_N("N64 Ext 4000\n") },
 	{ CK_2000,   LANG_N("Full Crouch [+]\n"),   LANG_N("N64 Ext 2000\n") },
-	{ CK_0040,   LANG_N("Fire Left [+]\n"),     LANG_N("N64 Ext 0040\n") },
+	{ CK_0040,   LANG_N("Fire Left / ADS-Aim [+]\n"), LANG_N("N64 Ext 0040\n") },
 	{ CK_0080,   LANG_N("Fire Mode Left [+]\n"), LANG_N("N64 Ext 0080\n") },
 	// Third Person is not here. It belongs to this fork, so it is bound from Dab's
 	// Mod Options with the setting it drives. The combat roll's slot is not here
@@ -2801,6 +2801,26 @@ static struct menuitem *bindDeviceRow(const struct menuitem *item, s32 *family, 
 	return base;
 }
 
+/**
+ * The name a bind row wears. Four commands do a different job while Akimbo
+ * Triggers is on - Fire is the right hand's trigger, D-pad right the right
+ * hand's fire mode, D-pad up and down the two hands' radial menus - and say
+ * so while it is. The bind dialog's prompt names the row the same way.
+ */
+static const char *menubindRowName(s32 idx)
+{
+	if (g_ModOptions.akimbotriggers) {
+		switch (menuBinds[idx].ck) {
+		case CK_ZTRIG:  return LANG_N("Fire Right [ZT]\n");
+		case CK_DPAD_R: return LANG_N("Fire Mode Right [DR]\n");
+		case CK_DPAD_U: return LANG_N("Right Hand Menu [DU]\n");
+		case CK_DPAD_D: return LANG_N("Left Hand Menu [DD]\n");
+		}
+	}
+
+	return menuBinds[idx].name;
+}
+
 static const char *menutextBindDevice(struct menuitem *item)
 {
 	s32 family;
@@ -2811,7 +2831,7 @@ static const char *menutextBindDevice(struct menuitem *item)
 	}
 
 	return g_PlayerExtCfg[g_ExtMenuPlayer].extcontrols ?
-		langTr(menuBinds[idx].name) : langTr(menuBinds[idx].n64name);
+		langTr(menubindRowName(idx)) : langTr(menuBinds[idx].n64name);
 }
 
 static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -2860,7 +2880,7 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 			break;
 		}
 
-		g_ExtendedBindKeyMenuItems[0].param2 = (uintptr_t)menuBinds[idx].name;
+		g_ExtendedBindKeyMenuItems[0].param2 = (uintptr_t)menubindRowName(idx);
 		g_BindIndex = slot;
 		g_BindContKey = menuBinds[idx].ck;
 		g_BindKeySetter = NULL;
@@ -3902,7 +3922,10 @@ static MenuItemHandlerResult menuhandlerModAkimboStart(s32 operation, struct men
 
 /**
  * Akimbo Triggers: a trigger per hand on a controller. Turning it on or off
- * rewrites the three controller binds it needs, there and then.
+ * applies its layout to the binds there and then - the one moment binds are
+ * moved for it. At startup nothing is rewritten: the layout is in the PC
+ * defaults (inputSetDefaultKeyBinds) and what the player binds on the Key
+ * Bindings pages stays bound.
  */
 static MenuItemHandlerResult menuhandlerModAkimboTriggers(s32 operation, struct menuitem *item, union handlerdata *data)
 {
@@ -4068,7 +4091,7 @@ static MenuItemHandlerResult menuhandlerModGunSway(s32 operation, struct menuite
 }
 
 /**
- * COD Style Aiming: sights, a little zoom, and moving while aiming.
+ * ADS Aiming (CodAiming in pd.ini): sights, a little zoom, and moving while aiming.
  */
 static MenuItemHandlerResult menuhandlerModCodAiming(s32 operation, struct menuitem *item, union handlerdata *data)
 {
@@ -4084,7 +4107,7 @@ static MenuItemHandlerResult menuhandlerModCodAiming(s32 operation, struct menui
 }
 
 /**
- * Aim Lock: under COD Style Aiming, the crosshair held in the centre and
+ * Aim Lock: under ADS Aiming, the crosshair held in the centre and
  * the aim stick turning the view. Off is the game's own free crosshair.
  */
 static MenuItemHandlerResult menuhandlerModCodAimLock(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -4452,8 +4475,11 @@ static MenuItemHandlerResult menuhandlerModFalconPunch(s32 operation, struct men
  * Weapon Melee (was Melee Button): a punch on its own button (RB, or R on the keyboard), any
  * time, whatever the hand holds. With the option above it on it is that
  * melee - the lock-on lunge included - so the fist's only own move left is
- * the fire button's disarm. Ticking it moves the binds; unticking hands RB
- * back to fire mode when fire mode has no button of its own (input.c).
+ * the fire button's disarm. Ticking it moves RB onto the melee bind there
+ * and then; unticking hands RB back to fire mode when fire mode has no
+ * button of its own (input.c). At startup nothing is rewritten: RB/R are in
+ * the PC defaults, and the Melee row on the Key Bindings pages is the
+ * player's to set.
  */
 static MenuItemHandlerResult menuhandlerModMeleeButton(s32 operation, struct menuitem *item, union handlerdata *data)
 {
@@ -5005,45 +5031,14 @@ static const struct menubind modMenuBinds[] = {
 	// The combat roll had a row of its own until the dodge came onto a double tap
 	// of the crouch buttons above, which are already bound here and need no row of
 	// their own. Its slot in the enum stays, so an old config still loads.
-	// Akimbo Triggers: what it rebinds, so its layout can be changed here
-	{ CK_0040,   LANG_N("Fire Left [+]\n"),       LANG_N("N64 Ext 0040\n") },
-	{ CK_ZTRIG,  LANG_N("Fire Right [ZT]\n"),     LANG_N("N64 Z Trigger\n") },
-	{ CK_0080,   LANG_N("Fire Mode Left [+]\n"),  LANG_N("N64 Ext 0080\n") },
-	{ CK_DPAD_R, LANG_N("Fire Mode Right [DR]\n"), LANG_N("N64 D-Pad Right\n") },
-	{ CK_RTRIG,  LANG_N("Aim Mode [RT]\n"),       LANG_N("N64 R Trigger\n") },
-	{ CK_DPAD_U, LANG_N("Right Hand Menu [DU]\n"), LANG_N("N64 D-Pad Up\n") },
-	{ CK_DPAD_D, LANG_N("Left Hand Menu [DD]\n"), LANG_N("N64 D-Pad Down\n") },
+	// Akimbo Triggers' six binds are not here either: they are the Key Bindings
+	// pages' Fire Left, Fire, Fire Mode Left, D-Pad Right, D-Pad Up and Radial
+	// Menu (menubindRowName() gives them their akimbo names while the option
+	// is on), edited per player there. What is left here is what those pages
+	// do not carry: Spectator, Third Person and PD-Aim, the last parked beside
+	// ADS Aiming on Imperfect Settings.
+	{ CK_RTRIG,  LANG_N("PD-Aim [RT]\n"),       LANG_N("N64 R Trigger\n") },
 };
-
-/**
- * Akimbo Triggers' rows under its checkbox (Fire Left/Right, Fire Mode
- * Left/Right, Right and Left Hand Menu) are only on the page while it is
- * on. They are not binds of its own: Fire Right and the left hand's menu
- * are the Key Bindings page's Fire and Radial Menu under the names Akimbo
- * Triggers gives them, so with it off they showed the radial menu's Q as
- * "Left Hand Menu", and a player who cleared it as an akimbo bind they
- * never set took Q off the radial menu itself (F3 20261012-232939). Aim
- * Mode is COD Style Aiming's row and stays shown, on the Imperfect
- * Settings page it moved to with the aiming settings.
- *
- * Asked of the contkey, because the rows are keyed by contkey too: the same
- * mistake that measured a row past the end of the table hid Aim Mode again,
- * which is what the report above is about.
- */
-static bool modBindCkIsAkimbo(u32 ck)
-{
-	switch (ck) {
-	case CK_0040: // Fire Left
-	case CK_ZTRIG: // Fire Right
-	case CK_0080: // Fire Mode Left
-	case CK_DPAD_R: // Fire Mode Right
-	case CK_DPAD_U: // Right Hand Menu
-	case CK_DPAD_D: // Left Hand Menu
-		return true;
-	}
-
-	return false;
-}
 
 /**
  * The table entry a row's contkey names, or NULL when it names none. Rows are
@@ -5105,7 +5100,7 @@ static MenuItemHandlerResult menuhandlerModBind(s32 operation, struct menuitem *
 	static char keyname[128];
 
 	if (operation == MENUOP_CHECKHIDDEN) {
-		return !modBindRowIsBound(ck) || (modBindCkIsAkimbo(ck) && !g_ModOptions.akimbotriggers);
+		return !modBindRowIsBound(ck);
 	}
 
 	bind = modMenuBindRow(ck);
@@ -6576,7 +6571,7 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		MENUITEMTYPE_CHECKBOX,
 		0,
 		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"COD Style Aiming",
+		(uintptr_t)"ADS Aiming",
 		0,
 		menuhandlerModCodAiming,
 	},
@@ -6589,9 +6584,10 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		menuhandlerModCodAimLock,
 	},
 	{
-		// Aim Mode, by contkey like the Akimbo Triggers rows (modMenuBinds):
-		// the bind the aim button itself answers to, on this page with the
-		// aiming settings it belongs beside.
+		// PD-Aim, by contkey (modMenuBinds): the game's own manual aim
+		// button, on this page with ADS Aiming it is not. LT held with one
+		// gun up is ADS-Aim instead, and answers to the Fire Left bind on
+		// the Key Bindings pages.
 		MENUITEMTYPE_DROPDOWN,
 		0,
 		0,
@@ -6630,54 +6626,6 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		(uintptr_t)"Akimbo Triggers",
 		0,
 		menuhandlerModAkimboTriggers,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_0040,
-		menuhandlerModBind,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_ZTRIG,
-		menuhandlerModBind,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_0080,
-		menuhandlerModBind,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_DPAD_R,
-		menuhandlerModBind,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_DPAD_D,
-		menuhandlerModBind,
-	},
-	{
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_DPAD_U,
-		menuhandlerModBind,
 	},
 	{ MENUITEMTYPE_END },
 };
