@@ -56,23 +56,56 @@ grep -q "bindfamilies test: all .* checks as expected" "$LOG" || {
 # mode stock. A menu move is invisible to the runtime checks above.
 # ---------------------------------------------------------------------------
 fail() { echo "bindfamilies: $*"; exit 1; }
-awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"COD Style Aiming"' \
-	|| fail "COD Style Aiming is not on the Imperfect Settings page"
+awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"ADS Aiming"' \
+	|| fail "ADS Aiming is not on the Imperfect Settings page"
 awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Aim Lock"' \
 	|| fail "Aim Lock is not on the Imperfect Settings page"
 awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Weapon Melee"' \
 	|| fail "Weapon Melee is not on the Imperfect Settings page (renamed from Melee Button)"
-awk '/^struct menuitem g_ExtendedDabsModCameraMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"COD Style Aiming"' \
-	&& fail "COD Style Aiming is still on Dab's Camera page as well"
+awk '/^struct menuitem g_ExtendedDabsModCameraMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"ADS Aiming"' \
+	&& fail "ADS Aiming is still on Dab's Camera page as well"
 awk '/^struct menuitem g_ExtendedDabsModPlayerMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Melee Button"' \
 	&& fail "the old Melee Button row (old name) is still on Dab's Player page"
 grep -qE '^[[:space:]]*true,[[:space:]]+// codaiming' "$ROOT/src/game/modoptions.c" \
-	|| fail "COD Style Aiming no longer defaults on for a fresh install"
+	|| fail "ADS Aiming no longer defaults on for a fresh install"
 grep -qF 'g_Vars.currentplayer->adsactive = modIsCodAimingOn()' "$ROOT/src/game/bondmove.c" \
 	|| fail "nothing derives the LT ADS state in bondmove"
 grep -qF '&& player->adsactive' "$ROOT/src/game/bondgun.c" \
 	|| fail "the sight raise no longer follows the left trigger"
 grep -qF 'spread *= 1.0f - 0.5f * player->codaimfrac;' "$ROOT/src/game/bondgun.c" \
 	|| fail "ADS no longer tightens spread as the gun comes up"
+
+# ---------------------------------------------------------------------------
+# Akimbo binds live on the Key Bindings pages now, and nothing rewrites binds
+# at startup. The akimbo rows used to sit under the Akimbo Triggers checkbox
+# on Imperfect Settings, editing the same contkeys as the main lists through
+# a 4-slot dropdown with no player picked. They are gone from there and from
+# modMenuBinds, the contkeys keep their main-list rows (PD-Aim for the aim
+# button, Fire Left / ADS-Aim for the left trigger's two jobs), and main.c no
+# longer applies the Akimbo Triggers or melee templates over a player's
+# binds at startup - both are baked into the PC defaults instead.
+# ---------------------------------------------------------------------------
+for ck in CK_0040 CK_ZTRIG CK_0080 CK_DPAD_R CK_DPAD_U CK_DPAD_D; do
+	awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF "$ck" \
+		&& fail "the akimbo bind row for $ck is still on the Imperfect Settings page"
+done
+awk '/^static const struct menubind modMenuBinds/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qE 'CK_0040|CK_0080|CK_ZTRIG|CK_DPAD_R|CK_DPAD_U|CK_DPAD_D' \
+	&& fail "an akimbo bind is still in modMenuBinds"
+grep -qF '"PD-Aim [RT]' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the aim button row is not labelled PD-Aim"
+grep -qF '"Fire Left / ADS-Aim [+]' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the Fire Left row does not carry its ADS-Aim label"
+grep -qF '"COD Style Aiming"' "$ROOT/port/src/optionsmenu.c" \
+	&& fail "COD Style Aiming is still the menu name (ADS Aiming now)"
+grep -qF 'inputApplyAkimboTriggers(1)' "$ROOT/port/src/main.c" \
+	&& fail "Akimbo Triggers is still applied at startup"
+grep -qF 'inputApplyMeleeButton(1)' "$ROOT/port/src/main.c" \
+	&& fail "the melee button layout is still applied at startup"
+grep -qF 'inputApplyAkimboTriggersCtrl(cidx, 1)' "$ROOT/port/src/input.c" \
+	|| fail "the akimbo layout is not baked into the PC defaults"
+grep -qF 'inputApplyMeleeButtonCtrl(cidx, 1)' "$ROOT/port/src/input.c" \
+	|| fail "the melee layout is not baked into the PC defaults"
+grep -qF '{ CK_0200,' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the Melee bind has no row on the Key Bindings pages"
 
 echo "bindfamilies: as expected"
