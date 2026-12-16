@@ -373,20 +373,26 @@ processor ignores the button with no left gun, PD-Aim ignores it with one.
 **Hold the alt button for the secondary, left hand too.**
 `bgunProcessInputAltButtonLeft()` mirrors the right hand's state machine
 with `leftaltdowntime`; `bgunConsiderToggleGunFunctionForLeft()` sets
-invert + the hand's `activatesecondary` on the chord and toggles the saved
-choice on a tap. Chord-refusing weapons (Mauler, CMP150, K7, AR34,
-Farsight, Timed Mine) stay toggle-only; the temporary-function weapons get
-momentary only, no saved toggle, and the sniper's stand/crouch timing is
-not mirrored for the left. `leftaltdowntime`, `wheelholdleft` and
-`wheelholdright` are prediction fields (netpredict.c), reset with the
-other downtimes in player.c.
+invert on the chord and toggles the saved choice on a tap.
+Chord-refusing weapons (Mauler, CMP150, K7, AR34, Farsight, Timed Mine)
+stay toggle-only; the temporary-function weapons get momentary only, no
+saved toggle, and the sniper's stand/crouch timing is not mirrored for
+the left. `leftaltdowntime` is a prediction field (netpredict.c), reset
+with the other downtimes in player.c.
 
-**D-pad tap cycles, hold wheels.** In PC mode under Akimbo Triggers a
-D-pad right tap cycles forward and left tap cycles back (on release, via
-`wheelholdright`/`wheelholdleft`); holding past 15 ticks opens that hand's
-wheel (`amOpenForHand`), and activemenutick's PC `amask` gained L/R_JPAD
-so the wheel stays open while held. D-pad up/down still open the wheels
-immediately, and Y/back are unchanged outside Akimbo Triggers.
+**Hold binds: tap and hold on one button.** A bind can be flagged hold
+(the bind rows' second dropdown option, "(hold)"): its contkey bit arrives
+only once the key has been held 15 frames, counted in `inputUpdate()`, and
+a tap bind sharing the key pulses for one frame on an early release
+instead - both in `inputBindPressedPad()`, so bondmove just reads bits.
+A tap bind whose key carries no hold bind presses immediately. The flag
+is per slot (`bindHold` beside `binds`)
+and rides the pd.ini bind string as a `/HOLD` suffix. The Akimbo template
+makes the hand menus hold binds on D-pad right and left (Next/Prev Weapon
+tap the same buttons), so D-pad up/down no longer open wheels in a match -
+the double path is gone; keyboard Q/G keeps its immediate slots. Menus
+read D-pad left again (menu.c gained L_JPAD beside BUTTON_FIREMODELEFT,
+whose button moved to the bumper).
 
 **Jump is out, temporarily.** `modIsJumpEnabled()` returns false whatever
 the setting says; the Jump row greys out (`MENUOP_CHECKDISABLED` on

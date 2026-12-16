@@ -40,6 +40,13 @@
 #
 # mod-base 69
 
+notes 198 2026-12-16
+Combat Simulator: Challenge 3's Skedar sims no longer spawn as an entered mod's guard - the bundled Skedar row goes on the character list even when the pool refresh bails out on a mod's own tables.
+
+notes 197 2026-12-16
+Controller: D-pad left cycles menus left again, and D-pad up/down no longer open the weapon wheels - hold D-pad right or left for a wheel instead, tap them to cycle. The hand menu binds on the Controller page are those holds; the second option on a bind row makes any bind a hold bind.
+Controller: a button bound as hold (the hand menus on D-pad right/left by default) opens its menu only once held, while the same button tap-bound to cycle weapons pulses on release.
+
 notes 196 2026-12-16
 Controller: new default pad layout - bumpers are the fire mode buttons, B punches, the right stick click crouches, D-pad taps cycle weapons and holding them opens the weapon wheels. Reset to PC Defaults on the Controller page applies it; your own binds are untouched.
 Controller: hold a bumper and its trigger for that gun's secondary function, tap the bumper to switch its function instead. With two guns up, neither aim works.
