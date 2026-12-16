@@ -1587,11 +1587,11 @@ static void faceShade(const struct objmesh *mesh, const s32 *idx, u8 *rgb, const
 
 /**
  * Painter's order for the translucent pass: face indices sorted far to
- * near by view depth, so alpha blending composites front over back at
- * every alpha (with depth writes on, a near face drawn first would cull
- * the far faces behind it and edges would pop in one by one as the fade
- * crossed their contrast thresholds). Render-thread only, like the
- * rest of this file's draw state.
+ * near by view depth, so the decal pass (depth-tested, never written)
+ * composites front over back at every alpha - a near face drawn first
+ * would cull the far faces behind it under depth writes and edges
+ * would pop in one by one as the fade crossed their thresholds.
+ * Render-thread only, like the rest of this file's draw state.
  */
 static const f32 *s_TitleObjSortDepths;
 
@@ -1690,8 +1690,8 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 		gDPPipeSync(gdl++);
 		gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 		gDPSetRenderMode(gdl++,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_SURF,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_SURF2);
+				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
+				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
 		gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);
 
 		for (s32 oi = 0; oi < mesh->numfaces; oi++) {
@@ -1820,8 +1820,8 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 	gDPPipeSync(gdl++);
 	gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 	gDPSetRenderMode(gdl++,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_SURF,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_SURF2);
+			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
+			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
 	gDPSetCombineMode(gdl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
 
 	for (s32 oi = 0; oi < mesh->numfaces; oi++) {
