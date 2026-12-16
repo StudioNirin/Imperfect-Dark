@@ -1552,8 +1552,11 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 		gDPPipeSync(gdl++);
 		gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 		gDPSetRenderMode(gdl++,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_SURF,
-				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_SURF2);
+				// decal while translucent: depth-tested but not written, so
+				// overlapping faces blend instead of occluding each other
+				// in draw order (the IMP area popped as the fade crossed)
+				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
+				alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
 		gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);
 
 		for (f = 0; f < mesh->numfaces; f++) {
@@ -1679,8 +1682,9 @@ Gfx *titleObjRenderPdText(Gfx *gdl, s32 which, Mtxf *mtx, s32 alpha, f32 slideY)
 	gDPPipeSync(gdl++);
 	gDPSetCycleType(gdl++, G_CYC_1CYCLE);
 	gDPSetRenderMode(gdl++,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_SURF,
-			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_SURF2);
+			// decal while translucent, as the painted path above
+			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF : G_RM_AA_ZB_XLU_DECAL,
+			alpha >= 255 ? G_RM_AA_ZB_OPA_SURF2 : G_RM_AA_ZB_XLU_DECAL2);
 	gDPSetCombineMode(gdl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
 
 	for (f = 0; f < mesh->numfaces; f++) {
