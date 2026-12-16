@@ -405,6 +405,34 @@ bind. The bind labels also lost their square-bracket N64 contkey tags
 and the tags only ever echoed the contkey the row already sits on.
 Prev/Next Weapon are a named pair again (`CK_DPAD_L`/`CK_Y`).
 
+**Menus also read the pad's A/B directly, and the N64 names are gone
+(2026-12-16).** `inputPadFaceButtons()` ORs physical A/B into the menu
+masks beside the D-pad hardcode, so accept is A and cancel is B on a
+gamepad whatever is bound for the match; the bindable UI Accept/UI Cancel
+rows remain for other keys. `CK_A`/`CK_B` are gameplay binds now and are
+named for it - Use, and Use / Alt Function (the non-PC chord button; on
+PC pads `CK_B` has no default button, B being Melee and UI Cancel there).
+The extcontrols-off "N64 ..." row names are deleted with the `n64name`
+field: every row always shows its plain name.
+
+**The bind list is ordered by job, sticks on top (2026-12-16).** Both
+device pages now lead with Movement Stick / Aim Stick dropdowns - not
+binds, but the per-player Swap Sticks setting (`inputControllerSet-
+SticksSwapped`, the same one the Controller Options page carries) shown
+from each stick's point of view. `bindDeviceRow()` subtracts the two
+rows, so command indices are unchanged; the inert single page has no
+stick rows. The bind rows themselves are reordered to match the jobs:
+movement keys (C-buttons), the right hand's group, the left hand's group,
+weapon cycle, PD-Aim, Use and friends, Pause, then UI Accept/Cancel last.
+The C-button rows hide on the Controller page in the PC scheme
+(`MENUOP_CHECKHIDDEN` in `menuhandlerBindDevice`): no C-buttons exist on
+a modern pad, the sticks cover movement and aim there, and menus read
+the physical D-pad. The Keyboard page keeps them (WASD), as does the
+pad page in the N64 scheme.
+ADS-Aim has no row of its own - it is Fire Left held, so the combined
+row sits in the left group. Use / Alt Function (`CK_B`) stays after Use:
+the non-PC chord button, and a second Use key on PC keyboards.
+
 **Jump is out, temporarily.** `modIsJumpEnabled()` returns false whatever
 the setting says; the Jump row greys out (`MENUOP_CHECKDISABLED` on
 `menuhandlerModJump`, Room Rules included) and Jump For already greyed

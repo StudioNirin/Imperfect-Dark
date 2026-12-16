@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 201 2026-12-16
+Challenges+: the converted challenges are named by their numbers in the list now (1. Speed Kill 1, 2. Deadshot 1, and so on), matching their template files.
+
 notes 200 2026-12-16
 Combat Simulator: the bundled Skedar and Dr Caroll come back after a mod swap too - a swap emptied their files and tables for the rest of the session, so Challenge 3's sims wore a stock human torso on that machine only.
 
@@ -48,6 +51,12 @@ Combat Simulator: sims on the bundled Skedar body always wear its own head now (
 
 notes 198 2026-12-16
 Combat Simulator: Challenge 3's Skedar sims no longer spawn as an entered mod's guard - the bundled Skedar row goes on the character list even when the pool refresh bails out on a mod's own tables.
+
+notes 200 2026-12-16
+Key Bindings: the list is ordered by job now - movement sticks on top (choose which stick moves and which aims), then each hand's fire controls, weapon cycle, aim, use and crouch, with Pause and the UI keys last. The keyboard page follows the same order.
+
+notes 199 2026-12-16
+Menus: A always accepts and B always cancels on the controller, whatever they are bound to in a match. The two Use rows are named for their jobs now (Use, and Use / Alt Function), and bind names no longer switch to N64 names.
 
 notes 198 2026-12-16
 Menus: the controller's D-pad always moves through menus now, whatever it is bound to in a match, and D-pad right is Next Weapon again instead of a menu bind. Bind names no longer carry their N64 tag in brackets.
