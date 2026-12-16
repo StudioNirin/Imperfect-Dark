@@ -40,6 +40,10 @@
 #
 # mod-base 69
 
+notes 209 2026-12-16
+Updater: checking for updates answers straight away now, and an older build is never offered as an update.
+Title logo: the words fade in smoothly now instead of segments popping in partway.
+
 notes 208 2026-12-16
 Challenges+: Golden Shot 1 now plays Bond - Golden Gun.
 
