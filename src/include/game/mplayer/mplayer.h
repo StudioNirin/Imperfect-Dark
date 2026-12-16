@@ -101,6 +101,7 @@ s32 mpGetBeauHeadId(u8 headnum);
 u32 mpGetNumBodies(void);
 s32 mpGetBodyId(u8 bodynum);
 s32 mpGetMpbodynumByBodynum(u16 bodynum);
+s32 mpPresetBodySlot(s32 mpbodynum); // a preset table's body value as a slot (the builtin Skedar sentinel resolves here)
 char *mpGetBodyName(u8 mpbodynum);
 #ifndef PLATFORM_N64
 char *mpGetHeadName(u8 mpheadnum);

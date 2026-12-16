@@ -2558,8 +2558,15 @@ void gebeanPoolRefresh(void)
 	memset(extraSlot, 0, sizeof(extraSlot));
 
 	// Off with whatever this put on last time: the tail of each list whose
-	// rows are the pool's, or Agent 4's before them
-	while (numbodies > 0 && g_MpBodies[numbodies - 1].bodynum >= XBLA_AGENT4_HEADROW) {
+	// rows are the pool's, or Agent 4's before them, and the bundled PD
+	// Plus Skedar (132) and Dr Caroll (112) appended after Agent 4 - they
+	// sit between it and the pool, so one loop from the tail takes pool,
+	// Caroll, Skedar, then Agent 4, and stops at the stock list (61).
+	while (numbodies > 0
+			&& (g_MpBodies[numbodies - 1].bodynum >= XBLA_AGENT4_HEADROW
+				|| (numbodies > GEBEAN_STOCK_MPBODIES && modBuiltinActive()
+					&& (g_MpBodies[numbodies - 1].bodynum == 132
+						|| g_MpBodies[numbodies - 1].bodynum == 112)))) {
 		numbodies--;
 	}
 
@@ -2582,6 +2589,12 @@ void gebeanPoolRefresh(void)
 	xblaAgent4Refresh();
 	numbodies = g_MpListCounts.bodies;
 	numheads = g_MpListCounts.heads;
+
+	// The bundled Skedar and Dr Caroll after Agent 4, trimmed off above
+	// on the next pass: their own slots, never Pelagic Guard's or the
+	// Maian Soldier's (modBuiltinInit kept those stock).
+	modBuiltinAppendBodies();
+	numbodies = g_MpListCounts.bodies;
 
 	// GoldenEye X's own characters when it is installed (modborrow.c): its
 	// models draw themselves in the N64 look, and the release's meshes find

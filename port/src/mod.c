@@ -2063,9 +2063,39 @@ static char *modConfigParseDataSegment(char *p, char *token)
  */
 static s32 builtinActive;
 
+// The PD Plus rows for the Pelagic Guard's and the Maian Soldier's slots as
+// the patch wrote them (the Skedar, then Dr Caroll), kept out of those slots
+// and appended after Agent 4 by modBuiltinAppendBodies instead: in their
+// slots they turned every sim on those bodies into the new characters.
+static struct mpbody builtinAppendedRows[2];
+
 s32 modBuiltinActive(void)
 {
 	return builtinActive;
+}
+
+/**
+ * Append the bundled Skedar and Dr Caroll to the Combat Simulator's body
+ * list, after Agent 4 and before GoldenEye's pool (gebeanPoolRefresh,
+ * which trims them off again on its next pass, bodynums 132 and 112
+ * past the stock slots). Their places move with what else is listed, so
+ * nothing may name them by a fixed slot: mpPresetBodySlot finds the
+ * Skedar by its bodynum.
+ */
+void modBuiltinAppendBodies(void)
+{
+	s32 i;
+
+	if (!builtinActive) {
+		return;
+	}
+
+	for (i = 0; i < ARRAYCOUNT(builtinAppendedRows); i++) {
+		if (g_MpListCounts.bodies >= ARRAYCOUNT(g_MpBodies)) {
+			return;
+		}
+		g_MpBodies[g_MpListCounts.bodies++] = builtinAppendedRows[i];
+	}
 }
 
 s32 modBuiltinSkedarBody(void)
@@ -2118,6 +2148,15 @@ void modBuiltinInit(void)
 		sysLogPrintf(LOG_NOTE, "built-in: %s -> %s (%d bytes)", files[i], path, fsFileSize(path));
 	}
 
+	// The patch puts the Skedar in the Pelagic Guard's slot and Dr Caroll
+	// in the Maian Soldier's. Keep the stock rows, and put them back after
+	// the import: the new characters are appended as their own slots
+	// instead (modBuiltinAppendBodies), so no stock body silently becomes
+	// another character - FistSim and GunslingerSim default to Pelagic
+	// Guard and spawned as Skedars.
+	const struct mpbody stockpelagic = g_MpBodies[MPBODY_PELAGIC_GUARD];
+	const struct mpbody stockmaian = g_MpBodies[MPBODY_MAIAN_SOLDIER];
+
 	modDataSpecInit(&spec);
 	snprintf(path, sizeof(path), "%s/segs/data", fsGetModDirAt(dir));
 	modDataSpecSetString(&spec, "file", path);
@@ -2131,6 +2170,10 @@ void modBuiltinInit(void)
 	if (modDataSpecApply(&spec) < 0) {
 		sysLogPrintf(LOG_WARNING, "built-in: could not import the PD Plus character tables");
 	} else {
+		builtinAppendedRows[0] = g_MpBodies[MPBODY_PELAGIC_GUARD];
+		builtinAppendedRows[1] = g_MpBodies[MPBODY_MAIAN_SOLDIER];
+		g_MpBodies[MPBODY_PELAGIC_GUARD] = stockpelagic;
+		g_MpBodies[MPBODY_MAIAN_SOLDIER] = stockmaian;
 		builtinActive = true;
 	}
 }

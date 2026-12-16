@@ -1092,7 +1092,7 @@ void challengeApplyPlusSims(void)
 		strncpy(g_BotConfigsArray[slot].base.name, name, 15);
 		g_BotConfigsArray[slot].base.name[15] = '\0';
 		g_BotConfigsArray[slot].base.mpheadnum = sim->mpheadnum;
-		g_BotConfigsArray[slot].base.mpbodynum = sim->mpbodynum;
+		g_BotConfigsArray[slot].base.mpbodynum = mpPresetBodySlot(sim->mpbodynum);
 		g_BotConfigsArray[slot].base.team = sim->team;
 	}
 }

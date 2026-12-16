@@ -5341,6 +5341,30 @@ s32 mpGetMpbodynumByBodynum(u16 bodynum)
 	return g_MpBodies[0].bodynum;
 }
 
+/**
+ * The slot a preset table's body value names. MPBODY_BUILTIN_SKEDAR is a
+ * sentinel, not a slot: the bundled Skedar row (bodynum 132) is appended
+ * after Agent 4 (modBuiltinAppendBodies), so its place moves with what
+ * else the lists carry. Without the bundled content there is no such row
+ * and the sim takes the stock Pelagic Guard the slot held before it.
+ */
+s32 mpPresetBodySlot(s32 mpbodynum)
+{
+	s32 i;
+
+	if (mpbodynum != MPBODY_BUILTIN_SKEDAR) {
+		return mpbodynum;
+	}
+
+	for (i = 0; i < g_MpListCounts.bodies; i++) {
+		if (g_MpBodies[i].bodynum == 132) {
+			return i;
+		}
+	}
+
+	return MPBODY_PELAGIC_GUARD;
+}
+
 char *mpGetBodyName(u8 mpbodynum)
 {
 	// @bug: This should be >=
@@ -6991,7 +7015,7 @@ void mpApplyConfig(struct mpconfigfull *config)
 #endif
 
 		g_BotConfigsArray[i].base.mpheadnum = config->config.simulants[i].mpheadnum;
-		g_BotConfigsArray[i].base.mpbodynum = config->config.simulants[i].mpbodynum;
+		g_BotConfigsArray[i].base.mpbodynum = mpPresetBodySlot(config->config.simulants[i].mpbodynum);
 		g_BotConfigsArray[i].base.team = config->config.simulants[i].team;
 	}
 

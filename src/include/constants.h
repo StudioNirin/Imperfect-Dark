@@ -3010,10 +3010,15 @@ s32 langpackIsCjk(void);
 #define MPBODY_DALTON           0x3b
 #define MPBODY_DJBOND           0x3c
 
-// The bundled PD Plus character content puts the Skedar body (body 132) that
-// Close Encounters' infected wear in this MP body slot, with its own head.
-// Without that content the slot is the stock Pelagic Guard above.
-#define MPBODY_BUILTIN_SKEDAR   0x37
+// The bundled PD Plus Skedar body (headsandbodies row 132), which Close
+// Encounters' infected wear. Not a slot: the patch put it in the Pelagic
+// Guard's slot (55, above), so every sim on that body - FistSim and
+// GunslingerSim by default - spawned as a Skedar. The slot is stock again
+// and the Skedar and Dr Caroll rows are appended after Agent 4 instead
+// (modBuiltinAppendBodies), so preset tables carry this sentinel and
+// mpPresetBodySlot resolves it at apply time (Pelagic Guard when the
+// bundled content is not active, as the slot was then).
+#define MPBODY_BUILTIN_SKEDAR   0xff
 
 // 4J's Agent 4 from the XBLA release, appended to the MP body/head lists past
 // the stock rows when the release package is readable (xblaagent4.c): slot
