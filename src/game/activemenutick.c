@@ -52,10 +52,10 @@ void amTick(void)
 				amask = D_JPAD;
 
 #ifndef PLATFORM_N64
-				// Akimbo Triggers opens this menu from D-pad up too, and
-				// from a held D-pad left/right (the wheels)
+				// Akimbo Triggers opens this menu from D-pad up too (the
+				// pad's hold bind there delays its bit until held)
 				if (modIsAkimboTriggersOn()) {
-					amask |= U_JPAD | L_JPAD | R_JPAD;
+					amask |= U_JPAD;
 				}
 #endif
 				lrtmask = R_TRIG;

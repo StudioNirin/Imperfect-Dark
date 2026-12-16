@@ -5858,13 +5858,15 @@ void menuProcessInput(void)
 
 #ifndef PLATFORM_N64
 			// Akimbo Triggers moves the controller's D-pad left and right off
-			// C-left and C-right, so that in a match they are the fire mode
-			// buttons; here they are still left and right, as they were
-			if (buttons & (L_CBUTTONS | BUTTON_FIREMODELEFT)) {
+			// C-left and C-right, so that in a match they are the weapon
+			// cycle and wheels; here they are still left and right, as they
+			// were. Left reads L_JPAD like right reads R_JPAD below (the
+			// fire mode button on the bumper also cycles left here).
+			if (buttons & (L_CBUTTONS | L_JPAD | BUTTON_FIREMODELEFT)) {
 				xhelddir = -1;
 			}
 
-			if (buttonsnow & (L_CBUTTONS | BUTTON_FIREMODELEFT)) {
+			if (buttonsnow & (L_CBUTTONS | L_JPAD | BUTTON_FIREMODELEFT)) {
 				xtapdir = -1;
 #else
 			if (buttons & L_CBUTTONS) {

@@ -70,6 +70,20 @@ static struct controllercfg {
 };
 
 static u32 binds[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
+
+// A bind flagged hold does not press its contkey bit straight away: the bit
+// arrives only once the key has been held INPUT_BIND_HOLD_TICKS frames, and
+// a tap bind sharing the same key pulses on release instead (see
+// inputBindPressedPad). Written into pd.ini as a "/HOLD" suffix on the
+// key's name, so the flag survives the bind string round-trip.
+static s32 bindHold[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
+// Per-slot hold state, counted in inputUpdate(): 0 idle, 1..INPUT_BIND_HOLD_TICKS
+// counting while held, TICKS+1 crossed (the hold bit is live), TICKS+2 a tap
+// pulse waiting out the frame it was earned in.
+static s32 bindHoldTime[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
+#define INPUT_BIND_HOLD_TICKS 15
+#define INPUT_BIND_HOLD_CROSSED (INPUT_BIND_HOLD_TICKS + 1)
+#define INPUT_BIND_HOLD_PULSE (INPUT_BIND_HOLD_TICKS + 2)
 // pd.ini's text for each bind: what configLoad() read until inputInit() has
 // parsed it, and what inputSaveBinds() makes of binds[] after that
 static char bindStrs[MAXCONTROLLERS][CK_TOTAL_COUNT][MAX_BIND_STR];
@@ -269,6 +283,9 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		{ CK_A,      SDL_CONTROLLER_BUTTON_A             },
 		{ CK_X,      SDL_CONTROLLER_BUTTON_X             },
 		{ CK_Y,      SDL_CONTROLLER_BUTTON_Y             },
+		// D-pad right also cycles forward: a tap of it (the hand menu's
+		// hold bind on the same button defers the tap to its release).
+		{ CK_Y,      SDL_CONTROLLER_BUTTON_DPAD_RIGHT    },
 		// (its pad B went to crouch; D-pad left, via L_CBUTTONS, is the pad's
 		// weapon back now)
 		{ CK_DPAD_L, SDL_CONTROLLER_BUTTON_DPAD_LEFT,    },
@@ -334,6 +351,8 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 	};
 
 	memset(binds[cidx], 0, sizeof(binds[cidx]));
+	memset(bindHold[cidx], 0, sizeof(bindHold[cidx]));
+	memset(bindHoldTime[cidx], 0, sizeof(bindHoldTime[cidx]));
 
 	const u32 (*kbbinds)[3];
 	const u32 (*joybinds)[2];
@@ -726,10 +745,13 @@ void inputSaveBinds(void)
 			bindstr[0] = '\0';
 			for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
 				if (binds[i][ck][b]) {
-					if (b) {
+					if (bindstr[0]) {
 						strncat(bindstr, ", ", MAX_BIND_STR - 1);
 					}
 					strncat(bindstr, inputGetKeyName(binds[i][ck][b]), MAX_BIND_STR - 1);
+					if (bindHold[i][ck][b]) {
+						strncat(bindstr, "/HOLD", MAX_BIND_STR - 1);
+					}
 				}
 			}
 			if (!bindstr[0]) {
@@ -737,6 +759,30 @@ void inputSaveBinds(void)
 			}
 		}
 	}
+}
+
+static s32 inputKeyBindSlot(s32 idx, u32 ck, s32 bind, u32 vk)
+{
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS || bind >= INPUT_MAX_BINDS || ck >= CK_TOTAL_COUNT) {
+		return -1;
+	}
+
+	if (bind < 0) {
+		for (s32 i = 0; i < INPUT_MAX_BINDS; ++i) {
+			if (binds[idx][ck][i] == 0) {
+				bind = i;
+				break;
+			}
+		}
+		if (bind < 0) {
+			bind = INPUT_MAX_BINDS - 1; // just overwrite last
+		}
+	}
+
+	binds[idx][ck][bind] = vk;
+	bindHold[idx][ck][bind] = 0;
+	bindHoldTime[idx][ck][bind] = 0;
+	return bind;
 }
 
 /**
@@ -764,6 +810,8 @@ static inline void inputParseBindString(const s32 ctrl, const u32 ck, const char
 
 	// unbind all first
 	memset(binds[ctrl][ck], 0, sizeof(binds[ctrl][ck]));
+	memset(bindHold[ctrl][ck], 0, sizeof(bindHold[ctrl][ck]));
+	memset(bindHoldTime[ctrl][ck], 0, sizeof(bindHoldTime[ctrl][ck]));
 
 	if (!strcasecmp(bindstr, "NONE")) {
 		// explicitly nothing bound
@@ -773,9 +821,23 @@ static inline void inputParseBindString(const s32 ctrl, const u32 ck, const char
 	const char *tok = strtok(bindstr, ", ");
 	while (tok) {
 		if (tok[0]) {
-			const s32 vk = inputGetKeyByName(tok);
+			char keyname[MAX_BIND_STR];
+			const s32 len = (s32)strlen(tok);
+			s32 hold = 0;
+
+			strncpy(keyname, tok, sizeof(keyname) - 1);
+			keyname[sizeof(keyname) - 1] = '\0';
+			if (len > 5 && !strcasecmp(tok + len - 5, "/HOLD")) {
+				keyname[len - 5] = '\0';
+				hold = 1;
+			}
+
+			const s32 vk = inputGetKeyByName(keyname);
 			if (vk > 0) {
-				inputKeyBind(ctrl, ck, -1, vk);
+				const s32 slot = inputKeyBindSlot(ctrl, ck, -1, vk);
+				if (slot >= 0) {
+					bindHold[ctrl][ck][slot] = hold;
+				}
 			}
 		}
 		tok = strtok(NULL, ", ");
@@ -802,6 +864,8 @@ static void inputRemoveBind(s32 ctrl, u32 ck, u32 vk)
 	for (b = 0; b < INPUT_MAX_BINDS; ++b) {
 		if (binds[ctrl][ck][b] == vk) {
 			binds[ctrl][ck][b] = 0;
+			bindHold[ctrl][ck][b] = 0;
+			bindHoldTime[ctrl][ck][b] = 0;
 		}
 	}
 }
@@ -810,6 +874,22 @@ static void inputEnsureBind(s32 ctrl, u32 ck, u32 vk)
 {
 	if (!inputHasBind(ctrl, ck, vk)) {
 		inputKeyBind(ctrl, ck, -1, vk);
+	}
+}
+
+static void inputEnsureBindHold(s32 ctrl, u32 ck, u32 vk)
+{
+	for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
+		if (binds[ctrl][ck][b] == vk) {
+			bindHold[ctrl][ck][b] = 1;
+			return;
+		}
+	}
+
+	s32 slot = inputKeyBindSlot(ctrl, ck, -1, vk);
+
+	if (slot >= 0) {
+		bindHold[ctrl][ck][slot] = 1;
 	}
 }
 
@@ -869,10 +949,16 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputRemoveBind(ctrl, CK_DPAD_D, lb);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_C_U, dup);
-		inputEnsureBind(ctrl, CK_DPAD_U, dup);
-		// D-pad down, which duplicated walking back, opens it for the left hand
+		// The hand menus are hold binds on D-pad right and left: holding
+		// the button past the hold threshold opens that hand's wheel,
+		// while the same button's tap binds (Next Weapon on the right,
+		// Prev Weapon on the left) pulse on release. D-pad up and down
+		// come off the radial for good.
+		inputRemoveBind(ctrl, CK_DPAD_U, dup);
+		inputEnsureBindHold(ctrl, CK_DPAD_U, dright);
 		inputRemoveBind(ctrl, CK_C_D, ddown);
-		inputEnsureBind(ctrl, CK_DPAD_D, ddown);
+		inputRemoveBind(ctrl, CK_DPAD_D, ddown);
+		inputEnsureBindHold(ctrl, CK_DPAD_D, dleft);
 		inputEnsureBind(ctrl, CK_0040, lt);
 		// The left hand's fire mode button is the left bumper, beside
 		// PD-Aim on the same button (bondmove only reads one of them,
@@ -923,7 +1009,9 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputEnsureBind(ctrl, CK_RTRIG, lt);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_DPAD_U, dup);
+		inputRemoveBind(ctrl, CK_DPAD_U, dright);
 		inputRemoveBind(ctrl, CK_DPAD_D, ddown);
+		inputRemoveBind(ctrl, CK_DPAD_D, dleft);
 		inputEnsureBind(ctrl, CK_C_D, ddown);
 		inputEnsureBind(ctrl, CK_DPAD_D, lb);
 		inputEnsureBind(ctrl, CK_C_U, dup);
@@ -1032,6 +1120,8 @@ static void inputMendCutPadBinds(s32 ctrl)
 	};
 	u32 defaults[CK_TOTAL_COUNT][INPUT_MAX_BINDS];
 	u32 saved[CK_TOTAL_COUNT][INPUT_MAX_BINDS];
+	s32 defaultsHold[CK_TOTAL_COUNT][INPUT_MAX_BINDS];
+	s32 savedHold[CK_TOTAL_COUNT][INPUT_MAX_BINDS];
 	s32 mended = 0;
 
 	if (!inputHasPadBind(ctrl, CK_A)) {
@@ -1045,9 +1135,12 @@ static void inputMendCutPadBinds(s32 ctrl)
 	}
 
 	memcpy(saved, binds[ctrl], sizeof(saved));
+	memcpy(savedHold, bindHold[ctrl], sizeof(savedHold));
 	inputSetDefaultKeyBinds(ctrl, 0);
 	memcpy(defaults, binds[ctrl], sizeof(defaults));
+	memcpy(defaultsHold, bindHold[ctrl], sizeof(defaultsHold));
 	memcpy(binds[ctrl], saved, sizeof(saved));
+	memcpy(bindHold[ctrl], savedHold, sizeof(savedHold));
 
 	for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
 		if (inputHasPadBind(ctrl, ck)) {
@@ -1056,7 +1149,11 @@ static void inputMendCutPadBinds(s32 ctrl)
 
 		for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
 			if (defaults[ck][b] >= VK_JOY_BEGIN) {
-				inputKeyBind(ctrl, ck, -1, defaults[ck][b]);
+				const s32 slot = inputKeyBindSlot(ctrl, ck, -1, defaults[ck][b]);
+
+				if (slot >= 0) {
+					bindHold[ctrl][ck][slot] = defaultsHold[ck][b];
+				}
 				mended++;
 			}
 		}
@@ -1235,18 +1332,104 @@ static s32 inputCancelKeyHeld(const s32 idx)
 	return inputBindPressed(idx, CK_CANCEL);
 }
 
-// as inputBindPressed(), leaving out the keys bound to cancel
-static s32 inputBindPressedNotCancel(const s32 idx, const u32 ck)
+/** Whether this key is bound as a hold bind anywhere for this player */
+static s32 inputVkHasHoldBind(const s32 idx, const u32 vk)
+{
+	for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+		for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
+			if (bindHold[idx][ck][b] && binds[idx][ck][b] == vk) {
+				return 1;
+			}
+		}
+	}
+
+	return 0;
+}
+
+/**
+ * inputBindPressed() for the pad translation, with hold binds deferred.
+ * A hold bind's bit arrives once its key has been held INPUT_BIND_HOLD_TICKS
+ * frames (counted in inputUpdate). A tap bind sharing a key with a hold
+ * bind is deferred with it: no bit while held, one-frame pulse on an early
+ * release, nothing on a long hold - until the key is let go nobody knows
+ * whether it was a tap or a hold. A tap bind whose key carries no hold bind
+ * presses immediately. Modes mirror the variants above: 0 normal, 1 leave
+ * out the keyboard's keys (typing), 2 leave out cancel's.
+ */
+static s32 inputBindPressedPad(const s32 idx, const u32 ck, const s32 mode)
 {
 	for (s32 i = 0; i < INPUT_MAX_BINDS; ++i) {
 		const u32 vk = binds[idx][ck][i];
+		const s32 hold = bindHold[idx][ck][i];
+		const s32 time = bindHoldTime[idx][ck][i];
 
-		if (vk && !inputIsCancelKey(idx, vk) && inputKeyPressed(vk)) {
+		if (!vk) {
+			continue;
+		}
+		if (mode == 1 && vk < VK_MOUSE_BEGIN) {
+			continue;
+		}
+		if (mode == 2 && inputIsCancelKey(idx, vk)) {
+			continue;
+		}
+
+		if (time == INPUT_BIND_HOLD_PULSE && !hold) {
+			return 1;
+		}
+
+		if (!hold && !inputVkHasHoldBind(idx, vk)) {
+			if (inputKeyPressed(vk)) {
+				return 1;
+			}
+			continue;
+		}
+
+		if (hold && time >= INPUT_BIND_HOLD_CROSSED && inputKeyPressed(vk)) {
 			return 1;
 		}
 	}
 
 	return 0;
+}
+
+/**
+ * Count hold-bind keys down in inputUpdate(), once a frame: a shared key
+ * counts while held, crosses at INPUT_BIND_HOLD_TICKS, and a tap bind let
+ * go before the crossing earns its frame's pulse.
+ */
+static void inputUpdateHoldTimers(void)
+{
+	for (s32 idx = 0; idx < INPUT_MAX_CONTROLLERS; ++idx) {
+		for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+			for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
+				const u32 vk = binds[idx][ck][b];
+				s32 time = bindHoldTime[idx][ck][b];
+
+				if (!vk) {
+					bindHoldTime[idx][ck][b] = 0;
+					continue;
+				}
+				if (time == INPUT_BIND_HOLD_PULSE) {
+					time = 0;
+				}
+				if (!bindHold[idx][ck][b] && !inputVkHasHoldBind(idx, vk)) {
+					bindHoldTime[idx][ck][b] = 0;
+					continue;
+				}
+
+				if (inputKeyPressed(vk)) {
+					if (time < INPUT_BIND_HOLD_CROSSED) {
+						time++;
+					}
+				} else if (!bindHold[idx][ck][b] && time > 0 && time <= INPUT_BIND_HOLD_TICKS) {
+					time = INPUT_BIND_HOLD_PULSE;
+				} else {
+					time = 0;
+				}
+				bindHoldTime[idx][ck][b] = time;
+			}
+		}
+	}
 }
 
 static inline s32 inputAxisScale(s32 x, const s32 deadzone, const f32 scale)
@@ -1306,10 +1489,10 @@ s32 inputReadController(s32 idx, OSContPad *npad)
 	const s32 cancelonly = cancelExclusive[idx] || cancelLatched[idx];
 
 	for (u32 i = 0; i < CONT_NUM_BUTTONS; ++i) {
-		const s32 pressed = typing ? inputBindPressedNotKeys(idx, i)
+		const s32 pressed = typing ? inputBindPressedPad(idx, i, 1)
 			: (cancelonly && i != CK_CANCEL)
-			? inputBindPressedNotCancel(idx, i)
-			: inputBindPressed(idx, i);
+			? inputBindPressedPad(idx, i, 2)
+			: inputBindPressedPad(idx, i, 0);
 
 		if (pressed) {
 			npad->button |= 1U << i;
@@ -1453,6 +1636,8 @@ void inputUpdate(void)
 	for (u32 vk = VK_KEYBOARD_BEGIN; vk < VK_JOY_BEGIN; ++vk) {
 		vkFrameState[vk] = inputKeyPressed(vk) != 0;
 	}
+
+	inputUpdateHoldTimers();
 }
 
 s32 inputControllerConnected(s32 idx)
@@ -1715,23 +1900,26 @@ s32 inputAssignController(s32 cidx, s32 id)
 
 void inputKeyBind(s32 idx, u32 ck, s32 bind, u32 vk)
 {
-	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS || bind >= INPUT_MAX_BINDS || ck >= CK_TOTAL_COUNT) {
+	inputKeyBindSlot(idx, ck, bind, vk);
+}
+
+s32 inputBindIsHold(s32 idx, u32 ck, s32 bind)
+{
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS || bind < 0 || bind >= INPUT_MAX_BINDS || ck >= CK_TOTAL_COUNT) {
+		return 0;
+	}
+
+	return bindHold[idx][ck][bind];
+}
+
+void inputSetBindHold(s32 idx, u32 ck, s32 bind, s32 hold)
+{
+	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS || bind < 0 || bind >= INPUT_MAX_BINDS || ck >= CK_TOTAL_COUNT) {
 		return;
 	}
 
-	if (bind < 0) {
-		for (s32 i = 0; i < INPUT_MAX_BINDS; ++i) {
-			if (binds[idx][ck][i] == 0) {
-				bind = i;
-				break;
-			}
-		}
-		if (bind < 0) {
-			bind = INPUT_MAX_BINDS - 1; // just overwrite last
-		}
-	}
-
-	binds[idx][ck][bind] = vk;
+	bindHold[idx][ck][bind] = !!hold;
+	bindHoldTime[idx][ck][bind] = 0;
 }
 
 const u32 *inputKeyGetBinds(s32 idx, u32 ck)

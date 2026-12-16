@@ -212,7 +212,7 @@ static const struct netpredfield s_Fields[] = {
 	PF(vv_eyeheight), PF(periminfo), PF(perimshoot), PF(bondprevtheta), PF(bondonground),
 	PF(walkinitmove), PF(walkinitpos), PF(walkinitmtx), PF(walkinitt), PF(walkinitt2),
 	PF(walkinitstart), PF(bondforcespeed), PF(speedthetacontrol), PF(altdowntime), PF(amdowntime),
-	PF(leftaltdowntime), PF(wheelholdleft), PF(wheelholdright),
+	PF(leftaltdowntime),
 	PF(rollspeed), PF(rolltime60),
 	// The dodge's gesture, kept with the roll it produces: a replay runs
 	// bmoveDodgeTap() again off the same input, and a tap pair that a rollback

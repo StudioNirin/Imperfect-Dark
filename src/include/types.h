@@ -3123,11 +3123,6 @@ struct player {
 	// tap toggles the left gun's function, hold + left trigger fires its
 	// secondary for as long as it is held. Prediction fields (netpredict.c).
 	s16 leftaltdowntime;
-	// D-pad left/right held for the weapon wheels: counting up while held,
-	// -1 once the wheel has opened (a release before that cycles instead).
-	// Prediction fields (netpredict.c).
-	s16 wheelholdleft;
-	s16 wheelholdright;
 	// Where the camera ended up on the last frame it was behind a living
 	// player. Death stops the camera here and turns it to watch the body fall,
 	// so the two are read together: a distance of 0 means there is no frozen

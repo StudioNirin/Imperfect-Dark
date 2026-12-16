@@ -1894,11 +1894,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 									if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNFORWARD)) {
 										movedata.weaponforwardoffset++;
 										g_Vars.currentplayer->invdowntime = -1;
-									} else if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNBACK)
-										&& !modIsAkimboTriggersOn()) {
-										// Under Akimbo Triggers a D-pad left tap cycles
-										// back on release instead (the radial block
-										// below), so a hold can open the left wheel.
+									} else if (joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & BUTTON_WPNBACK)) {
+										// Under Akimbo Triggers the pad's D-pad left
+										// is deferred by its hold bind (Left Hand
+										// Menu) in the input layer, so this press
+										// is the tap pulse.
 										movedata.weaponbackoffset++;
 										g_Vars.currentplayer->invdowntime = -1;
 									}
@@ -2013,46 +2013,6 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						u32 radialbuttons = BUTTON_RADIAL | (modIsAkimboTriggersOn() ? U_JPAD : 0);
 #else
 						u32 radialbuttons = BUTTON_RADIAL;
-#endif
-#ifndef PLATFORM_N64
-						if (modIsAkimboTriggersOn()) {
-							// D-pad right: tap cycles forward, hold opens the
-							// right hand's wheel. D-pad left: tap cycles back,
-							// hold opens the left hand's wheel.
-							for (i = 0; i < numsamples; i++) {
-								if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & R_JPAD)) {
-									if (g_Vars.currentplayer->wheelholdright >= 0) {
-										if (g_Vars.currentplayer->wheelholdright > TICKS(15)) {
-											amOpenForHand(HAND_RIGHT);
-											g_Vars.currentplayer->wheelholdright = -1;
-										} else {
-											g_Vars.currentplayer->wheelholdright += g_Vars.lvupdate60;
-										}
-									}
-								} else {
-									if (g_Vars.currentplayer->wheelholdright > 0) {
-										movedata.weaponforwardoffset++;
-									}
-									g_Vars.currentplayer->wheelholdright = 0;
-								}
-
-								if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & L_JPAD)) {
-									if (g_Vars.currentplayer->wheelholdleft >= 0) {
-										if (g_Vars.currentplayer->wheelholdleft > TICKS(15)) {
-											amOpenForHand(HAND_LEFT);
-											g_Vars.currentplayer->wheelholdleft = -1;
-										} else {
-											g_Vars.currentplayer->wheelholdleft += g_Vars.lvupdate60;
-										}
-									}
-								} else {
-									if (g_Vars.currentplayer->wheelholdleft > 0) {
-										movedata.weaponbackoffset++;
-									}
-									g_Vars.currentplayer->wheelholdleft = 0;
-								}
-							}
-						}
 #endif
 						for (i = 0; i < numsamples; i++) {
 							if (joyGetButtonsOnSample(i, contpad1, c1allowedbuttons & radialbuttons)) {

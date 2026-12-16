@@ -1099,8 +1099,6 @@ void playerLoadDefaults(void)
 	g_Vars.currentplayer->amdowntime = 0;
 	g_Vars.currentplayer->altdowntime = 0;
 	g_Vars.currentplayer->leftaltdowntime = 0;
-	g_Vars.currentplayer->wheelholdleft = 0;
-	g_Vars.currentplayer->wheelholdright = 0;
 }
 
 bool playerSpawnAnti(struct chrdata *hostchr, bool force)

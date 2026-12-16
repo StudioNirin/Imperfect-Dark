@@ -2683,9 +2683,12 @@ static MenuItemHandlerResult menuhandlerBind(s32 operation, struct menuitem *ite
  * a pad button replaces it, binding the other device adds to the same command, and
  * Delete on one page cannot strip the other.
  *
- * The row is a dropdown with ONE option rather than the four slots: the slot count
- * is the storage's business, and a player choosing "slot 3" is not a thing anybody
- * wanted. The page picks the slot; the prompt is the shared one, unchanged.
+ * The row is a dropdown rather than the four slots: the slot count is the
+ * storage's business, and a player choosing "slot 3" is not a thing anybody
+ * wanted. The page picks the slot; the prompt is the shared one. The
+ * dropdown's second option toggles this device's bind between tap and hold
+ * (a hold bind presses only once held, and a tap bind on the same key pulses
+ * on release instead) - the row reads "(hold)" while it is on.
  */
 static struct menuitem g_ExtendedBindsKbMenuItems[];
 static struct menuitem g_ExtendedBindsPadMenuItems[];
@@ -2802,18 +2805,17 @@ static struct menuitem *bindDeviceRow(const struct menuitem *item, s32 *family, 
 }
 
 /**
- * The name a bind row wears. Four commands do a different job while Akimbo
- * Triggers is on - Fire is the right hand's trigger, D-pad right the right
- * hand's fire mode, D-pad up and down the two hands' radial menus - and say
- * so while it is. The bind dialog's prompt names the row the same way.
+ * The name a bind row wears. Three commands do a different job while Akimbo
+ * Triggers is on - Fire is the right hand's trigger, D-pad up and down the
+ * two hands' radial menus (as hold binds on D-pad right and left by
+ * default) - and say so while it is. The bind dialog's prompt names the row
+ * the same way.
  */
 static const char *menubindRowName(s32 idx)
 {
 	if (g_ModOptions.akimbotriggers) {
 		switch (menuBinds[idx].ck) {
 		case CK_ZTRIG:  return LANG_N("Fire Right [ZT]\n");
-		case CK_DPAD_R: return LANG_N("Next Weapon / R Wheel [DR]\n");
-		case CK_DPAD_L: return LANG_N("Prev Weapon / L Wheel [DL]\n");
 		case CK_DPAD_U: return LANG_N("Right Hand Menu [DU]\n");
 		case CK_DPAD_D: return LANG_N("Left Hand Menu [DD]\n");
 		}
@@ -2853,8 +2855,8 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 
 	switch (operation) {
 	case MENUOP_GETOPTIONCOUNT:
-		// One option, the device's own binding: see the note above the pages
-		data->dropdown.value = 1;
+		// Two options: the device's own binding, and it as a hold bind
+		data->dropdown.value = 2;
 		break;
 	case MENUOP_GETOPTIONTEXT:
 		if (slot >= 0 && binds[slot] != 0) {
@@ -2867,11 +2869,23 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 				}
 			}
 
+			if (data->dropdown.value == 1) {
+				strncat(keyname, " (hold)", sizeof(keyname) - 1 - strlen(keyname));
+			}
+
 			return (intptr_t)keyname;
 		}
 
-		return (intptr_t)"NONE";
+		return (intptr_t)(data->dropdown.value == 1 ? "NONE (hold)" : "NONE");
 	case MENUOP_SET:
+		if (data->dropdown.value == 1) {
+			// The hold option: flip the flag on this device's slot
+			if (slot >= 0) {
+				inputSetBindHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot,
+						!inputBindIsHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot));
+			}
+			break;
+		}
 		if (slot < 0) {
 			// All four of the command's bindings are the other device's. Said,
 			// not guessed at: quietly overwriting one would take a binding the
@@ -2889,7 +2903,7 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 		menuPushDialog(&g_ExtendedBindKeyMenuDialog);
 		break;
 	case MENUOP_GETSELECTEDINDEX:
-		data->dropdown.value = 0;
+		data->dropdown.value = (slot >= 0 && inputBindIsHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot)) ? 1 : 0;
 	}
 
 	return 0;
