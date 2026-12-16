@@ -5362,6 +5362,17 @@ s32 mpPresetBodySlot(s32 mpbodynum)
 		}
 	}
 
+#ifndef PLATFORM_N64
+	if (modBuiltinActive()) {
+		static bool warned = false;
+
+		if (!warned) {
+			warned = true;
+			sysLogPrintf(LOG_WARNING, "mpPresetBodySlot: bundled Skedar row (bodynum 132) is not in the body list while the patch content is active; presets fall back to Pelagic Guard");
+		}
+	}
+#endif
+
 	return MPBODY_PELAGIC_GUARD;
 }
 

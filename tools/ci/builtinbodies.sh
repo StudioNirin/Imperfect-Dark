@@ -34,6 +34,9 @@ pin 'modBuiltinAppendBodies();' port/src/gebean.c
 pin 'mpPresetBodySlot' src/game/mplayer/mplayer.c
 pin 'mpbodynum = mpPresetBodySlot' src/game/mplayer/mplayer.c
 pin 'mpbodynum = mpPresetBodySlot' src/game/challenge.c
+pin 'bodynum == modBuiltinSkedarBody' src/game/botmgr.c
+pin 'headnum = -1' src/game/botmgr.c
+pin 'bundled Skedar row (bodynum 132) is not in the body list' src/game/mplayer/mplayer.c
 
 case $BIN in
 	/*) ;; */*) BIN=$(realpath "$BIN") ;; *) BIN=$BUILD/$BIN ;;

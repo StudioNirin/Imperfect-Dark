@@ -16,6 +16,7 @@
 #include "types.h"
 #ifndef PLATFORM_N64
 #include "gebean.h"
+#include "mod.h"
 #endif
 
 void botmgrRemoveAll(void)
@@ -53,6 +54,26 @@ void botmgrAllocateBot(s32 chrnum, s32 aibotnum)
 #ifndef PLATFORM_N64
 	// A GoldenEye pair on GoldenEye's own rig, as the player's (player.c)
 	gebeanOwnRigPair(&bodynum, &headnum);
+
+	// The bundled Skedar carries its own head in the patch's table
+	// (unk00_01), so a configured head is ignored there; under an entered
+	// mod's table the same bodynum is a body that expects one, and the sim
+	// wears that body's own default head instead of the preset's. Either
+	// way the preset's head column is ignored for these sims (as the
+	// templates state), so headedness no longer depends on which table
+	// is active - only the model does, which is the entered mod's to give.
+	if (bodynum == modBuiltinSkedarBody()) {
+		if (g_HeadsAndBodies[bodynum].unk00_01) {
+			headnum = -1;
+		} else {
+			const s32 ownhead = g_MpBodies[g_BotConfigsArray[aibotnum].base.mpbodynum].headnum;
+
+			if (ownhead != 1000) {
+				headnum = ownhead;
+			}
+		}
+	}
+
 #endif
 
 	model = bodyAllocateModel(bodynum, headnum, 0);
