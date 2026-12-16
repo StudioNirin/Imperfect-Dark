@@ -302,16 +302,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE08
 	{
-		"Capture the enemy's flag while defending your own. Killing the flag carrier means the flag returns to the base.",
+		"Fight as a team in Attrition: every death spends one of your team's shared lives, and when the pool runs out the fallen spectate their teammates. Last team standing wins.",
 		{
-			"FlagSim:1\n",
-			"FlagSim:2\n",
-			"FlagSim:3\n",
-			"FlagSim:4\n",
-			"FlagSim:5\n",
-			"FlagSim:6\n",
-			"FlagSim:7\n",
-			"FlagSim:8\n",
+			"AttrSim:1\n",
+			"AttrSim:2\n",
+			"AttrSim:3\n",
+			"AttrSim:4\n",
+			"AttrSim:5\n",
+			"AttrSim:6\n",
+			"AttrSim:7\n",
+			"AttrSim:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE09
