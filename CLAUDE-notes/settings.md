@@ -349,3 +349,51 @@ setup and `normmplayerisrunning` is false there. `tools/ci/gearmourtest.sh`
 pins the rows and plays Complex with the bit patched in at
 `setupCreateProps` (the log line per suppressed pad is the evidence), plus
 the option-off and a PD-map control.
+
+## The pad defaults: bumpers aim, D-pad cycles and wheels (2026-12-16)
+
+**The PC pad table is the default-controls list now.** Fresh installs and
+Reset to PC Defaults both write it through `inputSetDefaultKeyBinds()`:
+RT shoots, RB is the right hand's alt button, LT shoots left, LB is both
+Fire Mode Left (`CK_0080`) and PD-Aim (`CK_RTRIG`), A is Use, B is Melee,
+X Reload, Y Next Weapon, right-stick click Cycle Crouch (and with it the
+dodge tap). The Akimbo template no longer puts fire modes on the D-pad and
+no longer lets the melee template take RB; `inputApplyMeleeButtonCtrl()`'s
+pad half is gone (its off branch stays as a cleanup for configs that still
+carry RB on Melee). Existing pd.ini binds are untouched, as everywhere.
+
+**Neither aim works with two guns up.** ADS already required one gun
+(`adsactive`, `bondmove.c`). PD-Aim now refuses entry while a left gun is
+held in both aim branches, clears when one is picked up mid-aim, and its
+forced-scanner case is gated the same way; scoped *weapons* forced-aim is
+also gated, since insightaimmode is the one flag both read. LB does one
+job per state because the reads are gated complementarily: the left alt
+processor ignores the button with no left gun, PD-Aim ignores it with one.
+
+**Hold the alt button for the secondary, left hand too.**
+`bgunProcessInputAltButtonLeft()` mirrors the right hand's state machine
+with `leftaltdowntime`; `bgunConsiderToggleGunFunctionForLeft()` sets
+invert + the hand's `activatesecondary` on the chord and toggles the saved
+choice on a tap. Chord-refusing weapons (Mauler, CMP150, K7, AR34,
+Farsight, Timed Mine) stay toggle-only; the temporary-function weapons get
+momentary only, no saved toggle, and the sniper's stand/crouch timing is
+not mirrored for the left. `leftaltdowntime`, `wheelholdleft` and
+`wheelholdright` are prediction fields (netpredict.c), reset with the
+other downtimes in player.c.
+
+**D-pad tap cycles, hold wheels.** In PC mode under Akimbo Triggers a
+D-pad right tap cycles forward and left tap cycles back (on release, via
+`wheelholdright`/`wheelholdleft`); holding past 15 ticks opens that hand's
+wheel (`amOpenForHand`), and activemenutick's PC `amask` gained L/R_JPAD
+so the wheel stays open while held. D-pad up/down still open the wheels
+immediately, and Y/back are unchanged outside Akimbo Triggers.
+
+**Jump is out, temporarily.** `modIsJumpEnabled()` returns false whatever
+the setting says; the Jump row greys out (`MENUOP_CHECKDISABLED` on
+`menuhandlerModJump`, Room Rules included) and Jump For already greyed
+with it. Setting, preset field and net sync stay. There is no Jump bind
+row to remove - jump shared the Use button, which doors still need.
+Simnav still computes jump-height links; bots jump through
+`modCanChrJump()`, which now answers false. `replaytest.sh`'s optmatch
+goldens were recorded with JumpHeight=3 playing, so they diverge until
+re-recorded.

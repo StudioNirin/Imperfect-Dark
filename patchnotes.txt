@@ -40,8 +40,13 @@
 #
 # mod-base 69
 
+notes 196 2026-12-16
+Controller: new default pad layout - bumpers are the fire mode buttons, B punches, the right stick click crouches, D-pad taps cycle weapons and holding them opens the weapon wheels. Reset to PC Defaults on the Controller page applies it; your own binds are untouched.
+Controller: hold a bumper and its trigger for that gun's secondary function, tap the bumper to switch its function instead. With two guns up, neither aim works.
+Jump is gone for now: it can no longer be turned on in settings, and the Jump rows are greyed out until it returns.
+
 notes 195 2026-12-16
-Challenges+: a pinned song finds its tune on a client by filename now, so a client whose music list titles the tune differently still plays the challenge's song; the log notes when the pin plays or falls back.
+Challenges+: a pinned song is matched on a client by filename now, and the log notes when the pin plays or falls back.
 Combat Simulator music: a match's first track gets its full run now - the switching timer no longer carries over from the previous match and cuts it short.
 
 notes 194 2026-12-16
