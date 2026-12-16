@@ -125,10 +125,16 @@ grep -qF 'Jump is removed for now' "$ROOT/src/game/modoptions.c" \
 	|| fail "modIsJumpEnabled does not hold jump off"
 awk '/^static MenuItemHandlerResult menuhandlerModJump\(/,/^}/' "$ROOT/port/src/optionsmenu.c" | grep -q 'MENUOP_CHECKDISABLED' \
 	|| fail "the Jump row is not greyed out"
-grep -qF 'wheelholdright > TICKS(15)' "$ROOT/src/game/bondmove.c" \
-	|| fail "the D-pad hold-to-wheel timer is gone"
-grep -qF 'PF(wheelholdleft)' "$ROOT/port/src/net/netpredict.c" \
-	|| fail "the wheel hold timers are not prediction fields"
+grep -qF 'inputEnsureBindHold(ctrl, CK_DPAD_U, dright)' "$ROOT/port/src/input.c" \
+	|| fail "the right hand menu is not a hold bind on D-pad right in the akimbo template"
+grep -qF '"/HOLD"' "$ROOT/port/src/input.c" \
+	|| fail "hold binds are not written to pd.ini with the /HOLD suffix"
+grep -qF 'inputBindPressedPad' "$ROOT/port/src/input.c" \
+	|| fail "the pad translation lost its hold deferral"
+grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
+	|| fail "the left alt timer is not a prediction field"
+grep -qF 'L_CBUTTONS | L_JPAD | BUTTON_FIREMODELEFT' "$ROOT/src/game/menu.c" \
+	|| fail "menus do not read D-pad left (the fire mode button moved to the bumper)"
 grep -qF 'bgunProcessInputAltButtonLeft' "$ROOT/src/game/bondmove.c" \
 	|| fail "the left hand has no alt-button processor"
 
