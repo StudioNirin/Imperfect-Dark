@@ -781,6 +781,16 @@ static void loadMeshes(void)
 							u8 **texrgba = calloc((size_t)(nummats > 0 ? nummats : 1), sizeof(u8 *));
 							s32 *texw = calloc((size_t)(nummats > 0 ? nummats : 1), sizeof(s32));
 							s32 *texh = calloc((size_t)(nummats > 0 ? nummats : 1), sizeof(s32));
+							// Per-vertex texture colours, baked below: an
+							// export's own vertex colours cannot be trusted
+							// (a merged/repainted mesh carries whatever the
+							// paint layer held), while its texture is the
+							// paint the material names. Sampled at each
+							// corner's UV and averaged per vertex, they take
+							// the smooth painted path and interpolate across
+							// faces however sparse the mesh is.
+							f32 *vsum = calloc((size_t)mesh->numverts * 3, sizeof(f32));
+							u32 *vcnt = calloc((size_t)mesh->numverts, sizeof(u32));
 
 							for (fm2 = 0; fm2 < mesh->numfaces; fm2++) {
 								const s32 mi = facemats[fm2];
@@ -831,6 +841,36 @@ static void loadMeshes(void)
 											if (mesh->facepm) {
 												mesh->facepm[fm2] = mats[mi].pm;
 											}
+											if (vsum && vcnt) {
+												s32 ck;
+
+												for (ck = 0; ck < 3; ck++) {
+													const s32 ti2 = facetex[fm2 * 3 + ck];
+													const s32 gv = (s32)mesh->faces[fm2 * 3 + ck];
+													u8 cs[3];
+
+													if (ti2 < 0 || gv < 0 || gv >= mesh->numverts) {
+														continue;
+													}
+													sampleTex(texrgba[mi], texw[mi], texh[mi],
+															vts[ti2 * 2 + 0], vts[ti2 * 2 + 1], cs);
+													{
+														const f32 pm = mats[mi].pm;
+
+														if (pm > 0.01f) {
+															const f32 m = pm * 0.35f > 0.35f ? 0.35f : pm * 0.35f;
+
+															cs[0] = (u8)(cs[0] * (1 - m) + 205 * m);
+															cs[1] = (u8)(cs[1] * (1 - m) + 212 * m);
+															cs[2] = (u8)(cs[2] * (1 - m) + 225 * m);
+														}
+													}
+													vsum[gv * 3 + 0] += cs[0];
+													vsum[gv * 3 + 1] += cs[1];
+													vsum[gv * 3 + 2] += cs[2];
+													vcnt[gv]++;
+												}
+											}
 										} else {
 											memcpy(&mesh->facecol[fm2 * 3], mats[mi].rgb, 3);
 										}
@@ -847,6 +887,41 @@ static void loadMeshes(void)
 									mesh->facecol[fm2 * 3 + 1] = 255;
 									mesh->facecol[fm2 * 3 + 2] = 255;
 								}
+							}
+							if (vsum && vcnt) {
+								u8 *newcol = malloc((size_t)mesh->numverts * 3);
+								s32 vi;
+								s32 anycol = 0;
+
+								if (newcol) {
+									for (vi = 0; vi < mesh->numverts; vi++) {
+										if (vcnt[vi] > 0) {
+											anycol = 1;
+											newcol[vi * 3 + 0] = (u8)(vsum[vi * 3 + 0] / vcnt[vi] + 0.5f);
+											newcol[vi * 3 + 1] = (u8)(vsum[vi * 3 + 1] / vcnt[vi] + 0.5f);
+											newcol[vi * 3 + 2] = (u8)(vsum[vi * 3 + 2] / vcnt[vi] + 0.5f);
+										} else if (mesh->col) {
+											memcpy(&newcol[vi * 3], &mesh->col[vi * 3], 3);
+										} else {
+											newcol[vi * 3 + 0] = 255;
+											newcol[vi * 3 + 1] = 255;
+											newcol[vi * 3 + 2] = 255;
+										}
+									}
+									// Only where the mesh's own vertex colours
+									// were going to be used (paintedCols): a
+									// dump pass-through mesh keeps its faceted
+									// per-face shading untouched.
+									if (anycol && mesh->paintedCols) {
+										free(mesh->col);
+										mesh->col = newcol;
+										mesh->hasOwnCols = 1;
+									} else {
+										free(newcol);
+									}
+								}
+								free(vsum);
+								free(vcnt);
 							}
 							{
 								s32 tm;
