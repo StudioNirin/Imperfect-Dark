@@ -370,6 +370,7 @@ grep -qF 'attritionLivesSpent' "$ROOT/src/game/player.c" || fail 'attrition resp
 grep -qF 'attritionMatchOver' "$ROOT/src/game/lv.c" || fail 'attrition end condition missing from lv.c'
 grep -qF 'u8 g_MpPlusChallengeLives[30][4]' "$CFG" || fail 'per-challenge lives array not generated'
 grep -qF 'g_MpPlusChallengeLives' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition init does not read the authored pool'
+grep -qF 'g_MpSetup.options |= MPOPTION_TEAMSENABLED' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition does not force teams on'
 pass 'attrition scenario wired (pool, respawn gate, challenge lives)'
 
 echo "challengesplusmedals: all gates passed"

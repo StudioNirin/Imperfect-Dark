@@ -180,6 +180,12 @@ void attritionInit(void)
 {
 	s32 i;
 
+	// Teams are the mode (King of the Hill / Capture the Case do the same):
+	// without the option its own pool accounting still runs, but simulants
+	// treat teammates as enemies and spend the shared pool on friendly
+	// kills, and no team scoreboard is ever drawn.
+	g_MpSetup.options |= MPOPTION_TEAMSENABLED;
+
 #ifndef PLATFORM_N64
 	g_AttritionNetBlockSeen = false;
 #endif
