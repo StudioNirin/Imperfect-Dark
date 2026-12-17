@@ -19,7 +19,7 @@ importer as a pre-build step.
 | Time limit | stored value; shown in game = value + 1 minutes, `60` = none |
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
 | Akimbo | `off` (default) or `on` |
-| Lives | Attrition only: the shared team pool per player count (1p/2p/3p/4p), 1-99 each; one value = all tiers (absent = 15) |
+| Lives/Rounds | Attrition: the shared team pool per player count (1p/2p/3p/4p), 1-99 each. CounterStrike: total rounds on offer (odd, 1-15; even rounds up). One value = all tiers; absent = the scenario default (15 / 5). The old `Lives` label still parses |
 | Music | `default` (default), a `MUSIC_*` track id, or a file-tune title |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |

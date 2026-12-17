@@ -246,6 +246,18 @@ void counterStrikeInit(void)
 	// 1-2 spawn as the kit, 3-6 are the floor, and nothing is overwritten.
 	g_MpSetup.options |= MPOPTION_TEAMSENABLED;
 	counterStrikeStageReset();
+
+	// A challenge's Lives/Rounds row sets the total rounds on offer, as
+	// Attrition's sets its pool (attrition.inc). The clamp keeps best-of
+	// totals odd and in range; an absent row (0) leaves the slider's value.
+	if (g_BossFile.locktype == MPLOCKTYPE_CHALLENGE && g_ChallengeMode && g_MpChallengeIndex < 30) {
+		const s32 tier = challengeRecordTier(challengeHumanCount()) - 1;
+		const s32 rounds = g_MpPlusChallengeLives[g_MpChallengeIndex][tier];
+
+		if (rounds >= 1) {
+			g_CounterStrikeRounds = counterStrikeClampRounds(rounds);
+		}
+	}
 }
 
 void counterStrikeWriteSave(struct savebuffer *buffer)

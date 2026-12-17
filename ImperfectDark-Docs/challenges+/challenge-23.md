@@ -18,7 +18,7 @@
 | Time limit | 9 | 10 minutes |
 | Start armed | none | - |
 | Akimbo | off | - |
-| Lives | `15, 15, 15, 15` | only used in attrition scenario |
+| Lives/Rounds | `15, 15, 15, 15` | attrition pool / counterstrike rounds |
 | Music | default | - |
 | Score limit (1p/2p/3p/4p) | `1, 3, 4, 5` | shown = value + 1 (400 = none) |
 | Options | `MPOPTION_TEAMSENABLED | MPOPTION_SLOWMOTION_ON` | see MPOPTION_* in constants.h |

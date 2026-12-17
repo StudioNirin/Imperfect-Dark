@@ -298,16 +298,17 @@ def parse_challenge(n):
         raise ValueError(f"{path}: Start armed must be none/first/fiesta/loadout, got {data['startarmed']}")
     if data["akimbo"] not in AKIMBO:
         raise ValueError(f"{path}: Akimbo must be off/on, got {data['akimbo']}")
-    # Optional: the Attrition pool size per player count (1p/2p/3p/4p), one
-    # value for all tiers. Absent stores zeros, and the scenario's own
-    # default applies.
-    livesmatch = re.search(r"^\|\s*Lives\s*\|\s*`?([^|`]+?)`?\s*\|", text, re.M)
+    # Optional: the scenario's per-player-count value (1p/2p/3p/4p), one
+    # value for all tiers - Attrition's team pool, or CounterStrike's total
+    # rounds (clamped to odd 1-15 there). Absent stores zeros, and the
+    # scenario's own default applies. The old "Lives" label still parses.
+    livesmatch = re.search(r"^\|\s*Lives(?:/Rounds)?\s*\|\s*`?([^|`]+?)`?\s*\|", text, re.M)
     data["lives"] = [0, 0, 0, 0]
     if livesmatch:
-        lives = parse_tier_values(livesmatch.group(1).strip(), "Lives", path)
+        lives = parse_tier_values(livesmatch.group(1).strip(), "Lives/Rounds", path)
         for x in lives:
             if not 1 <= x <= 99:
-                raise ValueError(f"{path}: Lives value {x} outside 1-99")
+                raise ValueError(f"{path}: Lives/Rounds value {x} outside 1-99")
         data["lives"] = lives
     data["musicfile"] = None
     if data["music"].lower() == "default":
