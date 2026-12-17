@@ -1414,8 +1414,37 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		g_VipNetBlockSeen = true;
 
 		for (t = 0; t < MAX_TEAMS; t++) {
-			g_VipNetVip[t] = b[VIP_WHO + t] == 0xff ? -1 : netScenIndexOf(b[VIP_WHO + t]);
+			const s32 oldvip = g_VipNetVip[t];
+			const s32 newvip = b[VIP_WHO + t] == 0xff ? -1 : netScenIndexOf(b[VIP_WHO + t]);
+			s32 k;
+
+			g_VipNetVip[t] = (s16) newvip;
 			g_VipNetPoints[t] = get16(b + VIP_POINTS + t * 2);
+
+			if (newvip == oldvip) {
+				continue;
+			}
+
+			// The slot changed hands: whoever gained or lost it rebuilds
+			// their body (Dr Caroll while VIP), the way Close Encounters
+			// rebuilds on a role flip. A simulant swaps directly here;
+			// a human seat goes through its bodystale mark.
+			for (k = 0; k < 2; k++) {
+				const s32 idx = k == 0 ? oldvip : newvip;
+				struct chrdata *chr;
+
+				if (idx < 0 || idx >= g_MpNumChrs) {
+					continue;
+				}
+
+				chr = g_MpAllChrPtrs[idx];
+
+				if (idx < PLAYERCOUNT() && idx < (s32) ARRAYCOUNT(g_ScenarioData.vip.bodystale)) {
+					g_ScenarioData.vip.bodystale[idx] = true;
+				} else if (chr && chr->aibot && chr->prop && !chrIsDead(chr)) {
+					vipPrepareBotSpawn(chr);
+				}
+			}
 		}
 
 		break;

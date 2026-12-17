@@ -4796,6 +4796,13 @@ struct scenariodata_vip {
 	/* chr index holding each team's VIP slot, -1 = vacant */
 	s16 vip[MAX_TEAMS];
 	s16 points[MAX_TEAMS];
+	// One mark per possible player, as Close Encounters' bodystale: a seat
+	// whose VIP status changed rebuilds its body (Dr Caroll while VIP).
+	bool bodystale[MAX_PLAYERS];
+	// The body a simulant came to the match in, remembered when the VIP
+	// body takes it over so losing the slot hands it back. -1 = none.
+	s32 homebody[MAX_MPCHRS];
+	s32 homehead[MAX_MPCHRS];
 };
 
 struct scenariodata_gungame {

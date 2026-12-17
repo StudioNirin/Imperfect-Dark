@@ -1,8 +1,10 @@
 #ifndef PLATFORM_N64
 #include "system.h"
+#include "mod.h"
 #endif
-#include "game/player.h"
+#include "game/bot.h"
 #include "game/chr.h"
+#include "game/player.h"
 #include "game/game_0b0fd0.h"
 #include "game/radar.h"
 #include "data.h"
@@ -206,6 +208,10 @@ bool vipAssignIfVacant(s32 chrindex, struct chrdata *chr)
 
 	data->vip[team] = (s16) chrindex;
 
+	if (chrindex < PLAYERCOUNT() && chrindex < (s32) ARRAYCOUNT(data->bodystale)) {
+		data->bodystale[chrindex] = true;
+	}
+
 	if (chr) {
 		chrSetShield(chr, 8);
 	}
@@ -216,11 +222,193 @@ bool vipAssignIfVacant(s32 chrindex, struct chrdata *chr)
 	return true;
 }
 
+/**
+ * The head paired with the bundled Dr Caroll body in the character list,
+ * or -1 where no row names it (the body then carries the caller's head).
+ */
+static s32 vipDrCarollHead(void)
+{
+	const s32 bodynum = modBuiltinDrCarollBody();
+	s32 i;
+
+	if (bodynum < 0) {
+		return -1;
+	}
+
+	for (i = 0; i < (s32) ARRAYCOUNT(g_MpBodies); i++) {
+		if (g_MpBodies[i].bodynum == bodynum) {
+			return g_MpBodies[i].headnum;
+		}
+	}
+
+	return -1;
+}
+
+/**
+ * The body override, called from playerTickChrBody() after Close
+ * Encounters' own: the VIP wears Dr Caroll, whoever else they would have
+ * been. Role changes happen only at spawn and death, and both set the
+ * bodystale mark the rebuild below consumes, so the swap lands within a
+ * tick of becoming (or ceasing to be) the VIP.
+ */
+void vipNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool *sp60)
+{
+	const s32 drbody = modBuiltinDrCarollBody();
+
+	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_VIP || drbody < 0) {
+		return;
+	}
+
+	if (vipIsVipChr(chr) || vipSeatIsVip(g_Vars.currentplayernum)) {
+		const s32 head = vipDrCarollHead();
+
+		*bodynum = drbody;
+
+		if (head >= 0) {
+			*headnum = head;
+		}
+#ifndef PLATFORM_N64
+		sysLogPrintf(LOG_NOTE, "vip: seat %d body -> %d head %d",
+				g_Vars.currentplayernum, drbody, head);
+#endif
+	}
+}
+
+bool vipBodyStaleIs(s32 playernum)
+{
+	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_VIP) {
+		return false;
+	}
+
+	if (playernum < 0 || playernum >= (s32) ARRAYCOUNT(g_ScenarioData.vip.bodystale)) {
+		return false;
+	}
+
+	return g_ScenarioData.vip.bodystale[playernum];
+}
+
+bool vipBodyStaleTakeForPlayer(s32 playernum)
+{
+	const bool stale = vipBodyStaleIs(playernum);
+
+	if (stale) {
+		g_ScenarioData.vip.bodystale[playernum] = false;
+	}
+
+	return stale;
+}
+
+bool vipBodyStaleTake(void)
+{
+	return vipBodyStaleTakeForPlayer(g_Vars.currentplayernum);
+}
+
+/**
+ * Prepare a simulant for a new life, wearing Dr Caroll exactly while it
+ * holds its team's VIP slot and its own body otherwise. botSpawn() calls
+ * this before resetting it, as Close Encounters does for its infected;
+ * a client asks again whenever the published slot changes hands.
+ */
+void vipPrepareBotSpawn(struct chrdata *chr)
+{
+	struct model *newmodel;
+	struct model *oldmodel;
+	struct prop *prop;
+	f32 angle;
+	s32 bodynum;
+	s32 headnum = -1;
+	s32 idx;
+	const s32 drbody = modBuiltinDrCarollBody();
+
+	if (!chr || !chr->prop || !chr->model || drbody < 0) {
+		return;
+	}
+
+	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_VIP) {
+		return;
+	}
+
+	idx = vipChrIndex(chr);
+
+	if (idx < 0) {
+		return;
+	}
+
+	bodynum = vipIsVipChr(chr) ? drbody : -1;
+
+	if (bodynum < 0 && chr->bodynum != drbody) {
+		return;
+	}
+
+	if (bodynum >= 0 && chr->bodynum == bodynum) {
+		return;
+	}
+
+	if (bodynum >= 0) {
+		headnum = vipDrCarollHead();
+
+		if (g_ScenarioData.vip.homebody[idx] < 0) {
+			g_ScenarioData.vip.homebody[idx] = chr->bodynum;
+			g_ScenarioData.vip.homehead[idx] = chr->headnum;
+		}
+	} else if (g_ScenarioData.vip.homebody[idx] >= 0) {
+		bodynum = g_ScenarioData.vip.homebody[idx];
+		headnum = g_ScenarioData.vip.homehead[idx];
+	} else if (chr->aibot && chr->aibot->config) {
+		headnum = mpGetHeadId(mpHeadNumSafe(chr->aibot->config->base.mpheadnum));
+		bodynum = mpGetBodyId(chr->aibot->config->base.mpbodynum);
+
+		if (IS4MB()) {
+			headnum = HEAD_DDSHOCK;
+			bodynum = BODY_DDSHOCK;
+		}
+
+		gebeanOwnRigPair(&bodynum, &headnum);
+	} else {
+		return;
+	}
+
+	if (bodynum < 0 || bodynum == chr->bodynum) {
+		return;
+	}
+
+	prop = chr->prop;
+	oldmodel = chr->model;
+	angle = modelGetChrRotY(oldmodel);
+	// Free first, allocate after: Close Encounters' round-6 lesson, where
+	// allocating into the still-tied slot corrupted the chr that freed it.
+	modelFreeVertices(VTXSTORETYPE_CHRVTX, oldmodel);
+	chr->model = NULL;
+	modelmgrFreeModel(oldmodel);
+
+	newmodel = bodyAllocateModel(bodynum, headnum, SPAWNFLAG_FIXEDHEIGHT);
+
+	if (!newmodel) {
+		// Left without a model; bot.c guards its own use of it, and the
+		// client's next NETSCEN block asks again.
+		return;
+	}
+
+	chr0f020b14(prop, newmodel, &prop->pos, prop->rooms, angle, NULL);
+	prop->type = PROPTYPE_CHR;
+	chr->bodynum = bodynum;
+	chr->headnum = headnum;
+	chr->race = bodyGetRace(bodynum);
+#ifndef PLATFORM_N64
+	sysLogPrintf(LOG_NOTE, "vip: bot body chrnum %d -> body %d", chr->chrnum, bodynum);
+#endif
+}
+
 void vipStageReset(void)
 {
 	s32 t;
 
 	memset(&g_ScenarioData.vip, 0, sizeof(g_ScenarioData.vip));
+
+	for (t = 0; t < MAX_MPCHRS; t++) {
+		g_ScenarioData.vip.homebody[t] = -1;
+		g_ScenarioData.vip.homehead[t] = -1;
+	}
 
 	for (t = 0; t < MAX_TEAMS; t++) {
 		g_ScenarioData.vip.vip[t] = -1;
@@ -267,6 +455,12 @@ void vipHandleDeath(s32 attackerindex, s32 victimindex)
 	}
 
 	data->vip[team] = -1;
+
+	// The next respawn rebuilds without the Dr Caroll body (or with it
+	// again, if this seat retakes the slot by being first back).
+	if (victimindex < PLAYERCOUNT() && victimindex < (s32) ARRAYCOUNT(data->bodystale)) {
+		data->bodystale[victimindex] = true;
+	}
 
 	if (attackerindex >= 0 && attackerindex < g_MpNumChrs && !vipOutOfPlay(attackerindex)) {
 		attackerteam = vipTeamOf(attackerindex);

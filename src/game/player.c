@@ -2239,6 +2239,9 @@ void playerTickChrBody(void)
 	// Close Encounters: an infected player has to change body the moment their role
 	// changes, mid-round as well as at the start of one.
 	bodystale = closeEncountersBodyStaleTake() || bodystale;
+	// VIP: the same mark for the Dr Caroll body while a seat holds its
+	// team's slot.
+	bodystale = vipBodyStaleTake() || bodystale;
 #endif
 
 #ifndef PLATFORM_N64
@@ -2382,6 +2385,7 @@ void playerTickChrBody(void)
 		// Close Encounters: the infected wear Skedar. After the spectator override so
 		// the mode wins, but before the model is built.
 		closeEncountersNotifyChrSpawn(g_Vars.currentplayer->prop->chr, &bodynum, &headnum, &sp60);
+		vipNotifyChrSpawn(g_Vars.currentplayer->prop->chr, &bodynum, &headnum, &sp60);
 
 		if (g_Vars.tickmode == TICKMODE_CUTSCENE) {
 			weaponnum = g_DefaultWeapons[0];
@@ -6806,6 +6810,7 @@ void playerTick(bool arg0)
 					// corpse that died as a survivor: closeEncountersHandleDeath sets
 					// it while the victim is still on the floor.
 					|| (closeEncountersBodyStaleIs(g_Vars.currentplayernum) && !g_Vars.currentplayer->isdead)
+					|| (vipBodyStaleIs(g_Vars.currentplayernum) && !g_Vars.currentplayer->isdead)
 #endif
 					) && g_Vars.currentplayer->haschrbody) {
 			playerTickChrBody();

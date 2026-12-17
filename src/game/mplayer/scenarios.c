@@ -325,11 +325,11 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/lastmanstanding.inc"
 #include "scenarios/attrition.inc"
 #include "scenarios/counterstrike.inc"
-#include "scenarios/vip.inc"
 #include "scenarios/plasmaTag.inc"
 #include "scenarios/closeencounters.inc"
 #include "scenarios/gungame.inc"
 #include "scenarios/dodgethis.inc"
+#include "scenarios/vip.inc"
 
 // Define the scenario callbacks
 struct mpscenario g_MpScenarios[] = {

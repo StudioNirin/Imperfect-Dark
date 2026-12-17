@@ -893,6 +893,14 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 			}
 		}
 
+		// VIP: the body swap runs after the assignment above, not at the top
+		// of botSpawn() like Close Encounters': a simulant only holds its
+		// team's slot from the assignment onward, so a swap before it would
+		// see an empty seat and do nothing. Both directions land here - the
+		// seat that just took the slot wears Dr Caroll, the one that lost it
+		// gets its home body back (vipPrepareBotSpawn() decides).
+		vipPrepareBotSpawn(chr);
+
 		const s32 spawnweapon = (g_MpSetup.scenario == MPSCENARIO_VIP && vipIsVipChr(chr))
 			? -1 : (modCanChrSpawnArmed() ? mpGetSpawnWeapon() : -1);
 

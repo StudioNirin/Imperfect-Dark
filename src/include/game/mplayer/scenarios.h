@@ -98,6 +98,11 @@ void vipHandleDeath(s32 attackerindex, s32 victimindex);
 void vipStageReset(void);
 void vipSelfTest(void);
 s32 vipPoints(s32 teamnum);
+void vipNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headnum, bool *sp60);
+void vipPrepareBotSpawn(struct chrdata *chr);
+bool vipBodyStaleIs(s32 playernum);
+bool vipBodyStaleTake(void);
+bool vipBodyStaleTakeForPlayer(s32 playernum);
 #ifndef PLATFORM_N64
 extern s16 g_VipNetVip[MAX_TEAMS];
 extern u16 g_VipNetPoints[MAX_TEAMS];

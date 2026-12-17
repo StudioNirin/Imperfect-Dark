@@ -41,6 +41,12 @@ grep -q 'vipAssignIfVacant' "$SRC/game/player.c" || fail 'player spawn does not 
 grep -q 'vipAssignIfVacant' "$SRC/game/bot.c" || fail 'bot spawn does not assign the VIP'
 grep -qF 'chrSetShield(chr, 8)' "$SRC/game/player.c" || fail 'the VIP player does not spawn with a shield bar'
 grep -qF 'chrSetShield(chr, 8)' "$SRC/game/bot.c" || fail 'the VIP simulant does not spawn with a shield bar'
+# The Dr Caroll body: spawn override for humans, prepare-swap for sims,
+# bodystale rebuilds on both flips, and the builtin body helper.
+grep -qF 'modBuiltinDrCarollBody' "$PORTSRC/src/mod.c" || fail 'no Dr Caroll body helper'
+grep -q 'vipNotifyChrSpawn' "$SRC/game/player.c" || fail 'human body override not wired'
+grep -q 'vipPrepareBotSpawn' "$SRC/game/bot.c" || fail 'simulant body swap not wired'
+grep -q 'vipBodyStaleTake' "$SRC/game/player.c" || fail 'body rebuild mark not consumed for humans'
 grep -q 'vipHandleDeath' "$SRC/game/mpstats.c" || fail 'death hook not wired'
 grep -q 'vipIsVipChr' "$SRC/game/chraction.c" || fail 'disarm immunity not wired in chrDamage'
 [ "$(grep -c 'MPSCENARIO_VIP && vipIsVipChr(chr)' "$SRC/game/chraction.c")" -ge 3 ] \
@@ -120,6 +126,11 @@ grep -q 'vip: team 0 vip chr' "$H" || fail 'team 0 never got a VIP on the host'
 grep -q 'vip: team 1 vip chr' "$H" || fail 'team 1 never got a VIP on the host'
 [ "$(grep -c 'vip: spawn seat' "$H")" -ge 2 ] || fail 'fewer than two VIP spawns on the host'
 grep -q 'scenario 14' "$H" || fail 'host log does not name the scenario'
+# The Dr Caroll override fired for real, not just wired: the host's own seat
+# and the client's own seat are the two initial VIPs, so each machine's log
+# carries its seat's body override.
+grep -q 'vip: seat 0 body -> 112' "$H" || fail 'host VIP seat never wore the Dr Caroll body'
+grep -q 'vip: seat 1 body -> 112' "$C" || fail 'client VIP seat never wore the Dr Caroll body'
 pass 'loopback: both teams field a VIP with the spawn grant'
 
 exit $status

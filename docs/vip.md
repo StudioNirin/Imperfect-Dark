@@ -33,9 +33,22 @@ first to the team score limit ("first to X points").
 
 Simulants fight by team as usual in v1: no escort or hunt-the-VIP AI.
 
+## The Dr Caroll body
+
+While a seat holds its team's VIP slot it wears the bundled PD Plus
+Dr Caroll body (bodynum 112), and gets its own body back when it loses
+the slot - the same spawn-time body swap Close Encounters uses for its
+infected, minus the mid-life conversions. Humans go through the
+`bodystale` mark (set on assignment and on slot change, consumed by
+`playerTickChrBody()` and by the netplay puppet rebuild); simulants are
+swapped inside `botSpawn()` right after the VIP assignment, with the
+home body remembered so the next respawn restores it. With the PD Plus
+set unavailable (`assets/pdplus` missing) everyone keeps their own body.
+
 ## Verification
 
 `tools/ci/vip.sh` pins the registration, succession, shield and gun
-grants, the disarm exceptions and the NETSCEN mirror, and boots a
-loopback two-team match asserting both teams field a VIP. `--test-vip`
-covers the gun resolver's fallbacks.
+grants, the disarm exceptions, the Dr Caroll body wiring and the NETSCEN
+mirror, and boots a loopback two-team match asserting both teams field a
+VIP and that each machine's log carries its VIP seat's body override.
+`--test-vip` covers the gun resolver's fallbacks.

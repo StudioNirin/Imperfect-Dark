@@ -2956,6 +2956,18 @@ s32 netClientPuppetPlayerTick(s32 playernum)
 		chrRemove(player->prop, false);
 	}
 
+	// VIP: the same story for the Dr Caroll body - the seat gained or lost
+	// its team's VIP slot (the spawn assignment here, the NETSCEN block's
+	// slot change on a client) and an already-built body must come down so
+	// the rebuild below picks the new one up. The corpse keeps the body it
+	// died in, as Close Encounters' does.
+	if (player->haschrbody && player->prop->chr && !player->isdead
+			&& vipBodyStaleTakeForPlayer(playernum)) {
+		player->haschrbody = false;
+		player->model00d4 = NULL;
+		chrRemove(player->prop, false);
+	}
+
 	if (!player->haschrbody) {
 		const s32 idx = netPupLocalIndex(player->prop);
 
