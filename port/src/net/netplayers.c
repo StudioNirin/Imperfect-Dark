@@ -149,6 +149,7 @@ static u32 s_ZPresses = 0;
 static u32 s_ViewsOffMark = 0; // views a tick past their command's, moved off NETCMD_NOVIEW's delta
 static u32 s_PrevButtons = 0;
 static s32 s_MenuUp = 0;          // this machine's menu was up at the last command
+static s32 s_MenuSettle = 0;      // menu down, its keys still held: buttons wait for the release
 static u32 s_MenuCmds = 0;        // commands sent while it was up
 static u32 s_MenuBusy = 0;        // ... of which any held a button, a stick or the mouse
 static s32 s_MenuShot = 0;        // --net-test-menu-shot: the game's own screenshot of its first menu up
@@ -2159,6 +2160,7 @@ void netPlayersClientMatchStart(s32 pad)
 	s_ViewsOffMark = 0;
 	s_PrevButtons = 0;
 	s_MenuUp = 0;
+	s_MenuSettle = 0;
 	s_EquipPending = 0;
 	s_DevicePending = 0;
 	s_OrderHead = 0;
@@ -2384,6 +2386,29 @@ static void netPlayersClientCapture(void)
 			memset(&pad, 0, sizeof(pad));
 			mdx = 0;
 			mdy = 0;
+		}
+
+		// the menu's close key must not rejoin the game as a new press: the
+		// commands were neutral while it was up, so the first live one with
+		// the button still down hands its edge to the host - close a pause
+		// menu with the melee button and the seat punches. The buttons wait
+		// for the pad to let go of them all; the sticks and START go free at
+		// once (START is the host's respawn read, and offline a press made
+		// under the menu never rejoins the game either - the level does not
+		// tick there). Arming and stripping are one flow: the closing tick
+		// arms from its own pad and is stripped by what follows.
+		if (up != s_MenuUp && !up) {
+			s_MenuSettle = (pad.button & ~START_BUTTON) != 0;
+		}
+
+		if (!up && s_MenuSettle) {
+			if (pad.button & ~START_BUTTON) {
+				pad.button &= START_BUTTON;
+				mdx = 0;
+				mdy = 0;
+			} else {
+				s_MenuSettle = 0;
+			}
 		}
 
 		// said in the log for the gates (nettwelvetest opens the pause menu

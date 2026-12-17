@@ -80,6 +80,29 @@ static void bgunProcessQuickDetonate(struct movedata *data, u32 c1buttons, u32 c
 }
 
 /**
+ * Whether this hand's dedicated alt button switches the gun function as it
+ * goes down. Most guns only store a function flip on this button, so the
+ * press is the whole switch and it should land on the press, as the N64's B
+ * switches mid-hold. Three groups keep the release commit: the sniper (its
+ * alt has a timed show and a crouch/stand secondary), the RCP-120 (the
+ * button is its cloak toggle), and the temporary-function guns (Laptop,
+ * Dragon, Remote Mine - their alt inverts for one shot, it stores nothing).
+ */
+static bool bgunAltSwitchOnPress(s32 hand)
+{
+	switch (weaponHost(bgunGetWeaponNum(hand))) {
+	case WEAPON_SNIPERRIFLE:
+	case WEAPON_RCP120:
+	case WEAPON_LAPTOPGUN:
+	case WEAPON_DRAGON:
+	case WEAPON_REMOTEMINE:
+		return false;
+	default:
+		return true;
+	}
+}
+
+/**
  * Drive the gun function toggle from the dedicated alt button.
  *
  * The use button used to work this too, as a use+fire chord. That cost nothing
@@ -104,12 +127,24 @@ static void bgunProcessInputAltButton(struct movedata *data, s8 contpad, s32 i)
 			// owns this hold, so the release must not toggle fire mode.
 			g_Vars.currentplayer->altdowntime = -4;
 		} else if (g_Vars.currentplayer->altdowntime >= -1) {
+			if (g_Vars.currentplayer->altdowntime == 0 && bgunAltSwitchOnPress(HAND_RIGHT)) {
+				// The button down is the switch, as on the N64 where B changes
+				// the gun function while it is still held: tap or hold, the
+				// mode changes as the button goes down and stays changed. The
+				// weapons with their own business on this button (the sniper's
+				// timing, the RCP-120's cloak, the temporary-function guns)
+				// keep the release commit; -5 says this press is spent, so the
+				// release does not toggle it a second time.
+				if (bgunConsiderToggleGunFunction(1, false, false, true) == USETIMER_STOP) {
+					g_Vars.currentplayer->altdowntime = -5;
+				}
+			}
 			if (buttons & (Z_TRIG)
 					&& g_Vars.currentplayer->altdowntime >= 0
 					&& bgunConsiderToggleGunFunction(g_Vars.currentplayer->altdowntime, true, false, true) != USETIMER_CONTINUE) {
 				g_Vars.currentplayer->altdowntime = -3;
 			}
-			if (g_Vars.currentplayer->altdowntime != -4) {
+			if (g_Vars.currentplayer->altdowntime != -4 && g_Vars.currentplayer->altdowntime != -5) {
 				if (g_Vars.currentplayer->altdowntime <= 0) {
 					g_Vars.currentplayer->altdowntime++;
 				}
@@ -122,8 +157,10 @@ static void bgunProcessInputAltButton(struct movedata *data, s8 contpad, s32 i)
 		}
 	} else {
 		// Released the alt button (not after a wheel-opened hold under
-		// Akimbo Triggers, which the -4 above consumed)
+		// Akimbo Triggers, which the -4 above consumed, nor after a press
+		// already committed down, the -5)
 		if (g_Vars.currentplayer->altdowntime != 0
+				&& g_Vars.currentplayer->altdowntime != -5
 				&& !(g_Vars.currentplayer->altdowntime == -4 && modIsAkimboTriggersOn())) {
 			const bool trigpressed = (g_Vars.currentplayer->altdowntime == -3);
 			s32 result = bgunConsiderToggleGunFunction(g_Vars.currentplayer->altdowntime, trigpressed, false, true);
@@ -164,12 +201,18 @@ static void bgunProcessInputAltButtonLeft(struct movedata *data, s8 contpad, s32
 			// owns this hold, so the release must not toggle fire mode.
 			g_Vars.currentplayer->leftaltdowntime = -4;
 		} else if (g_Vars.currentplayer->leftaltdowntime >= -1) {
+			if (g_Vars.currentplayer->leftaltdowntime == 0 && bgunAltSwitchOnPress(HAND_LEFT)) {
+				// The switch is the press, as on the right hand; -5 spends it
+				if (bgunConsiderToggleGunFunctionForLeft(1, false) == USETIMER_STOP) {
+					g_Vars.currentplayer->leftaltdowntime = -5;
+				}
+			}
 			if ((buttons & BUTTON_FIRELEFT)
 					&& g_Vars.currentplayer->leftaltdowntime >= 0
 					&& bgunConsiderToggleGunFunctionForLeft(g_Vars.currentplayer->leftaltdowntime, true) != USETIMER_CONTINUE) {
 				g_Vars.currentplayer->leftaltdowntime = -3;
 			}
-			if (g_Vars.currentplayer->leftaltdowntime != -4) {
+			if (g_Vars.currentplayer->leftaltdowntime != -4 && g_Vars.currentplayer->leftaltdowntime != -5) {
 				if (g_Vars.currentplayer->leftaltdowntime <= 0) {
 					g_Vars.currentplayer->leftaltdowntime++;
 				}
@@ -181,9 +224,11 @@ static void bgunProcessInputAltButtonLeft(struct movedata *data, s8 contpad, s32
 			}
 		}
 	} else {
-		// Released the alt button (not after a wheel-opened hold, above)
+		// Released the alt button (not after a wheel-opened hold, above,
+		// nor after a press already committed down, the -5)
 		if (g_Vars.currentplayer->leftaltdowntime != 0
-				&& g_Vars.currentplayer->leftaltdowntime != -4) {
+				&& g_Vars.currentplayer->leftaltdowntime != -4
+				&& g_Vars.currentplayer->leftaltdowntime != -5) {
 			const bool trigpressed = (g_Vars.currentplayer->leftaltdowntime == -3);
 			s32 result = bgunConsiderToggleGunFunctionForLeft(g_Vars.currentplayer->leftaltdowntime, trigpressed);
 			if (result == USETIMER_STOP) {

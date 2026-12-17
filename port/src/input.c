@@ -72,18 +72,26 @@ static struct controllercfg {
 static u32 binds[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
 
 // A bind flagged hold does not press its contkey bit straight away: the bit
-// arrives only once the key has been held INPUT_BIND_HOLD_TICKS frames, and
-// a tap bind sharing the same key pulses on release instead (see
-// inputBindPressedPad). Written into pd.ini as a "/HOLD" suffix on the
-// key's name, so the flag survives the bind string round-trip.
+// arrives only once the key has been held INPUT_BIND_HOLD_MS, and a tap bind
+// sharing the same key pulses on release instead (see inputBindPressedPad).
+// Written into pd.ini as a "/HOLD" suffix on the key's name, so the flag
+// survives the bind string round-trip.
 static s32 bindHold[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
-// Per-slot hold state, counted in inputUpdate(): 0 idle, 1..INPUT_BIND_HOLD_TICKS
-// counting while held, TICKS+1 crossed (the hold bit is live), TICKS+2 a tap
-// pulse waiting out the frame it was earned in.
+// Per-slot hold state, counted in ms in inputUpdate(): 0 idle, the ms held so
+// far while held, CROSSED (the hold bit is live), PULSE a tap pulse latched
+// on an early release and kept until a pad read consumes it. The count is in
+// milliseconds, not update frames: inputUpdate runs once a rendered frame,
+// but online the pad is sampled once per 60Hz net tick (netTickReadPad) -
+// counting frames made the threshold shorter the higher the framerate ran,
+// so a tap that reloaded in the 60fps combat simulator crossed the hold and
+// opened the wheel in the faster-running lobby. And a pulse that lasted one
+// update could start and end between two tick reads: latch it, and let the
+// reader (inputConsumeHoldPulses) be the one to clear it.
 static s32 bindHoldTime[MAXCONTROLLERS][CK_TOTAL_COUNT][INPUT_MAX_BINDS];
-#define INPUT_BIND_HOLD_TICKS 15
-#define INPUT_BIND_HOLD_CROSSED (INPUT_BIND_HOLD_TICKS + 1)
-#define INPUT_BIND_HOLD_PULSE (INPUT_BIND_HOLD_TICKS + 2)
+// 250ms is the 15 frames the count ran at when everything was 60fps
+#define INPUT_BIND_HOLD_MS 250
+#define INPUT_BIND_HOLD_CROSSED 0x7FF0
+#define INPUT_BIND_HOLD_PULSE 0x7FF1
 // pd.ini's text for each bind: what configLoad() read until inputInit() has
 // parsed it, and what inputSaveBinds() makes of binds[] after that
 static char bindStrs[MAXCONTROLLERS][CK_TOTAL_COUNT][MAX_BIND_STR];
@@ -1352,13 +1360,14 @@ static s32 inputVkHasHoldBind(const s32 idx, const u32 vk)
 
 /**
  * inputBindPressed() for the pad translation, with hold binds deferred.
- * A hold bind's bit arrives once its key has been held INPUT_BIND_HOLD_TICKS
- * frames (counted in inputUpdate). A tap bind sharing a key with a hold
- * bind is deferred with it: no bit while held, one-frame pulse on an early
- * release, nothing on a long hold - until the key is let go nobody knows
- * whether it was a tap or a hold. A tap bind whose key carries no hold bind
- * presses immediately. Modes mirror the variants above: 0 normal, 1 leave
- * out the keyboard's keys (typing), 2 leave out cancel's.
+ * A hold bind's bit arrives once its key has been held INPUT_BIND_HOLD_MS
+ * (counted in inputUpdate). A tap bind sharing a key with a hold bind is
+ * deferred with it: no bit while held, a latched pulse on an early release
+ * that the next pad read consumes, nothing on a long hold - until the key
+ * is let go nobody knows whether it was a tap or a hold. A tap bind whose
+ * key carries no hold bind presses immediately. Modes mirror the variants
+ * above: 0 normal, 1 leave out the keyboard's keys (typing), 2 leave out
+ * cancel's.
  */
 static s32 inputBindPressedPad(const s32 idx, const u32 ck, const s32 mode)
 {
@@ -1396,12 +1405,36 @@ static s32 inputBindPressedPad(const s32 idx, const u32 ck, const s32 mode)
 	return 0;
 }
 
+// The clock the hold timers run on: whole ms since the last inputUpdate,
+// on the SDL tick (unsigned subtract, so its wrap is fine).
+static u32 holdPrevTicks;
+
+static s32 inputHoldFrameMs(void)
+{
+	const u32 now = SDL_GetTicks();
+	s32 dt = holdPrevTicks ? (s32)(now - holdPrevTicks) : 0;
+
+	holdPrevTicks = now;
+
+	// One frame longer than 50ms (alt-tab, a hitch, a pause) must not cross
+	// the threshold whole for a key that happened to be down across it
+	if (dt > 50) {
+		dt = 50;
+	}
+
+	return dt;
+}
+
 /**
- * Count hold-bind keys down in inputUpdate(), once a frame: a shared key
- * counts while held, crosses at INPUT_BIND_HOLD_TICKS, and a tap bind let
- * go before the crossing earns its frame's pulse.
+ * Count hold-bind keys down in inputUpdate(): a shared key counts in ms
+ * while held, crosses at INPUT_BIND_HOLD_MS, and a tap bind let go before
+ * the crossing earns a pulse. The pulse is not timed out here - it stands
+ * until a pad read consumes it (inputConsumeHoldPulses), because online the
+ * pad is read once per net tick while this runs once per rendered frame.
+ * A key pressed again before that read starts its count afresh: the old tap
+ * and the new hold are the same finger, and the hold is what happens next.
  */
-static void inputUpdateHoldTimers(void)
+static void inputUpdateHoldTimers(const s32 dtMs)
 {
 	for (s32 idx = 0; idx < INPUT_MAX_CONTROLLERS; ++idx) {
 		for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
@@ -1414,6 +1447,9 @@ static void inputUpdateHoldTimers(void)
 					continue;
 				}
 				if (time == INPUT_BIND_HOLD_PULSE) {
+					if (!inputKeyPressed(vk)) {
+						continue;
+					}
 					time = 0;
 				}
 				if (!bindHold[idx][ck][b] && !inputVkHasHoldBind(idx, vk)) {
@@ -1423,14 +1459,34 @@ static void inputUpdateHoldTimers(void)
 
 				if (inputKeyPressed(vk)) {
 					if (time < INPUT_BIND_HOLD_CROSSED) {
-						time++;
+						time += dtMs > 0 ? dtMs : 1;
+						if (time >= INPUT_BIND_HOLD_MS) {
+							time = INPUT_BIND_HOLD_CROSSED;
+						}
 					}
-				} else if (!bindHold[idx][ck][b] && time > 0 && time <= INPUT_BIND_HOLD_TICKS) {
+				} else if (!bindHold[idx][ck][b] && time > 0 && time < INPUT_BIND_HOLD_CROSSED) {
 					time = INPUT_BIND_HOLD_PULSE;
 				} else {
 					time = 0;
 				}
 				bindHoldTime[idx][ck][b] = time;
+			}
+		}
+	}
+}
+
+/**
+ * The pad read is the bind state's consumer: it takes the latched tap
+ * pulse, and with it the tap's contkey bit for this one read. Offline that
+ * is once a frame; online, once per net tick - which is why the pulse
+ * latches here rather than lasting one inputUpdate.
+ */
+static void inputConsumeHoldPulses(const s32 idx)
+{
+	for (u32 ck = 0; ck < CK_TOTAL_COUNT; ++ck) {
+		for (s32 b = 0; b < INPUT_MAX_BINDS; ++b) {
+			if (bindHoldTime[idx][ck][b] == INPUT_BIND_HOLD_PULSE) {
+				bindHoldTime[idx][ck][b] = 0;
 			}
 		}
 	}
@@ -1597,6 +1653,11 @@ s32 inputReadController(s32 idx, OSContPad *npad)
 		}
 	}
 
+	// This read has taken the latched tap pulses of its own pad: they are
+	// spent. Doing it here, not in the timer, is what keeps a tap made
+	// between two net ticks from vanishing before any tick reads it.
+	inputConsumeHoldPulses(idx);
+
 	const s32 xdiff = typing ? inputBindPressedNotKeys(idx, CK_STICK_XPOS) - inputBindPressedNotKeys(idx, CK_STICK_XNEG)
 		: inputBindPressed(idx, CK_STICK_XPOS) - inputBindPressed(idx, CK_STICK_XNEG);
 	const s32 ydiff = typing ? inputBindPressedNotKeys(idx, CK_STICK_YPOS) - inputBindPressedNotKeys(idx, CK_STICK_YNEG)
@@ -1735,7 +1796,7 @@ void inputUpdate(void)
 		vkFrameState[vk] = inputKeyPressed(vk) != 0;
 	}
 
-	inputUpdateHoldTimers();
+	inputUpdateHoldTimers(inputHoldFrameMs());
 
 	for (s32 idx = 0; idx < INPUT_MAX_CONTROLLERS; ++idx) {
 		const u32 dpadNow = inputDpadBitsNow(idx);

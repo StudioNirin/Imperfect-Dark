@@ -207,8 +207,9 @@ void inputKeyBind(s32 idx, u32 ck, s32 bind, u32 vk);
 const u32 *inputKeyGetBinds(s32 idx, u32 ck);
 
 // A bind flagged hold only presses its contkey bit once the key has been
-// held INPUT_BIND_HOLD_TICKS frames; a tap bind on the same key pulses on
-// an early release instead. Written to pd.ini as a "/HOLD" suffix.
+// held INPUT_BIND_HOLD_MS; a tap bind on the same key latches a pulse on an
+// early release instead, consumed by the next pad read. Written to pd.ini
+// as a "/HOLD" suffix.
 s32 inputBindIsHold(s32 idx, u32 ck, s32 bind);
 void inputSetBindHold(s32 idx, u32 ck, s32 bind, s32 hold);
 

@@ -2065,6 +2065,15 @@ void handTickAttack(s32 handnum)
 	// and the host injects it into that seat's pad, so the read below sees
 	// it in the authoritative pass like the fire button's melee does.
 	if (handnum == HAND_RIGHT && modIsMeleeButtonEnabled()
+			// A menu this seat owns has the pad: online the level ticks under
+			// the pause menu (the commands carry nothing meanwhile), and this
+			// read is the one joy read outside bondmove that the control flag
+			// never gated - so the B that closes the menu arrived here as a
+			// punch's press. Offline the level does not tick under a menu at
+			// all, which is why only the match showed it. (netplayers.c keeps
+			// the command's own buttons neutral until the pad lets go, so the
+			// close press rejoins nothing, anywhere.)
+			&& g_PlayersWithControl[g_Vars.currentplayernum]
 			&& !g_Vars.currentplayer->isdead
 			// A deployed eyespy is the body's whole posture; no arm to swing
 			&& !(g_Vars.currentplayer->eyespy && !g_Vars.currentplayer->eyespy->held)

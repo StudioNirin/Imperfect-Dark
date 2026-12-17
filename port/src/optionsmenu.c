@@ -2911,8 +2911,11 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 
 	switch (operation) {
 	case MENUOP_GETOPTIONCOUNT:
-		// Two options: the device's own binding, and it as a hold bind
-		data->dropdown.value = 2;
+		// The device's own binding, then the hold flag as a Set/Clear pair.
+		// A single flip option read as a state row (which is what a dropdown
+		// shows: its selected option) undid itself when pressed twice, so
+		// both directions are stated and each is idempotent.
+		data->dropdown.value = (slot >= 0 && binds[slot] != 0) ? 3 : 1;
 		break;
 	case MENUOP_GETOPTIONTEXT:
 		if (slot >= 0 && binds[slot] != 0) {
@@ -2925,20 +2928,37 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 				}
 			}
 
+			if (data->dropdown.value == 2) {
+				return (intptr_t)"Clear hold";
+			}
+
 			if (data->dropdown.value == 1) {
-				strncat(keyname, " (hold)", sizeof(keyname) - 1 - strlen(keyname));
+				// The row shows its state through the selected option, so
+				// this doubles as the label: the flag on names the bind, off
+				// says what picking it does
+				if (inputBindIsHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot)) {
+					strncat(keyname, " (hold)", sizeof(keyname) - 1 - strlen(keyname));
+					return (intptr_t)keyname;
+				}
+
+				return (intptr_t)"Set hold";
 			}
 
 			return (intptr_t)keyname;
 		}
 
-		return (intptr_t)(data->dropdown.value == 1 ? "NONE (hold)" : "NONE");
+		return (intptr_t)"NONE";
 	case MENUOP_SET:
 		if (data->dropdown.value == 1) {
-			// The hold option: flip the flag on this device's slot
+			// The hold options: set and clear the flag on this device's slot
 			if (slot >= 0) {
-				inputSetBindHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot,
-						!inputBindIsHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot));
+				inputSetBindHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot, 1);
+			}
+			break;
+		}
+		if (data->dropdown.value == 2) {
+			if (slot >= 0) {
+				inputSetBindHold(g_ExtMenuPlayer, menuBinds[idx].ck, slot, 0);
 			}
 			break;
 		}
