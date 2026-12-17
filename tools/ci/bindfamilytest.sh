@@ -169,7 +169,7 @@ grep -qF 'aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT' "$ROOT/src
 	|| fail "the PC aim button is not the Aim Mode's Fire Left bind again"
 grep -qF 'PLAYER_EXTCFG().aimmode' "$ROOT/src/game/bondmove.c" \
 	|| fail "adsactive no longer follows the per-player Aim Mode"
-grep -qF 'NET_PROTOCOL_VERSION 55' "$ROOT/port/include/net/netproto.h" \
+grep -qF 'NET_PROTOCOL_VERSION 56' "$ROOT/port/include/net/netproto.h" \
 	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
 	|| fail "the left alt timer is not a prediction field"

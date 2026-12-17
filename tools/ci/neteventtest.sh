@@ -365,17 +365,19 @@ sys.exit(st)
 PY
 
 # the kill feed: every kill the host saw, listed on the client the same, in
-# order and with its weapon; one at least between two others (sims) with a
-# weapon named, which the client only knows from DEATH's weapon byte
+# order and with its weapon and headshot; one at least between two others
+# (sims) with a weapon named, which the client only knows from DEATH's weapon
+# and headshot bytes
 python3 - "$OUT/host.log" "$OUT/client.log" <<'PY' || status=1
 import sys, re
 hl, cl = sys.argv[1:3]
-pat = re.compile(r"killfeed: (.*?) \((?:attacker (-?\d+) )?victim (-?\d+)(?: weapon (\d+))?, frame -?\d+\)")
+pat = re.compile(r"killfeed: (.*?) \((?:attacker (-?\d+) )?victim (-?\d+)(?: weapon (\d+))?(?: headshot (\d+))?, frame -?\d+\)")
 def feed(path):
     out = []
     for l in open(path, errors="replace"):
         m = pat.search(l)
-        if m: out.append((m.group(1), int(m.group(2)) if m.group(2) else -1, int(m.group(3))))
+        if m: out.append((m.group(1), int(m.group(2)) if m.group(2) else -1, int(m.group(3)),
+                          int(m.group(5)) if m.group(5) else 0))
     return out
 slot = None
 for l in open(cl, errors="replace"):
@@ -386,7 +388,7 @@ n = min(len(H), len(C))
 same = sum(1 for a, b in zip(H, C) if a == b)
 others = [c for c in C if c[1] >= 0 and c[1] != slot and c[2] != slot and "[" in c[0] and "[]" not in c[0]]
 if H and len(C) >= len(H) * 0.9 and same == n:
-    print(f"ok   kill feed: the client listed {len(C)} of the host's {len(H)} kills, every one the same (killer, weapon, victim)")
+    print(f"ok   kill feed: the client listed {len(C)} of the host's {len(H)} kills, every one the same (killer, weapon, victim, headshot)")
 else:
     print(f"FAIL kill feed: host {len(H)} lines, client {len(C)}, {same} of the first {n} the same")
     for a, b in list(zip(H, C))[:40]:
