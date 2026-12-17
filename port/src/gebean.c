@@ -2557,6 +2557,11 @@ void gebeanPoolRefresh(void)
 	gebeanGunsRefresh();
 	memset(extraSlot, 0, sizeof(extraSlot));
 
+	// An entered mod's table can have overwritten the bundled Skedar's and Dr
+	// Caroll's body rows with a human; put the patch's back before anything
+	// resolves the sentinel, so the sims draw the Skedar, not a headless torso.
+	modBuiltinRestoreBodies();
+
 	// Off with whatever this put on last time: the tail of each list whose
 	// rows are the pool's, or Agent 4's before them, and the bundled PD
 	// Plus Skedar (132) and Dr Caroll (112) appended after Agent 4 - they

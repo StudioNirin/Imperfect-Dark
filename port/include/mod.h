@@ -73,7 +73,9 @@ void modBuiltinInit(void); // the PD Plus characters shipped in assets/pdplus
 s32 modBuiltinActive(void);
 void modBuiltinAppendBodies(void); // the bundled Skedar and Dr Caroll, appended after Agent 4 (gebeanPoolRefresh)
 void modBuiltinRefresh(void); // after a mod swap (modSwapFinish): the bundled files and tables back, where the entered mod brings no segments of its own
+void modBuiltinRestoreBodies(void); // the bundled Skedar/Dr Caroll head/body rows back after an entered mod's table overwrote them
 s32 modBuiltinSkedarBody(void);          // the bundled Skedar body, or stock BODY_SKEDAR
+s32 modBuiltinDrCarollBody(void);        // the bundled Dr Caroll body, or -1 when the PD Plus set is not active
 const char *modBuiltinBodyName(s32 bodynum);
 
 // The shield flash colour rows, checked and set (chr.h)

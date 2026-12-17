@@ -2069,6 +2069,15 @@ static s32 builtinActive;
 // slots they turned every sim on those bodies into the new characters.
 static struct mpbody builtinAppendedRows[2];
 
+// The PD Plus head/body rows for the bundled Skedar (132) and Dr Caroll (112)
+// as the patch's headsandbodies table wrote them. An entered mod's own table
+// can overwrite those slots with somebody else's body (a human guard in
+// GoldenEye X's), which makes the bundled Skedar sims draw that body - a
+// headless torso - even though the list row survived (modBuiltinAppendBodies).
+// Saved at apply time and put back by modBuiltinRestoreBodies() on every pool
+// refresh, so the body data follows the patch, not whichever table landed last.
+static struct headorbody builtinSavedBodies[2];
+
 s32 modBuiltinActive(void)
 {
 	return builtinActive;
@@ -2098,9 +2107,42 @@ void modBuiltinAppendBodies(void)
 	}
 }
 
+/**
+ * Put the bundled Skedar's and Dr Caroll's head/body rows back the way the
+ * patch wrote them. An entered mod's table can land after the patch's and
+ * overwrite those slots with a human body; the list row survives (so the
+ * sentinel resolves to 132) but the body data is the mod's, and the sims draw
+ * a headless torso. Called on every pool refresh so the body data always
+ * follows the patch while the bundled content is active.
+ */
+void modBuiltinRestoreBodies(void)
+{
+	static const s32 nums[2] = { 132, 112 };
+	s32 i;
+
+	if (!builtinActive) {
+		return;
+	}
+
+	for (i = 0; i < 2; i++) {
+		const s32 n = nums[i];
+
+		if (g_HeadsAndBodies[n].filenum != builtinSavedBodies[i].filenum
+				|| g_HeadsAndBodies[n].unk00_01 != builtinSavedBodies[i].unk00_01) {
+			g_HeadsAndBodies[n] = builtinSavedBodies[i];
+			g_HeadsAndBodies[n].modeldef = NULL; // draw the patch's model, not the entered mod's
+		}
+	}
+}
+
 s32 modBuiltinSkedarBody(void)
 {
 	return builtinActive ? 132 : 0x5c; // BODY_SKEDAR in the stock ROM
+}
+
+s32 modBuiltinDrCarollBody(void)
+{
+	return builtinActive ? 112 : -1;
 }
 
 const char *modBuiltinBodyName(s32 bodynum)
@@ -2147,6 +2189,9 @@ static s32 modBuiltinApplyTables(const s32 dir)
 	if (modDataSpecApply(&spec) < 0) {
 		return -1;
 	}
+
+	builtinSavedBodies[0] = g_HeadsAndBodies[132];
+	builtinSavedBodies[1] = g_HeadsAndBodies[112];
 
 	builtinAppendedRows[0] = g_MpBodies[MPBODY_PELAGIC_GUARD];
 	builtinAppendedRows[1] = g_MpBodies[MPBODY_MAIAN_SOLDIER];
@@ -2219,6 +2264,11 @@ void modBuiltinRefresh(void)
 	if (!modListHasSegs(-1) && modBuiltinApplyTables(dir) < 0) {
 		sysLogPrintf(LOG_WARNING, "built-in: could not re-import the PD Plus character tables after the mod swap");
 	}
+
+	// Where the entered mod brought segments of its own the tables were not
+	// re-imported, so its table may still hold the Skedar's slot as a human;
+	// put the patch's body rows back either way.
+	modBuiltinRestoreBodies();
 }
 
 /**
