@@ -1940,3 +1940,27 @@ the fill and the primary-function decay), so the other hand's non-Mauler
 secondary cannot be filled or drained by a tick meant for its partner -
 its `matmot1` may be the plasma pistol's charge rounds. The plasma
 pistol's own tick already guarded per hand and needed nothing.
+
+## The Phaser (2026-12-17)
+
+`WEAPON_PHASER` (0x94), appended past the battle rifle: the Laser (0x1d) cloned
+whole - its models, hand position, flags and pickup, no ammunition, one hand or
+two - with two modes of its own. The Laser is untouched.
+
+The primary is a killing beam: a stream like the Laser's, but its damage builds
+the longer the beam stays on the one target, 0.1 a tick climbing to 0.2 after a
+second of unbroken hits (`phaserRampMult()`, port/src/phaser.c), and a different
+target or a gap of a few ticks between hits drops it back. The secondary is the
+same ramp at half damage, staggers what it hits (`FUNCFLAG_MAKEDIZZY`) and gives
+the damage back to the shooter as shield, to a full shield
+(`phaserStunShield()`); the coop respawn code moves shield between players the
+same way, so the primitives are the game's own. Both hooks are in `chrHit()`,
+gated on the weapon number.
+
+Its stream reaches as far as its pulse: the Laser's stream stops at 300 units
+(`prop.c`), the Phaser's does not, so `streamreach` there is 65536 for it and 300
+for everything else.
+
+Combat Simulator: its own row last (`MPWEAPON_PHASER`), the setup version 21
+carrying its bit, and the GE table's fork-gun count now eleven. `tools/ci/phaser.sh`
+pins the number, the clone, the ramp and stun hooks, the reach and the row.
