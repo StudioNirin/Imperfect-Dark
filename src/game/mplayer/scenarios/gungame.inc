@@ -24,6 +24,7 @@
 #include "game/botact.h"
 #include "game/mplayer/mplayer.h"
 #include "game/savebuffer.h"
+#include "gungameladders.h"
 #include "game/game_0b0fd0.h"
 #include "game/inv.h"
 #include "game/hudmsg.h"
@@ -642,6 +643,140 @@ static char *gungameLadderOptionLabel(s32 option)
 	return bgunGetName(g_MpWeapons[row].weaponnum);
 }
 
+// Which saved ladder the live one stands on, -1 for a ladder nobody saved
+// (edited, stretched, reset, or a set deleted out from under it). Any rung,
+// length or reset edit retires the mark; picking a set, or saving over one,
+// restores it - the weapon sets' dirty question, kept simpler: a ladder is
+// either that set or it is not.
+static s32 s_CurrentLadderSet = -1;
+
+// The name page below, declared here because the row that opens it sits above it
+extern struct menudialogdef g_GunGameLadderSetNameMenuDialog;
+
+/**
+ * The Set row: Custom first - a dropdown cannot show "nothing", and Custom is
+ * the honest answer for a ladder edited by hand, the same shape the random
+ * groups' Manual row is - then the saved ladders by name. Picking one loads
+ * it into the live ladder; picking Custom leaves the ladder as it stands.
+ */
+MenuItemHandlerResult menuhandlerMpGunGameLadderSet(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	s32 value = data->dropdown.value;
+
+	switch (operation) {
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = mpGunGameLaddersNum() + 1;
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		if (value <= 0) {
+			return (uintptr_t) "Custom\n";
+		}
+		{
+			const struct gungameladderentry *e = mpGunGameLaddersGet(value - 1);
+
+			return (uintptr_t) (e != NULL ? e->name : "");
+		}
+	case MENUOP_SET:
+		if (value <= 0) {
+			s_CurrentLadderSet = -1;
+			break;
+		}
+		{
+			const struct gungameladderentry *e = mpGunGameLaddersGet(value - 1);
+
+			if (e != NULL) {
+				memcpy(g_GunGameLadder, e->rungs, sizeof(g_GunGameLadder));
+				g_GunGameLadderLength = e->len;
+				gungameLadderNormalize();
+				s_CurrentLadderSet = value - 1;
+			}
+		}
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = s_CurrentLadderSet >= 0 ? s_CurrentLadderSet + 1 : 0;
+		break;
+	}
+
+	return 0;
+}
+
+// What the player typed on the name page, and the ladder their last Enter
+// collided with. No to the question leaves them here with their word in the
+// field, as the weapon set's name page does.
+static char s_LadderSetNameDraft[MPSETUP_MAXNAME + 1];
+
+static MenuItemHandlerResult menuhandlerMpSaveLadderRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		// Prefilled when the ladder already has a name: Save (leave the word,
+		// overwrite) and Save As (change it, keep both) one gesture, as the
+		// weapon sets' Save row is.
+		snprintf(s_LadderSetNameDraft, sizeof(s_LadderSetNameDraft), "%s",
+				s_CurrentLadderSet >= 0
+					? mpGunGameLaddersGet(s_CurrentLadderSet)->name : "");
+
+		menuPushDialog(&g_GunGameLadderSetNameMenuDialog);
+	}
+
+	return 0;
+}
+
+/**
+ * The name page's keyboard row. The whole decision lives here, because this is
+ * the only operation a keyboard row is ever given, and nothing here may pop
+ * the dialog: a pop from MENUOP_SETTEXT takes the menu's frame down under
+ * itself (the weapon set name page's lesson, menuhandlerMpSaveCustomSet).
+ */
+MenuItemHandlerResult menuhandlerMpSaveGunGameLadderName(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GETTEXT:
+		snprintf(data->keyboard.string, MPSETUP_MAXNAME + 1, "%s", s_LadderSetNameDraft);
+		break;
+	case MENUOP_SETTEXT:
+		{
+			s32 found;
+
+			snprintf(s_LadderSetNameDraft, sizeof(s_LadderSetNameDraft), "%s", data->keyboard.string);
+			found = mpGunGameLaddersFind(s_LadderSetNameDraft);
+
+			if (s_LadderSetNameDraft[0] == '\0') {
+				sysLogPrintf(LOG_NOTE, "menu: a Gun Game ladder named nothing saved nothing");
+			} else if (found >= 0) {
+				// A name this player used writes that ladder with the rungs on
+				// screen, as the weapon sets do.
+				if (mpGunGameLaddersUpdate(found)) {
+					s_CurrentLadderSet = found;
+				}
+			} else if (mpGunGameLaddersSave(s_LadderSetNameDraft) >= 0) {
+				s_CurrentLadderSet = mpGunGameLaddersNum() - 1;
+			} else {
+				sysLogPrintf(LOG_NOTE, "menu: a Gun Game ladder named `%s` saved nothing", s_LadderSetNameDraft);
+			}
+		}
+		break;
+	}
+
+	return 0;
+}
+
+static MenuItemHandlerResult menuhandlerMpRemoveLadderRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_CHECKHIDDEN) {
+		return s_CurrentLadderSet < 0;
+	}
+
+	if (operation == MENUOP_SET) {
+		if (mpGunGameLaddersDelete(s_CurrentLadderSet)) {
+			// The rungs stay on the page and the name goes, which is what a
+			// delete of the ladder being looked at has to mean.
+			s_CurrentLadderSet = -1;
+		}
+	}
+
+	return 0;
+}
+
 /**
  * The row's own label, "N:" - the same built-per-row shape the simulant page
  * uses past the ROM's eight (mpMenuTextSimulantSlotLabel, setup.c). The
@@ -698,6 +833,7 @@ MenuItemHandlerResult menuhandlerMpGunGameRung(s32 operation, struct menuitem *i
 		if (rung < g_GunGameLadderLength - 1
 				&& data->dropdown.value >= 0 && data->dropdown.value < gungameLadderOptionCount) {
 			g_GunGameLadder[rung] = g_MpWeapons[gungameLadderOptionRows[data->dropdown.value]].weaponnum;
+			s_CurrentLadderSet = -1;
 		}
 		break;
 	case MENUOP_GETSELECTEDINDEX:
@@ -743,6 +879,7 @@ MenuItemHandlerResult menuhandlerMpGunGameLadderLength(s32 operation, struct men
 		return (uintptr_t) text;
 	case MENUOP_SET:
 		gungameLadderSetLength(value + 2);
+		s_CurrentLadderSet = -1;
 		break;
 	case MENUOP_GETSELECTEDINDEX:
 		data->dropdown.value = g_GunGameLadderLength - 2;
@@ -756,12 +893,21 @@ static MenuItemHandlerResult menuhandlerMpGunGameLadderReset(s32 operation, stru
 {
 	if (operation == MENUOP_SET) {
 		gungameLadderLoadDefault();
+		s_CurrentLadderSet = -1;
 	}
 
 	return 0;
 }
 
 struct menuitem g_GunGameLadderMenuItems[] = {
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Set:\n",
+		0,
+		menuhandlerMpGunGameLadderSet,
+	},
 	{
 		MENUITEMTYPE_DROPDOWN,
 		0,
@@ -1038,6 +1184,22 @@ struct menuitem g_GunGameLadderMenuItems[] = {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Save Ladder\n",
+		0,
+		menuhandlerMpSaveLadderRow,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Remove Set\n",
+		0,
+		menuhandlerMpRemoveLadderRow,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
 		(uintptr_t)"Reset to Default\n",
 		0,
 		menuhandlerMpGunGameLadderReset,
@@ -1059,6 +1221,43 @@ struct menudialogdef g_GunGameLadderMenuDialog = {
 	g_GunGameLadderMenuItems,
 	NULL,
 	MENUDIALOGFLAG_MPLOCKABLE | MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
+
+struct menuitem g_GunGameLadderSetNameMenuItems[] = {
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"Enter the ladder name:\n",
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_KEYBOARD,
+		MPSETUP_MAXNAME,
+		0,
+		0,
+		1,
+		menuhandlerMpSaveGunGameLadderName,
+	},
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SMALLFONT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t)"Reusing a ladder's name\noverwrites that ladder.\n",
+		0,
+		NULL,
+	},
+	{ MENUITEMTYPE_END },
+};
+
+struct menudialogdef g_GunGameLadderSetNameMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) "Gun Game Ladder Name\n",
+	g_GunGameLadderSetNameMenuItems,
+	NULL,
+	MENUDIALOGFLAG_LITERAL_TEXT,
 	NULL,
 };
 

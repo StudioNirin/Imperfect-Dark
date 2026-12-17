@@ -23,6 +23,7 @@
 #include "game/player.h"
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
+#include "gungameladders.h"
 #include "filemusic.h"
 #include "mptrackfilters.h"
 #include "raillaser.h"
@@ -109,6 +110,7 @@ s32 g_PosePlay = false; // --test-anim-play: play each animation and shoot it fr
 s32 g_PosePush = 0; // --test-anim-push FWD|BACK|LEFT|RIGHT: shove the body along while the animation plays
 s32 g_TestDodge = false; // --test-dodge: the crouch double tap put through every direction (lvTestDodgeTick)
 s32 g_TestMpWeaponSets = false; // --test-mpweaponsets: the saved weapon sets' store (mpWeaponSetsSelfTest)
+s32 g_TestGunGameLadders = false; // --test-gungameladders: the saved Gun Game ladders' store (mpGunGameLaddersSelfTest)
 s32 g_TestRandomGroups = false; // --test-randomgroups: the random weapon groups' store and the roll they steer (mpweaponfilters.c, mplayer.c)
 s32 g_TestMusicGroups = false; // --test-musicgroups: the music groups' store and the remembered pool (mptrackfilters.c)
 s32 g_TestFileMusic = false; // --test-filemusic: a file tune decoded, mixed, faded and looped (filemusic.c)
@@ -380,6 +382,7 @@ int main(int argc, const char **argv)
 	// other --test flags below, because the store reads its file at startup and
 	// the test's scratch file has to be the one it finds
 	g_TestMpWeaponSets = sysArgCheck("--test-mpweaponsets");
+	g_TestGunGameLadders = sysArgCheck("--test-gungameladders");
 	g_TestRandomGroups = sysArgCheck("--test-randomgroups");
 	g_TestMusicGroups = sysArgCheck("--test-musicgroups");
 	g_TestFileMusic = sysArgCheck("--test-filemusic");
@@ -388,6 +391,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsTestFile();
+	}
+
+	if (g_TestGunGameLadders) {
+		mpGunGameLaddersTestFile();
 	}
 
 	if (g_TestRandomGroups) {
@@ -400,6 +407,7 @@ int main(int argc, const char **argv)
 	}
 
 	mpWeaponSetsInit();
+	mpGunGameLaddersInit();
 	mpWeaponFiltersInit();
 	// After the mod lists and the file tunes are in: the remembered pool is
 	// read back onto the rows they registered (mptrackfilters.c).
@@ -424,6 +432,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestMpWeaponSets) {
 		mpWeaponSetsSelfTest();
+	}
+
+	if (g_TestGunGameLadders) {
+		mpGunGameLaddersSelfTest();
 	}
 
 	if (g_TestDeathMenu) {

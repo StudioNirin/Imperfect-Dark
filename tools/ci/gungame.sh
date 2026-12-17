@@ -88,6 +88,16 @@ grep -q '#define GG_LEVEL' "$NS" || fail 'NETSCEN overlay not defined'
 grep -q 'GG_WINNER + 1 <= NETSCEN_SIZE' "$NS" || fail 'NETSCEN fit assert not extended'
 [ "$(grep -c 'MPSCENARIO_GUNGAME' "$NS")" -ge 2 ] || fail 'NETSCEN host/client cases missing'
 grep -q 'Gun Game: u8 level\[92\]' "$PORT/include/net/netproto.h" || fail 'netproto.h does not document the overlay'
+# The ladder crosses in RULES (protocol 54), by weapon id: written by the host,
+# read and validated by the client, applied and normalised at the scenario
+grep -qF '#define NET_PROTOCOL_VERSION 54' "$PORT/include/net/netproto.h" || fail 'the protocol was not bumped for the ladder'
+NR=$PORT/src/net/netrules.c
+grep -qF 'g_GunGameLadder[i]' "$NR" || fail 'RULES does not carry the ladder'
+grep -qF 's_NetRules.hasladder' "$NR" || fail 'RULES does not read the ladder'
+grep -q 'the host.s Gun Game ladder' "$NR" || fail 'the applied ladder is not logged'
+# The saved ladders' store, read at startup and self-tested under its flag
+[ -f "$PORT/src/gungameladders.c" ] || fail 'the ladders store is missing'
+grep -qF 'mpGunGameLaddersInit()' "$PORT/src/main.c" || fail 'the ladders store is not read at startup'
 pass 'netplay'
 
 # --- the self-test ------------------------------------------------------------
@@ -132,5 +142,53 @@ grep -qE "gungame: advance chr [0-9]+ 0 -> 1 \(weapon 145\)" "$OUT/s10/log" \
 grep -qE "gungame: bot equip chrnum [0-9]+ -> 1 weapon 145" "$OUT/s10/log" \
 	|| fail "a sim did not swap to the next gun in hand mid-match"
 pass 'headless: 4 sims, hand-out and advance'
+
+# --- netplay: the ladder crosses in RULES --------------------------------------
+# Protocol 54 carries the host's ladder by weapon id; the client applies it and
+# says so. A loopback host and client on scenario 10, the client's log the
+# judge - the same shape vip.sh's loopback is.
+status=0
+export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x0ce6,0x045e/0x028e \
+	SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 SDL_JOYSTICK_HIDAPI=0
+INI='[Mod]\nLoadModels=0\nXblaMeshes=0\nStartArmed=1\n'
+NPORT=${NPORT:-27981}
+
+gg_game() {
+	local label=$1 t=$2; shift 2
+	local save=$OUT/save-$label
+	rm -rf "$save"; mkdir -p "$save"
+	printf '%b' "$INI" > "$save/pd.ini"
+	cd "$BUILD" || exit 2
+	exec timeout -k 5 "$t" stdbuf -oL -eL "$BIN" --savedir "$save" --skip-intro --no-sound "$@" > "$OUT/$label.log" 2>&1
+}
+
+gg_waitfor() {
+	local log=$1 pattern=$2 n=$3
+	while [ "$n" -gt 0 ]; do
+		grep -q -- "$pattern" "$log" 2>/dev/null && return 0
+		sleep 1; n=$((n - 1))
+	done
+	return 1
+}
+
+GH=$OUT/host.log; GC=$OUT/client.log
+gg_game host 200 --host "$NPORT" --net-test-host 1 --net-test-end-frame 720 --rng-seed 7 \
+	--net-test-scenario 10 --net-test-sims 4 &
+host=$!
+gg_waitfor "$GH" "net: hosting on UDP port" 90 || { fail "host did not start"; kill -TERM "$host"; wait "$host" 2>/dev/null; exit 2; }
+gg_game client 190 --connect "127.0.0.1:$NPORT" --net-test-join &
+client=$!
+gg_waitfor "$GC" "net: match 1: GO" 150 || fail "client never got GO"
+gg_waitfor "$GH" "net: match 1 ended; scores and awards sent" 120 || fail "host never ended the match"
+sleep 2
+for p in $(pgrep -x "$(basename "$BIN" | cut -c1-15)" 2>/dev/null); do
+	tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q -- "--savedir $OUT/save-" && kill -TERM "$p" 2>/dev/null
+done
+wait "$host" 2>/dev/null
+wait "$client" 2>/dev/null
+
+grep -q 'the host.s Gun Game ladder, 32 rungs' "$GC" \
+	|| fail "the client never took the host's ladder from RULES"
+pass 'netplay: the ladder crosses in RULES'
 
 echo "gungame: all checks passed"

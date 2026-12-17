@@ -216,6 +216,11 @@ struct netrulesmsg {
 	char musiccurrent[MPTRACKKEY_SIZE];
 	u8 nmusickeys;
 	char musickeys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
+	// protocol 54: the host's Gun Game ladder, by weapon id - a name would
+	// mean a saved set this machine may not hold (netproto.h)
+	u8 hasladder;
+	u8 ladderlen;
+	u8 ladder[GUNGAME_MAX_RUNGS];
 	struct netcooprules coop; // protocol 12: a mission (CLAUDE-notes/netplay.md)
 	struct netcontentneed content; // protocol 13: the host's mod and ROM hack mode (netcontent.c)
 	struct netkeyvalue keys[NET_MAXKEYS];
@@ -1221,6 +1226,20 @@ void netRulesWrite(struct netbuf *b, u32 matchid)
 			netWriteStr(b, keys[i], MPTRACKKEY_SIZE - 1);
 		}
 	}
+
+	// (protocol 54) the Gun Game ladder, and only a Gun Game match's: the
+	// host's live one, by weapon id. A name would mean a saved set this
+	// machine may not hold; the ids mean the same guns everywhere, and
+	// netRulesPut normalises what arrives as anywhere else.
+	netBufWriteU8(b, (u8)(g_MpSetup.scenario == MPSCENARIO_GUNGAME ? 1 : 0));
+
+	if (g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+		netBufWriteU8(b, (u8)g_GunGameLadderLength);
+
+		for (i = 0; i < GUNGAME_MAX_RUNGS; i++) {
+			netBufWriteU8(b, g_GunGameLadder[i]);
+		}
+	}
 }
 
 s32 netRulesRead(struct netbuf *b)
@@ -1381,9 +1400,23 @@ s32 netRulesRead(struct netbuf *b)
 		netBufReadString(b, s_NetRules.musickeys[i], sizeof(s_NetRules.musickeys[i]));
 	}
 
+	// (protocol 54) the host's Gun Game ladder: a presence byte, then the
+	// length and one byte a rung. The rungs are read at the format's full
+	// width whatever the length says, so the stream cannot drift.
+	s_NetRules.hasladder = netBufReadU8(b);
+
+	if (s_NetRules.hasladder) {
+		s_NetRules.ladderlen = netBufReadU8(b);
+
+		for (i = 0; i < GUNGAME_MAX_RUNGS; i++) {
+			s_NetRules.ladder[i] = netBufReadU8(b);
+		}
+	}
+
 	if (s_NetRules.scenario >= NUM_MPSCENARIOS || s_NetRules.timelimit > 60 || s_NetRules.scorelimit > 100
 			|| (s_NetRules.challengeon && s_NetRules.challengeindex >= (u16) ARRAYCOUNT(g_MpChallenges))
-			|| (s_NetRules.challengeon && s_NetRules.challengemode > 1)) {
+			|| (s_NetRules.challengeon && s_NetRules.challengemode > 1)
+			|| (s_NetRules.hasladder && (s_NetRules.ladderlen < 2 || s_NetRules.ladderlen > GUNGAME_MAX_RUNGS))) {
 		b->error = 1;
 	}
 
@@ -1680,6 +1713,17 @@ static void netRulesPut(const struct netrulesmsg *rules, s32 coop)
 	savebufferOr(&sb, rules->scenariobits, 32);
 	sb.bitpos = 0;
 	scenarioReadSave(&sb, 1);
+
+	// (protocol 54) the host's Gun Game ladder: the rungs it climbs, by
+	// weapon id, normalised as anywhere else - a rung this machine cannot
+	// hold plays the built-in one's, and the punch holds the end whatever
+	// arrived. Kept in the rules, so a host migration carries it too.
+	if (rules->hasladder && rules->scenario == MPSCENARIO_GUNGAME) {
+		memcpy(g_GunGameLadder, rules->ladder, sizeof(g_GunGameLadder));
+		g_GunGameLadderLength = rules->ladderlen;
+		gungameLadderNormalize();
+		sysLogPrintf(LOG_NOTE, "net: rules: the host's Gun Game ladder, %d rungs", g_GunGameLadderLength);
+	}
 
 	// the host's set by its own list's numbering (netRulesRead): one past
 	// this machine's list is its guns as RULES give them, which is Custom

@@ -311,7 +311,11 @@
 //    Multiple Tunes or one current tune - written as tune identities
 //    (mptrackfilters.h's keys), which a client resolves against its own
 //    track list and plays for the match. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 53
+// 54 (the Gun Game ladder): RULES ends with the host's Gun Game ladder - a
+//    presence byte, the length and one byte a rung - by weapon id, a name
+//    meaning a saved set this machine may not hold. Only a Gun Game match
+//    carries it. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 54
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2
