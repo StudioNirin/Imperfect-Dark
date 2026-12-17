@@ -53,6 +53,7 @@
 #include "geconvert.h"
 #include "langpack.h"
 #include "arenatabs.h"
+#include "arenalist.h"
 
 #define ARENATABS_MAX  12
 #define ARENATABS_ROWS ((s32)ARRAYCOUNT(g_MpArenas))
@@ -359,7 +360,11 @@ static void arenaTabsRebuild(s32 numrows)
 		}
 
 		s_RowStage[i] = stagenum;
-		s_RowListed[i] = challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature) ? 1 : 0;
+		// listed: unlocked, and not deselected on the Arena List page
+		// (arenalist.c) - the same answer mpArenaListed() gives the game's
+		// own tab, so a tick off takes the row out of every tab at once
+		s_RowListed[i] = challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature)
+				&& !arenalistIsDisabled(stagenum) ? 1 : 0;
 		s_RowDir[i] = dir;
 		s_RowKey[i] = key;
 
@@ -412,8 +417,11 @@ void arenaTabsSync(void)
 		&& s_LoadedName == arenaTabsLoadedName();
 
 	for (i = 0; same && i < numrows; i++) {
+		// the same answer the rebuild gives, the Arena List's ticks included:
+		// a tick off is a change the cache has to see, or the tab keeps the row
 		same = s_RowStage[i] == g_MpArenas[i].stagenum
-			&& s_RowListed[i] == (challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature) ? 1 : 0);
+			&& s_RowListed[i] == (challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature)
+					&& !arenalistIsDisabled(g_MpArenas[i].stagenum) ? 1 : 0);
 	}
 
 	if (!same) {

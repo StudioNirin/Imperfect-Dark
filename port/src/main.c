@@ -24,6 +24,7 @@
 #include "mpweaponsets.h"
 #include "mpweaponfilters.h"
 #include "gungameladders.h"
+#include "arenalist.h"
 #include "filemusic.h"
 #include "mptrackfilters.h"
 #include "raillaser.h"
@@ -111,6 +112,7 @@ s32 g_PosePush = 0; // --test-anim-push FWD|BACK|LEFT|RIGHT: shove the body alon
 s32 g_TestDodge = false; // --test-dodge: the crouch double tap put through every direction (lvTestDodgeTick)
 s32 g_TestMpWeaponSets = false; // --test-mpweaponsets: the saved weapon sets' store (mpWeaponSetsSelfTest)
 s32 g_TestGunGameLadders = false; // --test-gungameladders: the saved Gun Game ladders' store (mpGunGameLaddersSelfTest)
+s32 g_TestArenaList = false; // --test-arenalist: the deselected arenas' store (arenalistSelfTest)
 s32 g_TestRandomGroups = false; // --test-randomgroups: the random weapon groups' store and the roll they steer (mpweaponfilters.c, mplayer.c)
 s32 g_TestMusicGroups = false; // --test-musicgroups: the music groups' store and the remembered pool (mptrackfilters.c)
 s32 g_TestFileMusic = false; // --test-filemusic: a file tune decoded, mixed, faded and looped (filemusic.c)
@@ -383,6 +385,7 @@ int main(int argc, const char **argv)
 	// the test's scratch file has to be the one it finds
 	g_TestMpWeaponSets = sysArgCheck("--test-mpweaponsets");
 	g_TestGunGameLadders = sysArgCheck("--test-gungameladders");
+	g_TestArenaList = sysArgCheck("--test-arenalist");
 	g_TestRandomGroups = sysArgCheck("--test-randomgroups");
 	g_TestMusicGroups = sysArgCheck("--test-musicgroups");
 	g_TestFileMusic = sysArgCheck("--test-filemusic");
@@ -397,6 +400,10 @@ int main(int argc, const char **argv)
 		mpGunGameLaddersTestFile();
 	}
 
+	if (g_TestArenaList) {
+		arenalistTestFile();
+	}
+
 	if (g_TestRandomGroups) {
 		mpWeaponFiltersTestFile();
 	}
@@ -408,6 +415,9 @@ int main(int argc, const char **argv)
 
 	mpWeaponSetsInit();
 	mpGunGameLaddersInit();
+	// The deselected arenas, keyed by stage number rather than by the arena
+	// list's rows, which the mod loader fills in after this (arenalist.c)
+	arenalistInit();
 	mpWeaponFiltersInit();
 	// After the mod lists and the file tunes are in: the remembered pool is
 	// read back onto the rows they registered (mptrackfilters.c).
@@ -436,6 +446,10 @@ int main(int argc, const char **argv)
 
 	if (g_TestGunGameLadders) {
 		mpGunGameLaddersSelfTest();
+	}
+
+	if (g_TestArenaList) {
+		arenalistSelfTest();
 	}
 
 	if (g_TestDeathMenu) {

@@ -33,6 +33,7 @@
 #include "gexplus.h"
 #include "geguns.h"
 #include "arenatabs.h"
+#include "arenalist.h"
 #endif
 #include "gbiex.h"
 #include "types.h"
@@ -391,7 +392,8 @@ s16 mpChooseRandomStage(void)
 		s32 count = 0;
 
 		for (i = 0; i < mpGetNumStages(); i++) {
-			if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum)) {
+			if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum)
+					&& !arenalistIsDisabled(g_MpArenas[i].stagenum)) {
 				count++;
 			}
 		}
@@ -399,7 +401,8 @@ s16 mpChooseRandomStage(void)
 		index = count > 0 ? rngRandom() % count : 0;
 
 		for (i = 0; i < mpGetNumStages(); i++) {
-			if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum) && index-- == 0) {
+			if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum)
+					&& !arenalistIsDisabled(g_MpArenas[i].stagenum) && index-- == 0) {
 				return g_MpArenas[i].stagenum;
 			}
 		}
@@ -407,14 +410,32 @@ s16 mpChooseRandomStage(void)
 #endif
 
 	for (i = 0; i < 16; i++) {
+#ifndef PLATFORM_N64
+		// The Arena List page (Imperfect Settings): a deselected arena is out
+		// of Random's picks, as it is out of the list (mpArenaListed())
+		if (arenalistIsDisabled(g_MpArenas[i].stagenum)) {
+			continue;
+		}
+#endif
 		if (challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature)) {
 			numchallengescomplete++;
 		}
 	}
 
+	if (numchallengescomplete <= 0) {
+		// Every arena deselected: Random has nothing left to choose from, and
+		// the list's floor is the match it has always fallen back to
+		return STAGE_MP_SKEDAR;
+	}
+
 	index = rngRandom() % numchallengescomplete;
 
 	for (i = 0; i < 16; i++) {
+#ifndef PLATFORM_N64
+		if (arenalistIsDisabled(g_MpArenas[i].stagenum)) {
+			continue;
+		}
+#endif
 		if (challengeIsFeatureUnlocked(g_MpArenas[i].requirefeature)) {
 			if (index == 0) {
 				return g_MpArenas[i].stagenum;
@@ -435,6 +456,12 @@ static bool mpArenaListed(s32 i)
 {
 #ifndef PLATFORM_N64
 	if (g_GexPlusMode && !modloaderStageInGexPlusList(g_MpArenas[i].stagenum)) {
+		return false;
+	}
+
+	// The Arena List page (Imperfect Settings): a deselected arena is out of
+	// the list, as it is out of Random's picks (mpChooseRandomStage())
+	if (arenalistIsDisabled(g_MpArenas[i].stagenum)) {
 		return false;
 	}
 

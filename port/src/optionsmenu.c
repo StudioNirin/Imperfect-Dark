@@ -54,6 +54,8 @@
 #include "modenhance.h"
 #include "optionsmenu.h"
 #include "game/hudmsg.h"
+#include "game/mplayer/setup.h"
+#include "arenalist.h"
 #include "langpack.h"
 #include "simbrain.h"
 #include "audio.h"
@@ -6631,6 +6633,115 @@ struct menudialogdef g_ExtendedDabsModMenuDialog = {
 };
 
 /**
+ * Arena List: every arena the build can load, ticked on by default. An
+ * unticked arena leaves the Combat Simulator's arena list - the tabs included,
+ * the same dialog is Create Room's Arena page - and Random's picks, offline
+ * and online alike; the store is stage numbers read at startup
+ * (port/src/arenalist.c). A saved setup's arena is the setup's own choice and
+ * stays playable whatever the list says.
+ *
+ * The rows are one identical item per arena the list can hold, the row being
+ * the item's place in the table less the label above them, and the ones past
+ * the list now hidden as they were: the list grows and shrinks with the mods
+ * loaded, and the table is built once, for the longest it can be.
+ */
+#define ARENALIST_LABELROWS 1
+
+static struct menuitem s_ArenaListItems[ARRAYCOUNT(g_MpArenas) + ARENALIST_LABELROWS + 2];
+
+static char *menuTextArenaListRow(struct menuitem *item)
+{
+	return mpGetArenaName((s32) (item - s_ArenaListItems) - ARENALIST_LABELROWS);
+}
+
+static MenuItemHandlerResult menuhandlerArenaListRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	const s32 row = (s32) (item - s_ArenaListItems) - ARENALIST_LABELROWS;
+
+	switch (operation) {
+	case MENUOP_CHECKHIDDEN:
+		// past the list's end, and the list's own empty rows and its Random
+		// row: those are not arenas to tick
+		return row >= mpGetNumStages()
+				|| g_MpArenas[row].stagenum == 0
+				|| g_MpArenas[row].stagenum == STAGE_MP_RANDOM;
+	case MENUOP_GET:
+		return !arenalistIsDisabled(g_MpArenas[row].stagenum);
+	case MENUOP_SET:
+		arenalistSetDisabled(g_MpArenas[row].stagenum, !data->checkbox.value);
+	}
+
+	return 0;
+}
+
+static void arenaListBuildItems(void)
+{
+	const struct menuitem row = {
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		0,
+		(uintptr_t) menuTextArenaListRow,
+		0,
+		menuhandlerArenaListRow,
+	};
+	const struct menuitem label = {
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t) "Unticked arenas leave the Arena list\nand Random's picks, offline and online.\n",
+		0,
+		NULL,
+	};
+	s32 i;
+
+	s_ArenaListItems[0] = label;
+
+	for (i = ARENALIST_LABELROWS; i < (s32) ARRAYCOUNT(s_ArenaListItems) - 2; i++) {
+		s_ArenaListItems[i] = row;
+	}
+
+	s_ArenaListItems[i] = (struct menuitem) {
+		MENUITEMTYPE_SEPARATOR,
+		0,
+		0,
+		0,
+		0,
+		NULL,
+	};
+
+	s_ArenaListItems[i + 1] = (struct menuitem) {
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t) "Back\n",
+		0,
+		NULL,
+	};
+}
+
+// The row that opens the page, declared here because the page sits above it
+extern struct menudialogdef g_ArenaListMenuDialog;
+
+static MenuItemHandlerResult menuhandlerOpenArenaList(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		arenaListBuildItems();
+		menuPushDialog(&g_ArenaListMenuDialog);
+	}
+
+	return 0;
+}
+
+struct menudialogdef g_ArenaListMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) "Arena List",
+	s_ArenaListItems,
+	NULL,
+	MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
+
+/**
  * Imperfect Settings: the settings this fork replaces rather than adds, on one
  * page of their own so a setting of ours is not found by scrolling Dab's list.
  *
@@ -6719,6 +6830,14 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		(uintptr_t)"Akimbo Triggers",
 		0,
 		menuhandlerModAkimboTriggers,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Arena List...\n",
+		0,
+		menuhandlerOpenArenaList,
 	},
 	{ MENUITEMTYPE_END },
 };

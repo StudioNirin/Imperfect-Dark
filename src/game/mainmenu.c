@@ -53,6 +53,7 @@
 #include "patchnotes.h"
 #include "update.h"
 #include "net/net.h"
+#include "arenalist.h"
 #endif
 
 u8 g_InventoryWeapon;
@@ -5016,7 +5017,9 @@ MenuItemHandlerResult menuhandlerMainMenuCombatSimulator(s32 operation, struct m
 static s32 gexPlusFirstArena(void)
 {
 	for (s32 i = 0; i < mpGetNumStages(); i++) {
-		if (modloaderStageIsGexPlus(g_MpArenas[i].stagenum)) {
+		// the Arena List's ticks are the arena's to carry into the mode
+		if (modloaderStageIsGexPlus(g_MpArenas[i].stagenum)
+				&& !arenalistIsDisabled(g_MpArenas[i].stagenum)) {
 			return i;
 		}
 	}
@@ -5252,7 +5255,8 @@ static s32 gexPlusVariantFirstArena(const char *name)
 	g_GexPlusVariant = name;
 
 	for (s32 i = 0; name && i < mpGetNumStages() && first < 0; i++) {
-		if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum)) {
+		if (modloaderStageInGexPlusList(g_MpArenas[i].stagenum)
+				&& !arenalistIsDisabled(g_MpArenas[i].stagenum)) {
 			first = i;
 		}
 	}
