@@ -868,3 +868,16 @@ recharging shield there is nothing to retreat *for*. Three states:
 `tools/ci/customsims.sh` boots one with the option forced on and asserts the
 general-stat delay, the granted full shield, that the full-shield check passes
 and the broken-shield check refuses a distant enemy.
+
+## The simulant inventory is an array of slots, not a linked list (2026-12-17)
+
+`aibot->items` is a pointer to `maxitems` `struct invitem` slots, each with
+`type` (`-1` = empty, else `INVITEMTYPE_WEAP`/`_PROP`/`_DUAL`) and the weapon
+in `type_weap.weapon1` - `botinvGetFreeSlot()`/`botinvGetItem()` walk it by
+index. The struct's `next`/`prev` fields exist but nothing maintains them as a
+list, so a `for (item = aibot->items; item; item = item->next)` walk reads
+whatever follows the array in memory: it usually does not crash, it just
+silently refills nothing (or worse). The Juggernaut's mid-match ammo refill
+wrote exactly that walk first and the simulant's guns stayed empty until the
+gate's reserve trace caught it (2026-12-17); iterate `i < maxitems` and check
+`type` instead.
