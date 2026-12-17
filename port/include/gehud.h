@@ -36,9 +36,11 @@ Gfx *geHudText(Gfx *gdl, const char *text, s32 x, s32 y, u32 colour);
 // top right, under the radar (at the top with none), oldest first: each line
 // up to four pieces of text in their colours, right-aligned on a box; drawn
 // `scale` times its glyphs' size about its top right corner
+// A kill feed line's pieces (killfeed.c): the killer, the bracket and weapon,
+// a headshot's skull, the close bracket, the victim
 struct gehudfeedline {
-	const char *text[4];
-	u32 colour[4];
+	const char *text[5];
+	u32 colour[5];
 	s32 n;
 	u32 box;
 };

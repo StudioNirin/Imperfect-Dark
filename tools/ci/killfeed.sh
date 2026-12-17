@@ -101,10 +101,17 @@ pass 'the skull is drawn per size, by latin.py, for both renderers'
 
 # --- the line ---------------------------------------------------------------
 pin 'line->head = headshot;' port/src/killfeed.c
-pin 'line->head ? " [%s\xE2\x98\xA0] " : " [%s] "' port/src/killfeed.c
-# The skull is three bytes of UTF-8, so the bracket buffer has to hold one.
-pin 'char weapons[FEED_LINES][FEED_MAXWEAPON + 8];' port/src/killfeed.c
-pass 'a headshot wears the skull inside the brackets'
+# The skull is its own piece, so that it can have its own colour: a space
+# before it, red, inside the brackets ("Nirin [AR ☠] Sim 2").
+pin 'parts->text[parts->n] = " \xE2\x98\xA0";' port/src/killfeed.c
+pin '#define COL_HEADSHOT    0xff4040ff' port/src/killfeed.c
+pin 'killfeedFade(COL_HEADSHOT, alpha)' port/src/killfeed.c
+# Five pieces on a headshot, so both renderers hold five and neither clips.
+pin 'const char *text[5];' port/src/killfeed.c
+pin 'const char *text[5];' port/include/gehud.h
+[ "$(grep -c 'j < 5' "$ROOT/port/src/gehud.c")" = 2 ] || fail 'the GE feed still clips at four pieces'
+[ "$(grep -c 's32 widths\[5\];' "$ROOT/port/src/killfeed.c")" = 1 ] || fail 'the PD feed measures four pieces'
+pass 'a headshot wears a red skull, with a space before it, inside the brackets'
 
 [ "$status" = 0 ] && echo "killfeed: as expected"
 exit "$status"

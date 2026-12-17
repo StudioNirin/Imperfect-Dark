@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 216 2026-12-17
+Kill feed: the headshot skull has a space before it now, and is red.
+
 notes 215 2026-12-17
 Kill feed: headshot kills are marked now - a small skull after the weapon inside the brackets, online and offline.
 

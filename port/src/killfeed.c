@@ -63,6 +63,7 @@ _Static_assert(NUM_WEAPONS < KILLFEED_WEAPON_EXPLOSION, "a weapon number past th
 #define COL_NAME        0xf0f0f0ff
 #define COL_OWNNAME     0xffe070ff
 #define COL_WEAPON      0xb8b8b8ff
+#define COL_HEADSHOT    0xff4040ff   // a headshot's skull: red, a shade off pure so it reads on the box
 #define COL_BOX         0x00000070
 #define COL_OWNBOX      0x5a5a5ac0
 
@@ -371,10 +372,12 @@ static u32 killfeedFade(u32 colour, s32 alpha)
 	return (colour & 0xffffff00) | (((colour & 0xff) * alpha / 255) & 0xff);
 }
 
-// one line's parts: up to four pieces of text, each with its colour
+// one line's parts: up to five pieces of text, each with its colour. A kill
+// wears five on a headshot - the killer, the open bracket and weapon, the
+// skull, the close bracket, the victim - so the skull can have its own colour.
 struct feedparts {
-	const char *text[4];
-	u32 colour[4];
+	const char *text[5];
+	u32 colour[5];
 	s32 n;
 	u32 box;
 };
@@ -396,10 +399,12 @@ static void killfeedParts(const struct feedline *line, s32 own, s32 alpha, struc
 		return;
 	}
 
-	if (line->weapon[0]) {
-		// A headshot wears a skull after the weapon, inside the brackets
-		// (U+2620, langfont.c's drawn glyph): "Nirin [AR☠] Sim 2"
-		snprintf(weapon, weaponsize, line->head ? " [%s\xE2\x98\xA0] " : " [%s] ", line->weapon);
+	// The weapon and its brackets are one piece either side of a headshot's
+	// skull, which is a piece of its own so that it can have its own colour.
+	const s32 bracketed = line->weapon[0] != 0;
+
+	if (bracketed) {
+		snprintf(weapon, weaponsize, " [%s", line->weapon);
 	} else {
 		snprintf(weapon, weaponsize, "%s", " killed ");
 	}
@@ -408,6 +413,20 @@ static void killfeedParts(const struct feedline *line, s32 own, s32 alpha, struc
 	parts->colour[parts->n++] = killfeedFade(kcol, alpha);
 	parts->text[parts->n] = weapon;
 	parts->colour[parts->n++] = killfeedFade(COL_WEAPON, alpha);
+
+	if (bracketed) {
+		if (line->head) {
+			// A headshot wears a skull after the weapon, inside the brackets
+			// (U+2620, langfont.c's drawn glyph), a space before it and red:
+			// "Nirin [AR ☠] Sim 2"
+			parts->text[parts->n] = " \xE2\x98\xA0";
+			parts->colour[parts->n++] = killfeedFade(COL_HEADSHOT, alpha);
+		}
+
+		parts->text[parts->n] = "] ";
+		parts->colour[parts->n++] = killfeedFade(COL_WEAPON, alpha);
+	}
+
 	parts->text[parts->n] = line->victim;
 	parts->colour[parts->n++] = killfeedFade(vcol, alpha);
 }
@@ -453,7 +472,7 @@ static Gfx *killfeedRenderPd(Gfx *gdl, const struct feedparts *parts, s32 n, s32
 	textMeasure(&height, &dummy, "Ay\n", g_CharsHandelGothicSm, g_FontHandelGothicSm, 0);
 
 	for (i = 0; i < n; i++) {
-		s32 widths[4];
+		s32 widths[5];
 		s32 width = 0;
 		s32 x;
 
@@ -499,7 +518,7 @@ static Gfx *killfeedRenderPd(Gfx *gdl, const struct feedparts *parts, s32 n, s32
 Gfx *killfeedRender(Gfx *gdl)
 {
 	struct feedparts parts[FEED_LINES];
-	char weapons[FEED_LINES][FEED_MAXWEAPON + 8]; // the brackets and, on a headshot, the skull
+	char weapons[FEED_LINES][FEED_MAXWEAPON + 4]; // the open bracket and the weapon; the skull is its own piece
 	const s32 now = g_Vars.lvframe60;
 	const s32 max = viGetViewHeight() >= viGetHeight() * 3 / 4 ? FEED_LINES : FEED_LINES_SPLIT;
 	const s32 own = g_Vars.currentplayernum;

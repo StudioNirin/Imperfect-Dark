@@ -1297,11 +1297,11 @@ Gfx *geHudRenderFeed(Gfx *gdl, const struct gehudfeedline *lines, s32 n, s32 nor
 	}
 
 	for (i = 0; i < n; i++) {
-		s32 widths[4];
+		s32 widths[5];
 		s32 width = 0;
 		s32 x;
 
-		for (j = 0; j < lines[i].n && j < 4; j++) {
+		for (j = 0; j < lines[i].n && j < 5; j++) {
 			s32 w, h;
 
 			gexFrontTextMeasure(1, lines[i].text[j], &w, &h);
@@ -1314,7 +1314,7 @@ Gfx *geHudRenderFeed(Gfx *gdl, const struct gehudfeedline *lines, s32 n, s32 nor
 
 		x = x2 - width;
 
-		for (j = 0; j < lines[i].n && j < 4; j++) {
+		for (j = 0; j < lines[i].n && j < 5; j++) {
 			const u32 alpha = lines[i].colour[j] & 0xff;
 
 			gdl = hudStringOutlined(gdl, 1, lines[i].text[j], x, 1, y, 1, 1,

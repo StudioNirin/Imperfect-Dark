@@ -5268,8 +5268,11 @@ pointer fields through the `u32 *` view - through the struct, or not at all.
 
 ## The kill feed's skull (protocol 56, 2026-12-17)
 
-A headshot kill wears a skull after the weapon inside the brackets ("Nirin [AR] Sim 2",
-the skull between the weapon and the bracket), online and offline alike.
+A headshot kill wears a skull after the weapon inside the brackets ("Nirin [AR ☠] Sim 2",
+a space before it and red, `COL_HEADSHOT`), online and offline alike. The skull is a piece
+of the line of its own between the weapon and the closing bracket, so that it can have its
+colour: a headshot's line is five pieces (killer, " [weapon", " ☠", "] ", victim) where the
+rest are three or four, and both renderers hold five (`struct feedparts`, `gehudfeedline`).
 
 The head is known where the feed's weapon is already noted: `chrDamage()` has `hitpart`
 in hand at its `killfeedNoteHit()` call, and `HITPART_HEAD` is the same test `mpstats`
