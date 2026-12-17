@@ -213,6 +213,19 @@ void gungameEquipBot(struct chrdata *chr, s32 level)
 
 	botinvGiveSingleWeapon(chr, newweapon);
 
+	// The sim's unlimited-ammo flag (set at spawn, as the one-weapon modes'
+	// is) makes botactGiveAmmoByType() a no-op, and a reload is refused
+	// while a pool stands at zero even under the flag - the spawn kit gets
+	// around that by giving before it sets the flag, but a rung swap
+	// happens mid-life, with the flag already on, so the new rung's pool
+	// would arrive empty and the sim would hold the gun and never fire it
+	// (playtest, 2026-12-17: every gun past the first, until a death and
+	// respawn rebuilt the kit). Lift the flag for the give and restore it
+	// after, so the pool arrives full either way.
+	const u32 flagsbefore = aibot->flags;
+
+	aibot->flags &= ~BOTFLAG_UNLIMITEDAMMO;
+
 	def = weaponFindById(newweapon);
 	for (pool = 0; def && pool < ARRAYCOUNT(def->ammos); pool++) {
 		if (def->ammos[pool]) {
@@ -220,6 +233,8 @@ void gungameEquipBot(struct chrdata *chr, s32 level)
 					bgunGetAmmoCapacityForWeapon(newweapon, pool));
 		}
 	}
+
+	aibot->flags = flagsbefore;
 
 	botinvSwitchToWeapon(chr, newweapon, FUNC_PRIMARY);
 	botinvRemoveItem(chr, oldweapon);

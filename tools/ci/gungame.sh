@@ -72,6 +72,16 @@ grep -q 'gungameHandleKill' "$INC" || fail 'death hook not implemented'
 grep -q 'the death is' "$INC" || fail 'the kill rule is not stated in the mode'
 ! grep -q 'killfeedDeathWeapon' "$INC" || fail 'the kill rule still checks a weapon name (excludes gadget kills)'
 grep -q 'gungameHandleSuicide' "$SRC/game/mpstats.c" || fail 'suicide hook not wired'
+# The rung swap must lift the sim's unlimited-ammo flag for its ammo give:
+# the give is a no-op under the flag, and a reload is refused while the new
+# rung's pool stands at zero even under it - the sim would hold the gun and
+# never fire it for the rest of its life (playtest, 2026-12-17). The spawn
+# kit gets around the same quirk by giving before it sets the flag; a
+# mid-life swap cannot, so the flag comes off for the give and back after.
+awk '/void gungameEquipBot/,/^}/' "$INC" | grep -q 'flags &= ~BOTFLAG_UNLIMITEDAMMO' \
+	|| fail 'the rung swap does not lift the unlimited-ammo flag for its give'
+awk '/void gungameEquipBot/,/^}/' "$INC" | grep -q 'aibot->flags = flagsbefore' \
+	|| fail 'the rung swap does not restore the unlimited-ammo flag'
 grep -qF 'ggchr == gungameWinner()' "$SRC/game/mplayer/mplayer.c" || fail 'the winner is not ranked first'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/player.c" || fail 'player spawn not armed by the ladder'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/bot.c" || fail 'bot spawn not armed by the ladder'
