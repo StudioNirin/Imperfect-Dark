@@ -147,6 +147,20 @@ grep -qF '"/HOLD"' "$ROOT/port/src/input.c" \
 	|| fail "hold binds are not written to pd.ini with the /HOLD suffix"
 grep -qF 'inputBindPressedPad' "$ROOT/port/src/input.c" \
 	|| fail "the pad translation lost its hold deferral"
+grep -q 'INPUT_BIND_HOLD_MS' "$ROOT/port/src/input.c" \
+	|| fail "the hold threshold is counted in frames again, not in ms"
+grep -q 'INPUT_BIND_HOLD_TICKS' "$ROOT/port/src/input.c" \
+	&& fail "the frame-counted hold threshold is back"
+grep -qF 'inputConsumeHoldPulses(idx)' "$ROOT/port/src/input.c" \
+	|| fail "tap pulses are not latched until a pad read consumes them (a net tick can eat one)"
+grep -qF 'bgunAltSwitchOnPress' "$ROOT/src/game/bondmove.c" \
+	|| fail "the alt button is back to switching only on release"
+grep -qF 'Set hold' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the hold dropdown option is a flip again, not a Set/Clear pair"
+grep -qF 'g_PlayersWithControl[g_Vars.currentplayernum]' "$ROOT/src/game/prop.c" \
+	|| fail "the melee button reads the pad again under a seat's own menu"
+grep -qF 's_MenuSettle' "$ROOT/port/src/net/netplayers.c" \
+	|| fail "a menu's close keys are back in the commands before the pad lets go"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
 	|| fail "the left alt timer is not a prediction field"
 grep -qF 'L_CBUTTONS | L_JPAD | BUTTON_FIREMODELEFT' "$ROOT/src/game/menu.c" \
