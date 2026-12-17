@@ -129,26 +129,39 @@ static s32 mpGunGameLaddersWriteFile(void)
 }
 
 /**
- * The built-in ladder's own preset: the list carries it under the name
- * "Gun Game", so the default is one pick away from the Set row the way the
- * editor's Reset button is. Seeded in memory only, and only when the store
- * does not already carry the name - a store that has it keeps its own rungs,
- * saved over or not. Deleting it takes it out of the file but not of the
- * next start's list, which is the price of a preset that is always there.
+ * The built-in ladders' own presets: the list carries them under names of
+ * their own, so they are one pick away from the Set row the way the editor's
+ * Reset button is. Seeded in memory only, and only when the store does not
+ * already carry the name - a store that has them keeps its own rungs, saved
+ * over or not. Deleting one takes it out of the file but not of the next
+ * start's list, which is the price of a preset that is always there.
  */
-static void mpGunGameLaddersSeedPreset(void)
+static void mpGunGameLaddersSeedPreset(const char *name, const u8 *rungs, s32 len)
 {
 	struct gungameladderentry *e;
 
-	if (mpGunGameLaddersFind("Gun Game") >= 0 || s_Num >= GUNGAMELADDER_MAXSAVED) {
+	if (mpGunGameLaddersFind(name) >= 0 || s_Num >= GUNGAMELADDER_MAXSAVED) {
 		return;
 	}
 
 	e = &s_Ladders[s_Num++];
 	memset(e, 0, sizeof(*e));
-	snprintf(e->name, sizeof(e->name), "%s", "Gun Game");
-	e->len = GUNGAME_MAX_RUNGS;
-	memcpy(e->rungs, gungameDefaultLadder(), sizeof(e->rungs));
+	snprintf(e->name, sizeof(e->name), "%s", name);
+	e->len = (u8)len;
+	memcpy(e->rungs, rungs, (size_t)len);
+}
+
+static void mpGunGameLaddersSeedPresets(void)
+{
+	s32 pistolLen;
+	const u8 *pistolRungs;
+
+	// The accessor's out-parameter is read before the seed call it feeds:
+	// passing both as arguments of one call would let the length be read
+	// before it is written (unspecified argument order).
+	pistolRungs = gungamePistolLadder(&pistolLen);
+	mpGunGameLaddersSeedPreset("Gun Game", gungameDefaultLadder(), GUNGAME_MAX_RUNGS);
+	mpGunGameLaddersSeedPreset("Pistol Game", pistolRungs, pistolLen);
 }
 
 void mpGunGameLaddersInit(void)
@@ -161,7 +174,7 @@ void mpGunGameLaddersInit(void)
 	s_Num = 0;
 
 	if (fsFileSize(filename) < 0) {
-		mpGunGameLaddersSeedPreset();
+		mpGunGameLaddersSeedPresets();
 		return;
 	}
 
@@ -169,14 +182,14 @@ void mpGunGameLaddersInit(void)
 
 	if (f == NULL) {
 		sysLogPrintf(LOG_ERROR, "gungameladders: cannot read %s", mpGunGameLaddersPath());
-		mpGunGameLaddersSeedPreset();
+		mpGunGameLaddersSeedPresets();
 		return;
 	}
 
 	if (fread(&version, sizeof(version), 1, f) != 1 || fread(&num, sizeof(num), 1, f) != 1) {
 		sysLogPrintf(LOG_NOTE, "gungameladders: %s has no header", mpGunGameLaddersPath());
 		fsFileFree(f);
-		mpGunGameLaddersSeedPreset();
+		mpGunGameLaddersSeedPresets();
 		return;
 	}
 
@@ -186,7 +199,7 @@ void mpGunGameLaddersInit(void)
 		sysLogPrintf(LOG_NOTE, "gungameladders: %s is version %d, this build writes %d: none read",
 				mpGunGameLaddersPath(), version, GUNGAMELADDER_VERSION);
 		fsFileFree(f);
-		mpGunGameLaddersSeedPreset();
+		mpGunGameLaddersSeedPresets();
 		return;
 	}
 
@@ -226,7 +239,7 @@ void mpGunGameLaddersInit(void)
 	}
 
 	// After the count above, so the log still says what the file held.
-	mpGunGameLaddersSeedPreset();
+	mpGunGameLaddersSeedPresets();
 }
 
 s32 mpGunGameLaddersSave(const char *name)

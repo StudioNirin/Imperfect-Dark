@@ -61,9 +61,21 @@ mstart = inc.index("struct menuitem g_GunGameLadderMenuItems[]")
 mend = inc.index("};", mstart)
 rungrows = inc[mstart:mend].count("menuhandlerMpGunGameRung,")
 assert rungrows == 33, f"the editor has {rungrows} rung rows, not 33"
+pstart = src.index("#define GUNGAME_PISTOL_RUNGS")
+pend = src.index("static const u8 s_GunGamePistolLadder")
+prows = re.findall(r"X\((WEAPON_[A-Z0-9_]+)\)", src[pstart:pend])
+assert len(prows) == 10, f"the Pistol Game preset has {len(prows)} rungs, not 10"
+assert prows[-1] == "WEAPON_UNARMED", f"the Pistol Game preset ends on {prows[-1]}"
+assert prows[4] == "WEAPON_DY357LX", f"the Pistol Game preset's mid-point is {prows[4]}, not the DY357-LX"
+assert len(set(prows)) == 10, "the Pistol Game preset repeats a weapon"
 PY
 grep -q 'static const u8 s_GunGameDefaultLadder' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder must be file-local'
 grep -q 'void gungameLadderNormalize' "$SRC/game/mplayer/scenarios.c" || fail 'the ladder has no bounds keeper'
+# The "Pistol Game" preset: its own table in scenarios.c, seeded by the store
+# under that name, ten rungs, the punch last and the DY357-LX at the nine
+# guns' middle.
+grep -q 'GUNGAME_PISTOL_RUNGS' "$SRC/game/mplayer/scenarios.c" || fail 'the Pistol Game preset is not in scenarios.c'
+grep -qF '"Pistol Game"' "$PORT/src/gungameladders.c" || fail 'the store does not seed the Pistol Game preset'
 # The editor: the options page's row, the dialog, and the setup tail's two halves
 grep -q 'menuhandlerMpGunGameLadderEdit' "$INC" || fail 'the options page does not open the ladder editor'
 grep -q 'g_GunGameLadderMenuDialog' "$INC" || fail 'the ladder editor dialog is missing'
@@ -203,9 +215,12 @@ pass 'headless: 4 sims, hand-out and advance'
 # headless teams: 6 sims and the boot's player make 7 seats dealt over two
 # teams, so a rung costs ceil(7/2) = 4 team kills. --fixed-step: the sim AI's
 # frame pacing is the clock's otherwise, and the kills land at different
-# frames run to run without it (juggernaut.sh's lesson).
+# frames run to run without it (juggernaut.sh's lesson). The 5400 frames are
+# deterministic, but how fast the box renders them is not: 300 s ended one
+# clean run mid-match (SIGTERM's shutdown, no fault) on a loaded machine, so
+# the room is 600.
 mkdir -p "$OUT/team"
-( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 300 "$BIN" \
+( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 600 "$BIN" \
 	--savedir "$OUT/team" --skip-intro --no-sound --boot-stage 0x32 \
 	--mpsims 6 --mp-teams 2 --mp-scenario 10 --rng-seed 11 --fixed-step \
 	--exit-frame 5400 ) > "$OUT/team-log" 2>&1 \

@@ -147,6 +147,41 @@ const u8 *gungameDefaultLadder(void)
 	return s_GunGameDefaultLadder;
 }
 
+// The "Pistol Game" preset's rungs: the stock game's pistols, the ROM's cut
+// GE-style pistols, the Plasma Pistol and the DY357-LX at the nine guns'
+// middle, the punch holding the end. Ten rungs, so it is its own width, not
+// a GUNGAME_MAX_RUNGS one.
+#define GUNGAME_PISTOL_RUNGS \
+	X(WEAPON_CC13) \
+	X(WEAPON_FALCON2_SILENCER) \
+	X(WEAPON_MAGSEC4) \
+	X(WEAPON_MAULER) \
+	X(WEAPON_DY357LX) \
+	X(WEAPON_PHOENIX) \
+	X(WEAPON_PLASMAPISTOL) \
+	X(WEAPON_FALCON2_SCOPE) \
+	X(WEAPON_PP9I) \
+	X(WEAPON_UNARMED)
+
+static const u8 s_GunGamePistolLadder[] = {
+#define X(w) w,
+	GUNGAME_PISTOL_RUNGS
+#undef X
+};
+
+/**
+ * The "Pistol Game" preset's rungs and how many there are, for the saved
+ * ladders' store to seed under that name (gungameladders.c).
+ */
+const u8 *gungamePistolLadder(s32 *len)
+{
+	if (len) {
+		*len = (s32) sizeof(s_GunGamePistolLadder);
+	}
+
+	return s_GunGamePistolLadder;
+}
+
 /**
  * Whether a rung may hold this weapon: a real gun, not the table's Nothing /
  * Shield / Disabled placeholders (the same test mpCanSpawnWithWeapon() applies
