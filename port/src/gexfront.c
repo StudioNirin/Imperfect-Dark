@@ -5198,7 +5198,9 @@ static void frontBuildPortGlyph(struct frontportglyph *g, const struct gefont *f
 	}
 	case LANGFONT_KIND_DRAWN: {
 		s32 w, h;
-		const char *const *rows = langfontSharpSRows(size, &w, &h);
+		// frontSizeClass() is 0 small, 1 medium, 2 large; the drawn glyphs are
+		// numbered by font (0 xs, 1 sm, 2 md, 3 lg), xs having no front size
+		const char *const *rows = langfontDrawnRows(mark1, size == 1 ? 2 : size == 2 ? 3 : 1, &w, &h);
 		const struct gefontchar *x = frontAscii(font, 'x');
 
 		memset(&c, 0, sizeof(c));

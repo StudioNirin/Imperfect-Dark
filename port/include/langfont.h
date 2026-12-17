@@ -94,9 +94,16 @@ void langfontToUpper(char *text);
 #define LANGFONT_KIND_DRAWN    4
 #define LANGFONT_KIND_MARKONLY 5
 
+// Which glyph KIND_DRAWN makes: the recipe's mark 1 field, the mark slots
+// being free for a glyph drawn whole rather than composed.
+#define LANGFONT_DRAWN_SHARP_S 0
+#define LANGFONT_DRAWN_SKULL   1
+
 s32 langfontRecipeOf(u32 cp, s32 *kind, const char **text, s32 *mark1, s32 *mark2);
 const char *const *langfontMarkRows(s32 sizeclass, s32 mark, s32 *width, s32 *height);
 s32 langfontMarkIsBelow(s32 mark);
-const char *const *langfontSharpSRows(s32 sizeclass, s32 *width, s32 *height);
+// The rows of a drawn glyph (LANGFONT_DRAWN_*), by size (0 xs, 1 sm, 2 md,
+// 3 lg). Width and height may be NULL.
+const char *const *langfontDrawnRows(s32 drawn, s32 size, s32 *width, s32 *height);
 
 #endif

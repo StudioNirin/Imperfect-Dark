@@ -41,8 +41,13 @@ KIND_MARK = 0     # base ASCII glyph + up to two marks
 KIND_JOIN = 1     # two ASCII glyphs side by side, one column shared
 KIND_TURN = 2     # an ASCII glyph turned half round, hung below the x-height
 KIND_FOLD = 3     # drawn as another ASCII character
-KIND_DRAWN = 4    # a glyph of its own, drawn per font size (sharp s)
+KIND_DRAWN = 4    # a glyph of its own, drawn per font size (sharp s, skull)
 KIND_MARKONLY = 5 # a lone mark on no letter (degree sign, spacing accents)
+
+# Which drawn glyph KIND_DRAWN makes: the recipe's mark 1 field carries it,
+# the mark slots being free for a glyph drawn whole rather than composed.
+DRAWN_SHARP_S = 0
+DRAWN_SKULL = 1
 
 # Characters with no canonical decomposition, or that are better made another way.
 SPECIAL = {
@@ -63,6 +68,7 @@ SPECIAL = {
     0x201e: (KIND_JOIN, ',,'),
     0x00df: (KIND_DRAWN, 's'),
     0x1e9e: (KIND_DRAWN, 'S'),
+    0x2620: (KIND_DRAWN, 'X', [DRAWN_SKULL]),  # skull and crossbones: the kill feed's headshot
     0x00b0: (KIND_MARKONLY, 'RING'),
     0x00b4: (KIND_MARKONLY, 'ACUTE'),
     0x00a8: (KIND_MARKONLY, 'DIAERESIS'),
@@ -110,16 +116,21 @@ SPECIAL = {
 
 RANGES = [(0x00a0, 0x0180), (0x0218, 0x021c), (0x1e9e, 0x1e9f), (0x2010, 0x2027),
           (0x2039, 0x203b), (0x20ac, 0x20ad), (0x2122, 0x2123), (0x2212, 0x2213),
-          (0x02c6, 0x02c7), (0x02dc, 0x02dd), (0x202f, 0x2030), (0x2009, 0x200a)]
+          (0x02c6, 0x02c7), (0x02dc, 0x02dd), (0x202f, 0x2030), (0x2009, 0x200a),
+          (0x2620, 0x2621)]
 
 
 def recipe(cp):
     """(kind, text, marks) for a code point, or None when it cannot be drawn."""
     if cp in SPECIAL:
-        kind, arg = SPECIAL[cp]
+        spec = SPECIAL[cp]
+        kind, arg = spec[0], spec[1]
+        # A drawn glyph's marks slot carries which one it is (DRAWN_*); a mark
+        # only's carries the mark it is made of.
+        marks = list(spec[2]) if len(spec) > 2 else []
         if kind == KIND_MARKONLY:
             return (kind, ' ', [MARK_BY_CP[dict(MARKS)[arg]]])
-        return (kind, arg, [])
+        return (kind, arg, marks)
 
     d = unicodedata.normalize('NFD', chr(cp))
 

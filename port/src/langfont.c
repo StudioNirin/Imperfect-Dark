@@ -113,6 +113,17 @@ static const char *const g_SharpS[4][15] = {
 	{ "..ffff..", ".ff..ff.", "ff....ff", "ff....ff", "ff...ff.", "ff..ff..", "ff..ff..", "ff...ff.", "ff....ff", "ff....ff", "ff....ff", "ff....ff", "ff...ff.", "ff.fff.." },
 };
 
+// The skull and crossbones (U+2620), the kill feed's headshot mark, drawn per
+// size the same way: a cranium, two eye sockets, a nose and a jaw of teeth.
+// At the sizes the fonts run (sm is the kill feed's) the eyes are the part
+// that carries it, so they are kept a texel apart at every size.
+static const char *const g_Skull[4][15] = {
+	{ ".fff.", "f.f.f", "fffff", ".f.f.", "..f.." },
+	{ ".fffff.", "fffffff", "ff.f.ff", "fff.fff", ".fffff.", ".f.f.f.", "..fff.." },
+	{ "..fffff..", ".fffffff.", "fffffffff", "ff.fff.ff", "fffffffff", "ffff.ffff", "fffffffff", ".fffffff.", ".ff.f.ff.", "..fffff..", "...fff..." },
+	{ "...fffff...", "..fffffff..", ".fffffffff.", "fffffffffff", "ff..fff..ff", "fffffffffff", "fffff.fffff", "fffffffffff", ".fffffffff.", ".fff.f.fff.", "..fffffff..", "...fffff..." },
+};
+
 static s32 langfontIsBelow(s32 mark)
 {
 	return mark == LANGFONT_MARK_CEDILLA || mark == LANGFONT_MARK_OGONEK || mark == LANGFONT_MARK_COMMABELOW;
@@ -652,7 +663,7 @@ static s32 langfontBuild(struct langfontglyph *g, struct fontchar *chars, s32 fo
 		const s32 size = fontid == LANGFONT_XS ? 0 : fontid == LANGFONT_MD ? 2 : fontid == LANGFONT_LG ? 3 : 1;
 		const struct fontchar *x = asciiGlyph(chars, 'x');
 
-		cellDrawn(&c, g_SharpS[size], x->baseline + x->height);
+		cellDrawn(&c, langfontDrawnRows(r->mark1, size, NULL, NULL), x->baseline + x->height);
 		g->kernchar = 'B';
 		return langfontStore(g, &c, asciiGlyph(chars, 'B')->kerningindex);
 	}
@@ -1010,17 +1021,22 @@ s32 langfontMarkIsBelow(s32 mark)
 	return langfontIsBelow(mark);
 }
 
-const char *const *langfontSharpSRows(s32 sizeclass, s32 *width, s32 *height)
+const char *const *langfontDrawnRows(s32 drawn, s32 size, s32 *width, s32 *height)
 {
-	const char *const *rows = g_SharpS[sizeclass == SIZE_M ? 2 : sizeclass == SIZE_L ? 3 : 1];
+	const char *const *rows = drawn == LANGFONT_DRAWN_SKULL ? g_Skull[size] : g_SharpS[size];
 	s32 n = 0;
 
 	while (n < 15 && rows[n]) {
 		n++;
 	}
 
-	*width = n ? (s32)strlen(rows[0]) : 0;
-	*height = n;
+	if (width) {
+		*width = n ? (s32)strlen(rows[0]) : 0;
+	}
+
+	if (height) {
+		*height = n;
+	}
 
 	return rows;
 }
