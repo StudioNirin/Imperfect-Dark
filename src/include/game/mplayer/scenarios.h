@@ -168,4 +168,18 @@ void closeEncountersNotifyChrSpawn(struct chrdata *chr, s32 *bodynum, s32 *headn
 s32 closeEncountersBodyNumForChr(struct chrdata *chr);
 void closeEncountersPrepareBotSpawn(struct chrdata *chr);
 
+// Juggernaut: one holder at a time, the kill transfers the role and its kit.
+// Defined in scenarios/juggernaut.inc (included into scenarios.c).
+bool juggernautSeatIsJugg(s32 chrindex);
+bool juggernautIsJuggChr(struct chrdata *chr);
+void juggernautApplyKit(s32 chrindex);
+void juggernautHandleKill(s32 attackerindex, s32 victimindex);
+void juggernautHandleSuicide(s32 victimindex);
+void juggernautStageReset(void);
+void juggernautSelfTest(void);
+#ifndef PLATFORM_N64
+extern s8 g_JuggNetWho;
+extern bool g_JuggNetBlockSeen;
+#endif
+
 #endif

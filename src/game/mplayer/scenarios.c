@@ -440,6 +440,7 @@ MenuItemHandlerResult menuhandlerMpSlowMotion(s32 operation, struct menuitem *it
 #include "scenarios/gungame.inc"
 #include "scenarios/dodgethis.inc"
 #include "scenarios/vip.inc"
+#include "scenarios/juggernaut.inc"
 
 // Define the scenario callbacks
 struct mpscenario g_MpScenarios[] = {
@@ -687,6 +688,27 @@ struct mpscenario g_MpScenarios[] = {
 		NULL,
 		NULL,
 		NULL,
+	}, {
+		// Juggernaut has no options of its own: the Combat dialog is the
+		// generic match options, and the mode's rules are the mode's.
+		&g_MpCombatOptionsMenuDialog,
+		juggernautInit,
+		NULL,
+		NULL,
+		juggernautTick,
+		NULL,
+		NULL,
+		juggernautCalculatePlayerScore,
+		NULL,
+		juggernautRadarChr,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
+		NULL,
 	},
 };
 
@@ -707,6 +729,7 @@ struct mpscenariooverview g_MpScenarioOverviews[] = {
 	{ 0, 0, 0, true }, // "Attrition", "Attrition" - patched by attritionInitNames()
 	{ 0, 0, 0, true }, // "CounterStrike", "CounterStrike" - patched by counterStrikeInitNames()
 	{ 0, 0, 0, true }, // "VIP", "VIP" - patched by vipInitNames()
+	{ 0, 0, 0, false }, // "Juggernaut", "Juggernaut" - patched by juggernautInitNames()
 };
 
 // Both tables are indexed by scenario id, so a row added to one and not the
@@ -840,6 +863,20 @@ static void dodgethisInitNames(void)
 	g_MpScenarioOverviews[MPSCENARIO_DODGETHIS].shortname = langAddPortText("Dodge This\n");
 }
 
+/**
+ * Patch the Juggernaut names with port text IDs. Called with the other fork
+ * modes' names before the scenario menu reads them.
+ */
+static void juggernautInitNames(void)
+{
+	static bool done = false;
+	if (done) return;
+	done = true;
+
+	g_MpScenarioOverviews[MPSCENARIO_JUGGERNAUT].name = langAddPortText("Juggernaut\n");
+	g_MpScenarioOverviews[MPSCENARIO_JUGGERNAUT].shortname = langAddPortText("Juggernaut\n");
+}
+
 // The menu's own order of the scenarios. The list walks this rather than the
 // tables' indices, so a row selects the scenario g_ScenarioListOrder[i] names
 // and not i: the ids are what saved setups, challenge records and the rooms'
@@ -865,6 +902,7 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_ATTRITION,
 	MPSCENARIO_COUNTERSTRIKE,
 	MPSCENARIO_VIP,
+	MPSCENARIO_JUGGERNAUT,
 };
 
 /**
@@ -936,6 +974,7 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 	closeEncountersInitNames();
 	gungameInitNames();
 	dodgethisInitNames();
+	juggernautInitNames();
 
 #ifndef PLATFORM_N64
 	// GE Plus: GoldenEye's scenarios, one group (gexplus.c)
@@ -1532,6 +1571,10 @@ void scenarioReset(void)
 	case MPSCENARIO_VIP:
 		// Same stage-load race: VIP slots start fresh with the stage.
 		vipStageReset();
+		break;
+	case MPSCENARIO_JUGGERNAUT:
+		// Same stage-load race: the Juggernaut slot starts fresh with the stage.
+		juggernautStageReset();
 		break;
 	case MPSCENARIO_CAPTURETHECASE:
 		for (i = 0; i < ARRAYCOUNT(g_ScenarioData.ctc.spawnpadsperteam); i++) {

@@ -2211,6 +2211,14 @@ f32 botCalculateMaxSpeed(struct chrdata *chr)
 			&& closeEncountersIsInfected(chr)) {
 		speed *= ZOMBIE_SPEED_MULT;
 	}
+
+	// Juggernaut: the Juggernaut simulant runs at 1.5x, the same factor
+	// bondwalk.c gives the Juggernaut player, applied here for the same
+	// waypoint-timing reason as the infected above.
+	if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_JUGGERNAUT
+			&& juggernautIsJuggChr(chr)) {
+		speed *= JUGGERNAUT_SPEED_MULT;
+	}
 #endif
 
 	if (botGuessCrouchPos(chr) == CROUCHPOS_SQUAT) {

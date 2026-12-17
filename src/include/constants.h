@@ -3489,6 +3489,7 @@ s32 langpackIsCjk(void);
 #define MPSCENARIO_ATTRITION         12
 #define MPSCENARIO_COUNTERSTRIKE     13
 #define MPSCENARIO_VIP               14
+#define MPSCENARIO_JUGGERNAUT        15
 
 // Every scenario the two tables in scenarios.c hold, in neither case in menu
 // order (the menu has its own order there). Anything that asks whether a
@@ -3496,7 +3497,7 @@ s32 langpackIsCjk(void);
 // clamp - counts with this rather than naming the last id, so a new mode is
 // not a guard to remember to widen. scenarios.c asserts both tables are this
 // wide.
-#define NUM_MPSCENARIOS             15
+#define NUM_MPSCENARIOS             16
 
 // The most rungs a custom Gun Game ladder may hold, the punch included. The
 // setup block carries it from MPSETUP_VERSION_GUNGAMELADDER on (six bits of
@@ -5668,6 +5669,12 @@ enum weaponnum {
 // down for them so the two never stack into 2.25x, and bot.c gives the
 // infected simulants the same base through botCalculateMaxSpeed().
 #define ZOMBIE_SPEED_MULT  1.5f
+
+// Juggernaut: the Juggernaut's standing ground speed, 1.5x (user's pick,
+// 2026-12-17). bondwalk.c and bot.c apply it to the holder only; the sprint
+// multiplier stands down for them the way it does for the infected, so the
+// two never stack.
+#define JUGGERNAUT_SPEED_MULT  1.5f
 
 #define CROUCHMODE_HOLD 0   // hold the crouch buttons to keep crouching
 #define CROUCHMODE_ANALOG 1 // analog crouch like on n64

@@ -2603,10 +2603,16 @@ void bwalkApplyMoveData(struct movedata *data)
 		// survivors' ground, which is a chase nobody outruns.
 #ifndef PLATFORM_N64
 		const bool zombieinfected = closeEncountersSeatIsInfected(g_Vars.currentplayernum);
+		const bool juggernaut = juggernautSeatIsJugg(g_Vars.currentplayernum);
 
 		if (zombieinfected) {
 			g_Vars.currentplayer->speedforwards *= ZOMBIE_SPEED_MULT;
 			g_Vars.currentplayer->speedsideways *= ZOMBIE_SPEED_MULT;
+		} else if (juggernaut) {
+			// The Juggernaut's own 1.5, the sprint standing down for them
+			// the same way it does for the infected above.
+			g_Vars.currentplayer->speedforwards *= JUGGERNAUT_SPEED_MULT;
+			g_Vars.currentplayer->speedsideways *= JUGGERNAUT_SPEED_MULT;
 		} else
 #endif
 		if (g_Vars.currentplayer->sprinting) {

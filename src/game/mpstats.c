@@ -449,6 +449,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 			gungameHandleSuicide(vplayernum);
 		}
 
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_JUGGERNAUT && !NET_CLIENT) {
+			juggernautHandleSuicide(vplayernum);
+		}
+
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE && !NET_CLIENT) {
 			counterStrikeHandleDeath(aplayernum, vplayernum);
 		}
@@ -504,6 +508,10 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_GUNGAME && !NET_CLIENT) {
 			gungameHandleKill(aplayernum, vplayernum);
+		}
+
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_JUGGERNAUT && !NET_CLIENT) {
+			juggernautHandleKill(aplayernum, vplayernum);
 		}
 
 		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_DODGETHIS && !NET_CLIENT) {

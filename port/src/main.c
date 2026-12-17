@@ -124,6 +124,7 @@ s32 g_TestGunGame = false; // --test-gungame: the gun game ladder and its clamps
 s32 g_TestDodgeThis = false; // --test-dodgethis: the Dodge This resolver and its fallbacks (dodgeThisSelfTest)
 s32 g_TestCounterStrike = false; // --test-counterstrike: best-of majority and round clamps (counterStrikeSelfTest)
 s32 g_TestVip = false; // --test-vip: the VIP gun resolver and its fallbacks (vipSelfTest)
+s32 g_TestJuggernaut = false; // --test-juggernaut: the Juggernaut's state, kit and scoring shape (juggernautSelfTest)
 s32 g_TestLoadout = false; // --test-loadout: Loadout mode's two rows and their defaults (mpLoadoutSelfTest)
 s32 g_TestRailLaser = false; // --test-raillaser: the Rail-Laser's row, number, charge and saved-setup width (raillaserSelfTest)
 s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, saved-setup width (shockSelfTest)
@@ -543,6 +544,12 @@ int main(int argc, const char **argv)
 
 	if (g_TestVip) {
 		vipSelfTest();
+	}
+
+	g_TestJuggernaut = sysArgCheck("--test-juggernaut");
+
+	if (g_TestJuggernaut) {
+		juggernautSelfTest();
 	}
 
 	// The Shock Rifle's own checks, read beside the Rail-Laser's for the same
