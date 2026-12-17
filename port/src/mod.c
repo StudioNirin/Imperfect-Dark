@@ -2129,9 +2129,15 @@ void modBuiltinRestoreBodies(void)
 
 		if (g_HeadsAndBodies[n].filenum != builtinSavedBodies[i].filenum
 				|| g_HeadsAndBodies[n].unk00_01 != builtinSavedBodies[i].unk00_01) {
+			sysLogPrintf(LOG_NOTE, "built-in: restoring body %d filenum %d -> %d (unk %d -> %d)",
+					n, g_HeadsAndBodies[n].filenum, builtinSavedBodies[i].filenum,
+					g_HeadsAndBodies[n].unk00_01, builtinSavedBodies[i].unk00_01);
 			g_HeadsAndBodies[n] = builtinSavedBodies[i];
-			g_HeadsAndBodies[n].modeldef = NULL; // draw the patch's model, not the entered mod's
 		}
+
+		// Always drop the cached modeldef so the next build loads the patch's
+		// file, not a model cached while the slot held somebody else's body.
+		g_HeadsAndBodies[n].modeldef = NULL;
 	}
 }
 
