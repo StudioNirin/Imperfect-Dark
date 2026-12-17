@@ -57,7 +57,7 @@ grep -q "bindfamilies test: all .* checks as expected" "$LOG" || {
 # ---------------------------------------------------------------------------
 fail() { echo "bindfamilies: $*"; exit 1; }
 awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"ADS Aiming"' \
-	|| fail "ADS Aiming is not on the Imperfect Settings page"
+	&& fail "ADS Aiming is still on the Imperfect Settings page (the Aim Mode row replaced it)"
 awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Aim Lock"' \
 	|| fail "Aim Lock is not on the Imperfect Settings page"
 awk '/^struct menuitem g_ImperfectSettingsMenuItems/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qF '"Weapon Melee"' \
@@ -68,10 +68,10 @@ awk '/^struct menuitem g_ExtendedDabsModPlayerMenuItems/,/^\};/' "$ROOT/port/src
 	&& fail "the old Melee Button row (old name) is still on Dab's Player page"
 grep -qE '^[[:space:]]*true,[[:space:]]+// codaiming' "$ROOT/src/game/modoptions.c" \
 	|| fail "ADS Aiming no longer defaults on for a fresh install"
-grep -qF 'g_Vars.currentplayer->adsactive = modIsCodAimingOn()' "$ROOT/src/game/bondmove.c" \
-	|| fail "nothing derives the LT ADS state in bondmove"
+grep -qF 'g_Vars.currentplayer->adsactive = PLAYER_EXTCFG().aimmode' "$ROOT/src/game/bondmove.c" \
+	|| fail "nothing derives the ADS state from the Aim Mode in bondmove"
 grep -qF '&& player->adsactive' "$ROOT/src/game/bondgun.c" \
-	|| fail "the sight raise no longer follows the left trigger"
+	|| fail "the sight raise no longer follows the Fire Left bind in ADS Mode"
 grep -qF 'spread *= 1.0f - 0.5f * player->codaimfrac;' "$ROOT/src/game/bondgun.c" \
 	|| fail "ADS no longer tightens spread as the gun comes up"
 
@@ -80,9 +80,9 @@ grep -qF 'spread *= 1.0f - 0.5f * player->codaimfrac;' "$ROOT/src/game/bondgun.c
 # at startup. The akimbo rows used to sit under the Akimbo Triggers checkbox
 # on Imperfect Settings, editing the same contkeys as the main lists through
 # a 4-slot dropdown with no player picked. They are gone from there and from
-# modMenuBinds, the contkeys keep their main-list rows (PD-Aim for the aim
-# button, Fire Left / ADS-Aim for the left trigger's two jobs), and main.c no
-# longer applies the Akimbo Triggers or melee templates over a player's
+# modMenuBinds, the contkeys keep their main-list rows (Fire Left / Aim for
+# the left trigger's two jobs - fire left, or the Aim Mode's aim), and main.c
+# no longer applies the Akimbo Triggers or melee templates over a player's
 # binds at startup - both are baked into the PC defaults instead.
 # ---------------------------------------------------------------------------
 for ck in CK_0040 CK_ZTRIG CK_0080 CK_DPAD_R CK_DPAD_U CK_DPAD_D; do
@@ -92,9 +92,9 @@ done
 awk '/^static const struct menubind modMenuBinds/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -qE 'CK_0040|CK_0080|CK_ZTRIG|CK_DPAD_R|CK_DPAD_U|CK_DPAD_D' \
 	&& fail "an akimbo bind is still in modMenuBinds"
 grep -qF '"PD-Aim\n"' "$ROOT/port/src/optionsmenu.c" \
-	|| fail "the aim button row is not labelled PD-Aim"
-grep -qF '"Fire Left / ADS-Aim\n"' "$ROOT/port/src/optionsmenu.c" \
-	|| fail "the Fire Left row does not carry its ADS-Aim label"
+	&& fail "the PD-Aim row is back - the aim buttons merged into Aim Mode"
+grep -qF '"Fire Left / Aim\n"' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the Fire Left row does not carry its Aim label"
 grep -qF '"COD Style Aiming"' "$ROOT/port/src/optionsmenu.c" \
 	&& fail "COD Style Aiming is still the menu name (ADS Aiming now)"
 grep -qF 'inputApplyAkimboTriggers(1)' "$ROOT/port/src/main.c" \
@@ -161,6 +161,16 @@ grep -qF 'g_PlayersWithControl[g_Vars.currentplayernum]' "$ROOT/src/game/prop.c"
 	|| fail "the melee button reads the pad again under a seat's own menu"
 grep -qF 's_MenuSettle' "$ROOT/port/src/net/netplayers.c" \
 	|| fail "a menu's close keys are back in the commands before the pad lets go"
+grep -qF 'menutextAimMode' "$ROOT/port/src/optionsmenu.c" \
+	|| fail "the Aim Mode row is gone from the device pages"
+grep -qF 'LANG_N("PD-Aim' "$ROOT/port/src/optionsmenu.c" \
+	&& fail "the PD-Aim bind row is back - the two aim buttons merged into Aim Mode"
+grep -qF 'aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT' "$ROOT/src/game/bondmove.c" \
+	|| fail "the PC aim button is not the Aim Mode's Fire Left bind again"
+grep -qF 'PLAYER_EXTCFG().aimmode' "$ROOT/src/game/bondmove.c" \
+	|| fail "adsactive no longer follows the per-player Aim Mode"
+grep -qF 'NET_PROTOCOL_VERSION 55' "$ROOT/port/include/net/netproto.h" \
+	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
 	|| fail "the left alt timer is not a prediction field"
 grep -qF 'L_CBUTTONS | L_JPAD | BUTTON_FIREMODELEFT' "$ROOT/src/game/menu.c" \

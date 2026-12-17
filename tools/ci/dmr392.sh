@@ -189,7 +189,7 @@ grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/i
 	|| fail "a saved setup is not written at the newest width, which is the only one holding the DMR-392's row"
 grep -qE '#define NUM_MPWEAPONS +\(MPWEAPON_[A-Z0-9]+ \+ 1\)' "$ROOT/src/include/constants.h" \
 	|| fail "NUM_MPWEAPONS is not derived from the newest Combat Simulator row"
-grep -qF '#define NET_PROTOCOL_VERSION 54' "$ROOT/port/include/net/netproto.h" \
+grep -qF '#define NET_PROTOCOL_VERSION 55' "$ROOT/port/include/net/netproto.h" \
 	|| fail "the net protocol was not bumped for the new curated-list bit"
 
 # ---------------------------------------------------------------------------
