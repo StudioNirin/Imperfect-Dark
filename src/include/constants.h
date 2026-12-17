@@ -3503,7 +3503,7 @@ s32 langpackIsCjk(void);
 // setup block carries it from MPSETUP_VERSION_GUNGAMELADDER on (six bits of
 // length and one byte a rung); widening past what those spare bits hold is a
 // block-size change, not a constant change.
-#define GUNGAME_MAX_RUNGS           32
+#define GUNGAME_MAX_RUNGS           33
 
 #define MPSETUPMENU_ADVSETUP 1
 #define MPSETUPMENU_GENERAL  2
@@ -5723,9 +5723,14 @@ enum weaponnum {
 // (mpsetupfileSaveWad, mplayer.c). Version 19 adds the Gun Game ladder's own
 // tail - a length and one byte a rung - written only by a Gun Game setup, so
 // the block carries room for the widest ladder it can hold whether or not a
-// given setup uses it.
-#define MPSETUP_BLOCKSIZE (MPSETUP_BLOCKSIZE_V3 + NUM_MPWEAPONSLOTS * (MPSETUP_MAXNAME + 1) \
-		+ (GUNGAME_MAX_RUNGS + 1))
+// given setup uses it. Version 20 widens the tail's rungs with GUNGAME_MAX_RUNGS
+// (33 since the KL01313 joined the built-in ladder): the tail keeps its shape,
+// one byte wider, and a block is read back at the width its version wrote
+// (mpsetupBlockSize, mpsetups.c) - version 19's 32-rung tail and the no-tail
+// versions before it each keep their own width.
+#define MPSETUP_BLOCKSIZE_NOTAIL (MPSETUP_BLOCKSIZE_V3 + NUM_MPWEAPONSLOTS * (MPSETUP_MAXNAME + 1))
+#define MPSETUP_BLOCKSIZE_LADDER32 (MPSETUP_BLOCKSIZE_NOTAIL + 33) // a length and 32 rungs
+#define MPSETUP_BLOCKSIZE (MPSETUP_BLOCKSIZE_LADDER32 + 1)         // a length and 33 rungs
 
 // Base file format: MAX_BOTS_CONFIG simulants, readable by unmodified builds.
 #define MPSETUP_VERSION_BASE 1
@@ -5845,8 +5850,16 @@ enum weaponnum {
 // widest ladder (MPSETUP_BLOCKSIZE).
 #define MPSETUP_VERSION_GUNGAMELADDER 19
 
+// File format that widened the ladder's tail: the rung byte a rung is
+// GUNGAME_MAX_RUNGS of - 33 since the KL01313 joined the built-in ladder, one
+// byte more than version 19's 32. The tail keeps its shape. A version 19
+// block is read at version 19's width (mpsetupBlockSize, mpsetups.c): its
+// stored length stands, and the rung past its tail reads back as zero, which
+// the ladder's bounds keep out of play.
+#define MPSETUP_VERSION_LADDER33 20
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_GUNGAMELADDER
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_LADDER33
 
 #endif
 

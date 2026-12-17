@@ -168,9 +168,16 @@ void mpGunGameLaddersInit(void)
 	}
 
 	for (s32 i = 0; i < num; i++) {
+		// Version 1 wrote 32 rungs a ladder, version 2 writes GUNGAME_MAX_RUNGS:
+		// read each at its own width, the entry zeroed first so a version 1
+		// file's last rung reads back empty rather than stale.
+		const size_t rungwidth = version >= GUNGAMELADDER_VERSION ? sizeof(s_Ladders[i].rungs) : 32;
+
+		memset(s_Ladders[i].rungs, 0, sizeof(s_Ladders[i].rungs));
+
 		if (fread(s_Ladders[i].name, sizeof(s_Ladders[i].name), 1, f) != 1
 				|| fread(&s_Ladders[i].len, sizeof(s_Ladders[i].len), 1, f) != 1
-				|| fread(s_Ladders[i].rungs, sizeof(s_Ladders[i].rungs), 1, f) != 1) {
+				|| fread(s_Ladders[i].rungs, rungwidth, 1, f) != 1) {
 			break;
 		}
 

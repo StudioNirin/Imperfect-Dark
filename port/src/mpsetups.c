@@ -366,11 +366,23 @@ static struct menudialogdef g_ImportOverrideDialog = {
 /**
  * Size of a block as written by the given format version. A block in memory is
  * always MPSETUP_BLOCKSIZE, with whatever its version does not write zeroed.
+ * The widths differ where the format grew: version 5 added the slot groups
+ * (no ladder tail yet), version 19 the 32-rung ladder tail, version 20 the
+ * 33-rung one. A block is read back at the width its version wrote, so the
+ * file's blocks stay in step whatever the build's current width is.
  */
 static size_t mpsetupBlockSize(u8 version)
 {
-	if (version >= MPSETUP_VERSION_SLOTGROUPS) {
+	if (version >= MPSETUP_VERSION_LADDER33) {
 		return MPSETUP_BLOCKSIZE;
+	}
+
+	if (version >= MPSETUP_VERSION_GUNGAMELADDER) {
+		return MPSETUP_BLOCKSIZE_LADDER32;
+	}
+
+	if (version >= MPSETUP_VERSION_SLOTGROUPS) {
+		return MPSETUP_BLOCKSIZE_NOTAIL;
 	}
 
 	if (version >= MPSETUP_VERSION_SIMSTATS) {

@@ -1507,6 +1507,14 @@ struct menuitem g_GunGameLadderMenuItems[] = {
 		menuhandlerMpGunGameRung,
 	},
 	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		32,
+		menuhandlerMpGunGameRung,
+	},
+	{
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,
