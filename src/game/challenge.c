@@ -2022,6 +2022,11 @@ void challengeConsiderMarkingComplete(void)
 	}
 }
 
+// The fork's rule (2026-12-17, user): every multiplayer content is selectable
+// without the challenges that gate it. See challengeIsFeatureUnlocked(); 0
+// restores the challenge-gated table.
+#define MP_CONTENT_ALL_UNLOCKED 1
+
 bool challengeIsFeatureUnlocked(s32 featurenum)
 {
 	if (featurenum == 0) {
@@ -2038,6 +2043,20 @@ bool challengeIsFeatureUnlocked(s32 featurenum)
 	if ((g_ModUnlocks & MODUNLOCK_MPOPTIONS) && (featurenum == MPFEATURE_SLOWMOTION || featurenum == MPFEATURE_ONEHITKILLS)) {
 		return true;
 	}
+
+#if MP_CONTENT_ALL_UNLOCKED
+	// Every lobby list - guns, maps, characters, bot profiles, game modes,
+	// the options behind their features - reads this one function, so this
+	// opens them all at once, offline and online. Challenge completion,
+	// availability and the stars read g_MpFeaturesUnlocked directly and are
+	// untouched. The range check above must stay first: MPFEATURE_NEVER
+	// (0x7f) is past the table, and the Disabled row and the roll exclusions
+	// depend on it staying off - hence the explicit test here too, for the
+	// N64 path where the range check is compiled out.
+	if (featurenum != MPFEATURE_NEVER) {
+		return true;
+	}
+#endif
 
 	return (g_MpFeaturesUnlocked[featurenum] & 1) != 0;
 }
