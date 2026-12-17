@@ -139,6 +139,15 @@ void gungameLadderLoadDefault(void)
 }
 
 /**
+ * The built-in ladder's rungs, for the saved ladders' store's own "Gun Game"
+ * preset (gungameladders.c): the same table the Reset button loads.
+ */
+const u8 *gungameDefaultLadder(void)
+{
+	return s_GunGameDefaultLadder;
+}
+
+/**
  * Whether a rung may hold this weapon: a real gun, not the table's Nothing /
  * Shield / Disabled placeholders (the same test mpCanSpawnWithWeapon() applies
  * to the weapon slots' dropdown, minus the unlock half - every row is

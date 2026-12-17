@@ -128,6 +128,29 @@ static s32 mpGunGameLaddersWriteFile(void)
 	return 0;
 }
 
+/**
+ * The built-in ladder's own preset: the list carries it under the name
+ * "Gun Game", so the default is one pick away from the Set row the way the
+ * editor's Reset button is. Seeded in memory only, and only when the store
+ * does not already carry the name - a store that has it keeps its own rungs,
+ * saved over or not. Deleting it takes it out of the file but not of the
+ * next start's list, which is the price of a preset that is always there.
+ */
+static void mpGunGameLaddersSeedPreset(void)
+{
+	struct gungameladderentry *e;
+
+	if (mpGunGameLaddersFind("Gun Game") >= 0 || s_Num >= GUNGAMELADDER_MAXSAVED) {
+		return;
+	}
+
+	e = &s_Ladders[s_Num++];
+	memset(e, 0, sizeof(*e));
+	snprintf(e->name, sizeof(e->name), "%s", "Gun Game");
+	e->len = GUNGAME_MAX_RUNGS;
+	memcpy(e->rungs, gungameDefaultLadder(), sizeof(e->rungs));
+}
+
 void mpGunGameLaddersInit(void)
 {
 	const char *filename = fsFullPath(mpGunGameLaddersPath());
@@ -138,6 +161,7 @@ void mpGunGameLaddersInit(void)
 	s_Num = 0;
 
 	if (fsFileSize(filename) < 0) {
+		mpGunGameLaddersSeedPreset();
 		return;
 	}
 
@@ -145,12 +169,14 @@ void mpGunGameLaddersInit(void)
 
 	if (f == NULL) {
 		sysLogPrintf(LOG_ERROR, "gungameladders: cannot read %s", mpGunGameLaddersPath());
+		mpGunGameLaddersSeedPreset();
 		return;
 	}
 
 	if (fread(&version, sizeof(version), 1, f) != 1 || fread(&num, sizeof(num), 1, f) != 1) {
 		sysLogPrintf(LOG_NOTE, "gungameladders: %s has no header", mpGunGameLaddersPath());
 		fsFileFree(f);
+		mpGunGameLaddersSeedPreset();
 		return;
 	}
 
@@ -160,6 +186,7 @@ void mpGunGameLaddersInit(void)
 		sysLogPrintf(LOG_NOTE, "gungameladders: %s is version %d, this build writes %d: none read",
 				mpGunGameLaddersPath(), version, GUNGAMELADDER_VERSION);
 		fsFileFree(f);
+		mpGunGameLaddersSeedPreset();
 		return;
 	}
 
@@ -197,6 +224,9 @@ void mpGunGameLaddersInit(void)
 	if (s_Num > 0) {
 		sysLogPrintf(LOG_NOTE, "gungameladders: %d saved Gun Game ladders", s_Num);
 	}
+
+	// After the count above, so the log still says what the file held.
+	mpGunGameLaddersSeedPreset();
 }
 
 s32 mpGunGameLaddersSave(const char *name)

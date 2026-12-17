@@ -121,6 +121,7 @@ void gungameLadderNormalize(void);
 void gungameLadderSetLength(s32 newlen);
 s32 gungameWeaponAt(s32 level);
 s32 gungameSeatLevel(s32 playernum);
+const u8 *gungameDefaultLadder(void);
 void gungameEquipLevel(s32 playernum, s32 level);
 void gungameEquipBot(struct chrdata *chr, s32 level);
 void gungameHandleKill(s32 attackernum, s32 victimnum);
