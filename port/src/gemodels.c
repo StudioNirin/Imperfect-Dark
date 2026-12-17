@@ -897,8 +897,8 @@ void battlerifleSelfTest(void)
 	// its own host rather than an alias of the AR34's - which is why every
 	// site that keys the AR34 names this one too.
 	BATTLERIFLE_CHECK(WEAPON_BATTLERIFLE == 0x93 && weaponHost(WEAPON_BATTLERIFLE) == WEAPON_BATTLERIFLE
-			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 1,
-			"the number is 0x93, it hosts itself, and its Combat Simulator row is last");
+			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 2,
+			"the number is 0x93, it hosts itself, and its Combat Simulator row is second to last, the Phaser's after it");
 
 	// What the gun is: a three-round burst (FUNCFLAG_BURST3) to one press of
 	// the trigger (FUNCFLAG_ONEPRESS), on both modes. The burst rule lives in
@@ -1025,7 +1025,7 @@ void battlerifleSelfTest(void)
 
 	// Combat Simulator: its own row, last, its own floor model, and half the
 	// reserve at the spawn.
-	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 1
+	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 2
 			&& g_MpWeapons[MPWEAPON_BATTLERIFLE].weaponnum == WEAPON_BATTLERIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_BATTLERIFLE].model == playermgrGetModelOfWeapon(WEAPON_BATTLERIFLE),
 			"the Combat Simulator has its own row, last, on the same floor model");

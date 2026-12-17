@@ -458,6 +458,10 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	// own M16 file - the model the stock AR53 carries - so it draws in every
 	// look, on every platform, and the XBLA look's HD swap finds it by file id.
 	/*0x5A*/ { WEAPON_BATTLERIFLE,       AMMOTYPE_BATTLERIFLE, 60,  0, 0, 1, 0,                   MODEL_CHRM16,           256 },
+	// The Phaser, appended like the ten above: the Laser's own floor model
+	// and no ammunition of its own, so the row hands out nothing and the gun
+	// never runs dry (invitems.c).
+	/*0x5B*/ { WEAPON_PHASER,            0,                    0,   0, 0, 1, 0,                   MODEL_CHRLASER,         512 },
 #endif
 };
 
@@ -1006,6 +1010,9 @@ void mpInit(bool resetplayers)
 
 	extern void dbShotgunInitNames(void);
 	dbShotgunInitNames();
+
+	extern void phaserInitNames(void);
+	phaserInitNames();
 
 	extern void dmr392InitNames(void);
 	dmr392InitNames();
@@ -7316,16 +7323,17 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	}
 
 	if (version >= MPSETUP_VERSION_RANDOMFILTERS) {
-		const s32 numfilters = version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 6
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 7
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 8
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 9 : NUM_MPWEAPONS - 10;
+		const s32 numfilters = version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 7
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 8
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 9
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 10 : NUM_MPWEAPONS - 11;
 
 		for (i = 0; i < numfilters; i++) {
 			g_MpWeaponSetRandomFilters[i] = (u8) savebufferReadBits(buffer, 1);
@@ -7374,6 +7382,10 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 		if (version < MPSETUP_VERSION_BATTLERIFLE) {
 			g_MpWeaponSetRandomFilters[MPWEAPON_BATTLERIFLE] = 1;
+		}
+
+		if (version < MPSETUP_VERSION_PHASER) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_PHASER] = 1;
 		}
 	}
 	else {
@@ -7591,16 +7603,17 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 		// 14 the KAR-98's, 15 the hunting rifle's, 16 the plasma pistol's and
 		// 17 the battle rifle's, each moving everything below it by one bit,
 		// so an older file is read with the width it was written at.
-		const s32 numfilters = version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 6
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 7
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 8
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 9 : NUM_MPWEAPONS - 10;
+		const s32 numfilters = version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 7
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 8
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 9
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 10 : NUM_MPWEAPONS - 11;
 
 		for (i = 0; i < numfilters; i++) {
 			savebufferOr(buffer, g_MpWeaponSetRandomFilters[i] != 0 ? 1 : 0, 1);
