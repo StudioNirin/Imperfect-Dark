@@ -1120,7 +1120,9 @@
  *          One Shall Stand...: u8 livesleft[92], u8 out[92]
  *          Close Encounters: u8 infected[92], s16 score[92], u8 round, u8 phase,
  *            u16 roundtime60
- *          Gun Game: u8 level[92], u8 winner (0xff = nobody yet)
+ *          Gun Game: u8 level[92], u8 winner (0xff = nobody yet),
+ *          s16 teampoints[8] (teams on: kill points per team; the level
+ *          bytes then all read the owner's team rung)
  *          Dodge This: u8 bullets[92] (loaded + reserve, primary pool)
  *          CounterStrike: u8 roundswon[8], u8 round, u8 phase,
  *            u16 roundtime60, s8 winner (0xff none)

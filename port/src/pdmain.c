@@ -684,6 +684,29 @@ void mainLoop(void)
 				mpsimsapplied = true;
 			}
 
+			// Debug aid for the scenario gates: --mp-teams N turns the team
+			// option on and deals the seats round the N teams, the way
+			// --net-test-teams does. The teams live in the config arrays,
+			// which the match reads through g_MpAllChrConfigPtrs, so the
+			// deal applies to this stage boot just like --mpsims does.
+			{
+				const s32 mpteams = sysArgGetInt("--mp-teams", 0);
+
+				if (mpsims > 0 && mpteams >= 2 && mpteams <= MAX_TEAMS) {
+					g_MpSetup.options |= MPOPTION_TEAMSENABLED;
+
+					for (s32 s = 0; s < MAX_PLAYERS; ++s) {
+						g_PlayerConfigsArray[s].base.team = s % mpteams;
+					}
+
+					for (s32 s = 0; s < MAX_BOTS; ++s) {
+						g_BotConfigsArray[s].base.team = (s + 1) % mpteams;
+					}
+
+					sysLogPrintf(LOG_NOTE, "--mp-teams %d: team play on, seats dealt round the teams", mpteams);
+				}
+			}
+
 			mpReset();
 
 			// setupCreateProps() caps simulant allocation at 4 unless

@@ -119,8 +119,11 @@
 #define NETCE_PHASE_FIGHT 1
 
 // Gun Game overlays the same region: only one scenario is active at a time.
+// The team points ride with the levels: with teams on, every member's level
+// byte is the team's rung, and the points are the scoreboard's number.
 #define GG_LEVEL    (OFF_BODY + 0)
 #define GG_WINNER   (GG_LEVEL + MAX_MPCHRS)
+#define GG_TPOINTS  (GG_WINNER + 1)
 // Dodge This overlays the same region: each seat's total bullets (loaded + reserve).
 #define DT_BULLETS  (OFF_BODY + 0)
 
@@ -154,7 +157,7 @@
 typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h documents
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
 		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE && ATTR_POOL + MAX_TEAMS <= NETSCEN_SIZE
-		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE
+		&& GG_WINNER + 1 <= NETSCEN_SIZE && GG_TPOINTS + MAX_TEAMS * 2 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE
 		&& CST_WINNER + 1 <= NETSCEN_SIZE && VIP_POINTS + MAX_TEAMS * 2 <= NETSCEN_SIZE
 		&& JUGG_WHO + 1 <= NETSCEN_SIZE) ? 1 : -1];
 
@@ -642,6 +645,14 @@ static void netScenCapture(u8 *out)
 		}
 
 		out[GG_WINNER] = g_ScenarioData.gungame.winner;
+
+		// The team points are the host's own numbers; in a free-for-all they
+		// hold at zero, and the memset above already says so - writing them
+		// anyway keeps the block's shape one thing in both modes.
+		for (i = 0; i < MAX_TEAMS; i++) {
+			put16(out + GG_TPOINTS + i * 2, (u16)g_ScenarioData.gungame.teampoints[i]);
+		}
+
 		break;
 	}
 	case MPSCENARIO_JUGGERNAUT: {
@@ -1608,6 +1619,11 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		}
 
 		g_GunGameNetWinner = b[GG_WINNER];
+
+		for (i = 0; i < MAX_TEAMS; i++) {
+			g_GunGameNetPoints[i] = (s16)get16(b + GG_TPOINTS + i * 2);
+		}
+
 		break;
 	}
 	case MPSCENARIO_JUGGERNAUT: {
