@@ -47,8 +47,18 @@ awk '/g_ArenaListMenuDialog = \{/,/\};/' "$PORT/src/optionsmenu.c" | grep -q 'ME
 	|| fail 'the Arena List dialog title is not literal text'
 awk '/menuhandlerArenaListRow/,/^}/' "$PORT/src/optionsmenu.c" | grep -q 'arenalistSetDisabled' \
 	|| fail 'the Arena List rows do not write the store'
-awk '/menuhandlerArenaListRow/,/^}/' "$PORT/src/optionsmenu.c" | grep -q 'STAGE_MP_RANDOM' \
+awk '/arenaListIsTickable/,/^}/' "$PORT/src/optionsmenu.c" | grep -q 'STAGE_MP_RANDOM' \
 	|| fail 'the Arena List lists the Random row as an arena'
+# The group headers: the tabs' own grouping heads each run of rows, so a long
+# list says what is in it. A LABEL's param3 is the engine's right-hand text,
+# resolved as text whatever it holds - the size calc calls any value past
+# 0x5a00 as a function - so the headers carry their name as literal text in
+# param2 and nothing in param3 (the first cut stored a pointer in param3 and
+# the size calc jumped to it, 2026-12-17).
+grep -q 'arenaTabsRowGroup' "$PORT/src/optionsmenu.c" || fail 'the Arena List has no group headers'
+grep -q 'arenaTabsRowGroup' "$PORT/src/arenatabs.c" || fail 'the group headers have no source'
+awk '/arenaListBuildItems/,/^}/' "$PORT/src/optionsmenu.c" | grep -q 'MENUITEMFLAG_LITERAL_TEXT' \
+	|| fail 'the group headers are not literal text'
 
 # --- the self-test ------------------------------------------------------------
 rm -rf "$OUT"

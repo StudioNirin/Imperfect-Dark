@@ -56,6 +56,8 @@
 #include "game/hudmsg.h"
 #include "game/mplayer/setup.h"
 #include "arenalist.h"
+#include "arenatabs.h"
+#include "fs.h"
 #include "langpack.h"
 #include "simbrain.h"
 #include "audio.h"
@@ -2442,12 +2444,11 @@ static const struct menubind menuBinds[] = {
 	{ CK_ZTRIG,  LANG_N("Fire\n") },
 	{ CK_LTRIG,  LANG_N("Fire Mode\n")},
 	{ CK_DPAD_U, LANG_N("D-Pad Up\n") },
-	{ CK_0040,   LANG_N("Fire Left / ADS-Aim\n") },
+	{ CK_0040,   LANG_N("Fire Left / Aim\n") },
 	{ CK_0080,   LANG_N("Fire Mode Left\n") },
 	{ CK_DPAD_D, LANG_N("Radial Menu\n") },
 	{ CK_Y,      LANG_N("Next Weapon\n") },
 	{ CK_DPAD_L, LANG_N("Prev Weapon\n") },
-	{ CK_RTRIG,  LANG_N("PD-Aim\n") },
 	{ CK_A,      LANG_N("Use\n") },
 	{ CK_B,      LANG_N("Use / Alt Function\n") },
 	{ CK_X,      LANG_N("Reload\n") },
@@ -2693,6 +2694,9 @@ static MenuItemHandlerResult menuhandlerBindDevice(s32 operation, struct menuite
 static const char *menutextStickToggle(struct menuitem *item);
 static MenuItemHandlerResult menuhandlerStickToggle(s32 operation, struct menuitem *item, union handlerdata *data);
 
+static const char *menutextAimMode(struct menuitem *item);
+static MenuItemHandlerResult menuhandlerAimMode(s32 operation, struct menuitem *item, union handlerdata *data);
+
 // The two stick rows on top of each device page: not binds, a choice of
 // which stick moves and which aims (the Swap Sticks setting the Controller
 // Options page also carries). param3: 0 movement, 1 aim.
@@ -2727,6 +2731,14 @@ static MenuItemHandlerResult menuhandlerStickToggle(s32 operation, struct menuit
 static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 	DEFINE_MENU_STICK_TOGGLE(0),
 	DEFINE_MENU_STICK_TOGGLE(1),
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		0,
+		(uintptr_t)menutextAimMode,
+		0,
+		menuhandlerAimMode,
+	},
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2757,6 +2769,14 @@ static struct menuitem g_ExtendedBindsKbMenuItems[] = {
 static struct menuitem g_ExtendedBindsPadMenuItems[] = {
 	DEFINE_MENU_STICK_TOGGLE(0),
 	DEFINE_MENU_STICK_TOGGLE(1),
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		0,
+		(uintptr_t)menutextAimMode,
+		0,
+		menuhandlerAimMode,
+	},
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
 	DEFINE_MENU_BIND_DEVICE(),
@@ -2876,6 +2896,36 @@ static MenuItemHandlerResult menuhandlerStickToggle(s32 operation, struct menuit
 		break;
 	case MENUOP_GETSELECTEDINDEX:
 		data->dropdown.value = aim ? (swapped ? 0 : 1) : (swapped ? 1 : 0);
+		break;
+	}
+
+	return 0;
+}
+
+static const char *menutextAimMode(struct menuitem *item)
+{
+	return langTr(LANG_N("Aim Mode\n"));
+}
+
+// The Aim Mode row, below the stick toggles on each device page: which aim
+// the Fire Left bind answers to with an empty left hand. 0 PD Default, the
+// game's own manual aim; 1 ADS Mode, the sight raise. Per player, like the
+// binds around it, and synced per seat online (SLOTCFG's aimmode). It took
+// the place of the two aim buttons - the PD-Aim bind and the ADS Aiming
+// option - which merged into this one choice on one bind.
+static MenuItemHandlerResult menuhandlerAimMode(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = 2;
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		return (intptr_t)langTr(data->dropdown.value ? LANG_N("ADS Mode\n") : LANG_N("PD Default\n"));
+	case MENUOP_SET:
+		g_PlayerExtCfg[g_ExtMenuPlayer].aimmode = data->dropdown.value ? 1 : 0;
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = g_PlayerExtCfg[g_ExtMenuPlayer].aimmode ? 1 : 0;
 		break;
 	}
 
@@ -4187,30 +4237,15 @@ static MenuItemHandlerResult menuhandlerModGunSway(s32 operation, struct menuite
 }
 
 /**
- * ADS Aiming (CodAiming in pd.ini): sights, a little zoom, and moving while aiming.
- */
-static MenuItemHandlerResult menuhandlerModCodAiming(s32 operation, struct menuitem *item, union handlerdata *data)
-{
-	switch (operation) {
-	case MENUOP_GET:
-		return g_ModOptions.codaiming;
-	case MENUOP_SET:
-		g_ModOptions.codaiming = data->checkbox.value;
-		break;
-	}
-
-	return 0;
-}
-
-/**
- * Aim Lock: under ADS Aiming, the crosshair held in the centre and
- * the aim stick turning the view. Off is the game's own free crosshair.
+ * Aim Lock: under ADS Mode, the crosshair held in the centre and the aim
+ * stick turning the view. Off is the game's own free crosshair. It no
+ * longer hides behind the old ADS Aiming option - that became the Aim
+ * Mode row on the Key Bindings pages, and Aim Lock applies to whichever
+ * aim the player is in.
  */
 static MenuItemHandlerResult menuhandlerModCodAimLock(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	switch (operation) {
-	case MENUOP_CHECKDISABLED:
-		return g_ModOptions.codaiming == 0;
 	case MENUOP_GET:
 		return g_ModOptions.codaimlock;
 	case MENUOP_SET:
@@ -5131,9 +5166,10 @@ static const struct menubind modMenuBinds[] = {
 	// pages' Fire Left, Fire, Fire Mode Left, D-Pad Right, D-Pad Up and Radial
 	// Menu (menubindRowName() gives them their akimbo names while the option
 	// is on), edited per player there. What is left here is what those pages
-	// do not carry: Spectator, Third Person and PD-Aim, the last parked beside
-	// ADS Aiming on Imperfect Settings.
-	{ CK_RTRIG,  LANG_N("PD-Aim\n") },
+	// do not carry: Spectator and Third Person. (PD-Aim had a row here too,
+	// parked beside the old ADS Aiming option; the two aim buttons merged
+	// into the Aim Mode row on the Key Bindings pages, and CK_RTRIG's slot
+	// stays so an old config still loads - its bind is simply inert now.)
 };
 
 /**
@@ -6640,16 +6676,18 @@ struct menudialogdef g_ExtendedDabsModMenuDialog = {
  * (port/src/arenalist.c). A saved setup's arena is the setup's own choice and
  * stays playable whatever the list says.
  *
- * The rows are one identical item per arena the list holds now, the row being
- * the item's place in the table less the label above them. The table is built
- * to that length each time the page opens and ended with MENUITEMTYPE_END:
- * the menu lays a dialog's items out in the shared row pool and walks the
- * table to its END, so a table as long as the list can ever be ran the rows
- * out and the walk off the end of it (the first cut of this page did both at
- * once, and the game closed on opening it, 2026-12-17).
+ * Each arena the list holds now gets a checkbox carrying its row in param3,
+ * and a run of rows from one game is headed by that game's name - the tabs'
+ * own grouping (arenaTabsRowGroup()), so the page says what is in it: a long
+ * list of nothing but names reads as the whole of it, and a player who ticks
+ * off what they see and stops there believes the rest is not listed (it was,
+ * below the fold, 2026-12-17). The table is built to that length each time
+ * the page opens and ended with MENUITEMTYPE_END: the menu lays a dialog's
+ * items out in the shared row pool and walks the table to its END, so a table
+ * as long as the list can ever be ran the rows out and the walk off the end
+ * of it (the first cut of this page did both at once, and the game closed on
+ * opening it, 2026-12-17).
  */
-#define ARENALIST_LABELROWS 1
-
 static struct menuitem *s_ArenaListItems = NULL;
 
 struct menudialogdef g_ArenaListMenuDialog = {
@@ -6663,20 +6701,21 @@ struct menudialogdef g_ArenaListMenuDialog = {
 
 static char *menuTextArenaListRow(struct menuitem *item)
 {
-	return mpGetArenaName((s32) (item - s_ArenaListItems) - ARENALIST_LABELROWS);
+	return mpGetArenaName((s32) item->param3);
 }
+
+// A group header's text, "name\n" made at build time: a LABEL's param3 is
+// the engine's right-hand text, resolved as text whatever it holds (menu.c's
+// size calc calls any value past 0x5a00 as a function), so a header carries
+// nothing in param3 and its name - with the trailing newline textMeasure()
+// needs for a line of height - goes in param2 as literal text
+static char s_ArenaListGroupTexts[16][48];
 
 static MenuItemHandlerResult menuhandlerArenaListRow(s32 operation, struct menuitem *item, union handlerdata *data)
 {
-	const s32 row = (s32) (item - s_ArenaListItems) - ARENALIST_LABELROWS;
+	const s32 row = (s32) item->param3;
 
 	switch (operation) {
-	case MENUOP_CHECKHIDDEN:
-		// the list's own empty rows and its Random row: those are not arenas
-		// to tick
-		return row >= mpGetNumStages()
-				|| g_MpArenas[row].stagenum == 0
-				|| g_MpArenas[row].stagenum == STAGE_MP_RANDOM;
 	case MENUOP_GET:
 		return !arenalistIsDisabled(g_MpArenas[row].stagenum);
 	case MENUOP_SET:
@@ -6686,33 +6725,51 @@ static MenuItemHandlerResult menuhandlerArenaListRow(s32 operation, struct menui
 	return 0;
 }
 
+static bool arenaListIsTickable(s32 row)
+{
+	const s32 stagenum = g_MpArenas[row].stagenum;
+
+	// the list's own empty rows and its Random row are not arenas to tick
+	return stagenum != 0 && stagenum != STAGE_MP_RANDOM;
+}
+
 static bool arenaListBuildItems(void)
 {
-	const struct menuitem row = {
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		0,
-		(uintptr_t) menuTextArenaListRow,
-		0,
-		menuhandlerArenaListRow,
-	};
-	const struct menuitem label = {
-		MENUITEMTYPE_LABEL,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
-		(uintptr_t) "Unticked arenas leave the Arena list\nand Random's picks, offline and online.\n",
-		0,
-		NULL,
-	};
 	const s32 numrows = mpGetNumStages();
 	struct menuitem *items;
+	const char *prevgroup = NULL;
+	s32 numitems = 0;
+	s32 ngroup = 0;
+	s32 at;
 	s32 i;
 
-	// the label, the rows, the separator, Back, and the END the walk looks for
-	items = malloc((numrows + ARENALIST_LABELROWS + 3) * sizeof(*items));
+	arenaTabsSync();
+
+	for (i = 0; i < numrows; i++) {
+		const char *group;
+
+		if (!arenaListIsTickable(i)) {
+			continue;
+		}
+
+		group = arenaTabsRowGroup(i);
+
+		// a header where the game changes; the names come from stable
+		// strings, so equal groups are the same pointer
+		if (!prevgroup || group != prevgroup) {
+			numitems++;
+		}
+
+		prevgroup = group;
+		numitems++;
+	}
+
+	// the intro line, the rows and their headers, the separator, Back, and
+	// the END the walk looks for
+	items = malloc((numitems + 4) * sizeof(*items));
 
 	if (!items) {
-		sysLogPrintf(LOG_ERROR, "arenalist: no room for the page's %d rows", numrows);
+		sysLogPrintf(LOG_ERROR, "arenalist: no room for the page's %d rows", numitems);
 		return false;
 	}
 
@@ -6720,13 +6777,54 @@ static bool arenaListBuildItems(void)
 	free(s_ArenaListItems);
 	s_ArenaListItems = items;
 
-	items[0] = label;
+	items[0] = (struct menuitem) {
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+		(uintptr_t) "Unticked arenas leave the Arena list\nand Random's picks, offline and online.\n",
+		0,
+		NULL,
+	};
 
-	for (i = ARENALIST_LABELROWS; i < ARENALIST_LABELROWS + numrows; i++) {
-		items[i] = row;
+	at = 1;
+	prevgroup = NULL;
+
+	for (i = 0; i < numrows; i++) {
+		const char *group;
+
+		if (!arenaListIsTickable(i)) {
+			continue;
+		}
+
+		group = arenaTabsRowGroup(i);
+
+		if (!prevgroup || group != prevgroup) {
+			snprintf(s_ArenaListGroupTexts[ngroup % 16], sizeof(s_ArenaListGroupTexts[0]), "%s\n", group);
+			items[at] = (struct menuitem) {
+				MENUITEMTYPE_LABEL,
+				0,
+				MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_LESSLEFTPADDING,
+				(uintptr_t) s_ArenaListGroupTexts[ngroup % 16],
+				0,
+				NULL,
+			};
+			at++;
+			ngroup++;
+			prevgroup = group;
+		}
+
+		items[at] = (struct menuitem) {
+			MENUITEMTYPE_CHECKBOX,
+			0,
+			0,
+			(intptr_t) menuTextArenaListRow,
+			(intptr_t) i,
+			menuhandlerArenaListRow,
+		};
+		at++;
 	}
 
-	items[ARENALIST_LABELROWS + numrows] = (struct menuitem) {
+	items[at] = (struct menuitem) {
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,
@@ -6735,7 +6833,7 @@ static bool arenaListBuildItems(void)
 		NULL,
 	};
 
-	items[ARENALIST_LABELROWS + numrows + 1] = (struct menuitem) {
+	items[at + 1] = (struct menuitem) {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_LITERAL_TEXT,
@@ -6744,7 +6842,7 @@ static bool arenaListBuildItems(void)
 		NULL,
 	};
 
-	items[ARENALIST_LABELROWS + numrows + 2] = (struct menuitem) {
+	items[at + 2] = (struct menuitem) {
 		MENUITEMTYPE_END,
 	};
 
@@ -6763,6 +6861,8 @@ static MenuItemHandlerResult menuhandlerOpenArenaList(s32 operation, struct menu
 
 	return 0;
 }
+
+
 
 
 
@@ -6800,29 +6900,9 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		MENUITEMTYPE_CHECKBOX,
 		0,
 		MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"ADS Aiming",
-		0,
-		menuhandlerModCodAiming,
-	},
-	{
-		MENUITEMTYPE_CHECKBOX,
-		0,
-		MENUITEMFLAG_LITERAL_TEXT,
 		(uintptr_t)"Aim Lock",
 		0,
 		menuhandlerModCodAimLock,
-	},
-	{
-		// PD-Aim, by contkey (modMenuBinds): the game's own manual aim
-		// button, on this page with ADS Aiming it is not. LT held with one
-		// gun up is ADS-Aim instead, and answers to the Fire Left bind on
-		// the Key Bindings pages.
-		MENUITEMTYPE_DROPDOWN,
-		0,
-		0,
-		(uintptr_t)menutextModBind,
-		CK_RTRIG,
-		menuhandlerModBind,
 	},
 	{
 		MENUITEMTYPE_CHECKBOX,

@@ -35,6 +35,10 @@ s32 arenaTabsRowShown(s32 i);
 // Whether the tab shown is a game's other than the game's own list, which
 // arenaTabsListHandler() lists in place of mpArenaMenuHandler()
 s32 arenaTabsOwnList(void);
+
+// The game arena row i belongs to, by name (the tabs' own grouping), or NULL
+// for a row outside the list. Sync first.
+const char *arenaTabsRowGroup(s32 i);
 MenuItemHandlerResult arenaTabsListHandler(s32 operation, struct menuitem *item, union handlerdata *data);
 
 #endif

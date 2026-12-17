@@ -453,6 +453,25 @@ s32 arenaTabsOwnList(void)
 }
 
 /**
+ * The game arena row i belongs to, by name: the game's own list, or the mod
+ * dir's maps as the tabs group and name them. The Arena List page (Imperfect
+ * Settings) heads each run of its rows with it, so a long list says what is
+ * in it without the tabs. Sync first: the rows are the sync's.
+ */
+const char *arenaTabsRowGroup(s32 i)
+{
+	if (i < 0 || i >= s_NumRows) {
+		return NULL;
+	}
+
+	if (s_RowDir[i] < 0) {
+		return s_LoadedName ? s_LoadedName : LANG_N("Perfect Dark");
+	}
+
+	return s_DirName[s_RowDir[i]];
+}
+
+/**
  * The shown game's tab in its list's order: a group a mod dir, the mod's own
  * folder (a conversion, an imported patch) before the All in One Mod's packs
  * of the same game, each mod's maps as registered.
