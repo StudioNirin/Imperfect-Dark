@@ -6640,14 +6640,26 @@ struct menudialogdef g_ExtendedDabsModMenuDialog = {
  * (port/src/arenalist.c). A saved setup's arena is the setup's own choice and
  * stays playable whatever the list says.
  *
- * The rows are one identical item per arena the list can hold, the row being
- * the item's place in the table less the label above them, and the ones past
- * the list now hidden as they were: the list grows and shrinks with the mods
- * loaded, and the table is built once, for the longest it can be.
+ * The rows are one identical item per arena the list holds now, the row being
+ * the item's place in the table less the label above them. The table is built
+ * to that length each time the page opens and ended with MENUITEMTYPE_END:
+ * the menu lays a dialog's items out in the shared row pool and walks the
+ * table to its END, so a table as long as the list can ever be ran the rows
+ * out and the walk off the end of it (the first cut of this page did both at
+ * once, and the game closed on opening it, 2026-12-17).
  */
 #define ARENALIST_LABELROWS 1
 
-static struct menuitem s_ArenaListItems[ARRAYCOUNT(g_MpArenas) + ARENALIST_LABELROWS + 2];
+static struct menuitem *s_ArenaListItems = NULL;
+
+struct menudialogdef g_ArenaListMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) "Arena List",
+	NULL, // the table arenaListBuildItems() makes, each time the page opens
+	NULL,
+	MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
 
 static char *menuTextArenaListRow(struct menuitem *item)
 {
@@ -6660,8 +6672,8 @@ static MenuItemHandlerResult menuhandlerArenaListRow(s32 operation, struct menui
 
 	switch (operation) {
 	case MENUOP_CHECKHIDDEN:
-		// past the list's end, and the list's own empty rows and its Random
-		// row: those are not arenas to tick
+		// the list's own empty rows and its Random row: those are not arenas
+		// to tick
 		return row >= mpGetNumStages()
 				|| g_MpArenas[row].stagenum == 0
 				|| g_MpArenas[row].stagenum == STAGE_MP_RANDOM;
@@ -6674,7 +6686,7 @@ static MenuItemHandlerResult menuhandlerArenaListRow(s32 operation, struct menui
 	return 0;
 }
 
-static void arenaListBuildItems(void)
+static bool arenaListBuildItems(void)
 {
 	const struct menuitem row = {
 		MENUITEMTYPE_CHECKBOX,
@@ -6692,15 +6704,29 @@ static void arenaListBuildItems(void)
 		0,
 		NULL,
 	};
+	const s32 numrows = mpGetNumStages();
+	struct menuitem *items;
 	s32 i;
 
-	s_ArenaListItems[0] = label;
+	// the label, the rows, the separator, Back, and the END the walk looks for
+	items = malloc((numrows + ARENALIST_LABELROWS + 3) * sizeof(*items));
 
-	for (i = ARENALIST_LABELROWS; i < (s32) ARRAYCOUNT(s_ArenaListItems) - 2; i++) {
-		s_ArenaListItems[i] = row;
+	if (!items) {
+		sysLogPrintf(LOG_ERROR, "arenalist: no room for the page's %d rows", numrows);
+		return false;
 	}
 
-	s_ArenaListItems[i] = (struct menuitem) {
+	// the table from the page's last opening, once the page is shut
+	free(s_ArenaListItems);
+	s_ArenaListItems = items;
+
+	items[0] = label;
+
+	for (i = ARENALIST_LABELROWS; i < ARENALIST_LABELROWS + numrows; i++) {
+		items[i] = row;
+	}
+
+	items[ARENALIST_LABELROWS + numrows] = (struct menuitem) {
 		MENUITEMTYPE_SEPARATOR,
 		0,
 		0,
@@ -6709,7 +6735,7 @@ static void arenaListBuildItems(void)
 		NULL,
 	};
 
-	s_ArenaListItems[i + 1] = (struct menuitem) {
+	items[ARENALIST_LABELROWS + numrows + 1] = (struct menuitem) {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_LITERAL_TEXT,
@@ -6717,29 +6743,28 @@ static void arenaListBuildItems(void)
 		0,
 		NULL,
 	};
-}
 
-// The row that opens the page, declared here because the page sits above it
-extern struct menudialogdef g_ArenaListMenuDialog;
+	items[ARENALIST_LABELROWS + numrows + 2] = (struct menuitem) {
+		MENUITEMTYPE_END,
+	};
+
+	g_ArenaListMenuDialog.items = items;
+
+	return true;
+}
 
 static MenuItemHandlerResult menuhandlerOpenArenaList(s32 operation, struct menuitem *item, union handlerdata *data)
 {
 	if (operation == MENUOP_SET) {
-		arenaListBuildItems();
-		menuPushDialog(&g_ArenaListMenuDialog);
+		if (arenaListBuildItems()) {
+			menuPushDialog(&g_ArenaListMenuDialog);
+		}
 	}
 
 	return 0;
 }
 
-struct menudialogdef g_ArenaListMenuDialog = {
-	MENUDIALOGTYPE_DEFAULT,
-	(uintptr_t) "Arena List",
-	s_ArenaListItems,
-	NULL,
-	MENUDIALOGFLAG_LITERAL_TEXT,
-	NULL,
-};
+
 
 /**
  * Imperfect Settings: the settings this fork replaces rather than adds, on one
