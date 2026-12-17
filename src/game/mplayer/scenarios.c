@@ -68,30 +68,140 @@ s32 g_LmsStartingLives = 3;
 s32 g_AttritionStartingLives = 15;
 
 /**
- * The Gun Game ladder: the weapon each seat is on, bottom to top. ONE place to
- * edit the weapon order. Every row is a WEAPON_* id from enum weaponnum in
- * constants.h (not an MPWEAPON_* row index - this mode hands guns directly,
- * not through the floor tables). The final row must be the unarmed punch: a
- * kill with it wins the match.
+ * The built-in Gun Game ladder: the weapon each seat is on, bottom to top.
+ * ONE place the shipped weapon order is edited - the in-game editor (gungame.inc)
+ * customises the live copy below, and "Reset to Default" puts this back. Every
+ * row is a WEAPON_* id from enum weaponnum in constants.h (not an MPWEAPON_*
+ * row index - this mode hands guns directly, not through the floor tables).
+ * The final row must be the unarmed punch: a kill with it wins the match.
+ *
+ * The list is written once as X() rows so the built-in table and the live
+ * copy's declaration-time initialiser cannot drift apart.
  */
-static const u8 g_GunGameLadder[] = {
-	WEAPON_FALCON2,        // 1  pistol
-	WEAPON_PLASMAPISTOL,   // 2  plasma pistol
-	WEAPON_MAGSEC4,        // 3  smg
-	WEAPON_HUNTINGRIFLE,   // 4  hunting rifle
-	WEAPON_BOWCASTER,      // 5  bowcaster
-	WEAPON_DBSHOTGUN,      // 6  DB Shotgun
-	WEAPON_DMR392,         // 7  DMR
-	WEAPON_DEVASTATOR,     // 8  devastator
-	WEAPON_BATTLERIFLE,    // 9  battle rifle
-	WEAPON_AM99,           // 10  AM-99
-	WEAPON_RAILLASER,      // 11  Moonrailer
-	WEAPON_SHOCKRIFLE,     // 12  Shock Rifle
-	WEAPON_SHOTGUN,        // 13  shotgun
-	WEAPON_PLASMAPISTOL,   // 14  plasma pistol again
-	WEAPON_UNARMED,        // 15 final: fists
+#define GUNGAME_DEFAULT_RUNGS \
+	X(WEAPON_FALCON2) \
+	X(WEAPON_PLASMAPISTOL) \
+	X(WEAPON_MAGSEC4) \
+	X(WEAPON_CMP150) \
+	X(WEAPON_MAULER) \
+	X(WEAPON_HUNTINGRIFLE) \
+	X(WEAPON_DBSHOTGUN) \
+	X(WEAPON_CALLISTO) \
+	X(WEAPON_K7AVENGER) \
+	X(WEAPON_BATTLERIFLE) \
+	X(WEAPON_DMR392) \
+	X(WEAPON_AM99) \
+	X(WEAPON_BOWCASTER) \
+	X(WEAPON_DEVASTATOR) \
+	X(WEAPON_ROCKETLAUNCHER) \
+	X(WEAPON_SLAYER) \
+	X(WEAPON_KAR98) \
+	X(WEAPON_RAILLASER) \
+	X(WEAPON_SHOCKRIFLE) \
+	X(WEAPON_FARSIGHT) \
+	X(WEAPON_SNIPERRIFLE) \
+	X(WEAPON_SUPERDRAGON) \
+	X(WEAPON_AR34) \
+	X(WEAPON_REAPER) \
+	X(WEAPON_SHOTGUN) \
+	X(WEAPON_LASER) \
+	X(WEAPON_CYCLONE) \
+	X(WEAPON_PHOENIX) \
+	X(WEAPON_DY357LX) \
+	X(WEAPON_FALCON2_SCOPE) \
+	X(WEAPON_DY357MAGNUM) \
+	X(WEAPON_UNARMED)
+
+static const u8 s_GunGameDefaultLadder[GUNGAME_MAX_RUNGS] = {
+#define X(w) w,
+	GUNGAME_DEFAULT_RUNGS
+#undef X
 };
-const s32 g_GunGameLadderLength = ARRAYCOUNT(g_GunGameLadder);
+
+/**
+ * The live ladder the mode runs on: the built-in one until the editor, a
+ * setup's saved tail (MPSETUP_VERSION_GUNGAMELADDER) or a host's RULES
+ * replaces it. The final rung is always the unarmed punch; gungameInit and
+ * gungameLadderNormalize() keep that and the bounds true.
+ */
+u8 g_GunGameLadder[GUNGAME_MAX_RUNGS] = {
+#define X(w) w,
+	GUNGAME_DEFAULT_RUNGS
+#undef X
+};
+s32 g_GunGameLadderLength = GUNGAME_MAX_RUNGS;
+
+void gungameLadderLoadDefault(void)
+{
+	memcpy(g_GunGameLadder, s_GunGameDefaultLadder, sizeof(s_GunGameDefaultLadder));
+	g_GunGameLadderLength = GUNGAME_MAX_RUNGS;
+}
+
+/**
+ * Whether a rung may hold this weapon: a real gun, not the table's Nothing /
+ * Shield / Disabled placeholders (the same test mpCanSpawnWithWeapon() applies
+ * to the weapon slots' dropdown, minus the unlock half - every row is
+ * selectable now).
+ */
+static bool gungameRungIsPlaceable(s32 weaponnum)
+{
+	return weaponnum > WEAPON_NONE && weaponnum < NUM_WEAPONS
+			&& weaponHost(weaponnum) != WEAPON_MPSHIELD
+			&& weaponHost(weaponnum) != WEAPON_DISABLED;
+}
+
+/**
+ * Make the live ladder legal after an editor change, a setup's saved tail or a
+ * host's RULES: length inside the bounds, an unplaceable rung replaced by the
+ * built-in one's (so a saved ladder from a build without a gun still plays),
+ * and the punch holding the end.
+ */
+void gungameLadderNormalize(void)
+{
+	s32 i;
+
+	if (g_GunGameLadderLength < 2) {
+		g_GunGameLadderLength = 2;
+	}
+
+	if (g_GunGameLadderLength > GUNGAME_MAX_RUNGS) {
+		g_GunGameLadderLength = GUNGAME_MAX_RUNGS;
+	}
+
+	for (i = 0; i < g_GunGameLadderLength - 1; i++) {
+		if (!gungameRungIsPlaceable(g_GunGameLadder[i])) {
+			g_GunGameLadder[i] = gungameRungIsPlaceable(s_GunGameDefaultLadder[i])
+					? s_GunGameDefaultLadder[i] : WEAPON_FALCON2;
+		}
+	}
+
+	g_GunGameLadder[g_GunGameLadderLength - 1] = WEAPON_UNARMED;
+}
+
+/**
+ * The editor's Length row: stretch and the new gun rungs copy the last gun
+ * rung (so going 15 to 20 stays sane rather than emptying out), shrink and
+ * the rungs above just go; the punch holds the end either way.
+ */
+void gungameLadderSetLength(s32 newlen)
+{
+	s32 i;
+
+	if (newlen < 2) {
+		newlen = 2;
+	}
+
+	if (newlen > GUNGAME_MAX_RUNGS) {
+		newlen = GUNGAME_MAX_RUNGS;
+	}
+
+	for (i = g_GunGameLadderLength - 1; i < newlen - 1; i++) {
+		g_GunGameLadder[i] = g_GunGameLadder[g_GunGameLadderLength - 2];
+	}
+
+	g_GunGameLadderLength = newlen;
+	g_GunGameLadder[newlen - 1] = WEAPON_UNARMED;
+}
 
 /**
  * A fixed-loadout scenario dictates the guns: it clears the weapon slots (and

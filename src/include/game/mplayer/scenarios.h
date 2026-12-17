@@ -110,7 +110,15 @@ extern bool g_VipNetBlockSeen;
 #endif
 
 // Gun Game: the ladder every seat climbs, per-seat progress and the win.
-// Defined in scenarios/gungame.inc (included into scenarios.c).
+// The ladder itself lives in scenarios.c (the built-in default beside the
+// live copy the editor, a setup's tail and a host's RULES all replace);
+// the mode's hooks are defined in scenarios/gungame.inc (included into
+// scenarios.c).
+extern u8 g_GunGameLadder[GUNGAME_MAX_RUNGS];
+extern s32 g_GunGameLadderLength;
+void gungameLadderLoadDefault(void);
+void gungameLadderNormalize(void);
+void gungameLadderSetLength(s32 newlen);
 s32 gungameWeaponAt(s32 level);
 s32 gungameSeatLevel(s32 playernum);
 void gungameEquipLevel(s32 playernum, s32 level);

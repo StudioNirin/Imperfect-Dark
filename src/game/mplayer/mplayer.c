@@ -7439,6 +7439,28 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 		mpClearWeaponSlotGroups();
 	}
 
+	// The Gun Game ladder's tail, read in the order mpsetupfileSaveWad writes
+	// it and under the same condition. The rungs are read at the format's full
+	// width whatever the length says, so the stream cannot drift; a length the
+	// bounds do not hold is the built-in one's. A Gun Game block from before
+	// the tail carries no ladder and reads the built-in one - which is also
+	// what keeps a re-encode from carrying one block's ladder into the next.
+	if (g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+		if (version >= MPSETUP_VERSION_GUNGAMELADDER) {
+			s32 len = savebufferReadBits(buffer, 6);
+			s32 i;
+
+			for (i = 0; i < GUNGAME_MAX_RUNGS; i++) {
+				g_GunGameLadder[i] = savebufferReadBits(buffer, 8);
+			}
+
+			g_GunGameLadderLength = len;
+			gungameLadderNormalize();
+		} else {
+			gungameLadderLoadDefault();
+		}
+	}
+
 	challengeForceUnlockBotFeatures();
 }
 
@@ -7591,6 +7613,18 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 
 			entry = mpWeaponFiltersGet(mpGetWeaponSlotGroup(i));
 			savebufferWriteString_ext(buffer, entry != NULL ? (char *) entry->name : "", MPSETUP_MAXNAME + 1);
+		}
+	}
+
+	// The Gun Game ladder's tail, and only a Gun Game setup's at this version
+	// and on: a length and one byte a rung, the rungs past the length written
+	// as zero so the block is the same width whatever the ladder's length.
+	// Older files carry no tail and read the built-in ladder.
+	if (version >= MPSETUP_VERSION_GUNGAMELADDER && g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
+		savebufferOr(buffer, g_GunGameLadderLength, 6);
+
+		for (i = 0; i < GUNGAME_MAX_RUNGS; i++) {
+			savebufferOr(buffer, i < g_GunGameLadderLength ? g_GunGameLadder[i] : 0, 8);
 		}
 	}
 

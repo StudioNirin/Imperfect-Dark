@@ -2,7 +2,7 @@
 # gungame.sh - the Gun Game mode: its ladder, its progression hook, its win
 # rule and its netstate.
 #
-# The ladder itself is a const table in scenarios.c (the one place the weapon
+# The built-in ladder is a table in scenarios.c (the one place the weapon
 # order lives); this gate pins its shape, the mode's registration, the kill
 # hook and the match-over rule, and runs a headless match with simulants to
 # prove the hand-out and the advance.
@@ -32,20 +32,33 @@ pass 'scenario plumbing'
 
 # --- the ladder --------------------------------------------------------------
 INC=$SRC/game/mplayer/scenarios/gungame.inc
-grep -q 'const u8 g_GunGameLadder\[\]' "$SRC/game/mplayer/scenarios.c" || fail 'ladder not in scenarios.c'
-# The ladder must END on the unarmed punch, and every row must be a WEAPON_
+grep -qF '#define GUNGAME_MAX_RUNGS           32' "$SRC/include/constants.h" || fail 'GUNGAME_MAX_RUNGS not 32'
+grep -qF 'MPSETUP_VERSION_GUNGAMELADDER 19' "$SRC/include/constants.h" || fail 'the setup format did not grow for the ladder tail'
+grep -q 'GUNGAME_DEFAULT_RUNGS' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder is not in scenarios.c'
+# The built-in ladder must END on the unarmed punch, start on the Falcon 2,
+# hold GUNGAME_MAX_RUNGS unique rows, and the live copy must be initialised
+# from the same list so the two cannot drift.
 python3 - "$SRC/game/mplayer/scenarios.c" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
-m = re.search(r"const u8 g_GunGameLadder\[\] = \{(.*?)\};", src, re.S)
-assert m, "ladder not found"
-body = m.group(1)
-rows = re.findall(r"WEAPON_[A-Z0-9_]+", body)
-assert len(rows) >= 2, "ladder has no rungs"
+start = src.index("#define GUNGAME_DEFAULT_RUNGS")
+end = src.index("static const u8 s_GunGameDefaultLadder")
+rows = re.findall(r"X\((WEAPON_[A-Z0-9_]+)\)", src[start:end])
+assert len(rows) == 32, f"the built-in ladder has {len(rows)} rungs, not 32"
 assert rows[-1] == "WEAPON_UNARMED", f"last rung is {rows[-1]}, not the unarmed punch"
 assert rows[0] == "WEAPON_FALCON2", f"first rung is {rows[0]}, not the Falcon 2"
+assert len(set(rows)) == 32, "the built-in ladder repeats a weapon"
+assert "u8 g_GunGameLadder[GUNGAME_MAX_RUNGS] = {" in src, "the live ladder is not declaration-initialised"
+assert src.count("GUNGAME_DEFAULT_RUNGS") >= 3, "the live copy does not come from the same list"
 PY
-grep -q 'static const u8 g_GunGameLadder' "$SRC/game/mplayer/scenarios.c" || fail 'ladder must be file-local'
+grep -q 'static const u8 s_GunGameDefaultLadder' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder must be file-local'
+grep -q 'void gungameLadderNormalize' "$SRC/game/mplayer/scenarios.c" || fail 'the ladder has no bounds keeper'
+# The editor: the options page's row, the dialog, and the setup tail's two halves
+grep -q 'menuhandlerMpGunGameLadderEdit' "$INC" || fail 'the options page does not open the ladder editor'
+grep -q 'g_GunGameLadderMenuDialog' "$INC" || fail 'the ladder editor dialog is missing'
+grep -q 'mpMenuTextGunGameRungLabel' "$INC" || fail 'the rung rows have no labels'
+grep -q 'MPSETUP_VERSION_GUNGAMELADDER && g_MpSetup.scenario == MPSCENARIO_GUNGAME' "$SRC/game/mplayer/mplayer.c" \
+	|| fail 'the setup block does not carry the ladder tail'
 pass 'ladder'
 
 # --- hand-out and progression -----------------------------------------------
@@ -96,14 +109,15 @@ run_mode() {
 	grep -q "exit-frame 1800 reached" "$OUT/s$1/log" || fail "scenario $1 did not finish"
 }
 
-# the test's verdict: at least 26 checks ran
+# the test's verdict: at least 70 checks ran (the 32-rung built-in ladder
+# alone accounts for 66, the editor checks for 7)
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-gungame --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
 grep -q "gungame test: all" "$OUT/test-log" || fail "self-test never reported"
 COUNT=$(grep -oE "gungame test: all [0-9]+ checks" "$OUT/test-log" | grep -oE "[0-9]+")
-if [ "${COUNT:-0}" -lt 26 ]; then
-	echo "gungame: $COUNT checks ran, expected at least 26"
+if [ "${COUNT:-0}" -lt 70 ]; then
+	echo "gungame: $COUNT checks ran, expected at least 70"
 	exit 1
 fi
 pass 'self-test'

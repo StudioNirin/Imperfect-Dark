@@ -22,6 +22,8 @@
 #include "game/bot.h"
 #include "game/botinv.h"
 #include "game/botact.h"
+#include "game/mplayer/mplayer.h"
+#include "game/savebuffer.h"
 #include "game/game_0b0fd0.h"
 #include "game/inv.h"
 #include "game/hudmsg.h"
@@ -448,9 +450,31 @@ Gfx *gungameRenderHud(Gfx *gdl)
 	return gdl;
 }
 
+// The option space, built once when the page opens: the placeable rows in
+// table order, as row indices into g_MpWeapons.
+static s32 gungameLadderOptionRows[GUNGAME_MAX_RUNGS];
+static s32 gungameLadderOptionCount;
+static bool gungameLadderOptionsBuilt;
+
+static void gungameLadderBuildOptions(void)
+{
+	s32 i;
+	s32 n = 0;
+
+	for (i = 0; i < (s32) ARRAYCOUNT(g_MpWeapons); i++) {
+		if (gungameRungIsPlaceable(g_MpWeapons[i].weaponnum)) {
+			gungameLadderOptionRows[n++] = i;
+		}
+	}
+
+	gungameLadderOptionCount = n;
+	gungameLadderOptionsBuilt = true;
+}
+
 /**
- * The ladder's own checks. The ladder is a const table, so nothing is
- * restored; the checks are the feature's whole reach.
+ * The ladder's own checks, built-in table and editor alike. The editor checks
+ * move the live ladder and put it back as they found it: the self-test runs
+ * before the mode does, and the checks are the feature's whole reach.
  */
 void gungameSelfTest(void)
 {
@@ -484,6 +508,101 @@ void gungameSelfTest(void)
 			"past-the-end level clamps to the last rung");
 	GUNGAME_CHECK(gungameSeatLevel(0) >= 0, "seat level 0 reads as a number");
 
+	// The editor's bounds and the Length row's stretch: the rungs added copy
+	// the last gun rung, and the punch holds the end either way. The ladder
+	// is put back as it was found - the self-test runs before the mode does.
+	{
+		u8 keep[GUNGAME_MAX_RUNGS];
+		s32 keeplen = g_GunGameLadderLength;
+		s32 i;
+		bool roundtrip;
+
+		memcpy(keep, g_GunGameLadder, sizeof(keep));
+
+		gungameLadderSetLength(10);
+		gungameLadderSetLength(20);
+		GUNGAME_CHECK(g_GunGameLadderLength == 20, "stretching to 20 sets the length");
+		GUNGAME_CHECK(g_GunGameLadder[19] == WEAPON_UNARMED, "the stretched ladder ends on the punch");
+		GUNGAME_CHECK(g_GunGameLadder[15] == g_GunGameLadder[14]
+				&& g_GunGameLadder[14] == g_GunGameLadder[8] && g_GunGameLadder[8] != WEAPON_UNARMED,
+				"the stretched rungs copy the last gun rung");
+
+		gungameLadderSetLength(2);
+		GUNGAME_CHECK(g_GunGameLadderLength == 2 && g_GunGameLadder[1] == WEAPON_UNARMED,
+				"shrinking to two leaves the punch last");
+
+		gungameLadderSetLength(999);
+		GUNGAME_CHECK(g_GunGameLadderLength == GUNGAME_MAX_RUNGS, "a length past the most clamps");
+
+		// The option space maps onto placeable rows only.
+		gungameLadderBuildOptions();
+		roundtrip = gungameLadderOptionCount > 0;
+
+		for (i = 0; i < gungameLadderOptionCount && roundtrip; i++) {
+			roundtrip = gungameRungIsPlaceable(g_MpWeapons[gungameLadderOptionRows[i]].weaponnum);
+		}
+
+		GUNGAME_CHECK(roundtrip, "every offered option is a placeable row");
+
+		gungameLadderLoadDefault();
+		GUNGAME_CHECK(g_GunGameLadderLength == GUNGAME_MAX_RUNGS
+				&& g_GunGameLadder[GUNGAME_MAX_RUNGS - 1] == WEAPON_UNARMED,
+				"the reset puts the built-in ladder back");
+
+		memcpy(g_GunGameLadder, keep, sizeof(keep));
+		g_GunGameLadderLength = keeplen;
+	}
+
+	// The setup block's tail: a Gun Game setup saved at the tail's version
+	// carries its ladder back, and one from before the tail reads the built-in
+	// one - the round trip mpsetupfileSaveWad()/mpsetupfileLoadWad() make of
+	// every saved setup, in memory. The written block is copied to a readback
+	// (the way the file layer does it) and the live ladder is scrambled between
+	// the two halves, so a load that decoded nothing cannot pass by leaving the
+	// saved state standing.
+	{
+		struct savebuffer buffer;
+		struct savebuffer readback;
+		u8 keep[GUNGAME_MAX_RUNGS];
+		s32 keeplen = g_GunGameLadderLength;
+		s32 scenkeep = g_MpSetup.scenario;
+
+		memcpy(keep, g_GunGameLadder, sizeof(keep));
+
+		g_MpSetup.scenario = MPSCENARIO_GUNGAME;
+		gungameLadderSetLength(12);
+		g_GunGameLadder[3] = WEAPON_MAULER;
+
+		savebufferClear(&buffer);
+		mpsetupfileSaveWad(&buffer, MPSETUP_VERSION_LATEST);
+		memcpy(readback.bytes, buffer.bytes, MPSETUP_BLOCKSIZE);
+		readback.bitpos = 0;
+
+		gungameLadderSetLength(7);
+		mpsetupfileLoadWad(&readback, MPSETUP_VERSION_LATEST);
+
+		GUNGAME_CHECK(g_GunGameLadderLength == 12 && g_GunGameLadder[3] == WEAPON_MAULER,
+				"a saved Gun Game setup carries its ladder back");
+
+		g_MpSetup.scenario = MPSCENARIO_GUNGAME;
+		gungameLadderSetLength(5);
+		savebufferClear(&buffer);
+		mpsetupfileSaveWad(&buffer, MPSETUP_VERSION_NOGEARMOUR);
+		memcpy(readback.bytes, buffer.bytes, MPSETUP_BLOCKSIZE);
+		readback.bitpos = 0;
+
+		gungameLadderSetLength(7);
+		mpsetupfileLoadWad(&readback, MPSETUP_VERSION_NOGEARMOUR);
+
+		GUNGAME_CHECK(g_GunGameLadderLength == GUNGAME_MAX_RUNGS
+				&& g_GunGameLadder[16] == WEAPON_KAR98,
+				"a setup from before the tail reads the built-in ladder");
+
+		g_MpSetup.scenario = scenkeep;
+		memcpy(g_GunGameLadder, keep, sizeof(keep));
+		g_GunGameLadderLength = keeplen;
+	}
+
 #undef GUNGAME_CHECK
 
 	if (failed == 0) {
@@ -493,7 +612,465 @@ void gungameSelfTest(void)
 	}
 }
 
+/**
+ * The ladder editor: one dropdown row per rung, the shape of the six weapon
+ * slots on the Weapons page (a row whose param3 is the rung), plus a Length
+ * row, Reset and Back. The rows past the ladder's length hide; the final
+ * rung - the punch - is greyed, fixed and not chosen. Reached from the Gun
+ * Game Options page, which the online room opens as well (netlobbymenu.c),
+ * so the host edits the ladder joiners play by.
+ *
+ * The dropdown's option space is the g_MpWeapons rows a rung may hold -
+ * gungameRungIsPlaceable()'s test, the same one the ladder's own bounds use -
+ * so what the picker offers and what a rung keeps cannot drift.
+ */
+
+static char *gungameLadderOptionLabel(s32 option)
+{
+	s32 row;
+
+	if (!gungameLadderOptionsBuilt) {
+		gungameLadderBuildOptions();
+	}
+
+	if (option < 0 || option >= gungameLadderOptionCount) {
+		return "";
+	}
+
+	row = gungameLadderOptionRows[option];
+
+	return bgunGetName(g_MpWeapons[row].weaponnum);
+}
+
+/**
+ * The row's own label, "N:" - the same built-per-row shape the simulant page
+ * uses past the ROM's eight (mpMenuTextSimulantSlotLabel, setup.c). The
+ * closed row shows the gun the option text gives, so the rung needs nothing
+ * of its own to carry the name.
+ */
+char *mpMenuTextGunGameRungLabel(struct menuitem *item)
+{
+	static char labels[GUNGAME_MAX_RUNGS][8];
+	s32 index = item->param3;
+
+	if (index < 0 || index >= GUNGAME_MAX_RUNGS) {
+		return "";
+	}
+
+	if (labels[index][0] == '\0') {
+		// The trailing newline is required: textMeasure() only adds a line
+		// of height when it sees one.
+		snprintf(labels[index], sizeof(labels[index]), "%d:\n", index + 1);
+	}
+
+	return labels[index];
+}
+
+// The page below, declared here because the row that opens it sits above it
+extern struct menudialogdef g_GunGameLadderMenuDialog;
+
+static MenuItemHandlerResult menuhandlerMpGunGameLadderEdit(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		gungameLadderBuildOptions();
+		menuPushDialog(&g_GunGameLadderMenuDialog);
+	}
+
+	return 0;
+}
+
+MenuItemHandlerResult menuhandlerMpGunGameRung(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	s32 rung = item->param3;
+
+	switch (operation) {
+	case MENUOP_CHECKHIDDEN:
+		return rung >= g_GunGameLadderLength;
+	case MENUOP_CHECKDISABLED:
+		// The final rung is the punch, fixed; the row says so and takes no pick.
+		return rung == g_GunGameLadderLength - 1;
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = gungameLadderOptionCount;
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		return (uintptr_t) gungameLadderOptionLabel(data->dropdown.value);
+	case MENUOP_SET:
+		if (rung < g_GunGameLadderLength - 1
+				&& data->dropdown.value >= 0 && data->dropdown.value < gungameLadderOptionCount) {
+			g_GunGameLadder[rung] = g_MpWeapons[gungameLadderOptionRows[data->dropdown.value]].weaponnum;
+		}
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		{
+			s32 i;
+			s32 current = g_GunGameLadder[rung];
+
+			data->dropdown.value = 0;
+
+			for (i = 0; i < gungameLadderOptionCount; i++) {
+				if (g_MpWeapons[gungameLadderOptionRows[i]].weaponnum == current) {
+					data->dropdown.value = i;
+					break;
+				}
+			}
+		}
+		break;
+	}
+
+	return 0;
+}
+
+MenuItemHandlerResult menuhandlerMpGunGameLadderLength(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	static char text[8];
+	s32 value = data->dropdown.value;
+
+	if (value < 0) {
+		value = 0;
+	}
+
+	if (value > GUNGAME_MAX_RUNGS - 2) {
+		value = GUNGAME_MAX_RUNGS - 2;
+	}
+
+	switch (operation) {
+	case MENUOP_GETOPTIONCOUNT:
+		// Rungs 2 through GUNGAME_MAX_RUNGS; the punch is one of them.
+		data->dropdown.value = GUNGAME_MAX_RUNGS - 1;
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		snprintf(text, sizeof(text), "%d\n", value + 2);
+		return (uintptr_t) text;
+	case MENUOP_SET:
+		gungameLadderSetLength(value + 2);
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = g_GunGameLadderLength - 2;
+		break;
+	}
+
+	return 0;
+}
+
+static MenuItemHandlerResult menuhandlerMpGunGameLadderReset(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_SET) {
+		gungameLadderLoadDefault();
+	}
+
+	return 0;
+}
+
+struct menuitem g_GunGameLadderMenuItems[] = {
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Length:\n",
+		0,
+		menuhandlerMpGunGameLadderLength,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		0,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		1,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		2,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		3,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		4,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		5,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		6,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		7,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		8,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		9,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		10,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		11,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		12,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		13,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		14,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		15,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		16,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		17,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		18,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		19,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		20,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		21,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		22,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		23,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		24,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		25,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		26,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		27,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		28,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		29,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		30,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t)&mpMenuTextGunGameRungLabel,
+		31,
+		menuhandlerMpGunGameRung,
+	},
+	{
+		MENUITEMTYPE_SEPARATOR,
+		0,
+		0,
+		0,
+		0,
+		NULL,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Reset to Default\n",
+		0,
+		menuhandlerMpGunGameLadderReset,
+	},
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_SELECTABLE_CLOSESDIALOG | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Back\n",
+		0,
+		NULL,
+	},
+	{ MENUITEMTYPE_END },
+};
+
+struct menudialogdef g_GunGameLadderMenuDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) "Gun Game Ladder\n",
+	g_GunGameLadderMenuItems,
+	NULL,
+	MENUDIALOGFLAG_MPLOCKABLE | MENUDIALOGFLAG_LITERAL_TEXT,
+	NULL,
+};
+
 struct menuitem g_GunGameOptionsMenuItems[] = {
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LOCKABLEMINOR | MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"Weapon Ladder...\n",
+		0,
+		menuhandlerMpGunGameLadderEdit,
+	},
 	{
 		MENUITEMTYPE_CHECKBOX,
 		0,

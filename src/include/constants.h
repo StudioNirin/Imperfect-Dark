@@ -3498,6 +3498,12 @@ s32 langpackIsCjk(void);
 // wide.
 #define NUM_MPSCENARIOS             15
 
+// The most rungs a custom Gun Game ladder may hold, the punch included. The
+// setup block carries it from MPSETUP_VERSION_GUNGAMELADDER on (six bits of
+// length and one byte a rung); widening past what those spare bits hold is a
+// block-size change, not a constant change.
+#define GUNGAME_MAX_RUNGS           32
+
 #define MPSETUPMENU_ADVSETUP 1
 #define MPSETUPMENU_GENERAL  2
 #define MPSETUPMENU_QUICKGO  3
@@ -5707,8 +5713,12 @@ enum weaponnum {
 // draws from. There was not room for that in what version 4 wrote - the block is not
 // as generous as its 96-byte base looks - so the size grew with the format, and
 // --test-randomgroups prints how much of it a version 5 setup actually uses
-// (mpsetupfileSaveWad, mplayer.c).
-#define MPSETUP_BLOCKSIZE (MPSETUP_BLOCKSIZE_V3 + NUM_MPWEAPONSLOTS * (MPSETUP_MAXNAME + 1))
+// (mpsetupfileSaveWad, mplayer.c). Version 19 adds the Gun Game ladder's own
+// tail - a length and one byte a rung - written only by a Gun Game setup, so
+// the block carries room for the widest ladder it can hold whether or not a
+// given setup uses it.
+#define MPSETUP_BLOCKSIZE (MPSETUP_BLOCKSIZE_V3 + NUM_MPWEAPONSLOTS * (MPSETUP_MAXNAME + 1) \
+		+ (GUNGAME_MAX_RUNGS + 1))
 
 // Base file format: MAX_BOTS_CONFIG simulants, readable by unmodified builds.
 #define MPSETUP_VERSION_BASE 1
@@ -5821,8 +5831,15 @@ enum weaponnum {
 // mpsetupfileLoadWad clears it rather than read it as the new option.
 #define MPSETUP_VERSION_NOGEARMOUR 18
 
+// File format that stores a Gun Game setup's ladder tail: a length (six bits)
+// and one byte a rung (GUNGAME_MAX_RUNGS of them), written after everything
+// version 18 wrote and only by a Gun Game setup, so every other setup is byte
+// for byte what version 18 wrote. The block grew with the format to carry the
+// widest ladder (MPSETUP_BLOCKSIZE).
+#define MPSETUP_VERSION_GUNGAMELADDER 19
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_NOGEARMOUR
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_GUNGAMELADDER
 
 #endif
 
