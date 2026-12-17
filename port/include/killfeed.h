@@ -32,8 +32,9 @@ s32 killfeedIsOn(void);
 
 // chrDamage(), past its early returns: the weapon of the latest hit on chr
 // (gset NULL for an explosion's, then the explosion's own weapon), resolved
-// against what the attacker aprop holds (a rocket is its launcher's)
-void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop, s32 explosion);
+// against what the attacker aprop holds (a rocket is its launcher's), and
+// whether that hit was to the head (the kill feed's skull)
+void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop, s32 explosion, s32 headshot);
 
 // explosionCreate(): what explosion `index` was made by (a projectile's or a
 // mine's weapon), and around explosionsTick()'s chrDamageByExplosion() the
@@ -49,9 +50,12 @@ void killfeedSetSentry(s32 on);
 // (netEvRecordDeath): KILLFEED_WEAPON_* or a weapon number
 u8 killfeedDeathWeapon(s32 aplayernum, s32 vplayernum);
 
-// A client applying the host's DEATH: the weapon it carried, for the
-// mpstatsRecordDeath() that follows (one use; -1 clears it after)
-void killfeedSetWireWeapon(s32 weapon);
+// Whether the victim's latest hit was to the head, for the wire beside it
+s32 killfeedDeathHeadshot(s32 aplayernum, s32 vplayernum);
+
+// A client applying the host's DEATH: the weapon and headshot it carried, for
+// the mpstatsRecordDeath() that follows (one use; -1 clears it after)
+void killfeedSetWireWeapon(s32 weapon, s32 headshot);
 
 // mpstatsRecordDeath(), once the death counts on this machine
 void killfeedRecord(s32 aplayernum, s32 vplayernum);

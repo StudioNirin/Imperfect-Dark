@@ -318,7 +318,10 @@
 // 55 (the Aim Mode row): SLOTCFG's per-seat settings carry aimmode, the
 //    Aim Mode the Fire Left bind answers to (PD Default or ADS Mode),
 //    after mouseaimmode. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 55
+// 56 (the kill feed's skull): DEATH ends in a headshot byte after the weapon,
+//    so a client's feed marks a headshot kill as the host's does. Same refusal
+//    for older peers.
+#define NET_PROTOCOL_VERSION 56
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2

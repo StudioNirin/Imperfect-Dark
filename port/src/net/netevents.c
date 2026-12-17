@@ -953,7 +953,8 @@ s32 netEvRecordDeath(s32 aplayernum, s32 vplayernum)
 		}
 
 		if (s_Log) {
-			snprintf(s_Detail, sizeof(s_Detail), "attacker %d victim %d weapon %d", a, v, killfeedDeathWeapon(aplayernum, vplayernum));
+			snprintf(s_Detail, sizeof(s_Detail), "attacker %d victim %d weapon %d headshot %d", a, v,
+					killfeedDeathWeapon(aplayernum, vplayernum), killfeedDeathHeadshot(aplayernum, vplayernum));
 		}
 
 		netEvBegin(&b, NETEV_DEATH);
@@ -962,6 +963,7 @@ s32 netEvRecordDeath(s32 aplayernum, s32 vplayernum)
 		netBufWriteS8(&b, (s8)(aplayernum < 0 ? -1 : a < 0 ? -2 : 0)); // an attacker outside the match (a guard)
 		netBufWriteS8(&b, (s8)(vplayernum < 0 ? -1 : v < 0 ? -2 : 0));
 		netBufWriteU8(&b, killfeedDeathWeapon(aplayernum, vplayernum)); // 31: the kill feed's weapon
+		netBufWriteU8(&b, (u8)killfeedDeathHeadshot(aplayernum, vplayernum)); // 56: whether it was a headshot
 		netEvEnd(&b, NETEV_DEATH, -1, -1);
 		return 0;
 	}
@@ -1747,6 +1749,7 @@ static s32 netEvParse(struct netbuf *b, struct netevc *e)
 		e->i[0] = netBufReadS8(b);
 		e->i[1] = netBufReadS8(b);
 		e->i[2] = netBufReadU8(b); // the weapon (KILLFEED_WEAPON_* past the weapons)
+		e->i[3] = netBufReadU8(b); // 56: whether it was a headshot
 
 		if (e->a < -1 || e->a >= MAX_MPCHRS || e->b < -1 || e->b >= MAX_MPCHRS) {
 			return 0;
@@ -2471,11 +2474,11 @@ static void netEvApply(struct netevc *e, f64 rt)
 
 		// the host's hudmsgs for this machine's player come as their own events
 		s_SuppressHud = 1;
-		killfeedSetWireWeapon(e->i[2]);
+		killfeedSetWireWeapon(e->i[2], e->i[3]);
 		mpstatsRecordDeath(e->i[0] == -1 ? -1 : a, e->i[1] == -1 ? -1 : v);
-		killfeedSetWireWeapon(-1);
+		killfeedSetWireWeapon(-1, 0);
 		s_SuppressHud = 0;
-		snprintf(extra, sizeof(extra), "attacker %d (mp %d) victim %d (mp %d) weapon %d", e->a, a, e->b, v, e->i[2]);
+		snprintf(extra, sizeof(extra), "attacker %d (mp %d) victim %d (mp %d) weapon %d headshot %d", e->a, a, e->b, v, e->i[2], e->i[3]);
 		break;
 	}
 	case NETEV_HUDMSG:

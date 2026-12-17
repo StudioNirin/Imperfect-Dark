@@ -5076,7 +5076,7 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 	}
 
 #ifndef PLATFORM_N64
-	killfeedNoteHit(chr, gset, aprop, explosion); // the kill feed's weapon (drawing only)
+	killfeedNoteHit(chr, gset, aprop, explosion, hitpart == HITPART_HEAD); // the kill feed's weapon and skull (drawing only)
 #endif
 
 	if (g_NetMode == NETMODE_SERVER) netEvChrDamage(chr, aprop, hitpart, damageshield, explosion); // netplay E4: a hit that lands

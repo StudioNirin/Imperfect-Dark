@@ -70,6 +70,7 @@ struct feedline {
 	s32 at;       // g_Vars.lvframe60
 	s8 a, v;      // mpchr player numbers (a -1: "died")
 	s8 ateam, vteam;
+	s8 head;      // the killing hit was to the head: a skull after the weapon
 	char killer[FEED_MAXNAME];
 	char victim[FEED_MAXNAME];
 	char weapon[FEED_MAXWEAPON];
@@ -80,9 +81,11 @@ static s32 s_Count = 0;    // lines kept, oldest first
 static s32 s_Stage = -1;   // the stage they were kept on
 
 static u8 s_LastHit[MAX_MPCHRS];        // the weapon of each mpchr's latest hit
+static u8 s_LastHead[MAX_MPCHRS];       // whether that hit was to the head
 static u8 s_ExpWeapon[128];             // the weapon each explosion was made by
 static s32 s_CurExplosion = -1;         // the explosion dealing damage now
 static s32 s_WireWeapon = -1;           // a client's: the weapon DEATH carried
+static s32 s_WireHeadshot = -1;         // a client's: the headshot DEATH carried
 static s32 s_Sentry = 0;                // a deployed Laptop Gun's hit going on (killfeedSetSentry)
 static s32 s_Log = -1;                  // --killfeed-log: every line to the log
 
@@ -131,7 +134,7 @@ static s32 killfeedHeld(struct prop *aprop)
 	return -1;
 }
 
-void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop, s32 explosion)
+void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop, s32 explosion, s32 headshot)
 {
 	s32 index;
 	s32 weapon = 0;
@@ -146,6 +149,11 @@ void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop,
 	if (index < 0 || index >= MAX_MPCHRS) {
 		return;
 	}
+
+	// The head flag belongs to this hit and no other: a body shot after a head
+	// wound must not inherit it, so it is set or cleared every time, before the
+	// weapon below can return early.
+	s_LastHead[index] = headshot ? 1 : 0;
 
 	if (gset) {
 		weapon = gset->weaponnum;
@@ -212,14 +220,24 @@ u8 killfeedDeathWeapon(s32 aplayernum, s32 vplayernum)
 	return s_LastHit[vplayernum];
 }
 
+s32 killfeedDeathHeadshot(s32 aplayernum, s32 vplayernum)
+{
+	if (aplayernum < 0 || vplayernum < 0 || aplayernum == vplayernum || vplayernum >= MAX_MPCHRS) {
+		return 0;
+	}
+
+	return s_LastHead[vplayernum];
+}
+
 void killfeedSetSentry(s32 on)
 {
 	s_Sentry = on;
 }
 
-void killfeedSetWireWeapon(s32 weapon)
+void killfeedSetWireWeapon(s32 weapon, s32 headshot)
 {
 	s_WireWeapon = weapon;
+	s_WireHeadshot = headshot;
 }
 
 static void killfeedName(char *out, s32 playernum)
@@ -263,13 +281,16 @@ void killfeedRecord(s32 aplayernum, s32 vplayernum)
 {
 	struct feedline *line;
 	s32 weapon = KILLFEED_WEAPON_NONE;
+	s32 headshot = 0;
 	char *p;
 
 	if (s_WireWeapon >= 0) {
 		weapon = s_WireWeapon;
+		headshot = s_WireHeadshot > 0;
 		s_WireWeapon = -1;
 	} else {
 		weapon = killfeedDeathWeapon(aplayernum, vplayernum);
+		headshot = killfeedDeathHeadshot(aplayernum, vplayernum);
 	}
 
 	if (!g_Vars.normmplayerisrunning || vplayernum < 0 || vplayernum >= g_MpNumChrs) {
@@ -291,6 +312,7 @@ void killfeedRecord(s32 aplayernum, s32 vplayernum)
 
 	line->at = g_Vars.lvframe60;
 	line->v = vplayernum;
+	line->head = headshot;
 	line->vteam = killfeedTeam(vplayernum);
 	killfeedName(line->victim, vplayernum);
 
@@ -325,8 +347,8 @@ void killfeedRecord(s32 aplayernum, s32 vplayernum)
 		if (line->a < 0) {
 			sysLogPrintf(LOG_NOTE, "killfeed: %s died (victim %d, frame %d)", line->victim, line->v, g_Vars.lvframenum);
 		} else {
-			sysLogPrintf(LOG_NOTE, "killfeed: %s [%s] %s (attacker %d victim %d weapon %d, frame %d)",
-					line->killer, line->weapon, line->victim, line->a, line->v, weapon, g_Vars.lvframenum);
+			sysLogPrintf(LOG_NOTE, "killfeed: %s [%s] %s (attacker %d victim %d weapon %d headshot %d, frame %d)",
+					line->killer, line->weapon, line->victim, line->a, line->v, weapon, line->head, g_Vars.lvframenum);
 		}
 	}
 }
@@ -375,7 +397,9 @@ static void killfeedParts(const struct feedline *line, s32 own, s32 alpha, struc
 	}
 
 	if (line->weapon[0]) {
-		snprintf(weapon, weaponsize, " [%s] ", line->weapon);
+		// A headshot wears a skull after the weapon, inside the brackets
+		// (U+2620, langfont.c's drawn glyph): "Nirin [AR☠] Sim 2"
+		snprintf(weapon, weaponsize, line->head ? " [%s\xE2\x98\xA0] " : " [%s] ", line->weapon);
 	} else {
 		snprintf(weapon, weaponsize, "%s", " killed ");
 	}
@@ -475,7 +499,7 @@ static Gfx *killfeedRenderPd(Gfx *gdl, const struct feedparts *parts, s32 n, s32
 Gfx *killfeedRender(Gfx *gdl)
 {
 	struct feedparts parts[FEED_LINES];
-	char weapons[FEED_LINES][FEED_MAXWEAPON + 4];
+	char weapons[FEED_LINES][FEED_MAXWEAPON + 8]; // the brackets and, on a headshot, the skull
 	const s32 now = g_Vars.lvframe60;
 	const s32 max = viGetViewHeight() >= viGetHeight() * 3 / 4 ? FEED_LINES : FEED_LINES_SPLIT;
 	const s32 own = g_Vars.currentplayernum;
