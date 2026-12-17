@@ -4806,8 +4806,15 @@ struct scenariodata_vip {
 };
 
 struct scenariodata_gungame {
-	/* current ladder index per chr slot, bounded by the ladder's length */
+	/* current ladder index per chr slot, bounded by the ladder's length.
+	   With teams on this is unused: the team is one ladder, and its rung
+	   is derived from teampoints. */
 	u8 level[MAX_MPCHRS];
+	/* with teams on: the team's kill points. A kill on the enemy is +1, a
+	   suicide or a team kill is -1 (clamped at zero), and the rung is the
+	   points over the kills a rung costs - the average team size rounded
+	   up. */
+	s16 teampoints[MAX_TEAMS];
 	/* chr slot that landed the winning punch, 0xff = nobody yet */
 	u8 winner;
 };

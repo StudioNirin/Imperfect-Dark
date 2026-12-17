@@ -5,9 +5,16 @@
  * one rung and replaces the gun in hand, and a kill with the final rung (the
  * unarmed punch) ends the match. The ladder lives in scenarios.c as
  * g_GunGameLadder; the final row must be WEAPON_UNARMED. Respawn is instant,
- * floor pickups are suppressed, teams are forced off, and ammo is topped up
- * every tick so nobody can run dry. Kills with anything that is not the
- * attacker's assigned gun (gadgets, explosions, falls) never advance anyone.
+ * floor pickups are suppressed, and ammo is topped up every tick so nobody can
+ * run dry. Kills with anything that is not the attacker's assigned gun
+ * (gadgets, explosions, falls) never advance anyone.
+ *
+ * With teams on the ladder is shared: the whole team is on one gun, a kill on
+ * the enemy is one point to the team and the rung is the points over the kills
+ * a rung costs - the average team size rounded up, so a full team advances on
+ * its own members' kills. A suicide or a team kill costs a point, which can
+ * drop the team a rung only if it falls under the rung's breakpoint. Only
+ * enemy kills score, and a team that kills with the final rung wins.
  *
  * Everything is host-authoritative. A net client only renders the state
  * published in the NETSCEN block (see netscen.c's GG_* offsets), the same
@@ -41,6 +48,8 @@ extern struct menudialogdef g_ExtGameOptionsMenuDialog;
 // the only one that advances these; the client reads them and mirrors the
 // local seats' hands from them.
 u8 g_GunGameNetLevel[MAX_MPCHRS];
+// With teams on: the host's kill points per team (the scoreboard's number).
+s16 g_GunGameNetPoints[MAX_TEAMS];
 u8 g_GunGameNetWinner = GUNGAME_NOBODY;
 bool g_GunGameNetBlockSeen = false;
 #endif
@@ -78,6 +87,110 @@ static s32 gungameChrIndex(struct chrdata *chr)
 	return -1;
 }
 
+// --- team mode ----------------------------------------------------------------
+//
+// With teams on the team is one ladder: its rung is its kill points over the
+// kills a rung costs, and the kills a rung costs is the average team size
+// rounded up (a full team advances on its own members' kills). Only enemy
+// kills score; a suicide or a team kill costs the team a point, which can
+// drop it a rung only once it falls under that rung's breakpoint.
+
+static bool gungameTeamsOn(void)
+{
+	return (g_MpSetup.options & MPOPTION_TEAMSENABLED) != 0;
+}
+
+static bool gungameOutOfPlay(s32 index)
+{
+#ifndef PLATFORM_N64
+	if (index >= 0 && index < PLAYERCOUNT() && netPlayerOutOfPlay(index)) {
+		return true;
+	}
+#endif
+	return false;
+}
+
+static s32 gungameTeamOf(s32 chrindex)
+{
+	if (chrindex < 0 || chrindex >= g_MpNumChrs || !g_MpAllChrConfigPtrs[chrindex]) {
+		return -1;
+	}
+
+	return g_MpAllChrConfigPtrs[chrindex]->team < MAX_TEAMS
+			? (s32)g_MpAllChrConfigPtrs[chrindex]->team : -1;
+}
+
+// The kills a team needs to climb one rung: the average team size, rounded
+// up. The pure form takes its numbers so the self-test can check the maths
+// without a match running.
+static s32 gungameKillsFor(s32 members, s32 teams)
+{
+	if (members < 1 || teams < 1) {
+		return 1;
+	}
+
+	return (members + teams - 1) / teams;
+}
+
+static s32 gungameTeamRung(void)
+{
+	bool teamseen[MAX_TEAMS];
+	s32 members = 0;
+	s32 teams = 0;
+	s32 i;
+	s32 t;
+
+	memset(teamseen, 0, sizeof(teamseen));
+
+	for (i = 0; i < g_MpNumChrs && i < MAX_MPCHRS; i++) {
+		if (!g_MpAllChrConfigPtrs[i] || gungameOutOfPlay(i)) {
+			continue;
+		}
+
+		t = gungameTeamOf(i);
+
+		if (t < 0) {
+			continue;
+		}
+
+		members++;
+		teamseen[t] = true;
+	}
+
+	for (t = 0; t < MAX_TEAMS; t++) {
+		if (teamseen[t]) {
+			teams++;
+		}
+	}
+
+	return gungameKillsFor(members, teams);
+}
+
+// The team's scoreboard number - its kill points. Public: the team rankings
+// read it (mplayer.c), and on a client it answers from the NETSCEN mirror.
+s32 gungameTeamPoints(s32 teamnum)
+{
+	if (teamnum < 0 || teamnum >= MAX_TEAMS) {
+		return 0;
+	}
+
+#ifndef PLATFORM_N64
+	if (NET_CLIENT && g_GunGameNetBlockSeen) {
+		return g_GunGameNetPoints[teamnum];
+	}
+#endif
+	return g_ScenarioData.gungame.teampoints[teamnum];
+}
+
+static s32 gungameTeamLevel(s32 teamnum)
+{
+	if (teamnum < 0 || teamnum >= MAX_TEAMS) {
+		return 0;
+	}
+
+	return gungameClampLevel((s32)g_ScenarioData.gungame.teampoints[teamnum] / gungameTeamRung());
+}
+
 s32 gungameSeatLevel(s32 playernum)
 {
 	if (playernum < 0 || playernum >= MAX_MPCHRS) {
@@ -89,6 +202,14 @@ s32 gungameSeatLevel(s32 playernum)
 		return g_GunGameNetLevel[playernum];
 	}
 #endif
+
+	// With teams on the team is one ladder: every member reads the team's
+	// rung. The host keeps no per-seat levels in that case; the rung is
+	// the team's points over what a rung costs.
+	if (gungameTeamsOn()) {
+		return gungameTeamLevel(gungameTeamOf(playernum));
+	}
+
 	return g_ScenarioData.gungame.level[playernum];
 }
 
@@ -119,6 +240,7 @@ void gungameStageReset(void)
 
 #ifndef PLATFORM_N64
 	memset(g_GunGameNetLevel, 0, sizeof(g_GunGameNetLevel));
+	memset(g_GunGameNetPoints, 0, sizeof(g_GunGameNetPoints));
 	g_GunGameNetWinner = GUNGAME_NOBODY;
 	g_GunGameNetBlockSeen = false;
 #endif
@@ -128,10 +250,9 @@ void gungameInit(void)
 {
 	s32 i;
 
-	// No teams: the winner is one player, so a team rule would contradict
-	// the mode. Clear the six slots so no weapon is placed on the map.
-	g_MpSetup.options &= ~MPOPTION_TEAMSENABLED;
-
+	// Teams may be on or off - with them on the team is one ladder (the
+	// helpers above), with them off each seat climbs its own. Clear the
+	// six slots so no weapon is placed on the map.
 	for (i = 0; i < NUM_MPWEAPONSLOTS; i++) {
 		g_MpSetup.weapons[i] = MPWEAPON_NONE;
 	}
@@ -242,9 +363,86 @@ void gungameEquipBot(struct chrdata *chr, s32 level)
 }
 
 /**
+ * Move every living member of `teamnum` onto `level`'s gun. Call it before
+ * the team's points move: the equips' own read of the seat's current gun is
+ * still the old rung then (gungameEquipLevel/gungameEquipBot compare against
+ * gungameSeatLevel). Dead members need nothing here - their respawn reads the
+ * rung afresh (bot.c's and player.c's ladder hand-out).
+ */
+static void gungameEquipTeam(s32 teamnum, s32 level)
+{
+	struct chrdata *chr;
+	s32 i;
+
+	for (i = 0; i < g_MpNumChrs && i < MAX_MPCHRS; i++) {
+		if (gungameTeamOf(i) != teamnum) {
+			continue;
+		}
+
+		chr = g_MpAllChrPtrs[i];
+
+		if (!chr || chrIsDead(chr)) {
+			continue;
+		}
+
+		if (chr->aibot) {
+			gungameEquipBot(chr, level);
+		} else if (i < PLAYERCOUNT() && g_Vars.players[i]) {
+			gungameEquipLevel(i, level);
+		}
+	}
+}
+
+/**
+ * A suicide or a team kill costs the victim's (or the shooter's) team one
+ * point. At zero there is nothing left to cost, and a lost point drops the
+ * team a rung only once the points fall under that rung's breakpoint - the
+ * mid-tier loss stings but costs no gun.
+ */
+static void gungameTeamCostPoint(s32 teamnum, s32 seatnum, const char *cause)
+{
+	struct scenariodata_gungame *data = &g_ScenarioData.gungame;
+	s32 oldlevel;
+	s32 newlevel;
+	s32 newpoints;
+	char text[80];
+
+	if (teamnum < 0 || teamnum >= MAX_TEAMS || data->teampoints[teamnum] <= 0) {
+		return;
+	}
+
+	oldlevel = gungameTeamLevel(teamnum);
+	newpoints = data->teampoints[teamnum] - 1;
+	newlevel = gungameClampLevel(newpoints / gungameTeamRung());
+
+	// Equip before the points move, so the swap reads the old rung.
+	if (newlevel != oldlevel) {
+		gungameEquipTeam(teamnum, newlevel);
+		sysLogPrintf(LOG_NOTE, "gungame: team %d level %d -> %d (weapon %d)",
+				teamnum, oldlevel, newlevel, gungameWeaponAt(newlevel));
+	}
+
+	data->teampoints[teamnum] = (s16)newpoints;
+	sysLogPrintf(LOG_NOTE, "gungame: team %d -1 (%s, %d pts, level %d) chr %d",
+			teamnum, cause, newpoints, newlevel, seatnum);
+
+	if (seatnum >= 0 && seatnum < g_MpNumChrs && g_MpAllChrConfigPtrs[seatnum]) {
+		if (newlevel != oldlevel) {
+			sprintf(text, "%s's team is back on the %s\n", g_MpAllChrConfigPtrs[seatnum]->name,
+					bgunGetName(gungameWeaponAt(newlevel)));
+		} else {
+			sprintf(text, "%s's team lost a point\n", g_MpAllChrConfigPtrs[seatnum]->name);
+		}
+
+		hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+	}
+}
+
+/**
  * The kill hook, called from mpstatsRecordDeath(). One kill advances the
  * attacker one rung, or ends the match when the kill lands on the unarmed
- * final rung.
+ * final rung. With teams on it is the team that advances (and wins), and a
+ * kill on a teammate costs the team a point instead.
  *
  * Credit comes from the death itself (mpstatsRecordDeath passes the
  * attacker), not from a weapon name: the Devastator's blast is a grenade
@@ -264,6 +462,59 @@ void gungameHandleKill(s32 attackernum, s32 victimnum)
 	char text[80];
 
 	if (attackernum < 0 || attackernum == victimnum || attackernum >= g_MpNumChrs) {
+		return;
+	}
+
+	// Teams on: the team's ladder moves on the team's kills. A kill on the
+	// enemy is one point; a kill on a teammate costs one; nobody else's
+	// deaths move it. A kill with the final rung wins the match for the
+	// team, so at the top there is nothing left to advance to.
+	if (gungameTeamsOn()) {
+		struct scenariodata_gungame *data = &g_ScenarioData.gungame;
+		const s32 team = gungameTeamOf(attackernum);
+		const s32 victimteam = victimnum >= 0 && victimnum < g_MpNumChrs
+				? gungameTeamOf(victimnum) : -1;
+		s32 newpoints;
+
+		if (team < 0 || victimteam < 0) {
+			return;
+		}
+
+		if (victimteam == team) {
+			gungameTeamCostPoint(team, attackernum, "team kill");
+			return;
+		}
+
+		level = gungameTeamLevel(team);
+
+		if (level >= g_GunGameLadderLength - 1) {
+			g_ScenarioData.gungame.winner = (u8)attackernum;
+#ifndef PLATFORM_N64
+			g_GunGameNetWinner = (u8)attackernum;
+#endif
+			sysLogPrintf(LOG_NOTE, "gungame: winner %d at frame %d", attackernum, g_Vars.lvframenum);
+			sprintf(text, "%s's team has won the gun game!\n", g_MpAllChrConfigPtrs[attackernum]->name);
+			hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+			return;
+		}
+
+		newpoints = data->teampoints[team] + 1;
+		newlevel = gungameClampLevel(newpoints / gungameTeamRung());
+
+		// Equip before the points move, so the swap reads the old rung.
+		if (newlevel != level) {
+			gungameEquipTeam(team, newlevel);
+			sysLogPrintf(LOG_NOTE, "gungame: team %d level %d -> %d (weapon %d)",
+					team, level, newlevel, gungameWeaponAt(newlevel));
+
+			sprintf(text, "%s's team is now on the %s\n", g_MpAllChrConfigPtrs[attackernum]->name,
+					bgunGetName(gungameWeaponAt(newlevel)));
+			hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+		}
+
+		data->teampoints[team] = (s16)newpoints;
+		sysLogPrintf(LOG_NOTE, "gungame: team %d +1 (%d pts, level %d) chr %d",
+				team, newpoints, newlevel, attackernum);
 		return;
 	}
 
@@ -337,7 +588,8 @@ s32 gungameWinner(void)
  * kill still costs the rung the kill would have kept. The bottom rung holds
  * (there is nowhere to drop to), and once the match is won nothing drops:
  * the end delay must not demote the winner, and the ranking puts them
- * first regardless.
+ * first regardless. With teams on the cost is one point off the team's
+ * score instead (gungameTeamCostPoint).
  */
 void gungameHandleSuicide(s32 playernum)
 {
@@ -347,6 +599,13 @@ void gungameHandleSuicide(s32 playernum)
 	char text[80];
 
 	if (playernum < 0 || playernum >= g_MpNumChrs || gungameWinner() >= 0) {
+		return;
+	}
+
+	// Teams on: the life thrown away costs the team one point - the same
+	// price a team kill pays, and it only costs a rung at a breakpoint.
+	if (gungameTeamsOn()) {
+		gungameTeamCostPoint(gungameTeamOf(playernum), playernum, "suicide");
 		return;
 	}
 
@@ -396,11 +655,19 @@ s32 gungameMatchOver(void)
 }
 
 /**
- * Score is ladder progress: the seat's current level. mpGetPlayerRankings()
- * breaks ties on fewest deaths.
+ * Score is ladder progress: the seat's current level, or - with teams on -
+ * the team's kill points, which every member shares. mpGetPlayerRankings()
+ * breaks ties on fewest deaths; the team rankings count the points once
+ * (mpCalculateTeamScore, mplayer.c).
  */
 void gungameCalculatePlayerScore(struct mpchrconfig *mpchr, s32 mpchrnum, s32 *score, s32 *deaths)
 {
+	if (gungameTeamsOn()) {
+		*score = gungameTeamPoints(mpchr->team);
+		*deaths = mpchr->numdeaths;
+		return;
+	}
+
 	// The rankings call this with a config slot (players 0-11, then the sims
 	// past MAX_PLAYERS), while the ladder is kept by chr index - the number
 	// the kill hook, the HUD and the NETSCEN block all use. func0f18d0e8() is
@@ -531,6 +798,50 @@ void gungameSelfTest(void)
 	GUNGAME_CHECK(gungameWeaponAt(999) == g_GunGameLadder[g_GunGameLadderLength - 1],
 			"past-the-end level clamps to the last rung");
 	GUNGAME_CHECK(gungameSeatLevel(0) >= 0, "seat level 0 reads as a number");
+
+	// Team mode maths: a rung costs the average team size rounded up - 10
+	// seats split 2 teams average 5, 11 seats split 2 average 5.5 and the
+	// half rises to 6, and an empty match still costs one kill.
+	GUNGAME_CHECK(gungameKillsFor(10, 2) == 5, "a rung costs the average team size");
+	GUNGAME_CHECK(gungameKillsFor(11, 2) == 6, "the average team size rounds up");
+	GUNGAME_CHECK(gungameKillsFor(5, 2) == 3, "a ragged split still rounds up");
+	GUNGAME_CHECK(gungameKillsFor(4, 4) == 1, "four seats over four teams is one kill a rung");
+	GUNGAME_CHECK(gungameKillsFor(0, 2) == 1 && gungameKillsFor(8, 0) == 1,
+			"no seats or no teams still costs one kill a rung");
+
+	// The team's level is its points over the kills a rung costs, clamped.
+	// With no seats standing the rung costs one kill, so the level reads the
+	// points straight - the same clamp as gungameWeaponAt.
+	{
+		s16 keep = g_ScenarioData.gungame.teampoints[0];
+
+		g_ScenarioData.gungame.teampoints[0] = 7;
+		GUNGAME_CHECK(gungameTeamLevel(0) == 7, "the level is the points over the rung cost");
+		g_ScenarioData.gungame.teampoints[0] = 9999;
+		GUNGAME_CHECK(gungameTeamLevel(0) == g_GunGameLadderLength - 1,
+				"the level clamps at the final rung");
+		g_ScenarioData.gungame.teampoints[0] = keep;
+
+		GUNGAME_CHECK(gungameTeamPoints(-1) == 0 && gungameTeamPoints(MAX_TEAMS) == 0,
+				"team numbers outside the teams read no points");
+	}
+
+	// A lost point comes off the team's score, and zero cannot go below
+	// zero. With no seats standing the equip walk finds nobody and the
+	// message has no name to give, so this checks the accounting alone.
+	{
+		s16 keep = g_ScenarioData.gungame.teampoints[0];
+
+		g_ScenarioData.gungame.teampoints[0] = 3;
+		gungameTeamCostPoint(0, -1, "self-test");
+		GUNGAME_CHECK(g_ScenarioData.gungame.teampoints[0] == 2, "a lost point comes off the team's score");
+
+		g_ScenarioData.gungame.teampoints[0] = 0;
+		gungameTeamCostPoint(0, -1, "self-test");
+		GUNGAME_CHECK(g_ScenarioData.gungame.teampoints[0] == 0, "zero points cannot go below zero");
+
+		g_ScenarioData.gungame.teampoints[0] = keep;
+	}
 
 	// The editor's bounds and the Length row's stretch: the rungs added copy
 	// the last gun rung, and the punch holds the end either way. The ladder

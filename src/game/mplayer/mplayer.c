@@ -1561,6 +1561,26 @@ s32 mpCalculateTeamScore(s32 teamnum, s32 *result)
 			*result = points;
 			return ((points + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
 		}
+
+		// Gun Game with teams on: the team's score is its kill points,
+		// counted once - the team is one ladder, and summing the callback
+		// over the members would multiply the shared score by the team
+		// size. The team that landed the winning punch ranks first, as
+		// the individual ranking does with the seat (mplayer.c's own Gun
+		// Game special case).
+		if (g_MpSetup.scenario == MPSCENARIO_GUNGAME && (g_MpSetup.options & MPOPTION_TEAMSENABLED)) {
+			const s32 points = gungameTeamPoints(teamnum);
+			const s32 winner = gungameWinner();
+
+			*result = points;
+
+			if (winner >= 0 && winner < g_MpNumChrs && g_MpAllChrConfigPtrs[winner]
+					&& (s32)g_MpAllChrConfigPtrs[winner]->team == teamnum) {
+				return 0xffffffff;
+			}
+
+			return ((points + 0x8000) << 16) | (u32)(teamkills > 0xffff ? 0xffff : teamkills);
+		}
 #endif
 		*result = teamscore;
 		return (teamscore + 0x8000) << 16 | (0xffff - teamdeaths);

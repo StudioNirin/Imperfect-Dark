@@ -125,12 +125,14 @@ void gungameEquipLevel(s32 playernum, s32 level);
 void gungameEquipBot(struct chrdata *chr, s32 level);
 void gungameHandleKill(s32 attackernum, s32 victimnum);
 void gungameHandleSuicide(s32 playernum);
+s32 gungameTeamPoints(s32 teamnum);
 s32 gungameWinner(void);
 void gungameStageReset(void);
 s32 gungameMatchOver(void);
 void gungameSelfTest(void);
 #ifndef PLATFORM_N64
 extern u8 g_GunGameNetLevel[MAX_MPCHRS];
+extern s16 g_GunGameNetPoints[MAX_TEAMS];
 extern u8 g_GunGameNetWinner;
 extern bool g_GunGameNetBlockSeen;
 #endif
