@@ -16,14 +16,29 @@
  * numbers kept as they are rather than as the arena list's row indices, which
  * move as mods load and unload.
  *
- * An absent file is the whole list on: a deselection is something to reach
- * for, not the state to start from. The page ticks the boxes, this writes,
- * and the arena list (mpArenaListed(), the tabs) and Random's picks
- * (mpChooseRandomStage()) read.
+ * An absent file starts from s_DefaultDisabled below - the playtesting's
+ * selection, made the default on request (2026-12-17) - and a file of the
+ * player's own is that file's list, whatever it says. The page ticks the
+ * boxes, this writes, and the arena list (mpArenaListed(), the tabs) and
+ * Random's picks (mpChooseRandomStage()) read.
  */
 
 static s16 s_Disabled[ARENALIST_MAXDISABLED];
 static s32 s_Num;
+
+// The list a fresh install starts with: the arenas this fork's playtesting
+// settled on leaving out of Random and the arena list - the selection made
+// in the Arena List page on 2026-12-17, made the default on request. A save
+// directory with an arenalist.bin of its own keeps that file's list; this is
+// only for when there is no file. Stage numbers: Perfect Dark's and the
+// loader's solo-stage arenas are built in; the GoldenEye Arenas mod's are
+// inert where the mod is not installed.
+static const s16 s_DefaultDisabled[] = {
+	0x3e, 0x2d, 0x50, 0x3a, 0x1a, 0x18, 0x38, 0x34, 0x31, 0x33,
+	0x30, 0x2f, 0x2c, 0x2a, 0x27, 0x21, 0x1e, 0x1d, 0x1c,
+	0x13, 0x12, 0x11, 0x10, 0x0f, 0x0e, 0x0d, 0x0c,
+	0x51, 0x53, 0x55, 0x56, 0x57,
+};
 
 // A file of our own, for --test-arenalist to write without touching the
 // player's own list
@@ -95,6 +110,12 @@ void arenalistInit(void)
 	s_Num = 0;
 
 	if (fsFileSize(filename) < 0) {
+		// No file of the player's: the fresh install's list, held in memory
+		// and written out with the first tick either way
+		for (s32 i = 0; i < (s32) ARRAYCOUNT(s_DefaultDisabled); i++) {
+			s_Disabled[s_Num++] = s_DefaultDisabled[i];
+		}
+
 		return;
 	}
 
@@ -220,6 +241,16 @@ void arenalistSelfTest(void)
 	s32 keptnum = s_Num;
 
 	memcpy(kept, s_Disabled, sizeof(kept));
+
+	// A fresh install - the test's scratch file, deleted before startup -
+	// starts with the default list: the playtesting's selection off, the
+	// rest on
+	arenalistTestCheck("the default list is applied",
+			s_Num == (s32) ARRAYCOUNT(s_DefaultDisabled)
+			&& arenalistIsDisabled(0x2a) && !arenalistIsDisabled(0x32));
+
+	// The mechanics checks start from an empty list of their own
+	s_Num = 0;
 
 	arenalistSetDisabled(0x32, true);
 	arenalistTestCheck("a deselection is held", arenalistIsDisabled(0x32));

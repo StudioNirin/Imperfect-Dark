@@ -30,6 +30,9 @@ fail() { echo "arenalist: $1"; exit 1; }
 # --- the store and its readers ------------------------------------------------
 [ -f "$PORT/src/arenalist.c" ] || fail 'the store is missing'
 grep -q 'arenalistInit' "$PORT/src/main.c" || fail 'the store is not read at startup'
+# A fresh install starts with the playtesting's selection off (2026-12-17);
+# the self-test's first check is the default list being applied
+grep -q 's_DefaultDisabled' "$PORT/src/arenalist.c" || fail 'the fresh install has no default list'
 grep -q 'arenalistIsDisabled' "$SRC/game/mplayer/setup.c" || fail 'the arena list does not consult the store'
 # the random pick consults the store in all four of its loops (GE Plus's and
 # the stock list's, counting and picking), and the empty-list floor stands
@@ -78,6 +81,6 @@ if [ "$FAILED" -gt 0 ]; then
 	exit 1
 fi
 
-grep -q "arenalist test: 10 checks, 0 failed" "$LOG" || fail 'the self-test did not run in full'
+grep -q "arenalist test: 11 checks, 0 failed" "$LOG" || fail 'the self-test did not run in full'
 
 echo "arenalist: all checks passed"
