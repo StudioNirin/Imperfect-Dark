@@ -884,8 +884,11 @@ static void juggernautInitNames(void)
 // wrong. Everything that is free for all comes first, so the "-Teamwork-"
 // header can start where the visible rows stop being free-for-all ones (the
 // handler computes it from the teamonly flags) - and a new mode is three
-// lines: a row in each table and a name here, with no group boundary to
-// chase and no stored scenario number to move.
+// lines: a row in each table and a name here, with no stored scenario number
+// to move. The name goes in the section its teamonly flag says: a
+// free-for-all mode appended past the team games lands under the "-Teamwork-"
+// header anyway, because the header starts at the first team game's row and
+// every row after it is under it (Juggernaut, 2026-12-17).
 static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_COMBAT,
 	MPSCENARIO_HOLDTHEBRIEFCASE,
@@ -897,12 +900,12 @@ static const s8 g_ScenarioListOrder[] = {
 	MPSCENARIO_CLOSEENCOUNTERS,
 	MPSCENARIO_GUNGAME,
 	MPSCENARIO_DODGETHIS,
+	MPSCENARIO_JUGGERNAUT,
 	MPSCENARIO_KINGOFTHEHILL,
 	MPSCENARIO_CAPTURETHECASE,
 	MPSCENARIO_ATTRITION,
 	MPSCENARIO_COUNTERSTRIKE,
 	MPSCENARIO_VIP,
-	MPSCENARIO_JUGGERNAUT,
 };
 
 /**

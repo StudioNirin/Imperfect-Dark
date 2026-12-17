@@ -29,6 +29,21 @@ grep -q '#define NUM_MPSCENARIOS *16' "$SRC/include/constants.h" || fail 'NUM_MP
 grep -q 'scenarios/juggernaut.inc' "$SRC/game/mplayer/scenarios.c" || fail 'juggernaut.inc not included'
 grep -q 'juggernautInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_JUGGERNAUT,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'
+# The menu's "-Teamwork-" header starts at the first team game's row, and every
+# row after it is under it - a free-for-all mode appended past the team games
+# lands under the header anyway (Juggernaut, 2026-12-17). It must sit before
+# the first teamonly row of the order.
+python3 - "$SRC/game/mplayer/scenarios.c" <<'PY'
+import sys
+src = open(sys.argv[1]).read()
+start = src.index("static const s8 g_ScenarioListOrder[]")
+end = src.index("};", start)
+body = src[start:end]
+jugg = body.index("MPSCENARIO_JUGGERNAUT")
+team = [body.index(name) for name in ("MPSCENARIO_KINGOFTHEHILL", "MPSCENARIO_CAPTURETHECASE",
+        "MPSCENARIO_ATTRITION", "MPSCENARIO_COUNTERSTRIKE", "MPSCENARIO_VIP") if name in body]
+assert team and jugg < min(team), "Juggernaut is under the Teamwork header"
+PY
 [ -f "$SRC/game/mplayer/scenarios/juggernaut.inc" ] || fail 'juggernaut.inc missing'
 grep -qF 'struct scenariodata_juggernaut' "$SRC/include/types.h" || fail 'scenario state not in the union'
 pass 'scenario plumbing'
