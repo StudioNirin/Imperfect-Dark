@@ -1373,8 +1373,13 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 			// The seat that landed the winning punch always places first,
 			// whatever else happened in the match-over delay.
 			// Ladder level is bounded by the ladder's own length, so it fits a byte.
+			// The ladder and the winner are kept by chr index, while the loop's
+			// i is a config slot - the same conversion the scenario's own score
+			// callback makes (gungameCalculatePlayerScore) - so both reads go
+			// through it.
 			if (g_MpSetup.scenario == MPSCENARIO_GUNGAME) {
-				s32 level = gungameSeatLevel(i);
+				s32 ggchr = func0f18d0e8(i);
+				s32 level = ggchr >= 0 ? gungameSeatLevel(ggchr) : 0;
 				s32 tiedeaths = deaths;
 
 				if (level > 0xff) {
@@ -1386,7 +1391,7 @@ s32 mpGetPlayerRankings(struct ranking *rankings)
 
 				rankablescore = ((score + 0x8000) << 16) | (u32) ((level << 8) | (0xff - tiedeaths));
 
-				if (i == gungameWinner()) {
+				if (ggchr >= 0 && ggchr == gungameWinner()) {
 					rankablescore |= 0x80000000u;
 				}
 			}

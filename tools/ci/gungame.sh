@@ -72,7 +72,7 @@ grep -q 'gungameHandleKill' "$INC" || fail 'death hook not implemented'
 grep -q 'the death is' "$INC" || fail 'the kill rule is not stated in the mode'
 ! grep -q 'killfeedDeathWeapon' "$INC" || fail 'the kill rule still checks a weapon name (excludes gadget kills)'
 grep -q 'gungameHandleSuicide' "$SRC/game/mpstats.c" || fail 'suicide hook not wired'
-grep -qF 'i == gungameWinner()' "$SRC/game/mplayer/mplayer.c" || fail 'the winner is not ranked first'
+grep -qF 'ggchr == gungameWinner()' "$SRC/game/mplayer/mplayer.c" || fail 'the winner is not ranked first'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/player.c" || fail 'player spawn not armed by the ladder'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/bot.c" || fail 'bot spawn not armed by the ladder'
 grep -q 'BOTFLAG_UNLIMITEDAMMO' "$SRC/game/bot.c" || fail 'bots not given unlimited ammo'
@@ -80,6 +80,14 @@ grep -qF 'g_MpSetup.scenario == MPSCENARIO_GUNGAME' "$SRC/game/propobj.c" || fai
 grep -qF 'MPSCENARIO_GUNGAME || g_MpSetup.scenario == MPSCENARIO_PLASMATAG' "$SRC/game/bot.c" || fail 'simulants can pick up dropped guns in gun game'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/bondgun.c" || fail 'no ammo top-up tick'
 grep -q 'MPSCENARIO_GUNGAME' "$SRC/game/mplayer/mplayer.c" || fail 'ranking tie-break not wired'
+# The score and the ranking read the ladder by chr index, through the
+# conversion the rankings' config slot needs (func0f18d0e8): read straight, a
+# simulant's score asks a config slot no kill ever touched and stays zero
+# whatever the match did (the bug this pins, F3 playtest 2026-12-17).
+awk '/void gungameCalculatePlayerScore/,/^}/' "$INC" | grep -q 'func0f18d0e8' \
+	|| fail 'the score callback does not convert the config slot to a chr index'
+awk '/Gun Game: the ladder level decides/,/0x80000000u/' "$SRC/game/mplayer/mplayer.c" | grep -q 'func0f18d0e8' \
+	|| fail 'the ranking does not convert the config slot to a chr index'
 pass 'hand-out and progression'
 
 # --- netplay -----------------------------------------------------------------

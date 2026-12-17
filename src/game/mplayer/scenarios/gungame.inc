@@ -386,7 +386,15 @@ s32 gungameMatchOver(void)
  */
 void gungameCalculatePlayerScore(struct mpchrconfig *mpchr, s32 mpchrnum, s32 *score, s32 *deaths)
 {
-	*score = gungameSeatLevel(mpchrnum);
+	// The rankings call this with a config slot (players 0-11, then the sims
+	// past MAX_PLAYERS), while the ladder is kept by chr index - the number
+	// the kill hook, the HUD and the NETSCEN block all use. func0f18d0e8() is
+	// that conversion; read straight, a simulant's score asks a slot no kill
+	// ever touched and stays zero whatever the match did (its chr index and
+	// its config slot differ by every human seat ahead of it).
+	s32 chrindex = func0f18d0e8(mpchrnum);
+
+	*score = chrindex >= 0 ? gungameSeatLevel(chrindex) : 0;
 	*deaths = mpchr->numdeaths;
 }
 
