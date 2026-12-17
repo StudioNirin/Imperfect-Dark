@@ -25,7 +25,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_COUNTERSTRIKE *13' "$SRC/include/constants.h" || fail 'missing scenario id 13'
-grep -q '#define NUM_MPSCENARIOS *15' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *16' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/counterstrike.inc' "$SRC/game/mplayer/scenarios.c" || fail 'counterstrike.inc not included'
 grep -q 'counterStrikeInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_COUNTERSTRIKE,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'

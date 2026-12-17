@@ -26,7 +26,7 @@ PORTSRC=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_VIP *14' "$SRC/include/constants.h" || fail 'missing scenario id 14'
-grep -q '#define NUM_MPSCENARIOS *15' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *16' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/vip.inc' "$SRC/game/mplayer/scenarios.c" || fail 'vip.inc not included'
 grep -q 'vipInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_VIP,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'

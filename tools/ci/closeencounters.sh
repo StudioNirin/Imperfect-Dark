@@ -24,7 +24,7 @@ PORT=$ROOT/port
 
 # --- scenario plumbing -------------------------------------------------------
 grep -q '#define MPSCENARIO_CLOSEENCOUNTERS *9' "$SRC/include/constants.h" || fail 'missing scenario id 9'
-grep -q '#define NUM_MPSCENARIOS *15' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
+grep -q '#define NUM_MPSCENARIOS *16' "$SRC/include/constants.h" || fail 'NUM_MPSCENARIOS not widened'
 grep -q 'scenarios/closeencounters.inc' "$SRC/game/mplayer/scenarios.c" || fail 'closeencounters.inc not included'
 grep -q 'closeEncountersInitNames' "$SRC/game/mplayer/scenarios.c" || fail 'scenario name not patched'
 grep -q 'MPSCENARIO_CLOSEENCOUNTERS,' "$SRC/game/mplayer/scenarios.c" || fail 'missing from menu order'

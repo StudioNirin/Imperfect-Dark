@@ -304,7 +304,7 @@ grep -qF 'scenario > 7' "$ROOT/port/src/mpsetups.c" || fail "mpsetupLiveVersion 
 # RULES), elimination reuses the GE Plus hooks, and the two guards Instagib
 # left behind have to accept the eighth mode too.
 grep -qF '#define MPSCENARIO_LASTMANSTANDING   7' "$ROOT/src/include/constants.h" || fail "One Shall Stand... has no scenario id"
-grep -qF '#define NUM_MPSCENARIOS             15' "$ROOT/src/include/constants.h" || fail "NUM_MPSCENARIOS did not grow for Close Encounters"
+grep -qF '#define NUM_MPSCENARIOS             16' "$ROOT/src/include/constants.h" || fail "NUM_MPSCENARIOS did not grow for Close Encounters"
 grep -qF 'lmsLivesSpent' "$ROOT/src/game/player.c" || fail "an LMS player can still restart after its lives are spent"
 grep -qF 'lmsMatchOver' "$ROOT/src/game/lv.c" || fail "LMS never ends when one player is left"
 grep -qF 'scenario <= MPSCENARIO_CAPTURETHECASE' "$ROOT/src/game/challenge.c" && fail "the challenge unlock guard still stops at the last ROM scenario"
