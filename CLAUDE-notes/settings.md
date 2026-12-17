@@ -471,3 +471,31 @@ Simnav still computes jump-height links; bots jump through
 `modCanChrJump()`, which now answers false. `replaytest.sh`'s optmatch
 goldens were recorded with JumpHeight=3 playing, so they diverge until
 re-recorded.
+
+## Aim Mode: one button, two aims (2026-12-17)
+
+**The two aim buttons merged into one bind and one mode.** PD-Aim
+(`CK_RTRIG`, the game's own manual aim) and the "Fire Left / ADS-Aim" row
+(`CONT_0040`, the port's sight raise) became the **Fire Left / Aim** bind,
+and a new per-player **Aim Mode** dropdown below the stick toggles on each
+device page chooses what the empty left hand does with it: "PD Default" (0,
+the game's manual aim through `insightaimmode`, honouring the Aim Control
+tap/hold option) or "ADS Mode" (1, the sight raise through `adsactive`).
+The ADS Aiming checkbox (`g_ModOptions.codaiming`) is retired - the field,
+its pd.ini key and the preset wiring stay for compatibility, nothing reads
+them; `modIsCodAimingOn()` is gone and the four ADS gates (adsactive, the
+ADS zoom fov, its tween, bondgun's raise) read `PLAYER_EXTCFG().aimmode`.
+Aim Lock no longer hides behind or gates on codaiming.
+
+**Mechanics:** the PC scheme's `aimbuttons` is `BUTTON_FIRELEFT` in PD
+Default and nothing in ADS Mode (it was `R_TRIG`; the raise reads the same
+bit through `adsactive` instead, and the toggle path clears any residue of
+a mid-aim mode switch); `fireleft` is read with Akimbo Triggers on *or* the
+mode set, so the bind fires the left gun dual-wielded and aims otherwise, in
+either mode, and only with the left hand empty (the guards were already
+there). Defaults: Fire Left takes PD-Aim's keys - LT on pads, RMB/Z on
+keyboards - and the Akimbo toggle no longer moves `CK_RTRIG` or `CK_0040`
+(the defaults keep LT on Fire Left in both states). `CK_RTRIG`'s enum slot
+stays for old configs; its bind is inert now. The N64 and 1.x schemes keep
+their stock aim buttons - those read the physical R/L trigger bits, not the
+retired bind.

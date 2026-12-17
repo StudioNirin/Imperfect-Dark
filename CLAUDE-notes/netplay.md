@@ -2495,7 +2495,9 @@ settings would remain static."
 - **The wire.** SLOTCFG (and CONNECT) end in `u8 n` and (str key, VALUE)
   for each NETKEY_PLAYER key, written from the table
   (`netRulesWritePlayerKeys`), so a new player setting is one table line.
-  By name, not position: a key the host does not list as a player's own is
+  (The Aim Mode row is not one of those: `aimmode` rides the per-seat
+  settings block by position, after `mouseaimmode`, protocol 55, and
+  `Mod.CodAiming` left the table with it.) By name, not position: a key the host does not list as a player's own is
   read past and the host plays it by its own value. ENet fragments reliable
   sends, so the ~500 bytes are no concern; `s_SlotCfgSent` is 1024.
 - **Is it optimal (the user's question).** Settings never go in the
