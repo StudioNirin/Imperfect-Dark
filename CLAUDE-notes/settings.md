@@ -381,11 +381,22 @@ the left. `leftaltdowntime` is a prediction field (netpredict.c), reset
 with the other downtimes in player.c.
 
 **Hold binds: tap and hold on one button.** A bind can be flagged hold
-(the bind rows' second dropdown option, "(hold)"): its contkey bit arrives
-only once the key has been held 15 frames, counted in `inputUpdate()`, and
-a tap bind sharing the key pulses for one frame on an early release
-instead - both in `inputBindPressedPad()`, so bondmove just reads bits.
-A tap bind whose key carries no hold bind presses immediately. The flag
+(the bind rows' dropdown carries "Set hold"/"Clear hold" beside the key -
+a Set/Clear pair, not one flip, because the dropdown row shows its selected
+option and a flip pressed twice undid itself): its contkey bit arrives
+only once the key has been held `INPUT_BIND_HOLD_MS` (250ms, the ms the
+15-frame count ran at 60fps), and a tap bind sharing the key earns a pulse
+on an early release instead - both in `inputBindPressedPad()`, so bondmove
+just reads bits. The count runs in milliseconds off `SDL_GetTicks` in
+`inputUpdate()` (delta clamped to 50ms so a stall cannot cross it whole),
+and the pulse latches until a pad read consumes it (`inputConsumeHoldPulses`
+in `inputReadController`) - not one frame of the timer. Online the pad is
+sampled once per 60Hz net tick (`netTickReadPad`) while `inputUpdate()`
+runs once per rendered frame, so the old frame count made the threshold
+shrink with framerate (a tap that reloaded in the 60fps combat simulator
+crossed the hold and opened the wheel in the faster lobby), and a pulse
+could start and end between two tick reads (the tap vanished). A tap bind
+whose key carries no hold bind presses immediately. The flag
 is per slot (`bindHold` beside `binds`)
 and rides the pd.ini bind string as a `/HOLD` suffix. The Akimbo template
 makes the hand menus hold binds on the bumpers (RB/LB beside their tap
@@ -395,6 +406,15 @@ wheel bit fired during the hold), so D-pad up/down no longer open wheels
 in a match - the double path is gone; keyboard Q/G keeps its immediate
 slots. Menus read D-pad left again (menu.c gained L_JPAD beside
 BUTTON_FIREMODELEFT, whose button moved to the bumper).
+
+**The alt button switches the gun function on the press (2026-12-16).**
+`bgunProcessInputAltButton` and its left mirror commit the function toggle
+on the press edge (`bgunAltSwitchOnPress`), the way the N64's B switches
+mid-hold - the old PC state machine committed on release, which read as a
+lag on a dedicated button. `altdowntime`/`leftaltdowntime` -5 says the press
+is spent so the release does not toggle twice; the wheel-owns-the-hold -4
+still wins first, and the sniper, RCP-120 and the temporary-function guns
+are excluded from the press commit and keep the release path.
 
 **Menu hardcode edges latch across frames (2026-12-16).** The physical
 D-pad/face edges `menuProcessInput` reads are latched in `inputUpdate()`

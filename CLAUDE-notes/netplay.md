@@ -393,6 +393,15 @@ and needs a cause.
 | `netmigratetest.sh` | 8 min (quit 1.5, crash 1.7, lobby 1.5, coop 1.6, served 1.7) | host migration (protocol 21): a host and two joiners per case, a lobby of its own each. quit: the host quits mid-match on 0x32 (two sims, three kills given to a seat): a joiner takes the room over, the other reconnects with a new ticket and its RESUME, the match carries on (clock within 4 s of the old host's, the kill table, every living record's life back at its place); crash: the same with the host gone as a crash is (the joiners' `hostlost` move the room on); lobby: the host leaves between matches, the room stays open under a joiner who plays the next match with the other on the room's arena; coop: Defection, the mission starts again under the new host; served: a GoldenEye arena whose joiner has nothing installed, hosted after the host quits from the served copy and served on to a newcomer |
 | `nettwelvetest.sh` | 6.5 min | phase 8: a `--dedicated` host and 2, 4, 8 and 12 clients (`COUNTS`) with six sims in a one-minute match: every slot plays, the last opens and shuts its pause menu with its pad's START (commands neutral meanwhile, the host playing on and playing it neutral), every name with its newline, reaches the end screen and leaves it; kill tables equal the host's at every sample and at MATCH_END; snapshot bytes and ENet's per-client rates measured against a budget, and printed as a table per player count |
 
+(nettwelvetest's pause checks can fail on a busy box, not a broken one:
+loopback loses command datagrams under another job's compile load, the host's
+queue for the pausing slot runs dry and it replays that slot's last walking
+command - the client's own "all N commands sent meanwhile neutral" still
+passes, the host-side checks read input and the walk as live. A FAIL pairing
+of "nobody else moved" with "not played as paused" earned a quiet rerun
+before a bisect: quiet it passed on the same binary, and the same binary
+failing had a session's build for company.)
+
 Then `tools/ci/replaytest.sh compare pd-base.x86_64 pd.x86_64` (the replay
 gate: `build/pd-base.x86_64` is the pre-netplay baseline; offline play must
 be identical), `python3 tools/pdlobbyd/test_pdlobbyd.py` and
@@ -691,6 +700,19 @@ then lists, joins, READYs and plays; the Linux host is
   invincible on the host (`--net-test-invincible-pad`, a host test flag):
   with twelve players and explosives it was dead at all six of its
   presses in one run in five, each press a respawn instead.
+- **A menu's close key must not rejoin the game as a press (2026-12-17).**
+  Online the level ticks under the seat's own pause menu (the commands go
+  neutral meanwhile), which offline it never does - and two reads felt the
+  press that closes the menu anyway: the melee button in prop.c is the one
+  joy read outside bondmove the control flag never gated, so a pad's B that
+  backed out of the pause menu threw a punch; and the command sent on the
+  closing tick carried the still-held buttons, so the host played that seat
+  pressing them (the melee's again, on every machine). The melee read now
+  waits while `g_PlayersWithControl` is down for the seat, and the commands
+  keep their buttons (not the sticks, not START - the respawn read) neutral
+  after the menu goes down until the pad lets go of them all. Offline needed
+  neither: the level stands still under its menus and the press edge is
+  stale by the first live tick.
 - **A name ends in a newline.** PD keeps every `base.name` as "text\n"
   (`textMeasure` sizes a label by its lines); a name from the wire, a lobby
   account or "(open)" had none, so the end screen's name row measured no

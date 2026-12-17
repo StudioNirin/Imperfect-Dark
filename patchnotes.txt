@@ -40,6 +40,15 @@
 #
 # mod-base 69
 
+notes 213 2026-12-17
+Online: closing the pause menu with the melee button no longer throws a punch on the way out.
+
+notes 212 2026-12-16
+Fire mode: the alt-fire button switches the gun's mode as it is pressed now, instead of waiting for you to let go (the sniper rifle, RCP-120 and the one-shot alt guns keep their own timing). Key Bindings: the hold option is now Set hold / Clear hold, so choosing it twice can no longer undo the first go.
+
+notes 211 2026-12-16
+Controller: tap-and-hold binds now behave the same online as offline - a hold means a quarter of a second whatever the frame rate, and a quick tap is no longer swallowed between two net ticks (tapping the wheel key in a lobby opened the wheel instead of reloading).
+
 notes 210 2026-12-16
 Controller: hold RB or LB for that hand's weapon wheel now (tap them for fire mode, as before), and menus no longer skip entries or go the wrong way when tapping the D-pad through them.
 
