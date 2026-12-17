@@ -33,24 +33,34 @@ pass 'scenario plumbing'
 
 # --- the ladder --------------------------------------------------------------
 INC=$SRC/game/mplayer/scenarios/gungame.inc
-grep -qF '#define GUNGAME_MAX_RUNGS           32' "$SRC/include/constants.h" || fail 'GUNGAME_MAX_RUNGS not 32'
+grep -qF '#define GUNGAME_MAX_RUNGS           33' "$SRC/include/constants.h" || fail 'GUNGAME_MAX_RUNGS not 33'
 grep -qF 'MPSETUP_VERSION_GUNGAMELADDER 19' "$SRC/include/constants.h" || fail 'the setup format did not grow for the ladder tail'
+grep -qF 'MPSETUP_VERSION_LADDER33 20' "$SRC/include/constants.h" || fail 'the setup format did not grow for the 33-rung tail'
+grep -qF 'MPSETUP_VERSION_LADDER33' "$PORT/src/mpsetups.c" || fail 'the setup file does not read the tail at its version.s width'
+grep -qF 'GUNGAMELADDER_VERSION   2' "$PORT/include/gungameladders.h" || fail 'the ladder store did not grow for the 33-rung rung'
 grep -q 'GUNGAME_DEFAULT_RUNGS' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder is not in scenarios.c'
-# The built-in ladder must END on the unarmed punch, start on the Falcon 2,
-# hold GUNGAME_MAX_RUNGS unique rows, and the live copy must be initialised
-# from the same list so the two cannot drift.
-python3 - "$SRC/game/mplayer/scenarios.c" <<'PY'
+# The built-in ladder must END on the unarmed punch, start on the scoped
+# Falcon 2, hold GUNGAME_MAX_RUNGS unique rows, carry the KL01313 at 32, and
+# the live copy must be initialised from the same list so the two cannot
+# drift. The editor must offer one row a rung.
+python3 - "$SRC/game/mplayer/scenarios.c" "$INC" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
+inc = open(sys.argv[2]).read()
 start = src.index("#define GUNGAME_DEFAULT_RUNGS")
 end = src.index("static const u8 s_GunGameDefaultLadder")
 rows = re.findall(r"X\((WEAPON_[A-Z0-9_]+)\)", src[start:end])
-assert len(rows) == 32, f"the built-in ladder has {len(rows)} rungs, not 32"
+assert len(rows) == 33, f"the built-in ladder has {len(rows)} rungs, not 33"
 assert rows[-1] == "WEAPON_UNARMED", f"last rung is {rows[-1]}, not the unarmed punch"
-assert rows[0] == "WEAPON_FALCON2", f"first rung is {rows[0]}, not the Falcon 2"
-assert len(set(rows)) == 32, "the built-in ladder repeats a weapon"
+assert rows[0] == "WEAPON_FALCON2_SCOPE", f"first rung is {rows[0]}, not the scoped Falcon 2"
+assert rows[31] == "WEAPON_KL01313", f"rung 32 is {rows[31]}, not the KL01313"
+assert len(set(rows)) == 33, "the built-in ladder repeats a weapon"
 assert "u8 g_GunGameLadder[GUNGAME_MAX_RUNGS] = {" in src, "the live ladder is not declaration-initialised"
 assert src.count("GUNGAME_DEFAULT_RUNGS") >= 3, "the live copy does not come from the same list"
+mstart = inc.index("struct menuitem g_GunGameLadderMenuItems[]")
+mend = inc.index("};", mstart)
+rungrows = inc[mstart:mend].count("menuhandlerMpGunGameRung,")
+assert rungrows == 33, f"the editor has {rungrows} rung rows, not 33"
 PY
 grep -q 'static const u8 s_GunGameDefaultLadder' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder must be file-local'
 grep -q 'void gungameLadderNormalize' "$SRC/game/mplayer/scenarios.c" || fail 'the ladder has no bounds keeper'
@@ -179,10 +189,10 @@ if [ "${COUNT:-0}" -lt 70 ]; then
 fi
 pass 'self-test'
 
-# headless: 4 sims, all start on the first rung (WEAPON_FALCON2 = 2)
+# headless: 4 sims, all start on the first rung (WEAPON_FALCON2_SCOPE = 4)
 run_mode 10
-grep -q "bot: kit scenario 10 chrnum 0 weapon 2 flags 1" "$OUT/s10/log" \
-	|| fail "a simulant did not start on the Falcon 2 with the unlimited-ammo flag"
+grep -q "bot: kit scenario 10 chrnum 0 weapon 4 flags 1" "$OUT/s10/log" \
+	|| fail "a simulant did not start on the scoped Falcon 2 with the unlimited-ammo flag"
 # a kill advances exactly one rung: the ladder is now at 1 (weapon 5)
 grep -qE "gungame: advance chr [0-9]+ 0 -> 1 \(weapon 145\)" "$OUT/s10/log" \
 	|| fail "a kill did not advance the seat one rung to the Plasma Pistol"
@@ -262,7 +272,7 @@ done
 wait "$host" 2>/dev/null
 wait "$client" 2>/dev/null
 
-grep -q 'the host.s Gun Game ladder, 32 rungs' "$GC" \
+grep -q 'the host.s Gun Game ladder, 33 rungs' "$GC" \
 	|| fail "the client never took the host's ladder from RULES"
 pass 'netplay: the ladder crosses in RULES'
 
@@ -288,7 +298,7 @@ wait "$thost" 2>/dev/null
 wait "$tclient" 2>/dev/null
 
 grep -q -- 'scenario 10, teams on' "$OUT/thost.log" || fail 'the team host did not boot with teams on'
-grep -q 'the host.s Gun Game ladder, 32 rungs' "$OUT/tclient.log" \
+grep -q 'the host.s Gun Game ladder, 33 rungs' "$OUT/tclient.log" \
 	|| fail 'the team client never took the host ladder from RULES'
 ! grep -q FATAL "$OUT/tclient.log" || fail 'the team client hit a fatal error'
 ! grep -q FATAL "$OUT/thost.log" || fail 'the team host hit a fatal error'
