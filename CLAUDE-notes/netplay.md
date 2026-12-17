@@ -5265,3 +5265,31 @@ single build at the stage's start, where the function walks the stream per
 query, and it covers a mission's `OBJTYPE_CHR` commands, which the function
 never matched. The rule the trap leaves: never read a setup command's
 pointer fields through the `u32 *` view - through the struct, or not at all.
+
+## The kill feed's skull (protocol 56, 2026-12-17)
+
+A headshot kill wears a skull after the weapon inside the brackets ("Nirin [AR] Sim 2",
+the skull between the weapon and the bracket), online and offline alike.
+
+The head is known where the feed's weapon is already noted: `chrDamage()` has `hitpart`
+in hand at its `killfeedNoteHit()` call, and `HITPART_HEAD` is the same test `mpstats`
+counts for the headshot medal, so the flag is that hit part and nothing else. A hat hit
+deals no damage and keeps its own region (`SHOTREGION_HAT`), and wears no skull.
+`s_LastHead[]` is set or cleared on every hit, ahead of the weapon's own early returns,
+so a body shot after a head wound does not inherit the mark.
+
+A client never runs `chrDamage()`, so the flag rides DEATH (E6) beside the weapon: one
+more byte, `killfeedDeathHeadshot()` on the host, `killfeedSetWireWeapon(weapon,
+headshot)` into the client's replay. Protocol 56; older peers are refused as always.
+
+The skull is a drawn glyph, not a letter: U+2620 in `latin.py`'s list, its rows per font
+size in `port/src/langfont.c` beside the sharp s's, and the recipe's mark 1 field saying
+which drawn glyph a code point is (`LANGFONT_DRAWN_SKULL`). Both renderers read that one
+table - Perfect Dark's font through `langfont.c`, GE Plus's front end through
+`gexfront.c` - so the feed's two drawing paths agree, and `langfontDrawnRows()` is the
+one place the rows live.
+
+`tools/ci/killfeed.sh` pins the bit, the wire, the glyph's rows and the line. A head hit
+is rare in a sim fight (they aim at centre mass, and the headless runs' 67 kills held no
+head), so the gate's runtime half is `neteventtest.sh`'s kill feed check, which now
+compares the headshot flag between the two machines; seeing a skull is a playtest.

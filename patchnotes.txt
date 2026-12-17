@@ -40,7 +40,9 @@
 #
 # mod-base 69
 
-notes 214 2026-12-17
+notes 215 2026-12-17
+Kill feed: headshot kills are marked now - a small skull after the weapon inside the brackets, online and offline.
+
 Controls: the two aim buttons are one now. A new Aim Mode row on the Key Bindings pages (PD Default or ADS Mode, PD by default) says what Fire Left / Aim does with an empty hand - the game's own manual aim, or the sight raise. The PD-Aim row and the ADS Aiming option are gone; Aim Lock stays.
 
 notes 213 2026-12-17

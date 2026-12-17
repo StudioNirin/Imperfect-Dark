@@ -117,6 +117,11 @@ binary. A `.lang` dropped in the executable's `lang/` folder adds a language.
 
 - Accented Latin letters are composed at font load from the ROM's own glyph
   plus a diacritic drawn per font size (`port/src/langfont.c`).
+- A glyph of its own is drawn per font size the same way: the sharp s, and
+  the skull and crossbones (U+2620) the kill feed's headshot wears. `latin.py`
+  lists it as a drawn glyph whose mark 1 field says which one it is
+  (`LANGFONT_DRAWN_*`), and `langfontDrawnRows()` answers the rows for both
+  renderers - Perfect Dark's font and GE Plus's front end (`gexfront.c`).
 - Japanese is **M PLUS Rounded 1c** (SIL OFL 1.1, committed with its licence
   under `tools/langfont/fonts/`), baked by `tools/langfont/bake.py` into Perfect
   Dark's CI4 glyph format: 12x11 at an 11 px em for xs/sm/md and 14x15 at 14 px for lg (a 16 texel row has to hold the outline either side). 3358 characters, 154 KB, body stored at one bit a texel and the outline built on first use; `python3 tools/langfont/bake.py --extra-from lang/ja` after the ja pack gains characters.
