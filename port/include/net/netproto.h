@@ -1125,6 +1125,7 @@
  *          CounterStrike: u8 roundswon[8], u8 round, u8 phase,
  *            u16 roundtime60, s8 winner (0xff none)
  *          VIP: u8 vipslot[8] (0xff none), u16 points[8]
+ *          Juggernaut: s8 juggslot (0xff none); the scores ride numpoints
  *   u32     evseq                 (protocol 7, only with hasscen != 0) the
  *                                 EVENTS messages the host had sent this
  *                                 client in the match before this block

@@ -11,6 +11,7 @@
 #include "system.h"
 #include "game/chraction.h"
 #include "game/dlights.h"
+#include "game/hudmsg.h"
 #include "game/inv.h"
 #include "game/lang.h"
 #include "game/playermgr.h"
@@ -136,6 +137,11 @@
 #define VIP_WHO     (OFF_BODY + 0)
 #define VIP_POINTS  (VIP_WHO + MAX_TEAMS)
 
+// Juggernaut overlays the same region: the Juggernaut's slot (-1 = none). The
+// scores ride the generic per-slot numpoints channel (OFF_POINTS), as Capture
+// the Case's do.
+#define JUGG_WHO    (OFF_BODY + 0)
+
 #define NETSCEN_TERMINALS 1 // HTM_NUM_TERMINALS (hackthatmac.inc)
 #define NETSCEN_RING      64
 #define NETSCEN_HOLDMAX   120 // ticks a block waits for its events past its tick at most
@@ -149,7 +155,8 @@ typedef char netscen_body[OFF_BODY == 224 ? 1 : -1]; // the layout netproto.h do
 typedef char netscen_fits[(PAC_SURV + MAX_MPCHRS * 2 <= NETSCEN_SIZE && HTM_TIME + MAX_MPCHRS * 2 <= NETSCEN_SIZE
 		&& LMS_OUT + MAX_MPCHRS <= NETSCEN_SIZE && CE_TIME + 2 <= NETSCEN_SIZE && ATTR_POOL + MAX_TEAMS <= NETSCEN_SIZE
 		&& GG_WINNER + 1 <= NETSCEN_SIZE && DT_BULLETS + MAX_MPCHRS <= NETSCEN_SIZE
-		&& CST_WINNER + 1 <= NETSCEN_SIZE && VIP_POINTS + MAX_TEAMS * 2 <= NETSCEN_SIZE) ? 1 : -1];
+		&& CST_WINNER + 1 <= NETSCEN_SIZE && VIP_POINTS + MAX_TEAMS * 2 <= NETSCEN_SIZE
+		&& JUGG_WHO + 1 <= NETSCEN_SIZE) ? 1 : -1];
 
 // host
 static u8 s_HostBlock[NETSCEN_SIZE];
@@ -635,6 +642,12 @@ static void netScenCapture(u8 *out)
 		}
 
 		out[GG_WINNER] = g_ScenarioData.gungame.winner;
+		break;
+	}
+	case MPSCENARIO_JUGGERNAUT: {
+		// Every block: netScenCapture memsets the block first, so the slot
+		// byte is written every time (-1 = none).
+		out[JUGG_WHO] = (u8)(s8)netScenSlotOf(g_ScenarioData.juggernaut.jugg);
 		break;
 	}
 	case MPSCENARIO_DODGETHIS: {
@@ -1595,6 +1608,35 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 		}
 
 		g_GunGameNetWinner = b[GG_WINNER];
+		break;
+	}
+	case MPSCENARIO_JUGGERNAUT: {
+		// Set the block-seen marker before the read: the first block can
+		// publish a holder neither machine has in its own state yet.
+		g_JuggNetBlockSeen = true;
+
+		{
+			const s32 who = netScenIndexOf((s8)b[JUGG_WHO]);
+
+			if (who != g_JuggNetWho) {
+				sysLogPrintf(LOG_NOTE, "netscen: juggernaut slot %d -> %d", g_JuggNetWho, who);
+				g_JuggNetWho = (s8)who;
+
+				// A local seat that just became the Juggernaut kits itself:
+				// the host owns the state, the seat owns its own hands.
+				if (who >= 0 && who < PLAYERCOUNT() && g_Vars.players[who]) {
+					juggernautApplyKit(who);
+				}
+
+				if (who >= 0 && who < g_MpNumChrs && g_MpAllChrConfigPtrs[who]) {
+					char text[80];
+
+					sprintf(text, "%s is the Juggernaut!\n", g_MpAllChrConfigPtrs[who]->name);
+					hudmsgCreateWithFlags(text, HUDMSGTYPE_MPSCENARIO, HUDMSGFLAG_NOWRAP);
+				}
+			}
+		}
+
 		break;
 	}
 	case MPSCENARIO_DODGETHIS: {
