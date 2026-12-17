@@ -521,6 +521,10 @@ void closeEncountersPrepareBotSpawn(struct chrdata *chr)
 		return;
 	}
 
+	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_CLOSEENCOUNTERS) {
+		return;
+	}
+
 	bodynum = closeEncountersBodyNumForChr(chr);
 	idx = closeEncountersChrIndex(chr);
 
