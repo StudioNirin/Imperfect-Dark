@@ -5391,6 +5391,12 @@ s32 mpPresetBodySlot(s32 mpbodynum)
 		return mpbodynum;
 	}
 
+	// An entered mod's table may have overwritten the bundled Skedar's body
+	// row with a human; put the patch's back before the slot is resolved, so
+	// the sims draw the Skedar, not a headless torso (gebeanPoolRefresh may
+	// not run again between the mod entering and the match starting).
+	modBuiltinRestoreBodies();
+
 	for (i = 0; i < g_MpListCounts.bodies; i++) {
 		if (g_MpBodies[i].bodynum == 132) {
 			return i;
