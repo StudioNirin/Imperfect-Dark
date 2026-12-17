@@ -254,7 +254,10 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 	static const u32 pckbbinds[][3] = {
 		{ CK_B,             SDL_SCANCODE_E,      0                   },
 		{ CK_X,             SDL_SCANCODE_R,      0                   },
-		{ CK_RTRIG,         VK_MOUSE_RIGHT,      SDL_SCANCODE_Z      },
+		// Fire Left / Aim: the Aim Mode row's button (PD Default's manual
+		// aim or ADS Mode's sight raise with an empty left hand). It took
+		// the R trigger's old PD-Aim keys when the two aim buttons merged.
+		{ CK_0040,          VK_MOUSE_RIGHT,      SDL_SCANCODE_Z      },
 		{ CK_LTRIG,         SDL_SCANCODE_F,      SDL_SCANCODE_X      },
 		{ CK_ZTRIG,         VK_MOUSE_LEFT,       SDL_SCANCODE_SPACE  },
 		{ CK_START,         SDL_SCANCODE_TAB,    0                   },
@@ -301,7 +304,8 @@ void inputSetDefaultKeyBinds(s32 cidx, s32 n64mode)
 		// RB is fire mode (the right hand's alt button) and stays there:
 		// the melee button is on B, below.
 		{ CK_LTRIG,  SDL_CONTROLLER_BUTTON_RIGHTSHOULDER },
-		{ CK_RTRIG,  VK_JOY1_LTRIG - VK_JOY1_BEGIN       },
+		// Fire Left / Aim took LT, the PD-Aim key it replaced (2026-12-17).
+		{ CK_0040,  VK_JOY1_LTRIG - VK_JOY1_BEGIN       },
 		{ CK_ZTRIG,  VK_JOY1_RTRIG - VK_JOY1_BEGIN       },
 		{ CK_START,  SDL_CONTROLLER_BUTTON_START         },
 		{ CK_C_D,    SDL_CONTROLLER_BUTTON_DPAD_DOWN     },
@@ -953,16 +957,16 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 	const u32 dright = base + SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
 
 	if (on) {
-		inputRemoveBind(ctrl, CK_RTRIG, lt);
-		inputEnsureBind(ctrl, CK_RTRIG, lb);
 		inputRemoveBind(ctrl, CK_DPAD_D, lb);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_C_U, dup);
 		// The hand menus are hold binds on the bumpers: holding RB past
 		// the hold threshold opens the right hand's wheel, LB the left's,
 		// while their tap binds (Fire Mode on the right, Fire Mode Left
-		// and PD-Aim on the left) pulse on release. D-pad up/down/left/
-		// right come off the radial and C-buttons for good.
+		// on the left) pulse on release. D-pad up/down/left/right come
+		// off the radial and C-buttons for good. (PD-Aim used to move
+		// onto LB here; the two aim buttons merged into the Aim Mode
+		// row's Fire Left bind, which the defaults keep on LT.)
 		inputRemoveBind(ctrl, CK_DPAD_U, dup);
 		inputRemoveBind(ctrl, CK_DPAD_U, dright); // where an old build put it
 		inputEnsureBindHold(ctrl, CK_DPAD_U, rb);
@@ -971,11 +975,9 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 		inputRemoveBind(ctrl, CK_DPAD_D, dleft); // where an old build put it
 		inputEnsureBindHold(ctrl, CK_DPAD_D, lb);
 		inputEnsureBind(ctrl, CK_0040, lt);
-		// The left hand's fire mode button is the left bumper, beside
-		// PD-Aim on the same button (bondmove only reads one of them,
-		// depending on whether a left gun is held). D-pad left and right,
-		// which duplicated the stick's strafe, come off the C-buttons and
-		// are left to the weapon cycle and wheels.
+		// The left hand's fire mode button is the left bumper. D-pad left
+		// and right, which duplicated the stick's strafe, come off the
+		// C-buttons and are left to the weapon cycle and wheels.
 		inputRemoveBind(ctrl, CK_C_L, dleft);
 		inputEnsureBind(ctrl, CK_0080, lb);
 		inputRemoveBind(ctrl, CK_C_R, dright);
@@ -1015,9 +1017,6 @@ static void inputApplyAkimboTriggersCtrl(s32 ctrl, s32 on)
 			inputRemoveBind(ctrl, CK_DPAD_U, VK_KEYBOARD_BEGIN + SDL_SCANCODE_G);
 		}
 
-		inputRemoveBind(ctrl, CK_0040, lt);
-		inputRemoveBind(ctrl, CK_RTRIG, lb);
-		inputEnsureBind(ctrl, CK_RTRIG, lt);
 		inputRemoveBind(ctrl, CK_DPAD_D, dup);
 		inputRemoveBind(ctrl, CK_DPAD_U, dup);
 		inputRemoveBind(ctrl, CK_DPAD_U, rb);

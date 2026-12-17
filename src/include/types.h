@@ -6755,6 +6755,11 @@ struct extplayerconfig {
 	f32 fovzoommult;
 	s32 fovzoom;
 	s32 mouseaimmode;
+	// The Aim Mode row's choice of what the Fire Left bind does with an
+	// empty left hand (027): 0 the game's own manual aim (PD Default), 1
+	// COD Style Aiming's sight raise (ADS Mode). Was the ADS Aiming mod
+	// option's on/off, now per player and on the Key Bindings pages.
+	s32 aimmode;
 	f32 mouseaimspeedx;
 	f32 mouseaimspeedy;
 	s32 crouchmode;

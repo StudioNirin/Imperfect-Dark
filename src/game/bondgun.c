@@ -15499,13 +15499,14 @@ void bgunTickGameplay(bool triggeron)
 	// would cover the view: raised to the eye, a Sniper Rifle's scope sat
 	// across the middle of it and hid what the zoom was showing.
 	//
-	// The raise follows the left trigger now (player->adsactive, set in
-	// bondmove.c), not the aim button: LB keeps the game's own manual aim
-	// - free crosshair, feet planted - exactly as it drew before COD
-	// aiming existed, and LT is the modern sight raise while single-
-	// wielding. Dual-wielded there is no raise at all: LT fires left.
+	// The raise follows the Fire Left bind now (player->adsactive, set in
+	// bondmove.c), in ADS Mode: the gun comes up to the eye while
+	// single-wielding. PD Default keeps the game's own manual aim -
+	// free crosshair, feet planted - exactly as it drew before COD
+	// aiming existed. Dual-wielded there is no raise at all: the bind
+	// fires left.
 	{
-		f32 target = modIsCodAimingOn()
+		f32 target = PLAYER_EXTCFG().aimmode
 			&& player->adsactive
 			&& player->hands[HAND_RIGHT].inuse
 			&& modIsWeaponAGun(player->gunctrl.weaponnum)

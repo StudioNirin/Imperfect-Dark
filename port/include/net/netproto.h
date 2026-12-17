@@ -315,7 +315,10 @@
 //    presence byte, the length and one byte a rung - by weapon id, a name
 //    meaning a saved set this machine may not hold. Only a Gun Game match
 //    carries it. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 54
+// 55 (the Aim Mode row): SLOTCFG's per-seat settings carry aimmode, the
+//    Aim Mode the Fire Left bind answers to (PD Default or ADS Mode),
+//    after mouseaimmode. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 55
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2
@@ -430,6 +433,8 @@
  *                                  Trooper, his N64 look)
  *     u8 controlmode, u16 options  g_PlayerConfigsArray[0]
  *     f32 fovy, f32 fovzoommult, s32 fovzoom, s32 mouseaimmode,
+ *     s32 aimmode                   (protocol 55) the Aim Mode row: 0 PD
+ *                                   Default, 1 ADS Mode
  *     f32 mouseaimspeedx, f32 mouseaimspeedy, s32 crouchmode,
  *     f32 radialmenuspeed, f32 crosshairsway, s32 extcontrols,
  *     u32 crosshaircolour, u32 crosshairsize, f32 crosshairedgeboundary,

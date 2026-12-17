@@ -129,7 +129,8 @@ static const struct {
 	// netPlayersOwnBegin) or through netSlotOwnS32, so the host simulates
 	// the client's seat by them as the client predicts it (Quick Weapon
 	// Swap's skipped animations included). The camera's tilt is the view's
-	{ "Mod.CodAiming",               NETKEY_PLAYER },
+	// (Mod.CodAiming left the list with the Aim Mode row: the mode itself
+	// rides in SLOTCFG's per-seat settings now.)
 	{ "Mod.CodAimLock",              NETKEY_PLAYER },
 	{ "Mod.AkimboTriggers",          NETKEY_PLAYER },
 	{ "Mod.QuickWeaponSwap",         NETKEY_PLAYER },

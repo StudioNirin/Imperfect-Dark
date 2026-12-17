@@ -746,6 +746,7 @@ void netReadSlotCfg(struct netbuf *b, struct netslotcfg *cfg)
 	cfg->fovzoommult = netBufReadF32(b);
 	cfg->fovzoom = netBufReadS32(b);
 	cfg->mouseaimmode = netBufReadS32(b);
+	cfg->aimmode = netBufReadS32(b);
 	cfg->mouseaimspeedx = netBufReadF32(b);
 	cfg->mouseaimspeedy = netBufReadF32(b);
 	cfg->crouchmode = netBufReadS32(b);
@@ -976,6 +977,7 @@ void netWriteSlotCfg(struct netbuf *b)
 	netBufWriteF32(b, ext->fovzoommult);
 	netBufWriteS32(b, ext->fovzoom);
 	netBufWriteS32(b, ext->mouseaimmode);
+	netBufWriteS32(b, ext->aimmode);
 	netBufWriteF32(b, ext->mouseaimspeedx);
 	netBufWriteF32(b, ext->mouseaimspeedy);
 	netBufWriteS32(b, ext->crouchmode);

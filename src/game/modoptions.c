@@ -70,8 +70,10 @@ struct modoptions g_ModOptions = {
 	MODAKIMBO_EVERYONE,       // akimbo: the one addition on for a fresh install
 	true,                     // akimbotriggers: the two-hand pad layout it needs
 	false,                    // explosionshake: the Video page's slider scales it when on
-	true,                     // codaiming: on for a fresh install, on the Imperfect Settings page
-	true,                     // codaimlock: what COD Style Aiming means until it is turned off
+	true,                     // codaiming: retired with the Aim Mode row (the
+	                         // Key Bindings pages' choice replaced it); kept
+	                         // for the preset blob and old pd.ini values
+	true,                     // codaimlock: Aim Lock, what ADS Mode means until it is turned off
 	true,                     // alarmsound
 	false,                    // cleantext: the ROM's bold outline cell, like the rest of the text
 	MODTILT_OFF,              // cameratilt: the tilt is the first thing a returning player notices
@@ -622,25 +624,15 @@ bool modIsExplosionShakeOn(void)
 }
 
 /**
- * COD Style Aiming: aim mode as a modern shooter has it. The crosshair
- * stays in the centre and the gun comes up to it with a little zoom, and
- * the player keeps moving, slower. Two guns come in to either side.
- */
-bool modIsCodAimingOn(void)
-{
-	return modOwn(&g_ModOptions.codaiming) != 0;
-}
-
-/**
- * Aim Lock, under COD Style Aiming: the crosshair is held in the centre
- * and the aim stick turns the view, as the mouse always does there. Off,
- * the stick moves the crosshair about the screen as it does in the
- * game's own aim mode, and the mouse follows Mouse Aim Lock. Nothing
- * without COD Style Aiming itself.
+ * Aim Lock: the crosshair is held in the centre and the aim stick turns
+ * the view, as the mouse always does there. Off, the stick moves the
+ * crosshair about the screen as it does in the game's own aim mode, and
+ * the mouse follows Mouse Aim Lock. It is read where it matters: under
+ * ADS Mode's sight raise (and the tank's sight).
  */
 bool modIsCodAimLockOn(void)
 {
-	return modOwn(&g_ModOptions.codaiming) != 0 && modOwn(&g_ModOptions.codaimlock) != 0;
+	return modOwn(&g_ModOptions.codaimlock) != 0;
 }
 
 /**

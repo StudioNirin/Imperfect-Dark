@@ -178,8 +178,9 @@ static void bgunProcessInputAltButton(struct movedata *data, s8 contpad, s32 i)
 /**
  * The left hand's alt button, mirroring bgunProcessInputAltButton: tap
  * toggles the left gun's function, hold + left trigger fires its secondary
- * while held. Only meaningful with a gun in the left hand - with none, the
- * same bumper is PD-Aim and must not touch the right gun's function.
+ * while held. Only meaningful with a gun in the left hand - with none it
+ * does nothing: the Aim Mode's aim (PD Default's manual aim, ADS Mode's
+ * sight raise) lives on the Fire Left bind, not here.
  */
 static void bgunProcessInputAltButtonLeft(struct movedata *data, s8 contpad, s32 i)
 {
@@ -1324,8 +1325,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				if (!lvIsPaused()) {
 					// Handle aiming
 					if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) != AIMCONTROL_HOLD) {
-						// Neither aim works with two guns up.
-						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
+						// Neither aim works with two guns up, and in ADS Mode
+						// the manual aim is off entirely (its bind is the sight
+						// raise now), so a mode switch mid-aim cannot leave it on.
+						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse
+								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode)) {
 							g_Vars.currentplayer->insightaimmode = false;
 						}
 						for (i = 0; i < numsamples; i++) {
@@ -1639,7 +1643,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 #ifndef PLATFORM_N64
 					// Akimbo Triggers: the left hand's own trigger, on the
 					// same terms as the right's
-					movedata.fireleft = modIsAkimboTriggersOn()
+					movedata.fireleft = (modIsAkimboTriggersOn() || PLAYER_EXTCFG().aimmode)
 						&& allowc1buttons
 						&& joyGetButtons(shootpad, shootallowedbuttons & BUTTON_FIRELEFT)
 						&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED
@@ -1653,7 +1657,12 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				// 1.x or PC control style
 				if (controlmode == CONTROLMODE_PC) {
 					shootbuttons = Z_TRIG;
-					aimbuttons = R_TRIG;
+					// The Aim Mode row's Fire Left bind: the game's own manual
+					// aim answers to it when the mode is PD Default; in ADS
+					// Mode the same bit is the sight raise (adsactive, below)
+					// and must not also plant the feet. It was the R trigger's
+					// own bind until the two aim buttons merged into one.
+					aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT;
 					invbuttons = A_BUTTON;
 				} else if (controlmode == CONTROLMODE_13 || controlmode == CONTROLMODE_14) {
 					shootbuttons = A_BUTTON;
@@ -1672,11 +1681,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						movedata.unk14 = (c2stickx || c2sticky);
 #ifndef PLATFORM_N64
 					} else if (g_Vars.currentplayer->adsactive && !g_Vars.currentplayer->insightaimmode) {
-						// COD Style Aiming on the left trigger: still moving, at
+						// ADS Mode on the Fire Left bind: still moving, at
 						// sixty percent. Forward and back stay with a scope's
-						// zoom, which has no other control. The aim button's own
-						// mode (insightaimmode) keeps its feet planted, as it
-						// always has: LB is the old manual aim, LT the sights.
+						// zoom, which has no other control. PD Default's manual
+						// aim (insightaimmode, the same bind) keeps its feet
+						// planted, as it always has.
 						movedata.analogstrafe = c2stickx * 0.6f;
 						movedata.analogwalk = canmanualzoom ? 0.f : c2sticky * 0.6f;
 						movedata.unk14 = (c2stickx || c2sticky);
@@ -1701,8 +1710,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 				if (!lvIsPaused()) {
 					// Handle aiming
 					if (optionsGetAimControl(g_Vars.currentplayerstats->mpindex) != AIMCONTROL_HOLD) {
-						// Neither aim works with two guns up.
-						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse) {
+						// Neither aim works with two guns up, and in ADS Mode
+						// the manual aim is off entirely (its bind is the sight
+						// raise now), so a mode switch mid-aim cannot leave it on.
+						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse
+								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode)) {
 							g_Vars.currentplayer->insightaimmode = false;
 						}
 						for (i = 0; i < numsamples; i++) {
@@ -2423,7 +2435,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 					}
 
 #ifndef PLATFORM_N64
-					movedata.fireleft = modIsAkimboTriggersOn()
+					movedata.fireleft = (modIsAkimboTriggersOn() || PLAYER_EXTCFG().aimmode)
 						&& (c1buttons & BUTTON_FIRELEFT)
 						&& g_Vars.currentplayer->pausemode == PAUSEMODE_UNPAUSED;
 #endif
@@ -2482,14 +2494,15 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 	// fired anyway 112 lines later, in the same frame (user, 2026-11-12).
 	bmoveSprintFireGate(&movedata);
 
-	// COD Style Aiming on the left trigger: the LT ADS. Held while a single
+	// ADS Mode on the Fire Left bind: the sight raise. Held while a single
 	// gun is in the right hand and nothing in the left - dual-wielded, the
 	// same bit is fireleft and fires the left gun instead, so ADS locks out
-	// exactly there. The aim button (LB) keeps the game's own manual aim
-	// untouched: codaimfrac now follows this flag, not insightaimmode.
-	// fireleft already carries Akimbo Triggers' binds and the sprint gate
-	// above, so with that option off there is no LT ADS either.
-	g_Vars.currentplayer->adsactive = modIsCodAimingOn()
+	// exactly there. PD Default's manual aim (insightaimmode above, the same
+	// bind) keeps the game's own free crosshair untouched: codaimfrac now
+	// follows adsactive, not insightaimmode.
+	// fireleft carries the bind in both modes (Akimbo Triggers on, or the
+	// Aim Mode row answering to it), and the sprint gate above.
+	g_Vars.currentplayer->adsactive = PLAYER_EXTCFG().aimmode
 		&& movedata.fireleft
 		&& !g_Vars.currentplayer->hands[HAND_LEFT].inuse
 		&& g_Vars.currentplayer->hands[HAND_RIGHT].inuse
@@ -2642,7 +2655,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		// own zoom has gone further (the K7 Avenger's 3x), which it keeps;
 		// bgunRender() draws the gun at the ADS fov regardless. A gun
 		// without a zoom reads as none at all here, so zero is the default.
-		if (modIsCodAimingOn()
+		if (PLAYER_EXTCFG().aimmode
 				&& g_Vars.currentplayer->adsactive
 				&& modIsWeaponAGun(weaponnum)
 				&& !bgunScopeCoversView(weaponnum)) {
@@ -2665,7 +2678,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		// two and a half times the Moonraker's six ticks to settle, and
 		// read as the gun being slow to come to the middle (F3
 		// 20260929-203351)
-		if (modIsCodAimingOn()
+		if (PLAYER_EXTCFG().aimmode
 				&& modIsWeaponAGun(weaponnum)
 				&& !bgunScopeCoversView(weaponnum)
 				&& !canmanualzoom) {

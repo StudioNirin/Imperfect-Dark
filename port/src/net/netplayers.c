@@ -667,6 +667,7 @@ static void netCfgToExt(const struct netslotcfg *cfg, struct extplayerconfig *ex
 	ext->fovzoommult = netClampF(cfg->fovzoommult, 0.1f, 4.f, 1.f);
 	ext->fovzoom = cfg->fovzoom ? 1 : 0;
 	ext->mouseaimmode = netClampS(cfg->mouseaimmode, 0, 1);
+	ext->aimmode = netClampS(cfg->aimmode, 0, 1);
 	ext->mouseaimspeedx = netClampF(cfg->mouseaimspeedx, 0.f, 10.f, 0.7f);
 	ext->mouseaimspeedy = netClampF(cfg->mouseaimspeedy, 0.f, 10.f, 0.7f);
 	ext->crouchmode = netClampS(cfg->crouchmode, 0, 3);

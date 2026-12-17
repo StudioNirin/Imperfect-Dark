@@ -48,6 +48,7 @@ struct netslotcfg {
 	f32 fovzoommult;
 	s32 fovzoom;
 	s32 mouseaimmode;
+	s32 aimmode;
 	f32 mouseaimspeedx;
 	f32 mouseaimspeedy;
 	s32 crouchmode;
