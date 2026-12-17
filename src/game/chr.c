@@ -4,6 +4,7 @@
 #include "game/bondmove.h"
 #include "game/cheats.h"
 #include "game/chraction.h"
+#include "phaser.h"
 #include "game/modbodies.h"
 #include "game/debug.h"
 #include "game/chr.h"
@@ -5936,9 +5937,25 @@ void chrHit(struct shotdata *shotdata, struct hit *hit)
 
 		shield = chrGetShield(chr);
 
-		func0f0341dc(chr, gsetGetDamage(&shotdata->gset), &shotdata->gundir3d, &shotdata->gset,
+		f32 phaserdamage = gsetGetDamage(&shotdata->gset);
+
+#ifndef PLATFORM_N64
+		// The Phaser's beam builds the longer it stays on this target (phaser.c)
+		if (shotdata->gset.weaponnum == WEAPON_PHASER) {
+			phaserdamage *= phaserRampMult(chr->prop);
+		}
+#endif
+
+		func0f0341dc(chr, phaserdamage, &shotdata->gundir3d, &shotdata->gset,
 				g_Vars.currentplayer->prop, hit->hitpart, hit->prop, hit->bboxnode,
 				hit->model, hit->hitthing.unk28 / 2, sp90);
+
+#ifndef PLATFORM_N64
+		// The stun gives the damage it dealt back to the shooter as shield
+		if (shotdata->gset.weaponnum == WEAPON_PHASER && shotdata->gset.weaponfunc == FUNC_SECONDARY) {
+			phaserStunShield(phaserdamage);
+		}
+#endif
 
 		if (coopIsAnti(g_Vars.currentplayer)
 				&& (chr->hidden & CHRHFLAG_ANTINONINTERACTABLE)) {

@@ -3617,7 +3617,8 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_PLASMAPISTOL     (MPWEAPON_HUNTINGRIFLE + 1)
 // and the battle rifle (WEAPON_BATTLERIFLE), the tenth.
 #define MPWEAPON_BATTLERIFLE      (MPWEAPON_PLASMAPISTOL + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_BATTLERIFLE + 1)
+#define MPWEAPON_PHASER           (MPWEAPON_BATTLERIFLE + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_PHASER + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5230,6 +5231,13 @@ enum weaponnum {
 	// magazine and a hundred-and-twenty reserve, and a 1.5x ADS on the
 	// secondary. Appended, so no existing weapon number moves.
 	/*0x93*/ WEAPON_BATTLERIFLE,
+	// The Phaser (invitems.c): the Laser cloned whole - models, flags, no ammo,
+	// one hand or two - with two modes of its own. The primary is a beam that
+	// builds the longer it stays on one target (0.1 a tick to 0.2 after a
+	// second); the secondary is half that damage, staggers what it hits, and
+	// gives the damage back to the shooter as shield. Appended, so no existing
+	// weapon number moves and the Laser is untouched.
+	/*0x94*/ WEAPON_PHASER,
 #endif
 	NUM_WEAPONS
 };
@@ -5858,8 +5866,14 @@ enum weaponnum {
 // the ladder's bounds keep out of play.
 #define MPSETUP_VERSION_LADDER33 20
 
+// File format version that stores a bit for the Phaser's row too
+// (MPWEAPON_PHASER), one more bit shifting everything after it; an older
+// file is read at the width it was written at and the row it cannot name
+// reads back selected.
+#define MPSETUP_VERSION_PHASER 21
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_LADDER33
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PHASER
 
 #endif
 

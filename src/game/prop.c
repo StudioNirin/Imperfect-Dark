@@ -862,6 +862,10 @@ struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpo
 		laserstream = true;
 	}
 
+	// The Laser's stream stops at 300 units; the Phaser's reaches as far as its
+	// pulse does (invitems.c), so its stream's reach is lifted with it.
+	const f32 streamreach = laserstream && shotdata.gset.weaponnum == WEAPON_PHASER ? 65536.0f : 300.0f;
+
 	if (isshooting) {
 		shotdata.penetration = gsetGetSinglePenetration(&shotdata.gset);
 	} else {
@@ -877,9 +881,9 @@ struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpo
 	}
 
 	if (laserstream) {
-		hitpos.x = shotdata.gunpos3d.x + shotdata.gundir3d.x * 300;
-		hitpos.y = shotdata.gunpos3d.y + shotdata.gundir3d.y * 300;
-		hitpos.z = shotdata.gunpos3d.z + shotdata.gundir3d.z * 300;
+		hitpos.x = shotdata.gunpos3d.x + shotdata.gundir3d.x * streamreach;
+		hitpos.y = shotdata.gunpos3d.y + shotdata.gundir3d.y * streamreach;
+		hitpos.z = shotdata.gunpos3d.z + shotdata.gundir3d.z * streamreach;
 	} else if (ismelee) {
 		if ((func->type & 0xff) == INVENTORYFUNCTYPE_MELEE) {
 			struct weaponfunc_melee *meleefunc = (struct weaponfunc_melee *) func;
@@ -996,7 +1000,7 @@ struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpo
 		for (i = 0; i < ARRAYCOUNT(shotdata.hits); i++) {
 			hitprop = shotdata.hits[i].prop;
 
-			if (hitprop && !(laserstream && shotdata.hits[i].distance > 300)) {
+			if (hitprop && !(laserstream && shotdata.hits[i].distance > streamreach)) {
 				obj = hitprop->obj;
 				doexplosiveshells = false;
 				root = hitprop;

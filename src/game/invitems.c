@@ -5879,6 +5879,127 @@ void battlerifleInitNames(void)
 		invfunc_battlerifle_ads.base.base.name = name;
 	}
 }
+
+/*
+ * The Phaser (WEAPON_PHASER): the Laser cloned whole - its models, its flags,
+ * no ammunition, one hand or two - with two modes of its own, whose ramp and
+ * its stun's shield live in port/src/phaser.c. The primary is a beam that
+ * builds the longer it stays on one target; the secondary is half that damage,
+ * staggers what it hits and gives the damage back to the shooter as shield.
+ * The Laser itself (0x1d) is untouched.
+ */
+struct weaponfunc_shootauto invfunc_phaser_kill = {
+	INVENTORYFUNCTYPE_SHOOT_AUTOMATIC,
+	L_GUN_047, // name: the Laser's, until phaserInitNames() gives it its own
+	0, // unused
+	-1, // ammoindex: no ammunition, as the Laser's
+	&invnoisesettings_silent,
+	NULL, // fire animation
+	FUNCFLAG_LASERSTREAM, // the beam and the hum
+	&invrecoilsettings_laserstream,
+	0, // recoverytime60
+	0.1, // damage: a tick's worth before the ramp (phaser.c)
+	0, // spread
+	6, 18, 0, 6,
+	4, // recoildist
+	3, // recoilangle
+	0, // slidemax
+	0, // impactforce
+	3, // duration60
+	0, // shootsound: the stream's hum
+	1, // penetration
+	3600, // initialrpm
+	3600, // maxrpm
+	NULL, // vibrationstart
+	NULL, // vibrationmax
+	0, // turretaccel
+	0, // turretdecel
+};
+
+struct weaponfunc_shootauto invfunc_phaser_stun = {
+	INVENTORYFUNCTYPE_SHOOT_AUTOMATIC,
+	L_GUN_047, // name: replaced by "Stun" in phaserInitNames
+	0, // unused
+	-1, // ammoindex
+	&invnoisesettings_silent,
+	NULL, // fire animation
+	FUNCFLAG_LASERSTREAM | FUNCFLAG_MAKEDIZZY, // the beam, the hum, and the stagger
+	&invrecoilsettings_laserstream,
+	0, // recoverytime60
+	0.05, // damage: half the primary's, and it comes back as shield (phaser.c)
+	0, // spread
+	6, 18, 0, 6,
+	4, // recoildist
+	3, // recoilangle
+	0, // slidemax
+	0, // impactforce
+	3, // duration60
+	0, // shootsound
+	1, // penetration
+	3600, // initialrpm
+	3600, // maxrpm
+	NULL, // vibrationstart
+	NULL, // vibrationmax
+	0, // turretaccel
+	0, // turretdecel
+};
+
+struct weapon invitem_phaser = {
+	FILE_GLASER, // hi model: the Laser's
+	FILE_GLASERLOD, // lo model: the Laser's
+	invanim_laser_equip, // equip animation: the Laser's
+	invanim_laser_unequip, // unequip animation: the Laser's
+	NULL, // pritosec animation
+	NULL, // sectopri animation
+	{ &invfunc_phaser_kill, &invfunc_phaser_stun }, // functions
+	NULL, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_default,
+	3, // muzzlez
+	-12, // posx
+	-12.7, // posy
+	-21.5, // posz
+	1, // sway
+	NULL, // gunviscmds
+	NULL, // part visibility
+	L_GUN_047, // short name: replaced by "Phaser" in phaserInitNames
+	L_GUN_047, // name: ditto
+	L_GUN_150, // manufacturer: the Laser's
+	L_GUN_189, // description: replaced by one of its own in phaserInitNames
+	WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_DONTCOUNTSHOTS | WEAPONFLAG_04000000,
+	WEAPONFLAG2_NORELOADSOUND | WEAPONFLAG2_NOWALLHIT | WEAPONFLAG2_LASERHIT | WEAPONFLAG2_LASERBEAM | WEAPONFLAG2_CROSSBEAM | WEAPONFLAG2_LASERFLIGHT | WEAPONFLAG2_BOTLIMITLESS, // flags2: the Laser's
+	0, // unequipped reload index
+	SFX_PICKUP_LASER, // pickup sound: the Laser's
+	WEAPONFLAG3_CHRSHOTBEAM | WEAPONFLAG3_FREESHOTS, // flags3: the Laser's
+};
+
+/** Give the Phaser its own name and description, and its modes Kill and Stun. */
+void phaserInitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	// No bare `return` here: commands.h redefines it as an AI-script macro.
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("Phaser\n");
+		g_Weapons[WEAPON_PHASER]->name = name;
+		g_Weapons[WEAPON_PHASER]->shortname = name;
+
+		name = langAddPortText("A beam that builds the longer it stays on one "
+				"target. The primary is a killing beam; the secondary is half "
+				"its damage, staggers what it hits and gives the damage back "
+				"to the shooter as shield.\n");
+		g_Weapons[WEAPON_PHASER]->description = name;
+
+		name = langAddPortText("Kill");
+		invfunc_phaser_kill.base.base.name = name;
+
+		name = langAddPortText("Stun");
+		invfunc_phaser_stun.base.base.name = name;
+	}
+}
 #endif
 
 struct gunviscmd gunviscmds_classicpistol[] = {
@@ -7971,6 +8092,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_PLASMAPISTOL     ] = &invitem_plasmapistol,
 	[WEAPON_PLASMAORB        ] = &invitem_plasmaorb,
 	[WEAPON_BATTLERIFLE      ] = &invitem_battlerifle,
+	[WEAPON_PHASER           ] = &invitem_phaser,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,
