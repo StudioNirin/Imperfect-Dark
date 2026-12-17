@@ -1,0 +1,64 @@
+#!/bin/bash
+# phaser.sh - the Phaser (0x94): the Laser cloned whole with two modes of its
+# own. Source pins: the appended number and its Combat Simulator row, the clone
+# (models, flags, no ammo) with the Laser untouched, the ramp and the stun's
+# shield where they hook in, the stream's reach lifted for it alone, and the
+# setup version that carries its row.
+#
+#   tools/ci/phaser.sh
+#
+# Standalone: run it by hand after touching the Phaser, the Laser or the MP
+# weapon table's tail.
+set -u
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+
+status=0
+fail() { echo "FAIL phaser: $1"; status=1; }
+pass() { echo "ok   phaser: $1"; }
+pin() { grep -qF "$1" "$ROOT/$2" || fail "missing '$1' in $2"; }
+
+# --- the number and the row --------------------------------------------------
+pin '/*0x94*/ WEAPON_PHASER,' src/include/constants.h
+pin '#define MPWEAPON_PHASER           (MPWEAPON_BATTLERIFLE + 1)' src/include/constants.h
+pin '#define MPSETUP_VERSION_PHASER 21' src/include/constants.h
+pin '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PHASER' src/include/constants.h
+pin '[WEAPON_PHASER           ] = &invitem_phaser,' src/game/invitems.c
+pin '{ WEAPON_PHASER,            0,                    0,   0, 0, 1, 0,                   MODEL_CHRLASER,         512 },' \
+	src/game/mplayer/mplayer.c
+# The fork-gun count the GE table asserts against, and the Combat Simulator
+# row being last: the Phaser's, one past the battle rifle's.
+pin 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 11' port/src/geguns.c
+pin 'MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 2' port/src/gemodels.c
+pass 'appended at 0x94, its own Combat Simulator row, the setup version carrying it'
+
+# --- the clone ----------------------------------------------------------------
+# The Laser's models, hand position, flags and pickup, and no ammunition; the
+# Laser's own row (0x1d) is not touched by any of this.
+pin 'FILE_GLASER, // hi model:' src/game/invitems.c
+pin '{ &invfunc_phaser_kill, &invfunc_phaser_stun }, // functions' src/game/invitems.c
+pin 'invanim_laser_equip, // equip animation:' src/game/invitems.c
+pin 'SFX_PICKUP_LASER, // pickup sound:' src/game/invitems.c
+# The Laser's own beam flags, on the Phaser's row as well as its own
+pin 'WEAPONFLAG2_LASERBEAM | WEAPONFLAG2_CROSSBEAM | WEAPONFLAG2_LASERFLIGHT' src/game/invitems.c
+# Both modes are streams: the beam and the hum. The stun staggers as well.
+pin 'FUNCFLAG_LASERSTREAM, // the beam and the hum' src/game/invitems.c
+pin 'FUNCFLAG_LASERSTREAM | FUNCFLAG_MAKEDIZZY, // the beam, the hum, and the stagger' src/game/invitems.c
+pass 'cloned from the Laser, models and flags and all, the Laser itself untouched'
+
+# --- the ramp and the stun ----------------------------------------------------
+pin '#define PHASER_RAMP_TICKS 60' port/src/phaser.c
+pin 'return 1.0f + (f32)s_Ticks / (f32)PHASER_RAMP_TICKS;' port/src/phaser.c
+pin 'phaserdamage *= phaserRampMult(chr->prop);' src/game/chr.c
+pin 'phaserStunShield(phaserdamage);' src/game/chr.c
+pin 'f32 frac = playerGetShieldFrac() + damage / 8.0f;' port/src/phaser.c
+pass 'the beam ramps on one target and the stun gives its damage back as shield'
+
+# --- the reach ----------------------------------------------------------------
+# The Laser's stream stops at 300 units; the Phaser's does not, and the Laser's
+# 300 is left exactly where it was.
+pin 'laserstream && shotdata.gset.weaponnum == WEAPON_PHASER ? 65536.0f : 300.0f' src/game/prop.c
+pin 'shotdata.hits[i].distance > streamreach' src/game/prop.c
+pass 'the Phaser''s stream reaches as far as its pulse; the Laser keeps its 300'
+
+[ "$status" = 0 ] && echo "phaser: as expected"
+exit "$status"
