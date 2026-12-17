@@ -70,7 +70,11 @@ pass 'netplay'
 grep -qF -- '--test-vip' "$PORTSRC/src/main.c" || fail '--test-vip flag not registered'
 grep -qF 'vipSelfTest()' "$PORTSRC/src/main.c" || fail 'self-test not called at boot'
 
-mkdir -p "$OUT"
+# Fresh, not merely present: everything below greps OUT - the self-test's
+# test-log, and the loopback's host.log and client.log, whose VIP-grant lines
+# say nothing about which run wrote them. juggernaut.sh and gungame.sh already
+# clear OUT for the same reason.
+rm -rf "$OUT"; mkdir -p "$OUT"
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-vip --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
