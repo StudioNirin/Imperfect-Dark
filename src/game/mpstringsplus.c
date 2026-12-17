@@ -344,7 +344,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE11
 	{
-		"King of the hill  against expert simulants. Weapons  the shotgun and tranquilizer.",
+		"Counter-Strike rounds against expert simulants in the Complex: one life each, akimbo, from your own loadout. Wipe the enemy team, or hold more players when the round clock runs out.",
 		{
 			"BlondeSim:1\n",
 			"BlondeSim:2\n",

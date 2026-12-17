@@ -16,7 +16,7 @@
 | Field | Stored value | Shown in game |
 |-------|--------------|---------------|
 | Time limit | 2 | 3 minutes |
-| Start armed | none | - |
+| Start armed | none | First/Fiesta/Loadout |
 | Akimbo | off | - |
 | Lives/Rounds | `15, 15, 15, 15` | attrition pool / counterstrike rounds |
 | Music | default | - |
