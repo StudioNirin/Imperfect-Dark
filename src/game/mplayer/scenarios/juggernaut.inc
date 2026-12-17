@@ -1,15 +1,15 @@
 /**
  * Juggernaut
  *
- * One Juggernaut at a time: a random living seat starts as it, killing the
- * Juggernaut scores 2 points and hands the role (with its kit) to the killer,
- * and holding it 30 seconds scores 1 (every 30 seconds). The Juggernaut
- * carries full health, a Spartan shield that refills after a lull in the
- * fighting (spartanshield.c's own timing, run for the Juggernaut only - the
- * match-wide option already covers everyone when it is on), a speed boost,
- * and their own guns with the ammunition refilled. A death that is not a kill
- * (a suicide, the environment) passes the role to a random living seat with
- * no points.
+ * One Juggernaut at a time: a random living seat starts as it, and the only
+ * way to hold it is to kill the current one - the kill hands the role (with
+ * its kit) to the killer and scores nothing. Only the Juggernaut scores: a
+ * kill it makes is 1 point to it, and nobody else's kills count. The
+ * Juggernaut carries full health, a Spartan shield that refills after a lull
+ * in the fighting (spartanshield.c's own timing, run for the Juggernaut only
+ * - the match-wide option already covers everyone when it is on), a speed
+ * boost, and their own guns with the ammunition refilled. A death that is not
+ * a kill (a suicide, the environment) passes the role to a random living seat.
  *
  * Everything is host-authoritative. A net client only renders the state
  * published in the NETSCEN block (see netscen.c's JUGG_WHO offset), the same
@@ -41,8 +41,7 @@ extern struct menudialogdef g_ExtGameOptionsMenuDialog;
 // run here only while the match-wide option is off. The speed boost is
 // JUGGERNAUT_SPEED_MULT in constants.h, beside the sprint's and the
 // infected's.
-#define JUGGERNAUT_SURVIVAL60    1800.0f // 30 seconds per survival point
-#define JUGGERNAUT_KILLPOINTS    2
+#define JUGGERNAUT_KILLPOINTS    1
 #define JUGGERNAUT_SHIELDDELAY   180.0f
 #define JUGGERNAUT_SHIELDREFILL  360.0f
 #define JUGGERNAUT_SHIELDMAX     8.0f
@@ -198,9 +197,9 @@ void juggernautApplyKit(s32 chrindex)
 }
 
 /**
- * Hand the role to a chr: the kit, the survival clock reset, and the callout
- * everyone hears. The host is the only caller - the client's own seat kits
- * itself from the published block (netscen.c's JUGG_WHO handler).
+ * Hand the role to a chr: the kit, and the callout everyone hears. The host
+ * is the only caller - the client's own seat kits itself from the published
+ * block (netscen.c's JUGG_WHO handler).
  */
 static void juggernautSetJugg(s32 chrindex)
 {
@@ -208,7 +207,6 @@ static void juggernautSetJugg(s32 chrindex)
 	char text[80];
 
 	data->jugg = (s16)chrindex;
-	data->survivaltimer60 = 0;
 	data->prevshield = 0;
 	data->kited = false;
 
@@ -226,9 +224,9 @@ static void juggernautSetJugg(s32 chrindex)
 }
 
 /**
- * A random living seat takes the role, with no points - the death that
- * handed it over was not a kill (a suicide, the environment), and the seat
- * that lost it is dead or gone, so the list excludes it by itself.
+ * A random living seat takes the role - the death that handed it over was not
+ * a kill (a suicide, the environment), and the seat that lost it is dead or
+ * gone, so the list excludes it by itself.
  */
 static void juggernautReassignRandom(void)
 {
@@ -256,9 +254,10 @@ static void juggernautReassignRandom(void)
 
 /**
  * The kill hook, called from mpstatsRecordDeath() for every kill (the Gun
- * Game dispatch point). Only the Juggernaut's death scores: 2 points to the
- * killer, who takes the role and its kit. A death with no attacker (the
- * environment, a guard) passes the role on with no points.
+ * Game dispatch point). Only the Juggernaut scores: a kill it makes is 1
+ * point to it. The Juggernaut's own death hands the role (with its kit) to
+ * the killer and scores nothing; a death with no attacker (the environment,
+ * a guard) passes the role on.
  */
 void juggernautHandleKill(s32 attackerindex, s32 victimindex)
 {
@@ -276,33 +275,39 @@ void juggernautHandleKill(s32 attackerindex, s32 victimindex)
 	}
 #endif
 
-	if (data->jugg != victimindex) {
+	if (data->jugg == victimindex) {
+		// The Juggernaut is down: the role passes to the killer (with its
+		// kit), or to a random living seat when there is no attacker to
+		// credit. Neither scores.
+		if (attackerindex >= 0 && attackerindex < g_MpNumChrs && attackerindex != victimindex
+				&& !juggernautOutOfPlay(attackerindex) && g_MpAllChrPtrs[attackerindex]) {
+			juggernautSetJugg(attackerindex);
+		} else {
+			juggernautReassignRandom();
+		}
+
 		return;
 	}
 
-	if (attackerindex >= 0 && attackerindex < g_MpNumChrs && attackerindex != victimindex
-			&& !juggernautOutOfPlay(attackerindex) && g_MpAllChrPtrs[attackerindex]) {
+	if (data->jugg == attackerindex) {
+		// The Juggernaut made a kill: 1 point to it.
 		slot = func0f18d074(attackerindex);
 
 		if (slot >= 0) {
 			MPCHR(slot)->numpoints += JUGGERNAUT_KILLPOINTS;
 
 #ifndef PLATFORM_N64
-			sysLogPrintf(LOG_NOTE, "jugg: chr %d +2 for the kill (%d points)",
+			sysLogPrintf(LOG_NOTE, "jugg: chr %d +1 for the kill (%d points)",
 					attackerindex, MPCHR(slot)->numpoints);
 #endif
 		}
-
-		juggernautSetJugg(attackerindex);
-	} else {
-		juggernautReassignRandom();
 	}
 }
 
 /**
  * The suicide hook, called from mpstatsRecordDeath()'s suicide branch. The
  * Juggernaut's own death with no attacker to credit: the role passes to a
- * random living seat, with no points.
+ * random living seat.
  */
 void juggernautHandleSuicide(s32 victimindex)
 {
@@ -346,7 +351,6 @@ void juggernautTick(void)
 {
 	struct scenariodata_juggernaut *data = &g_ScenarioData.juggernaut;
 	struct chrdata *chr;
-	s32 slot;
 
 	if (!g_Vars.normmplayerisrunning || g_MpSetup.scenario != MPSCENARIO_JUGGERNAUT) {
 		return;
@@ -389,24 +393,6 @@ void juggernautTick(void)
 		juggernautApplyKit(data->jugg);
 	}
 
-	// Survival: a point per 30 seconds held, the clock reset by every
-	// hand-over (juggernautSetJugg).
-	data->survivaltimer60 += LVUPDATE60FREAL();
-
-	while (data->survivaltimer60 >= JUGGERNAUT_SURVIVAL60) {
-		data->survivaltimer60 -= JUGGERNAUT_SURVIVAL60;
-		slot = func0f18d074(data->jugg);
-
-		if (slot >= 0) {
-			MPCHR(slot)->numpoints++;
-
-#ifndef PLATFORM_N64
-			sysLogPrintf(LOG_NOTE, "jugg: chr %d +1 survival point (%d points)",
-					data->jugg, MPCHR(slot)->numpoints);
-#endif
-		}
-	}
-
 	// The Juggernaut's shield: full now, refilled after a lull in the
 	// fighting. The match-wide option refills everyone when it is on, so
 	// this runs only when it is not - and a hit restarts the delay, which
@@ -435,9 +421,9 @@ void juggernautTick(void)
 }
 
 /**
- * Score is the seat's points: 2 per Juggernaut kill, 1 per 30 seconds held.
- * The rankings count numpoints as they are (Capture the Case's shape), and
- * kills break a tie there.
+ * Score is the seat's points: 1 per kill the Juggernaut makes, and nothing
+ * else scores. The rankings count numpoints as they are (Capture the Case's
+ * shape), and kills break a tie there.
  */
 void juggernautCalculatePlayerScore(struct mpchrconfig *mpchr, s32 mpchrnum, s32 *score, s32 *deaths)
 {
@@ -482,14 +468,13 @@ void juggernautSelfTest(void)
 		} \
 	} while (0)
 
-	// The state's shape: a reset leaves the slot vacant and the clock at
-	// zero, and the seat reader answers for a valid index only. The reader
-	// bounds by g_MpNumChrs, which is zero before a match - the check runs
-	// with a seat count standing in for one.
+	// The state's shape: a reset leaves the slot vacant, and the seat
+	// reader answers for a valid index only. The reader bounds by
+	// g_MpNumChrs, which is zero before a match - the check runs with a
+	// seat count standing in for one.
 	juggernautStageReset();
 
 	JUGGERNAUT_CHECK(g_ScenarioData.juggernaut.jugg == -1, "a reset leaves the slot vacant");
-	JUGGERNAUT_CHECK(g_ScenarioData.juggernaut.survivaltimer60 == 0, "a reset leaves the clock at zero");
 	JUGGERNAUT_CHECK(!g_ScenarioData.juggernaut.kited, "a reset has not kitted anyone");
 
 	{
@@ -507,9 +492,8 @@ void juggernautSelfTest(void)
 		g_MpNumChrs = numkeep;
 	}
 
-	// The numbers the mode is built on: the timings and the points.
-	JUGGERNAUT_CHECK(JUGGERNAUT_SURVIVAL60 == 1800.0f, "survival is 30 seconds per point");
-	JUGGERNAUT_CHECK(JUGGERNAUT_KILLPOINTS == 2, "a Juggernaut kill is 2 points");
+	// The numbers the mode is built on: the points and the kit.
+	JUGGERNAUT_CHECK(JUGGERNAUT_KILLPOINTS == 1, "a Juggernaut kill is 1 point");
 	JUGGERNAUT_CHECK(JUGGERNAUT_SHIELDMAX == 8.0f, "the shield is the standard 8");
 	JUGGERNAUT_CHECK(JUGGERNAUT_SPEED_MULT == 1.5f, "the speed boost is 1.5x");
 

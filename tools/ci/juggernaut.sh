@@ -1,8 +1,9 @@
 #!/bin/bash
 # juggernaut.sh - the Juggernaut mode: one holder at a time, a random starter,
-# 2 points for the kill and the role's transfer, 1 point per 30 seconds held,
-# the kit (health, shield, ammo, speed) for the holder, and the NETSCEN block
-# that carries the slot to clients.
+# the only way to hold it is to kill the current one (the kill scores nothing),
+# and only the holder scores (1 point per kill it makes). The kit (health,
+# shield, ammo, speed) goes with the role, and the NETSCEN block carries the
+# slot to clients.
 #
 # A headless match with 4 sims proves the assignment, the kit, the survival
 # points and the kill transfer off the mode's own trace lines; a loopback
@@ -74,23 +75,28 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-juggernaut --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
-grep -q "juggernaut test: 10 checks, 0 failed" "$OUT/test-log" || fail "self-test did not pass"
+grep -q "juggernaut test: 8 checks, 0 failed" "$OUT/test-log" || fail "self-test did not pass"
 pass 'self-test'
 
-# --- headless: assignment, kit, survival, transfer ------------------------------
+# --- headless: assignment, kit, Juggernaut scoring, transfer ------------------
+# --fixed-step: the sim AI's frame pacing is the clock's otherwise, and the
+# kill that transfers the role lands at a different frame run to run; the
+# seed plus a fixed step is what makes the match comparable (performance.md).
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 300 "$BIN" \
 	--savedir "$OUT/match" --skip-intro --no-sound --boot-stage 0x32 \
-	--mpsims 4 --mp-scenario 15 --rng-seed 11 --exit-frame 5400 \
+	--mpsims 4 --mp-scenario 15 --rng-seed 11 --fixed-step --exit-frame 5400 \
 	> "$OUT/match-log" 2>&1 ) || fail 'the headless match crashed'
 grep -q "exit-frame 5400 reached" "$OUT/match-log" || fail 'the headless match did not finish'
 grep -qE "jugg: chr [0-9]+ is the juggernaut" "$OUT/match-log" || fail 'no Juggernaut was assigned'
 grep -qE "jugg: chr [0-9]+ kitted \(health 0, shield 8\)" "$OUT/match-log" || fail 'the Juggernaut was not kitted'
 grep -qE "jugg: chr [0-9]+ kitted, first reserve [0-9]+" "$OUT/match-log" || fail 'the simulant kit did not refill ammunition'
-grep -qE "jugg: chr [0-9]+ \+1 survival point" "$OUT/match-log" || fail 'no survival point was scored'
-grep -qE "jugg: chr [0-9]+ \+2 for the kill" "$OUT/match-log" || fail 'no kill point was scored'
+grep -qE "jugg: chr [0-9]+ \+1 for the kill" "$OUT/match-log" || fail 'the Juggernaut scored no points for its kills'
 [ "$(grep -cE 'jugg: chr [0-9]+ is the juggernaut' "$OUT/match-log")" -ge 2 ] \
 	|| fail 'the role never transferred to a killer'
-pass 'headless: assignment, kit, survival, transfer'
+# Only the Juggernaut scores: the kill that takes the role scores nothing.
+! grep -qE "jugg: chr [0-9]+ \+2 for the kill" "$OUT/match-log" \
+	|| fail 'the kill that takes the role still scores'
+pass 'headless: assignment, kit, Juggernaut scoring, transfer'
 
 # --- loopback: the slot crosses in NETSCEN --------------------------------------
 status=0

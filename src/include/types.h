@@ -4815,8 +4815,6 @@ struct scenariodata_gungame {
 struct scenariodata_juggernaut {
 	/* chr index holding the Juggernaut slot, -1 = vacant */
 	s16 jugg;
-	/* ticks (60Hz) the current holder has survived; a point per 1800 */
-	f32 survivaltimer60;
 	/* the holder's shield last tick, to reset the refill delay on a hit */
 	f32 prevshield;
 	/* the kit (health, shield, ammo) has been applied to the holder */
