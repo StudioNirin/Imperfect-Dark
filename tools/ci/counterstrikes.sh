@@ -103,4 +103,23 @@ grep -q 'counterstrike: round 2 started' "$OUT/s13/log" || fail 'round 2 did not
 grep -q 'bot: equip chrnum 0 weapon' "$OUT/s13/log" || fail 'simulants did not equip their kit guns'
 pass 'headless: rounds cycle with kit hand-outs'
 
+# headless teams: two teams, the boot player among them. A round must end
+# the moment a team is truly wiped - the death record, not the chr's state:
+# a dead human's chr stays ACT_STAND (seen 2026-12-18), and the chr-state
+# test read it as alive, so a wipe masked by dead humans dragged the round
+# on until a respawn trip ended it. Seeded and fixed-step, so the winners
+# are deterministic: round 1 goes to the team that truly wipes the other.
+rm -rf "$OUT/s13t"; mkdir -p "$OUT/s13t"
+( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 300 "$BIN" \
+	--savedir "$OUT/s13t" --skip-intro --no-sound --boot-stage 0x32 \
+	--mpsims 4 --mp-teams 2 --mp-scenario 13 --rng-seed 11 --fixed-step \
+	--exit-frame 5400 ) > "$OUT/s13t/log" 2>&1 \
+	|| fail 'the team match crashed'
+grep -q "exit-frame 5400 reached" "$OUT/s13t/log" || fail 'the team match did not finish'
+grep -q 'counterstrike: round 1 over, winner team 1' "$OUT/s13t/log" \
+	|| fail 'round 1 did not go to the team that truly wiped the other'
+grep -q 'counterstrike: round 2 over, winner team 0' "$OUT/s13t/log" \
+	|| fail 'round 2 did not go to the other team'
+pass 'headless: teams - a true wipe ends the round'
+
 echo "counterstrike: all checks passed"

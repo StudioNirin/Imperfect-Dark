@@ -114,15 +114,22 @@ static s32 counterStrikePhase(void)
 	return g_ScenarioData.counterstrike.phase;
 }
 
-static bool counterStrikeChrDead(struct chrdata *chr)
+/**
+ * A seat out for the round: its death count has moved past the round's
+ * start snapshot. The death record is the truth here, not the chr's state -
+ * a human seat's chr stays ACT_STAND once dead (seen 2026-12-18), so an
+ * action-type test reads a dead human as alive: the round then waits on a
+ * respawn that should never come, and the START that does respawn it is what
+ * finally trips the round's end. Bots' chrs do go ACT_DIE/ACT_DEAD, but one
+ * test for both is the simpler truth.
+ */
+static bool counterStrikeSeatSpent(s32 index)
 {
-	return !chr || chr->actiontype == ACT_DEAD || chr->actiontype == ACT_DIE;
-}
+	if (index < 0 || index >= g_MpNumChrs || !g_MpAllChrConfigPtrs[index]) {
+		return false;
+	}
 
-static bool counterStrikeChrAlive(struct chrdata *chr)
-{
-	return chr && chr->prop && !counterStrikeChrDead(chr)
-		&& !(chr->chrflags & CHRCFLAG_HIDDEN);
+	return g_MpAllChrConfigPtrs[index]->numdeaths > g_ScenarioData.counterstrike.roundstartdeaths[index];
 }
 
 /**
@@ -158,7 +165,7 @@ static s32 counterStrikeAliveTeams(s32 *alivecounts)
 
 		present[team] = true;
 
-		if (alivecounts && counterStrikeChrAlive(g_MpAllChrPtrs[i])) {
+		if (alivecounts && !counterStrikeSeatSpent(i)) {
 			alivecounts[team]++;
 		}
 	}
@@ -202,7 +209,9 @@ bool counterStrikeRoundSpent(struct chrdata *chr)
 		return true;
 	}
 
-	return counterStrikeChrDead(chr);
+	// The death record, not the chr's state: a dead human's chr stays
+	// ACT_STAND, and a chr-state test reads that seat as alive.
+	return counterStrikeSeatSpent(index);
 }
 
 bool counterStrikeRoundInProgress(void)
@@ -300,6 +309,13 @@ static void counterStrikeStartRound(s32 round)
 	data->lastdeathseq = 0;
 	data->lastdeathteam = -1;
 	data->roundwinner = -1;
+
+	// The death record's snapshot: a seat that dies from here is out for
+	// this round (counterStrikeSeatSpent reads it past this mark).
+	for (i = 0; i < g_MpNumChrs && i < MAX_MPCHRS; i++) {
+		data->roundstartdeaths[i] = g_MpAllChrConfigPtrs[i]
+				? (s16)g_MpAllChrConfigPtrs[i]->numdeaths : 0;
+	}
 
 	// Fresh lives for every seat, asked of the engine the way Close
 	// Encounters asks: playerStartNewLife() has one sanctioned call site,
@@ -623,6 +639,31 @@ void counterStrikeSelfTest(void)
 	CST_CHECK(counterStrikeClampRounds(99) == 5, "past the top falls back to five");
 	CST_CHECK(counterStrikeRoundsWon(0) == 0 && counterStrikeRoundsWon(MAX_TEAMS) == 0,
 			"round wins read zeroed and out-of-range teams read zero");
+
+	// A seat's spent state follows the death record, not the chr's state:
+	// a seat whose numdeaths has moved past the round's snapshot is out,
+	// one at or below it stands. (A dead human's chr stays ACT_STAND - the
+	// chr-state test that read it as alive is gone.)
+	{
+		struct mpchrconfig fake;
+		s32 keepnum = g_MpNumChrs;
+		struct mpchrconfig *keep0 = g_MpAllChrConfigPtrs[0];
+
+		memset(&fake, 0, sizeof(fake));
+		g_MpAllChrConfigPtrs[0] = &fake;
+		g_MpNumChrs = 1;
+		g_ScenarioData.counterstrike.roundstartdeaths[0] = 2;
+
+		fake.numdeaths = 2;
+		CST_CHECK(!counterStrikeSeatSpent(0), "a seat at its snapshot stands");
+		fake.numdeaths = 3;
+		CST_CHECK(counterStrikeSeatSpent(0), "a seat past its snapshot is out");
+		CST_CHECK(!counterStrikeSeatSpent(-1) && !counterStrikeSeatSpent(1),
+				"seats outside the match are not spent");
+
+		g_MpNumChrs = keepnum;
+		g_MpAllChrConfigPtrs[0] = keep0;
+	}
 
 #undef CST_CHECK
 

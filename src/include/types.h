@@ -4790,6 +4790,13 @@ struct scenariodata_counterstrike {
 	s32 lastdeathteam;
 	s32 roundwinner;
 	s32 matchwinner;
+	// Each seat's numdeaths at the round's start: a seat whose count has
+	// moved past it is out for the round. The death record, not the chr's
+	// state: a human seat's chr stays ACT_STAND once dead (seen 2026-12-18),
+	// so an action-type test reads a dead human as alive - the round then
+	// waits on a respawn that should never come, and the START that does
+	// respawn it is what finally trips the round's end.
+	s16 roundstartdeaths[MAX_MPCHRS];
 };
 
 struct scenariodata_vip {
