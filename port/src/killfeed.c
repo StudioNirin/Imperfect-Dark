@@ -278,21 +278,15 @@ static s32 killfeedTeam(s32 playernum)
 	return g_MpAllChrConfigPtrs[playernum]->team & 7;
 }
 
-void killfeedRecord(s32 aplayernum, s32 vplayernum)
+/**
+ * One line into the feed: the guards, the eviction, the names and the log.
+ * killfeedRecord() resolves the weapon number to its name first; the assist
+ * lines (killfeedRecordAssist) wear the word itself in the weapon slot.
+ */
+static void killfeedAdd(s32 aplayernum, s32 vplayernum, const char *weaponname, s32 headshot, s32 logweapon)
 {
 	struct feedline *line;
-	s32 weapon = KILLFEED_WEAPON_NONE;
-	s32 headshot = 0;
 	char *p;
-
-	if (s_WireWeapon >= 0) {
-		weapon = s_WireWeapon;
-		headshot = s_WireHeadshot > 0;
-		s_WireWeapon = -1;
-	} else {
-		weapon = killfeedDeathWeapon(aplayernum, vplayernum);
-		headshot = killfeedDeathHeadshot(aplayernum, vplayernum);
-	}
 
 	if (!g_Vars.normmplayerisrunning || vplayernum < 0 || vplayernum >= g_MpNumChrs) {
 		return;
@@ -325,12 +319,7 @@ void killfeedRecord(s32 aplayernum, s32 vplayernum)
 		line->a = aplayernum;
 		line->ateam = killfeedTeam(aplayernum);
 		killfeedName(line->killer, aplayernum);
-
-		if (weapon == KILLFEED_WEAPON_EXPLOSION) {
-			snprintf(line->weapon, sizeof(line->weapon), "%s", "Explosion");
-		} else if (weapon > WEAPON_NONE && weapon < NUM_WEAPONS) {
-			snprintf(line->weapon, sizeof(line->weapon), "%s", bgunGetName(weapon));
-		}
+		snprintf(line->weapon, sizeof(line->weapon), "%s", weaponname);
 
 		for (p = line->weapon; *p; p++) {
 			if (*p == '\n' || *p == '\r') {
@@ -349,9 +338,40 @@ void killfeedRecord(s32 aplayernum, s32 vplayernum)
 			sysLogPrintf(LOG_NOTE, "killfeed: %s died (victim %d, frame %d)", line->victim, line->v, g_Vars.lvframenum);
 		} else {
 			sysLogPrintf(LOG_NOTE, "killfeed: %s [%s] %s (attacker %d victim %d weapon %d headshot %d, frame %d)",
-					line->killer, line->weapon, line->victim, line->a, line->v, weapon, line->head, g_Vars.lvframenum);
+					line->killer, weaponname, line->victim, line->a, line->v, logweapon, headshot, g_Vars.lvframenum);
 		}
 	}
+}
+
+void killfeedRecord(s32 aplayernum, s32 vplayernum)
+{
+	s32 weapon = KILLFEED_WEAPON_NONE;
+	s32 headshot = 0;
+	const char *weaponname = "";
+
+	if (s_WireWeapon >= 0) {
+		weapon = s_WireWeapon;
+		headshot = s_WireHeadshot > 0;
+		s_WireWeapon = -1;
+	} else {
+		weapon = killfeedDeathWeapon(aplayernum, vplayernum);
+		headshot = killfeedDeathHeadshot(aplayernum, vplayernum);
+	}
+
+	if (weapon == KILLFEED_WEAPON_EXPLOSION) {
+		weaponname = "Explosion";
+	} else if (weapon > WEAPON_NONE && weapon < NUM_WEAPONS) {
+		weaponname = bgunGetName(weapon);
+	}
+
+	killfeedAdd(aplayernum, vplayernum, weaponname, headshot, weapon);
+}
+
+void killfeedRecordAssist(s32 playernum, s32 vplayernum)
+{
+	// "Z [assist] Y" under the kill line (2026-12-18): the weapon slot wears
+	// the word, the brackets and the team colours come along for free
+	killfeedAdd(playernum, vplayernum, "assist", 0, KILLFEED_WEAPON_NONE);
 }
 
 /** A team's colour, lightened to read on the box (radar.c's are pure) */

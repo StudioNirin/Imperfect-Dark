@@ -620,6 +620,9 @@ static const char *const s_ExtStatNames[] = {
 	"Objective time (s)\n",
 	"Cloak time (s)\n",
 	"Kill score\n",
+	// Team modes only (mpstats.c): a free-for-all's row reads 0 rather than
+	// being hidden, the panel has no per-mode rows.
+	"Assists\n",
 };
 
 // The character to show: whatever the stats dropdown selects, or -1 when the
@@ -803,6 +806,9 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	case 17:
 		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
 		break;
+	case 18: // assists: team modes only, a free-for-all's row reads 0
+		snprintf(text, sizeof(text), "%d\n", stats->assists);
+		break;
 	default:
 		text[0] = 0;
 		break;
@@ -843,7 +849,7 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	// used to be a MENUITEMFLAG_NEWCOLUMN here (two columns of seven, for
 	// the end screen's height). The dialog is a plain MENUDIALOGTYPE_DEFAULT
 	// with no scroll-disable flag, so the same engine that scrolls the
-	// 24-row ranking panel scrolls these eighteen rows.
+	// 24-row ranking panel scrolls these nineteen rows.
 	EXTSTAT_ROW(8),
 	EXTSTAT_ROW(9),
 	EXTSTAT_ROW(10),
@@ -854,6 +860,7 @@ struct menuitem g_MpExtendedStatsMenuItems[] = {
 	EXTSTAT_ROW(15),
 	EXTSTAT_ROW(16),
 	EXTSTAT_ROW(17),
+	EXTSTAT_ROW(18),
 	{ MENUITEMTYPE_END },
 };
 

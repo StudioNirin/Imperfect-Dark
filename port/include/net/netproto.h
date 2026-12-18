@@ -321,7 +321,11 @@
 // 56 (the kill feed's skull): DEATH ends in a headshot byte after the weapon,
 //    so a client's feed marks a headshot kill as the host's does. Same refusal
 //    for older peers.
-#define NET_PROTOCOL_VERSION 56
+// 57 (assists): DEATH ends in an assist count and up to three assist slots
+//    after the headshot byte, so a client's feed lists "Z [assist] Y" under
+//    the kill line, and MATCH_END's stats table carries each player's assists
+//    after damtransmitted. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 57
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2
@@ -1250,7 +1254,9 @@
  *                players 0-11, sims 12+, -1 none), s8 attacker given (-1 none,
  *                -2 outside the match), s8 victim given (the same),
  *                31) u8 weapon (the kill feed's: a weapon number, 0xfe an
- *                explosion nothing named, 0xff none; killfeed.c)
+ *                explosion nothing named, 0xff none; killfeed.c),
+ *                56) u8 headshot, 57) u8 assist count and three s8 assist
+ *                slots (mpchr slots, -1 padding; the feed's assist lines)
  *  10 HUDMSG     (E7, hudmsgCreateFromArgs; only to the player's machine)
  *                str(255) text, u8 type (<= 11), s32 conf00, conf01, conf02,
  *                u32 textcolour, glowcolour, alignh, s32 conf16, u32 alignv,

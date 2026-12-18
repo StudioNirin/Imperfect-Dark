@@ -58,6 +58,7 @@
 #include "game/mainmenu.h"
 #include "game/modoptions.h"
 #include "game/mplayer/mplayer.h"
+#include "game/mpstats.h"
 #include "game/mplayer/scenarios.h"
 #include "game/mplayer/setup.h"
 #include "game/music.h"
@@ -478,11 +479,14 @@ void lvReset(s32 stagenum)
 			g_Vars.playerstats[i].tokenheldtime = 0;
 			g_Vars.playerstats[i].damreceived = 0;
 			g_Vars.playerstats[i].damtransmitted = 0;
+			g_Vars.playerstats[i].assists = 0;
 
 			for (j = 0; j != ARRAYCOUNT(g_Vars.playerstats[i].kills); j++) {
 				g_Vars.playerstats[i].kills[j] = 0;
 			}
 		}
+
+		mpstatsResetAssists();
 	}
 
 	mpSetDefaultNamesIfEmpty();

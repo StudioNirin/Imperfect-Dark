@@ -289,6 +289,7 @@ static struct {
 	f32 distance[MAX_PLAYERS];
 	f32 damreceived[MAX_PLAYERS];
 	f32 damtransmitted[MAX_PLAYERS];
+	s32 assists[MAX_PLAYERS];      // protocol 57: assists, team modes only
 	u8 medals[MAX_PLAYERS];
 	u8 title[MAX_PLAYERS];
 	s8 placement[MAX_MPCHRS];
@@ -3154,11 +3155,12 @@ void netHostMatchEnded(void)
 		netBufWriteF32(&b, ps->distance);
 		netBufWriteF32(&b, ps->damreceived);
 		netBufWriteF32(&b, ps->damtransmitted);
+		netBufWriteS32(&b, ps->assists); // 57: the assists behind the panel's row
 
 		// the per-slot snapshot netstats.sh diffs against the client's copy;
 		// dout/din print weapon-damage units (eight to a bar), the unit the
 		// panels show - the wire above keeps the raw bar fractions
-		sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
+		sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d assist %d",
 				i, ps->shotcount[SHOTREGION_TOTAL],
 				ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
 					+ ps->shotcount[SHOTREGION_LIMB] + ps->shotcount[SHOTREGION_GUN]
@@ -3166,7 +3168,7 @@ void netHostMatchEnded(void)
 				ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
 				ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
 				ps->maxkills, (s32) ps->distance, (s32)(ps->damtransmitted * 8.0f + 0.5f),
-				(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime);
+				(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime, ps->assists);
 	}
 
 	for (i = 0; i < NET_MAXPEERS; i++) {
@@ -3988,6 +3990,7 @@ static void netClientOnMatchEnd(struct netbuf *b)
 				s_End.distance[j] = netBufReadF32(b);
 				s_End.damreceived[j] = netBufReadF32(b);
 				s_End.damtransmitted[j] = netBufReadF32(b);
+				s_End.assists[j] = netBufReadS32(b); // 57
 			}
 
 			s_End.extvalid = netBufOk(b) ? 1 : 0;
@@ -4084,11 +4087,12 @@ void netClientApplyMatchEnd(void)
 			ps->distance = s_End.distance[i];
 			ps->damreceived = s_End.damreceived[i];
 			ps->damtransmitted = s_End.damtransmitted[i];
+			ps->assists = s_End.assists[i];
 
 			// the host's own snapshot line, rebuilt from the applied values:
 			// netstats.sh diffs the two logs to prove the table crossed true
 			// (dout/din in weapon-damage units, as the host's own line prints)
-			sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d",
+			sysLogPrintf(LOG_NOTE, "netstats %d shots %d hits %d head %d back %d life %d f2k %d multi %d maxm %d spree %d dist %d dout %d din %d tok %d cloak %d assist %d",
 					i, ps->shotcount[SHOTREGION_TOTAL],
 					ps->shotcount[SHOTREGION_HEAD] + ps->shotcount[SHOTREGION_BODY]
 						+ ps->shotcount[SHOTREGION_LIMB] + ps->shotcount[SHOTREGION_GUN]
@@ -4096,7 +4100,7 @@ void netClientApplyMatchEnd(void)
 					ps->shotcount[SHOTREGION_HEAD], ps->backshotcount, ps->longestlife,
 					ps->fastest2kills, ps->multikillcount, ps->maxsimulkills,
 					ps->maxkills, (s32) ps->distance, (s32)(ps->damtransmitted * 8.0f + 0.5f),
-					(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime);
+					(s32)(ps->damreceived * 8.0f + 0.5f), ps->tokenheldtime, ps->cloaktime, ps->assists);
 		}
 	}
 

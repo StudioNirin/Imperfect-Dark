@@ -15,7 +15,9 @@
 #include "game/modoptions.h"
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
+#include "game/mpstats.h"
 #include "game/options.h"
+#include "system.h"
 #include "bss.h"
 #include "data.h"
 #include "types.h"
@@ -24,9 +26,9 @@
 
 u32 var80070590 = 0x00000000;
 
-// Defined below: the two counters above it need it (this file's header is
-// not included here).
-bool mpstatsGsetIsMelee(struct gset *gset);
+// (The forward declaration of mpstatsGsetIsMelee that used to sit here went
+// with this file's header being included - the assists' constants live there
+// too, 2026-12-18.)
 
 // Chr hits are counted once per victim per shot (s_ShotSerial advances on
 // every counted shot). A penetrating shot and a shotgun trigger both reach
@@ -355,6 +357,115 @@ void mpstatsRecordPlayerSuicide(void)
 	}
 }
 
+// ---------------------------------------------------------------------------
+// Assists (2026-12-18): the memory of who softened whom up, and the award a
+// death makes of it. Per (attacker, victim) pair: the tick of the last hit,
+// and the damage totalled since the streak last broke (a gap over the window
+// breaks it, so old chip damage never qualifies a later kill). The clock is
+// the level's 60ths, paused with the level, as the kill feed's is.
+// ---------------------------------------------------------------------------
+
+static s32 s_AssistLastHit[MAX_PLAYERS][MAX_PLAYERS];
+static f32 s_AssistStreak[MAX_PLAYERS][MAX_PLAYERS];
+
+// The death being recorded: who it assisted, mpchr indices in award order,
+// for DEATH (E6) to carry and the kill feed to list under the kill line.
+static s32 s_DeathAssists[MPSTATS_MAX_FEED_ASSISTS];
+static s32 s_DeathAssistCount;
+
+void mpstatsNoteDamage(s32 aplayernum, s32 vplayernum, f32 damage)
+{
+	const s32 now = g_Vars.lvframe60;
+
+	if (!g_Vars.normmplayerisrunning || damage <= 0) {
+		return;
+	}
+
+	if (aplayernum < 0 || vplayernum < 0 || aplayernum == vplayernum
+			|| aplayernum >= MAX_PLAYERS || vplayernum >= MAX_PLAYERS) {
+		return;
+	}
+
+	if (s_AssistStreak[aplayernum][vplayernum] > 0
+			&& now - s_AssistLastHit[aplayernum][vplayernum] > MPSTATS_ASSIST_WINDOW) {
+		s_AssistStreak[aplayernum][vplayernum] = 0;
+	}
+
+	s_AssistLastHit[aplayernum][vplayernum] = now;
+	s_AssistStreak[aplayernum][vplayernum] += damage;
+}
+
+s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum)
+{
+	s32 i;
+	const s32 now = g_Vars.lvframe60;
+
+	s_DeathAssistCount = 0;
+#ifndef PLATFORM_N64
+	if (NET_CLIENT) {
+		return 0;
+	}
+#endif
+
+	// Team modes only: in a free-for-all everyone damages everyone, and the
+	// row would read as noise rather than credit.
+	if (!g_Vars.normmplayerisrunning || !(g_MpSetup.options & MPOPTION_TEAMSENABLED)
+			|| vplayernum < 0 || vplayernum >= MAX_PLAYERS) {
+		return 0;
+	}
+
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		// the victim's own damage is no self-assist, and the killer is the
+		// killer: neither assists their own death
+		if (i == vplayernum || i == aplayernum) {
+			continue;
+		}
+
+		if (s_AssistLastHit[i][vplayernum] < 0
+				|| now - s_AssistLastHit[i][vplayernum] > MPSTATS_ASSIST_WINDOW
+				|| s_AssistStreak[i][vplayernum] * 8.0f < MPSTATS_ASSIST_DAMAGE) {
+			continue;
+		}
+
+		g_Vars.playerstats[i].assists++;
+
+		if (s_DeathAssistCount < MPSTATS_MAX_FEED_ASSISTS) {
+			s_DeathAssists[s_DeathAssistCount++] = i;
+		}
+	}
+
+	return s_DeathAssistCount;
+}
+
+void mpstatsResetAssists(void)
+{
+	s32 i;
+	s32 j;
+
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		for (j = 0; j < MAX_PLAYERS; j++) {
+			s_AssistLastHit[i][j] = -1;
+			s_AssistStreak[i][j] = 0;
+		}
+	}
+
+	s_DeathAssistCount = 0;
+}
+
+s32 mpstatsDeathAssistCount(void)
+{
+	return s_DeathAssistCount;
+}
+
+s32 mpstatsDeathAssist(s32 i)
+{
+	if (i < 0 || i >= s_DeathAssistCount) {
+		return -1;
+	}
+
+	return s_DeathAssists[i];
+}
+
 void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 {
 	s32 vmpindex = -1;
@@ -362,7 +473,12 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 	s32 ampindex;
 	struct mpchrconfig *ampchr = NULL;
 	s32 prevplayernum;
+	s32 nassists;
 	char text[256];
+
+	// The assists first: the host's DEATH event (E6) below carries this
+	// death's list, and the feed's assist lines follow the kill line.
+	nassists = mpstatsAwardAssists(aplayernum, vplayernum);
 
 	if (g_NetMode != NETMODE_NONE && netEvRecordDeath(aplayernum, vplayernum)) return; // netplay E6: the host's deaths, by mpchr slot
 
@@ -406,6 +522,17 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 
 #ifndef PLATFORM_N64
 	killfeedRecord(aplayernum, vplayernum); // the kill feed's line (drawing only)
+
+	// the assist lines under it: "Z [assist] Y", the weapon slot wearing the
+	// word. A client's own replay gets its list from DEATH instead (the award
+	// above answered 0 there), pushed where the event is applied.
+	{
+		s32 assist;
+
+		for (assist = 0; assist < nassists; assist++) {
+			killfeedRecordAssist(mpstatsDeathAssist(assist), vplayernum);
+		}
+	}
 #endif
 
 	// Find attacker and victim mpchrs
@@ -560,4 +687,139 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum)
 	}
 
 	g_Vars.totalkills++;
+}
+
+// The assist rule's checks (--test-assists): the award reads the memory the
+// hits left, so the checks drive both through the public pair, on a clock
+// they set. Everything they touch is saved and given back.
+void mpstatsAssistsSelfTest(void)
+{
+	s32 checks = 0;
+	s32 failed = 0;
+	s32 i;
+	const s32 keepframe = g_Vars.lvframe60;
+	const bool keeprun = g_Vars.normmplayerisrunning;
+	const u32 keepopts = g_MpSetup.options;
+	s32 keepassists[MAX_PLAYERS];
+
+#define ASSIST_CHECK(cond, what) \
+	do { \
+		checks++; \
+		if (cond) { \
+			sysLogPrintf(LOG_NOTE, "assists test: ok   %s", what); \
+		} else { \
+			sysLogPrintf(LOG_NOTE, "assists test: FAIL %s", what); \
+			failed++; \
+		} \
+	} while (0)
+
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		keepassists[i] = g_Vars.playerstats[i].assists;
+	}
+
+	g_Vars.normmplayerisrunning = true;
+	g_Vars.lvframe60 = 1000;
+
+	// Team modes only: the memory fills, the award stays silent.
+	mpstatsResetAssists();
+	g_MpSetup.options &= ~MPOPTION_TEAMSENABLED;
+	mpstatsNoteDamage(1, 5, 1.0f);
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0 && g_Vars.playerstats[1].assists == 0,
+			"no assists without teams");
+
+	g_MpSetup.options |= MPOPTION_TEAMSENABLED;
+
+	// The threshold, in weapon-damage units (eight to a bar): 2.4 stays out,
+	// 2.5 counts and lists.
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 2.4f * 0.125f);
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0, "2.4 damage is under the 2.5 threshold");
+
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && g_Vars.playerstats[1].assists == 1
+			&& mpstatsDeathAssistCount() == 1 && mpstatsDeathAssist(0) == 1
+			&& mpstatsDeathAssist(1) == -1,
+			"2.5 damage counts, and the feed list carries the assist");
+
+	// The window's edges: 600 ticks is in, 601 is out.
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 1.0f);
+	g_Vars.lvframe60 = 1601;
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0, "601 ticks after the hit is outside the window");
+
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 1.0f);
+	g_Vars.lvframe60 = 1600;
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && g_Vars.playerstats[1].assists == 1,
+			"600 ticks after the hit is still inside");
+
+	// The killer is the killer: their damage to the victim is no assist.
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	ASSIST_CHECK(mpstatsAwardAssists(1, 5) == 0, "the killer gets no assist for the kill");
+
+	// The victim's own damage is no self-assist, and is not even remembered.
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(5, 5, 2.5f * 0.125f);
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && g_Vars.playerstats[5].assists == 0,
+			"a victim's own damage is no self-assist");
+
+	// A gap over the window breaks the streak: 1.0 then 2.0 across the gap
+	// total 2.0, not 3.0.
+	mpstatsResetAssists();
+	g_Vars.lvframe60 = 1000;
+	mpstatsNoteDamage(1, 5, 1.0f * 0.125f);
+	g_Vars.lvframe60 = 1700;
+	mpstatsNoteDamage(1, 5, 2.0f * 0.125f);
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0, "a gap over the window breaks the streak");
+
+	// The feed list caps while every award still counts.
+	mpstatsResetAssists();
+	g_Vars.lvframe60 = 1000;
+	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(2, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(3, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(4, 5, 2.5f * 0.125f);
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	ASSIST_CHECK(mpstatsAwardAssists(6, 5) == MPSTATS_MAX_FEED_ASSISTS
+			&& mpstatsDeathAssistCount() == MPSTATS_MAX_FEED_ASSISTS
+			&& mpstatsDeathAssist(MPSTATS_MAX_FEED_ASSISTS) == -1
+			&& g_Vars.playerstats[4].assists == 1,
+			"the feed list caps at three while every award counts");
+
+	// The reset clears the memory.
+	mpstatsResetAssists();
+	ASSIST_CHECK(mpstatsAwardAssists(6, 5) == 0, "the reset clears the memory");
+
+#undef ASSIST_CHECK
+
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = keepassists[i];
+	}
+
+	g_Vars.lvframe60 = keepframe;
+	g_Vars.normmplayerisrunning = keeprun;
+	g_MpSetup.options = keepopts;
+
+	if (failed == 0) {
+		sysLogPrintf(LOG_NOTE, "assists test: all %d checks as expected", checks);
+	} else {
+		sysLogPrintf(LOG_NOTE, "assists test: %d of %d checks as expected: %d FAILED", checks - failed, checks, failed);
+	}
 }

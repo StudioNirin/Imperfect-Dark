@@ -34,4 +34,22 @@ void mpstatsRecordPlayerDeath(void);
 void mpstatsRecordPlayerSuicide(void);
 void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum);
 
+// Assists (2026-12-18): team-mode credit for softening a victim up before
+// someone else's kill. playerUpdateDamageStats() remembers every hit per
+// (attacker, victim) pair; a death awards every attacker but the killer
+// whose last hit is inside the window and whose totalled damage reaches
+// the threshold. The host awards (a client has no damage simulation; its
+// table crosses in MATCH_END's stats block, and DEATH carries the death's
+// assist list for the feed lines under the kill).
+#define MPSTATS_ASSIST_WINDOW 600   // 60ths: ten seconds, hit to death
+#define MPSTATS_ASSIST_DAMAGE 2.5f  // weapon-damage units, the scale the panel shows
+#define MPSTATS_MAX_FEED_ASSISTS 3  // what DEATH carries per death; further
+                                    // awarders still count in stats, the feed truncates
+void mpstatsNoteDamage(s32 aplayernum, s32 vplayernum, f32 damage);
+s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum);
+void mpstatsResetAssists(void);
+s32 mpstatsDeathAssistCount(void);
+s32 mpstatsDeathAssist(s32 i);
+void mpstatsAssistsSelfTest(void);
+
 #endif

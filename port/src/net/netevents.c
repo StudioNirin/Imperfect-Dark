@@ -964,6 +964,28 @@ s32 netEvRecordDeath(s32 aplayernum, s32 vplayernum)
 		netBufWriteS8(&b, (s8)(vplayernum < 0 ? -1 : v < 0 ? -2 : 0));
 		netBufWriteU8(&b, killfeedDeathWeapon(aplayernum, vplayernum)); // 31: the kill feed's weapon
 		netBufWriteU8(&b, (u8)killfeedDeathHeadshot(aplayernum, vplayernum)); // 56: whether it was a headshot
+
+		// 57: the death's assists (team modes), for the client's feed lines
+		// under its kill line: the count, then the slots (-1 padding to three)
+		{
+			const s32 nassists = mpstatsDeathAssistCount();
+			s32 k;
+
+			netBufWriteU8(&b, (u8)nassists);
+
+			for (k = 0; k < MPSTATS_MAX_FEED_ASSISTS; k++) {
+				s32 slot = -1;
+
+				if (k < nassists) {
+					const s32 ai = mpstatsDeathAssist(k);
+
+					slot = ai >= 0 && ai < g_MpNumChrs ? func0f18d074(ai) : -1;
+				}
+
+				netBufWriteS8(&b, (s8)slot);
+			}
+		}
+
 		netEvEnd(&b, NETEV_DEATH, -1, -1);
 		return 0;
 	}
@@ -1751,8 +1773,22 @@ static s32 netEvParse(struct netbuf *b, struct netevc *e)
 		e->i[2] = netBufReadU8(b); // the weapon (KILLFEED_WEAPON_* past the weapons)
 		e->i[3] = netBufReadU8(b); // 56: whether it was a headshot
 
+		for (i = 0; i < MPSTATS_MAX_FEED_ASSISTS; i++) {
+			e->i[4 + i] = netBufReadS8(b); // 57: the assists: a count, then slots
+		}
+
 		if (e->a < -1 || e->a >= MAX_MPCHRS || e->b < -1 || e->b >= MAX_MPCHRS) {
 			return 0;
+		}
+
+		if (e->i[4] < 0 || e->i[4] > MPSTATS_MAX_FEED_ASSISTS) {
+			return 0;
+		}
+
+		for (i = 0; i < e->i[4]; i++) {
+			if (e->i[5 + i] < -1 || e->i[5 + i] >= MAX_MPCHRS) {
+				return 0;
+			}
 		}
 		break;
 	case NETEV_HUDMSG:
@@ -2471,6 +2507,7 @@ static void netEvApply(struct netevc *e, f64 rt)
 	case NETEV_DEATH: {
 		const s32 a = netEvMpIndexOf(e->a);
 		const s32 v = netEvMpIndexOf(e->b);
+		s32 k;
 
 		// the host's hudmsgs for this machine's player come as their own events
 		s_SuppressHud = 1;
@@ -2478,7 +2515,18 @@ static void netEvApply(struct netevc *e, f64 rt)
 		mpstatsRecordDeath(e->i[0] == -1 ? -1 : a, e->i[1] == -1 ? -1 : v);
 		killfeedSetWireWeapon(-1, 0);
 		s_SuppressHud = 0;
-		snprintf(extra, sizeof(extra), "attacker %d (mp %d) victim %d (mp %d) weapon %d headshot %d", e->a, a, e->b, v, e->i[2], e->i[3]);
+
+		// 57: the assist lines, under the kill line the replay just made (the
+		// client's own award answered 0: a client has no damage simulation)
+		for (k = 0; k < e->i[4]; k++) {
+			const s32 as = netEvMpIndexOf((s8)e->i[5 + k]);
+
+			if (as >= 0) {
+				killfeedRecordAssist(as, v);
+			}
+		}
+
+		snprintf(extra, sizeof(extra), "attacker %d (mp %d) victim %d (mp %d) weapon %d headshot %d assists %d", e->a, a, e->b, v, e->i[2], e->i[3], e->i[4]);
 		break;
 	}
 	case NETEV_HUDMSG:

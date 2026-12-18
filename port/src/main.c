@@ -19,6 +19,7 @@
 #include "game/stagetable.h"
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
+#include "game/mpstats.h"
 #include "game/mplayer/setup.h"
 #include "game/player.h"
 #include "mpweaponsets.h"
@@ -125,6 +126,7 @@ s32 g_TestDodgeThis = false; // --test-dodgethis: the Dodge This resolver and it
 s32 g_TestCounterStrike = false; // --test-counterstrike: best-of majority and round clamps (counterStrikeSelfTest)
 s32 g_TestVip = false; // --test-vip: the VIP gun resolver and its fallbacks (vipSelfTest)
 s32 g_TestJuggernaut = false; // --test-juggernaut: the Juggernaut's state, kit and scoring shape (juggernautSelfTest)
+s32 g_TestAssists = false; // --test-assists: the assist award rule - window, threshold, exclusions, team gate (mpstatsAssistsSelfTest)
 s32 g_TestLoadout = false; // --test-loadout: Loadout mode's two rows and their defaults (mpLoadoutSelfTest)
 s32 g_TestRailLaser = false; // --test-raillaser: the Rail-Laser's row, number, charge and saved-setup width (raillaserSelfTest)
 s32 g_TestShock = false; // --test-shock: the Shock Rifle's two modes, orb row, saved-setup width (shockSelfTest)
@@ -550,6 +552,12 @@ int main(int argc, const char **argv)
 
 	if (g_TestJuggernaut) {
 		juggernautSelfTest();
+	}
+
+	g_TestAssists = sysArgCheck("--test-assists");
+
+	if (g_TestAssists) {
+		mpstatsAssistsSelfTest();
 	}
 
 	// The Shock Rifle's own checks, read beside the Rail-Laser's for the same

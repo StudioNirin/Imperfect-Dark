@@ -112,6 +112,10 @@ struct playerstats {
 	/*0x74*/ f32 scale_bg2gfx;
 	/*0x78*/ f32 damreceived;
 	/*0x7c*/ f32 damtransmitted;
+	// Port addition (2026-12-18): assists - team modes only, damage of at
+	// least MPSTATS_ASSIST_DAMAGE weapon units within MPSTATS_ASSIST_WINDOW
+	// of the victim's death by someone other than the killer (mpstats.c).
+	/*0x80*/ s32 assists;
 };
 
 struct fileguid {

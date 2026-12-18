@@ -60,6 +60,11 @@ void killfeedSetWireWeapon(s32 weapon, s32 headshot);
 // mpstatsRecordDeath(), once the death counts on this machine
 void killfeedRecord(s32 aplayernum, s32 vplayernum);
 
+// The assist line under a kill line ("Z [assist] Y", 2026-12-18): the host's
+// award (mpstats.c) or a client's DEATH replay, same victim, the weapon slot
+// wearing the word
+void killfeedRecordAssist(s32 playernum, s32 vplayernum);
+
 // lv.c, over the current player's view (a match only)
 Gfx *killfeedRender(Gfx *gdl);
 
