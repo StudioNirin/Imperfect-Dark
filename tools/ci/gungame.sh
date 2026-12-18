@@ -160,7 +160,7 @@ grep -q 'Gun Game: u8 level\[92\]' "$PORT/include/net/netproto.h" || fail 'netpr
 grep -q 's16 teampoints\[8\]' "$PORT/include/net/netproto.h" || fail 'netproto.h does not document the team points'
 # The ladder crosses in RULES (protocol 54), by weapon id: written by the host,
 # read and validated by the client, applied and normalised at the scenario
-grep -qF '#define NET_PROTOCOL_VERSION 56' "$PORT/include/net/netproto.h" || fail 'the protocol was not bumped for the ladder'
+grep -qF '#define NET_PROTOCOL_VERSION 57' "$PORT/include/net/netproto.h" || fail 'the protocol was not bumped for the ladder'
 NR=$PORT/src/net/netrules.c
 grep -qF 'g_GunGameLadder[i]' "$NR" || fail 'RULES does not carry the ladder'
 grep -qF 's_NetRules.hasladder' "$NR" || fail 'RULES does not read the ladder'

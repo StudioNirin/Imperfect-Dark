@@ -1773,8 +1773,9 @@ static s32 netEvParse(struct netbuf *b, struct netevc *e)
 		e->i[2] = netBufReadU8(b); // the weapon (KILLFEED_WEAPON_* past the weapons)
 		e->i[3] = netBufReadU8(b); // 56: whether it was a headshot
 
+		e->i[4] = netBufReadU8(b); // 57: the assist count
 		for (i = 0; i < MPSTATS_MAX_FEED_ASSISTS; i++) {
-			e->i[4 + i] = netBufReadS8(b); // 57: the assists: a count, then slots
+			e->i[5 + i] = netBufReadS8(b); // 57: the assist slots (-1 padding)
 		}
 
 		if (e->a < -1 || e->a >= MAX_MPCHRS || e->b < -1 || e->b >= MAX_MPCHRS) {
