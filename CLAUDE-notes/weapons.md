@@ -2003,4 +2003,10 @@ instead of two. The player's two melee sites now substitute PD's punch damage
 punch end to end - front 0.2 with `forceapplydamage`, behind the one-hit KO.
 (The behind one-hit KO was already the Falcon back-hit rule in `chrDamage`,
 which is why behind still dropped in one.) AI slaps keep GoldenEye's model.
-`tools/ci/falconmelee.sh` pins both.
+
+**Spartan Shield (2026-12-18):** the shield is a whole regenerating layer over
+the health (`SPARTANSHIELD_MAX` 8 against a `maxdamage` of 4), so a punch that
+was a two-hit kill stops being one against it. With `spartanshieldIsOn()`,
+`meleeHitDamage` doubles the Falcon Punch's base, putting the shield back to
+one hit and the health one. Behind was already the one-hit KO and is untouched.
+`tools/ci/falconmelee.sh` pins all of it.

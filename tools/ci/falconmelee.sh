@@ -1,5 +1,5 @@
 #!/bin/bash
-# falconmelee.sh - the Falcon Punch's two melee fixes. Source pins:
+# falconmelee.sh - the Falcon Punch's melee fixes. Source pins:
 #  - one tap is one hit: the fire-button path's stock crosshair test is gated
 #    on !locked, so a lock-on punch lands only through the lunge (the
 #    melee-button path already did); without it a target under the reticle and
@@ -9,6 +9,9 @@
 #    geslappersDamageScale and applies BLUNTIMPACT for it, so it is PD's punch
 #    end to end instead of GoldenEye's slap model (base 2 cut to an eighth from
 #    the front, into the shield). AI slaps keep the GE model.
+#  - Spartan Shield doubles the punch (meleeHitDamage, spartanshieldIsOn), so
+#    the regenerating shield layer keeps it a two-hit kill; behind is already
+#    the one-hit KO in chrDamage.
 #
 #   tools/ci/falconmelee.sh
 #
@@ -38,6 +41,12 @@ pin 'geslapfalcon = geslappersActive() && modIsFalconPunchEnabled()' src/game/ch
 pin 'if (!geslapfalcon && gset->weaponnum == WEAPON_UNARMED && geslappersActive())' src/game/chraction.c
 pin 'FUNCFLAG_BLUNTIMPACT) || geslapfalcon' src/game/chraction.c
 pass 'one tap is one hit; a converted level'\''s Falcon Punch is PD punch damage'
+
+# --- Spartan Shield: the punch hits twice as hard, so the shield layer keeps it
+# --- the two-hit kill (behind is already the one-hit KO in chrDamage) ---------
+pin 'if (spartanshieldIsOn()) {' src/game/prop.c
+pin 'damage *= 2.0f;' src/game/prop.c
+pass 'Spartan Shield doubles the Falcon Punch damage'
 
 [ "$status" = 0 ] && echo "falconmelee: as expected"
 exit "$status"

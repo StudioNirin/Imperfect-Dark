@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 222 2026-12-18
+Falcon punch: with Spartan Shield on it hits twice as hard, so the shield layer keeps it a two-hit kill. Behind is still a one-hit KO.
+
 notes 221 2026-12-18
 Falcon punch: one tap is one hit now - a single punch could register twice and kill from the front in one tap. On GoldenEye maps it also does Perfect Dark's punch damage; before it was halved and landed into the shield, taking four or five hits instead of two.
 
