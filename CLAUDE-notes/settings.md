@@ -350,6 +350,14 @@ pins the rows and plays Complex with the bit patched in at
 `setupCreateProps` (the log line per suppressed pad is the evidence), plus
 the option-off and a PD-map control.
 
+**The default flipped on 2026-12-18.** `mpInit`'s fresh-setup options carry
+`MPOPTION_NOGEARMOUR`: new matches and resets start with GoldenEye's body
+armour off the floor, as asked for. Saved setups keep whatever they were
+saved with (a version-18 file ticked or unticked is an explicit state), and
+files older than 18 still clear the bit at decode. The gate's runs swapped
+roles with it: a plain boot on Complex is now the on case, and
+`gearmour.gdb` unticks the bit for the off one.
+
 ## The pad defaults: bumpers aim, D-pad cycles and wheels (2026-12-16)
 
 **The PC pad table is the default-controls list now.** Fresh installs and

@@ -1038,6 +1038,11 @@ void mpInit(bool resetplayers)
 
 	g_MpSetup.scenario = MPSCENARIO_COMBAT;
 	g_MpSetup.stagenum = STAGE_MP_SKEDAR;
+	// Disable GE Armour is on by default since 2026-12-18 (asked for): a
+	// fresh match starts with GoldenEye's body armour off the floor. Saved
+	// setups keep whatever they were saved with, and files older than
+	// MPSETUP_VERSION_NOGEARMOUR still clear the bit at decode, where it
+	// held Start Armed's old meaning.
 	g_MpSetup.options = MPOPTION_DISPLAYTEAM
 		| MPOPTION_KILLSSCORE
 		| MPOPTION_HTB_HIGHLIGHTBRIEFCASE
@@ -1048,7 +1053,8 @@ void mpInit(bool resetplayers)
 		| MPOPTION_HTM_HIGHLIGHTTERMINAL
 		| MPOPTION_HTM_SHOWONRADAR
 		| MPOPTION_PAC_HIGHLIGHTTARGET
-		| MPOPTION_PAC_SHOWONRADAR;
+		| MPOPTION_PAC_SHOWONRADAR
+		| MPOPTION_NOGEARMOUR;
 
 #ifndef PLATFORM_N64
 	g_MpSetup.options |= MPOPTION_FRIENDLYFIRE;
