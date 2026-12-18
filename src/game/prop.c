@@ -2288,13 +2288,18 @@ void handTickAttack(s32 handnum)
 			// An explosive throw is a shot, like a fired projectile: without
 			// this a mine, grenade or Dragon self-destruct counted its blast
 			// hits against no shot at all. Deploy-type throws (laptop gun,
-			// bug, knife) are not shots and stay uncounted.
+			// bug, knife) are not shots and stay uncounted. GoldenEye's own
+			// grenade and three mines (gegunsThrowsAsGoldenEye()'s four)
+			// carry their own host numbers, so they are listed beside
+			// Perfect Dark's: a GE throw counted its blast hits with no shot
+			// behind it, accuracy above 100% for a grenade-only player.
 			if (weaponHost(weaponnum) == WEAPON_GRENADE
 					|| weaponHost(weaponnum) == WEAPON_TIMEDMINE
 					|| weaponHost(weaponnum) == WEAPON_REMOTEMINE
 					|| weaponHost(weaponnum) == WEAPON_PROXIMITYMINE
 					|| weaponHost(weaponnum) == WEAPON_ECMMINE
-					|| weaponHost(weaponnum) == WEAPON_DRAGON) {
+					|| weaponHost(weaponnum) == WEAPON_DRAGON
+					|| gegunsThrowsAsGoldenEye(weaponnum)) {
 				mpstatsIncrementPlayerShotCount2(&gset, 0);
 			}
 
