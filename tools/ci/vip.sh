@@ -64,6 +64,13 @@ grep -q 'VIP: u8 vipslot\[8\]' "$PORTSRC/include/net/netproto.h" || fail 'netpro
 # item one (the CounterStrike crash).
 grep -qF 'MENUDIALOGFLAG_MPLOCKABLE | MENUDIALOGFLAG_LITERAL_TEXT' "$INC" \
 	|| fail 'options dialog title is not flagged literal (crashes on open)'
+# A client never runs vipInit (netRulesPut writes the scenario straight), so the
+# mirror and the home-body bookkeeping start zero-initialized - and 0 is a live
+# chr index, not the vacant -1. The first NETSCEN block has to reset them, or it
+# diffs against a phantom chr-0 outgoing VIP and the home-body save (`< 0`) never
+# fires, stranding Dr Caroll on every simulant a team's succession passed through
+# (late-join report, 2026-12-18).
+grep -qF 'vipStageReset()' "$NS" || fail 'client VIP netsync does not reset the zero-init state on the first block'
 pass 'netplay'
 
 # --- the self-test ------------------------------------------------------------

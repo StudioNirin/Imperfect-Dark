@@ -1433,6 +1433,18 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 	case MPSCENARIO_VIP: {
 		s32 t;
 
+		// A client never runs vipInit (netRulesPut writes the scenario
+		// straight, no scenarioInit), so the mirror and the home-body
+		// bookkeeping start zero-initialized - and 0 is a live chr index
+		// here, not the vacant -1. Reset once before the first block is
+		// applied: otherwise the first block diffs against oldvip 0 and
+		// reads chr 0 as the outgoing VIP, and the home-body save
+		// (`homebody < 0`) never fires, so a VIP that later loses the slot
+		// is restored to body 0 instead of the body it came in with.
+		if (!g_VipNetBlockSeen) {
+			vipStageReset();
+		}
+
 		// Set the block-seen marker first, as Close Encounters does: the
 		// spawn helpers read the mirror from the first block on.
 		g_VipNetBlockSeen = true;
@@ -1465,7 +1477,16 @@ static void netScenApply(const u8 *b, u32 tick, const char *tag)
 
 				if (idx < PLAYERCOUNT() && idx < (s32) ARRAYCOUNT(g_ScenarioData.vip.bodystale)) {
 					g_ScenarioData.vip.bodystale[idx] = true;
-				} else if (chr && chr->aibot && chr->prop && !chrIsDead(chr)) {
+				} else if (chr && chr->aibot && chr->prop) {
+					// Not gated on chrIsDead: the outgoing VIP is normally a
+					// corpse by the time the slot moves on (it passes to the
+					// next respawn), and a simulant skipped here would carry
+					// Dr Caroll into its next life - the client's local
+					// respawn clock only repairs a simulant that is neither
+					// hidden nor down for good. Re-bodying between ticks is
+					// the swap the host itself runs at respawn; the pose
+					// re-applies the host's anim every tick, so a corpse
+					// re-bodied here is corrected on the next pose.
 					vipPrepareBotSpawn(chr);
 				}
 			}
