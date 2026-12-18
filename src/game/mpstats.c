@@ -365,8 +365,12 @@ void mpstatsRecordPlayerSuicide(void)
 // the level's 60ths, paused with the level, as the kill feed's is.
 // ---------------------------------------------------------------------------
 
-static s32 s_AssistLastHit[MAX_PLAYERS][MAX_PLAYERS];
-static f32 s_AssistStreak[MAX_PLAYERS][MAX_PLAYERS];
+// Indexed by mpchr slot, not player slot: a simulant sits past PLAYERCOUNT()
+// in g_MpAllChrPtrs and has no g_Vars.players entry, so both the damage memory
+// and the award index by mpchr slot (MAX_MPCHRS bounds the array). The award's
+// counter write stays inside MAX_PLAYERS, where playerstats reaches.
+static s32 s_AssistLastHit[MAX_MPCHRS][MAX_MPCHRS];
+static f32 s_AssistStreak[MAX_MPCHRS][MAX_MPCHRS];
 
 // The death being recorded: who it assisted, mpchr indices in award order,
 // for DEATH (E6) to carry and the kill feed to list under the kill line.
@@ -382,7 +386,7 @@ void mpstatsNoteDamage(s32 aplayernum, s32 vplayernum, f32 damage)
 	}
 
 	if (aplayernum < 0 || vplayernum < 0 || aplayernum == vplayernum
-			|| aplayernum >= MAX_PLAYERS || vplayernum >= MAX_PLAYERS) {
+			|| aplayernum >= MAX_MPCHRS || vplayernum >= MAX_MPCHRS) {
 		return;
 	}
 
@@ -410,11 +414,11 @@ s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum)
 	// Team modes only: in a free-for-all everyone damages everyone, and the
 	// row would read as noise rather than credit.
 	if (!g_Vars.normmplayerisrunning || !(g_MpSetup.options & MPOPTION_TEAMSENABLED)
-			|| vplayernum < 0 || vplayernum >= MAX_PLAYERS) {
+			|| vplayernum < 0 || vplayernum >= MAX_MPCHRS) {
 		return 0;
 	}
 
-	for (i = 0; i < MAX_PLAYERS; i++) {
+	for (i = 0; i < MAX_MPCHRS; i++) {
 		// the victim's own damage is no self-assist, and the killer is the
 		// killer: neither assists their own death
 		if (i == vplayernum || i == aplayernum) {
@@ -427,7 +431,12 @@ s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum)
 			continue;
 		}
 
-		g_Vars.playerstats[i].assists++;
+		// playerstats reaches MAX_PLAYERS; a simulant past it has no record
+		// (the end screen shows it a dash), so its assist counts for the
+		// feed line only
+		if (i < MAX_PLAYERS) {
+			g_Vars.playerstats[i].assists++;
+		}
 
 		if (s_DeathAssistCount < MPSTATS_MAX_FEED_ASSISTS) {
 			s_DeathAssists[s_DeathAssistCount++] = i;
@@ -442,8 +451,8 @@ void mpstatsResetAssists(void)
 	s32 i;
 	s32 j;
 
-	for (i = 0; i < MAX_PLAYERS; i++) {
-		for (j = 0; j < MAX_PLAYERS; j++) {
+	for (i = 0; i < MAX_MPCHRS; i++) {
+		for (j = 0; j < MAX_MPCHRS; j++) {
 			s_AssistLastHit[i][j] = -1;
 			s_AssistStreak[i][j] = 0;
 		}
@@ -802,6 +811,15 @@ void mpstatsAssistsSelfTest(void)
 			&& mpstatsDeathAssist(MPSTATS_MAX_FEED_ASSISTS) == -1
 			&& g_Vars.playerstats[4].assists == 1,
 			"the feed list caps at three while every award counts");
+
+	// A simulant assistor past MAX_PLAYERS: the memory and the feed list reach
+	// MAX_MPCHRS, the counter does not (playerstats stops at MAX_PLAYERS, and
+	// the end screen shows such a chr a dash).
+	mpstatsResetAssists();
+	g_Vars.lvframe60 = 1000;
+	mpstatsNoteDamage(MAX_PLAYERS + 2, 5, 2.5f * 0.125f);
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && mpstatsDeathAssist(0) == MAX_PLAYERS + 2,
+			"a simulant assistor past MAX_PLAYERS is carried by the feed list");
 
 	// The reset clears the memory.
 	mpstatsResetAssists();

@@ -27,9 +27,9 @@ PORT=$ROOT/port
 grep -qF '#define MPSTATS_ASSIST_WINDOW 600' "$SRC/include/game/mpstats.h" || fail 'the assist window is not 600 ticks (ten seconds)'
 grep -qF '#define MPSTATS_ASSIST_DAMAGE 2.5f' "$SRC/include/game/mpstats.h" || fail 'the assist threshold is not 2.5 weapon-damage units'
 grep -qF '#define MPSTATS_MAX_FEED_ASSISTS 3' "$SRC/include/game/mpstats.h" || fail 'the feed assist cap is not three'
-grep -qF 's_AssistLastHit[MAX_PLAYERS][MAX_PLAYERS]' "$SRC/game/mpstats.c" || fail 'the per-pair hit memory is missing'
-grep -qF 's_AssistStreak[MAX_PLAYERS][MAX_PLAYERS]' "$SRC/game/mpstats.c" || fail 'the streak memory is missing'
-grep -qF 'mpstatsNoteDamage(aplayernum, vplayernum, damage)' "$SRC/game/chraction.c" || fail 'the damage hook is missing from playerUpdateDamageStats'
+grep -qF 's_AssistLastHit[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the per-pair hit memory is missing (or not mpchr-sized: a sim past MAX_PLAYERS would overflow)'
+grep -qF 's_AssistStreak[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the streak memory is missing'
+grep -qF 'mpPlayerGetIndex(attacker->chr)' "$SRC/game/chraction.c" || fail 'the damage hook does not record by mpchr slot (a sim victim has no player slot and would never be remembered)'
 grep -qF 'g_Vars.playerstats[i].assists = 0;' "$SRC/game/lv.c" || fail 'assists are not reset per match'
 grep -qF 'mpstatsResetAssists();' "$SRC/game/lv.c" || fail 'the assist memory is not reset per match'
 grep -qF 's32 assists;' "$SRC/include/types.h" || fail 'playerstats has no assists field'
@@ -73,7 +73,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 ( cd "$BUILD" && SDL_VIDEODRIVER=offscreen timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-assists --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
-grep -q "assists test: all 10 checks as expected" "$OUT/test-log" || fail "self-test did not pass"
+grep -q "assists test: all 11 checks as expected" "$OUT/test-log" || fail "self-test did not pass"
 pass 'self-test'
 
 echo "assists: all checks passed"

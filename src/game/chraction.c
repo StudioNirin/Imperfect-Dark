@@ -4863,15 +4863,12 @@ void chrDamageByExplosion(struct chrdata *chr, f32 damage, struct coord *vector,
 void playerUpdateDamageStats(struct prop *attacker, struct prop *victim, f32 damage)
 {
 	s32 playernum;
-	s32 aplayernum = -1;
-	s32 vplayernum = -1;
 
 	if (attacker && attacker->type == PROPTYPE_PLAYER) {
 		playernum = playermgrGetPlayerNumByProp(attacker);
 
 		if (playernum >= 0) {
 			g_Vars.playerstats[playernum].damtransmitted += damage;
-			aplayernum = playernum;
 		}
 	}
 
@@ -4880,12 +4877,19 @@ void playerUpdateDamageStats(struct prop *attacker, struct prop *victim, f32 dam
 
 		if (playernum >= 0) {
 			g_Vars.playerstats[playernum].damreceived += damage;
-			vplayernum = playernum;
 		}
 	}
 
-	// the assist memory (mpstats.c): who softened whom up, and by how much
-	mpstatsNoteDamage(aplayernum, vplayernum, damage);
+	// The assist memory (mpstats.c) is indexed by mpchr slot - the space
+	// mpstatsRecordDeath and the award read - not by player slot: a simulant
+	// has no g_Vars.players entry, so playermgrGetPlayerNumByProp answers -1
+	// for it and damage to (or by) it would never be remembered. (2026-12-18
+	// playtest: a shielded sim softened by the player, killed by a sim
+	// teammate, no assist.) The damage stats above stay on player slots.
+	mpstatsNoteDamage(
+			attacker && attacker->chr ? mpPlayerGetIndex(attacker->chr) : -1,
+			victim && victim->chr ? mpPlayerGetIndex(victim->chr) : -1,
+			damage);
 }
 
 /**
