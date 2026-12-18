@@ -104,7 +104,7 @@ s32 g_AttritionStartingLives = 15;
 	X(WEAPON_AR34) \
 	X(WEAPON_REAPER) \
 	X(WEAPON_SHOTGUN) \
-	X(WEAPON_LASER) \
+	X(WEAPON_PHASER) \
 	X(WEAPON_CYCLONE) \
 	X(WEAPON_PHOENIX) \
 	X(WEAPON_RCP45) \
@@ -148,15 +148,16 @@ const u8 *gungameDefaultLadder(void)
 }
 
 // The "Pistol Game" preset's rungs: the stock game's pistols, the ROM's cut
-// GE-style pistols, the Plasma Pistol and the DY357-LX at the nine guns'
-// middle, the punch holding the end. Ten rungs, so it is its own width, not
-// a GUNGAME_MAX_RUNGS one.
+// GE-style pistols, the Plasma Pistol, and the DY357-LX with the Phaser right
+// behind it, the punch holding the end. Eleven rungs, so it is its own width,
+// not a GUNGAME_MAX_RUNGS one.
 #define GUNGAME_PISTOL_RUNGS \
 	X(WEAPON_CC13) \
 	X(WEAPON_FALCON2_SILENCER) \
 	X(WEAPON_MAGSEC4) \
 	X(WEAPON_MAULER) \
 	X(WEAPON_DY357LX) \
+	X(WEAPON_PHASER) \
 	X(WEAPON_PHOENIX) \
 	X(WEAPON_PLASMAPISTOL) \
 	X(WEAPON_FALCON2_SCOPE) \

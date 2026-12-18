@@ -64,16 +64,17 @@ assert rungrows == 33, f"the editor has {rungrows} rung rows, not 33"
 pstart = src.index("#define GUNGAME_PISTOL_RUNGS")
 pend = src.index("static const u8 s_GunGamePistolLadder")
 prows = re.findall(r"X\((WEAPON_[A-Z0-9_]+)\)", src[pstart:pend])
-assert len(prows) == 10, f"the Pistol Game preset has {len(prows)} rungs, not 10"
+assert len(prows) == 11, f"the Pistol Game preset has {len(prows)} rungs, not 11"
 assert prows[-1] == "WEAPON_UNARMED", f"the Pistol Game preset ends on {prows[-1]}"
 assert prows[4] == "WEAPON_DY357LX", f"the Pistol Game preset's mid-point is {prows[4]}, not the DY357-LX"
-assert len(set(prows)) == 10, "the Pistol Game preset repeats a weapon"
+assert prows[5] == "WEAPON_PHASER", f"the Pistol Game preset's rung 6 is {prows[5]}, not the Phaser"
+assert len(set(prows)) == 11, "the Pistol Game preset repeats a weapon"
 PY
 grep -q 'static const u8 s_GunGameDefaultLadder' "$SRC/game/mplayer/scenarios.c" || fail 'the built-in ladder must be file-local'
 grep -q 'void gungameLadderNormalize' "$SRC/game/mplayer/scenarios.c" || fail 'the ladder has no bounds keeper'
 # The "Pistol Game" preset: its own table in scenarios.c, seeded by the store
-# under that name, ten rungs, the punch last and the DY357-LX at the nine
-# guns' middle.
+# under that name, eleven rungs, the punch last, the DY357-LX at index 4 and
+# the Phaser right after it.
 grep -q 'GUNGAME_PISTOL_RUNGS' "$SRC/game/mplayer/scenarios.c" || fail 'the Pistol Game preset is not in scenarios.c'
 grep -qF '"Pistol Game"' "$PORT/src/gungameladders.c" || fail 'the store does not seed the Pistol Game preset'
 # The editor: the options page's row, the dialog, and the setup tail's two halves
