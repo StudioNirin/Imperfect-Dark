@@ -5756,6 +5756,11 @@ void menuProcessInput(void)
 
 		// Iterate controllers and figure out which buttons are being pressed.
 		// For the control stick input, take whichever stick is pressed the most.
+		// menubuttons/menubuttonsnow OR the held/edge state of every pad the
+		// menu reads (with the D-pad/face hardcode), for the release latch
+		// below that dedupes one press announced on two frames.
+		u32 menubuttons = 0;
+		u32 menubuttonsnow = 0;
 		for (i = 0; i < numcontpads; i++) {
 			s8 thisstickx = joyGetStickX(contpadnums[i]);
 			s8 thissticky = joyGetStickY(contpadnums[i]);
@@ -5772,6 +5777,8 @@ void menuProcessInput(void)
 			buttonsnow |= inputDpadButtons(contpadnums[i], 0xffffffff, 1);
 			buttons |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 0);
 			buttonsnow |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 1);
+			menubuttons |= buttons;
+			menubuttonsnow |= buttonsnow;
 #endif
 
 			if (buttonsnow & A_BUTTON) {
@@ -6236,6 +6243,41 @@ void menuProcessInput(void)
 
 			if (item && item->type == MENUITEMTYPE_LIST) {
 				inputs.select = true;
+			}
+		}
+
+		// One physical press can be announced to the menu on two frames: the
+		// physical face/D-pad latch (inputUpdate, render rate) on one and
+		// buttonspressed (joyConsumeSamples, sample rate) on the next, with a
+		// present-only frame between them (online only). The per-frame latch
+		// above cannot see across frames, so select/back also fire once per
+		// press: the bits that fired are held until released, and a
+		// re-announcement of a still-held press is dropped. This is what kept
+		// closing the End Game confirmation on the frame after it opened.
+		{
+			const u32 selbits = A_BUTTON | BUTTON_UI_ACCEPT | Z_TRIG | START_BUTTON;
+			const u32 backbits = B_BUTTON | BUTTON_UI_CANCEL;
+
+			if (menu->sellatch) {
+				if (menu->sellatch & menubuttons) {
+					inputs.select = 0;
+				} else {
+					menu->sellatch = 0;
+				}
+			}
+			if (inputs.select) {
+				menu->sellatch = menubuttonsnow & selbits;
+			}
+
+			if (menu->backlatch) {
+				if (menu->backlatch & menubuttons) {
+					inputs.back = 0;
+				} else {
+					menu->backlatch = 0;
+				}
+			}
+			if (inputs.back) {
+				menu->backlatch = menubuttonsnow & backbits;
 			}
 		}
 

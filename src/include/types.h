@@ -4496,6 +4496,15 @@ struct menu {
 	// per tick - without this a single A opened the End Game confirmation and
 	// closed it again on the same frame's second tick. 0 = never.
 	u32 inputframe;
+	// The select/back button bits that fired last frame, held until they are
+	// released. One physical press can be announced on two frames - the
+	// physical face/D-pad latch (inputUpdate, render rate) on one and
+	// buttonspressed (joyConsumeSamples, sample rate) on the next, a
+	// present-only frame between them (online only) - which the per-frame
+	// latch above cannot see across. Holding the fired bits until release
+	// suppresses the re-announcement of a still-held press. 0 = re-armed.
+	u32 sellatch;
+	u32 backlatch;
 
 	union {
 		struct menudata_endscreen endscreen;
