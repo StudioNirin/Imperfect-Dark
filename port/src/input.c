@@ -1520,6 +1520,20 @@ static u32 inputDpadBitsNow(const s32 idx)
 static u32 dpadEdgePending[INPUT_MAX_CONTROLLERS];
 static u32 faceEdgePending[INPUT_MAX_CONTROLLERS];
 
+// The frame counter inputUpdate() bumps once per rendered frame. The edge
+// state read at tick rate - joyGetButtonsPressedThisFrame's buttonspressed
+// (computed once per frame by joyConsumeSamples), the keyboard's vkFrameState
+// and the physical D-pad/face latches above - is per frame, and online a
+// frame can run several net ticks: readers that must see a press once, not
+// once per tick, stamp this against what they last processed (the menu's
+// inputframe does, menu.c).
+static u32 s_InputFrameSeq = 0;
+
+u32 inputFrameSeq(void)
+{
+	return s_InputFrameSeq;
+}
+
 u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed)
 {
 	if (idx < 0 || idx >= INPUT_MAX_CONTROLLERS) {
@@ -1777,6 +1791,7 @@ void inputUpdate(void)
 {
 	if (g_NetDedicated) return;
 
+	s_InputFrameSeq++;
 	SDL_GameControllerUpdate();
 
 	if (mouseEnabled) {

@@ -293,6 +293,9 @@ s32 inputGetLastKey(void);
 // navigation cannot be rebound away. pressed=1 gives only the bits that
 // went down since the last inputUpdate(), like joyGetButtonsPressedThisFrame.
 u32 inputDpadButtons(s32 idx, u32 mask, s32 pressed);
+// The frame inputUpdate() last ran on - readers that must see a press once
+// per frame rather than once per net tick stamp this (menu.c's inputframe)
+u32 inputFrameSeq(void);
 
 // The assigned pad's physical A and B buttons as A_BUTTON/B_BUTTON bits,
 // bind-independent like the D-pad above: menus read these always, so

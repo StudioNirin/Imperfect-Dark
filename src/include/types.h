@@ -4490,6 +4490,12 @@ struct menu {
 	/*0x840*/ struct menumodel menumodel;
 	/*0xdf8*/ s8 bannernum;
 	/*0xdfc*/ struct menudfc unkdfc[4];
+	// The frame this menu last spent its input edges on (inputFrameSeq()).
+	// Online a frame can run several net ticks while the edge state the menu
+	// reads is per frame, so one physical press moves the menu once, not once
+	// per tick - without this a single A opened the End Game confirmation and
+	// closed it again on the same frame's second tick. 0 = never.
+	u32 inputframe;
 
 	union {
 		struct menudata_endscreen endscreen;

@@ -5911,6 +5911,29 @@ void menuProcessInput(void)
 
 		}
 
+		// Online a frame can run several net ticks, and every edge above is
+		// per frame: buttonspressed (joyConsumeSamples computes it once), the
+		// keyboard state and the physical D-pad/face latches. The held
+		// directions and the repeat timers below are state and keep going per
+		// tick; the edges are spent on the frame's first read, so one press
+		// moves the menu once - a second tick of the same frame used to fire
+		// the same press again (the End Game confirmation opening and closing
+		// on one A, D-pad taps leaping rows). Offline there is one tick per
+		// frame and this never bites.
+		{
+			const u32 frame = inputFrameSeq();
+
+			if (menu->inputframe == frame) {
+				inputs.select = 0;
+				inputs.back = 0;
+				starttap = 0;
+				ytapdir = 0;
+				xtapdir = 0;
+			} else {
+				menu->inputframe = frame;
+			}
+		}
+
 		// Prevent select and going back on the same frame
 		if (inputs.select) {
 			inputs.back = 0;
