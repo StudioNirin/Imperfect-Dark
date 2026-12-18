@@ -39,6 +39,7 @@
 #include "game/wallhit.h"
 #include "game/mpstats.h"
 #include "game/modrules.h"
+#include "game/spartanshield.h"
 #include "bss.h"
 #include "lib/collision.h"
 #include "lib/joy.h"
@@ -1534,9 +1535,18 @@ static f32 meleeHitDamage(struct gset *gset)
 	f32 damage = gsetGetDamage(gset);
 
 #ifndef PLATFORM_N64
-	if (geslappersActive() && modIsFalconPunchEnabled()
-			&& gset->weaponnum == WEAPON_UNARMED && gset->weaponfunc == FUNC_PRIMARY) {
-		damage = geslappersPdPunchDamage();
+	if (modIsFalconPunchEnabled() && gset->weaponnum == WEAPON_UNARMED
+			&& gset->weaponfunc == FUNC_PRIMARY) {
+		if (geslappersActive()) {
+			damage = geslappersPdPunchDamage();
+		}
+		// Spartan Shield puts a whole regenerating shield layer over the
+		// health, so the Falcon Punch hits twice as hard to stay the two-hit
+		// kill it is without one. Behind is already a one-hit KO (chrDamage's
+		// Falcon back-hit rule), shield or not.
+		if (spartanshieldIsOn()) {
+			damage *= 2.0f;
+		}
 	}
 #endif
 
