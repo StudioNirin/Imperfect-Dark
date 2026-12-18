@@ -80,6 +80,7 @@
 #include "handtint.h"
 #include "platform.h"
 #include "gehud.h"
+#include "heat.h"
 #include "system.h"
 #include "geguns.h"
 #include "gesfx.h"
@@ -2442,6 +2443,12 @@ void bgun0f09a6f8(struct handweaponinfo *info, s32 handnum, struct hand *hand, s
 
 	mainOverrideVariable("rontime", &rontime);
 	mainOverrideVariable("rofftime", &rofftime);
+
+	// Overheated: the gun stops firing until its heat drains to empty (heat.c)
+	if (heatLocked(handnum)) {
+		hand->firing = false;
+		return;
+	}
 
 	hand->firing = true;
 
@@ -16469,6 +16476,22 @@ Gfx *bgunDrawHudGauge(Gfx *gdl, s32 x1, s32 y1, s32 x2, s32 y2, struct abmag *ab
 	return gdl;
 }
 
+/** A weapon's heat bar (heat.c): a dark box with a red fill rising with it. */
+Gfx *bgunDrawHudHeat(Gfx *gdl, s32 x1, s32 y1, s32 x2, s32 y2, f32 heat)
+{
+	gdl = textSetPrimColour(gdl, g_ModColours[MODCOLOUR_AMMOCLIPBG]);
+	gDPFillRectangleScaled(gdl++, x1, y1, x2, y2);
+	gdl = text0f153838(gdl);
+
+	if (heat > 0) {
+		gdl = textSetPrimColour(gdl, 0xff4040ff);
+		gDPFillRectangleScaled(gdl++, x1, y2 - (s32) ((y2 - y1) * heat), x2, y2);
+		gdl = text0f153838(gdl);
+	}
+
+	return gdl;
+}
+
 Gfx *bgunDrawHud(Gfx *gdl)
 {
 	struct player *player = g_Vars.currentplayer;
@@ -17025,6 +17048,12 @@ Gfx *bgunDrawHud(Gfx *gdl)
 			gdl = bgunDrawHudInteger(gdl, lefthand->loadedammo[ammoindex], xpos + barwidth + 2, true,
 					bottom - reserveheight - 8, 0, g_ModColours[MODCOLOUR_AMMOCLIPTEXT]);
 		}
+
+		// The Phaser's heat, where its clip would be
+		if (heatArmed(lefthand->gset.weaponnum)) {
+			gdl = bgunDrawHudHeat(gdl, xpos, bottom - reserveheight - clipheight - 3, xpos + barwidth,
+					bottom - reserveheight - 3, heatGet(HAND_LEFT));
+		}
 	}
 
 	// Right hand - mag, reserve and combat boost timer
@@ -17068,6 +17097,12 @@ Gfx *bgunDrawHud(Gfx *gdl)
 					g_ModColours[MODCOLOUR_AMMOCLIPBG], g_ModColours[MODCOLOUR_AMMOCLIPFG], false);
 			gdl = bgunDrawHudInteger(gdl, hand->loadedammo[ammoindex], xpos - 2, false,
 					bottom - reserveheight - 8, 0, g_ModColours[MODCOLOUR_AMMOCLIPTEXT]);
+		}
+
+		// The Phaser's heat, where its clip would be
+		if (heatArmed(hand->gset.weaponnum)) {
+			gdl = bgunDrawHudHeat(gdl, xpos, bottom - reserveheight - clipheight - 3, xpos + barwidth,
+					bottom - reserveheight - 3, heatGet(HAND_RIGHT));
 		}
 
 		// Reserve

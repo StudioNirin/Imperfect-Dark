@@ -6,6 +6,7 @@
 #include "constants.h"
 #include "../lib/naudio/n_sndp.h"
 #include "game/bondmove.h"
+#include "heat.h"
 #include "game/coop.h"
 #include "game/bondwalk.h"
 #include "game/chraction.h"
@@ -2023,6 +2024,10 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 
 void handTickAttack(s32 handnum)
 {
+	// The Phaser's heat: up while this hand fires, down while it does not, and
+	// locked out at full until it drains (heat.c)
+	heatTick(handnum, bgunGetWeaponNum(handnum), g_Vars.currentplayer->hands[handnum].firing);
+
 	// Falcon Punch: the seat's own cooldown bookkeeping. It runs even when
 	// the hand is idle, so the second counts from the punch rather than
 	// from the next press. The melee button shares the same lockout, so its
