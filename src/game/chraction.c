@@ -5427,6 +5427,12 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 				shieldhitCreate(chr->prop, chrGetShield(chr), NULL, NULL, NULL, 0, 0);
 			}
 
+			// The shield is about to eat part of this hit: remember the
+			// damage before it does, so the absorbed part counts as damage
+			// dealt and as assist damage too (the body branches below only
+			// see what gets through the shield).
+			const f32 damage_pre_shield = damage;
+
 			if (g_Vars.normmplayerisrunning && (g_MpSetup.options & MPOPTION_ONEHITKILLS)) {
 #ifndef PLATFORM_N64
 				// GoldenEye's License to Kill deals the health and the armour
@@ -5469,6 +5475,19 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 
 			showshield = true;
 			usedshield = true;
+
+			// The shield ate part of the hit, or all of it: count the
+			// absorbed part as damage dealt and as assist damage, on the
+			// same *0.125 scale the body branches use, so softening a
+			// shielded chr reads the same here as chipping the health
+			// behind it.
+			{
+				const f32 absorbed = damage_pre_shield - damage;
+
+				if (absorbed > 0) {
+					playerUpdateDamageStats(aprop, vprop, absorbed * 0.125f);
+				}
+			}
 		}
 	}
 

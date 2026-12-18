@@ -30,6 +30,7 @@ grep -qF '#define MPSTATS_MAX_FEED_ASSISTS 3' "$SRC/include/game/mpstats.h" || f
 grep -qF 's_AssistLastHit[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the per-pair hit memory is missing (or not mpchr-sized: a sim past MAX_PLAYERS would overflow)'
 grep -qF 's_AssistStreak[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the streak memory is missing'
 grep -qF 'mpPlayerGetIndex(attacker->chr)' "$SRC/game/chraction.c" || fail 'the damage hook does not record by mpchr slot (a sim victim has no player slot and would never be remembered)'
+grep -qF 'playerUpdateDamageStats(aprop, vprop, absorbed * 0.125f)' "$SRC/game/chraction.c" || fail 'shield damage is not counted: the absorbed part must feed damage dealt and assists'
 grep -qF 'g_Vars.playerstats[i].assists = 0;' "$SRC/game/lv.c" || fail 'assists are not reset per match'
 grep -qF 'mpstatsResetAssists();' "$SRC/game/lv.c" || fail 'the assist memory is not reset per match'
 grep -qF 's32 assists;' "$SRC/include/types.h" || fail 'playerstats has no assists field'
