@@ -337,8 +337,11 @@ static void killfeedAdd(s32 aplayernum, s32 vplayernum, const char *weaponname, 
 		if (line->a < 0) {
 			sysLogPrintf(LOG_NOTE, "killfeed: %s died (victim %d, frame %d)", line->victim, line->v, g_Vars.lvframenum);
 		} else {
+			// line->weapon, not weaponname: the name carries the language
+			// system's trailing newline, and the log line must stay one line
+			// (neteventtest parses it). The display buffer is sanitized above.
 			sysLogPrintf(LOG_NOTE, "killfeed: %s [%s] %s (attacker %d victim %d weapon %d headshot %d, frame %d)",
-					line->killer, weaponname, line->victim, line->a, line->v, logweapon, headshot, g_Vars.lvframenum);
+					line->killer, line->weapon, line->victim, line->a, line->v, logweapon, headshot, g_Vars.lvframenum);
 		}
 	}
 }
