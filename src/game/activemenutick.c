@@ -76,6 +76,35 @@ void amTick(void)
 				s8 gotonextscreen = false;
 				s8 cstickx = joyGetStickXOnSample(j, contpadnum);
 				s8 csticky = joyGetStickYOnSample(j, contpadnum);
+#ifndef PLATFORM_N64
+				// The right stick selects too: whichever stick is pushed
+				// further from centre wins, so either stick - or both - can
+				// drive the radial. Magnitudes are taken in s32 because a
+				// stick reading of -128 negated into s8 overflows. A pad
+				// whose right stick emulates the C buttons (stickCButtons)
+				// reads 0 here, so that path is left exactly as it was.
+				{
+					s8 rstickx = (s8)joyGetRStickXOnSample(j, contpadnum);
+					s8 rsticky = (s8)joyGetRStickYOnSample(j, contpadnum);
+					s32 mainmag = cstickx < 0 ? -(s32)cstickx : (s32)cstickx;
+					s32 tmp = csticky < 0 ? -(s32)csticky : (s32)csticky;
+					s32 rmag = rstickx < 0 ? -(s32)rstickx : (s32)rstickx;
+					s32 tmp2 = rsticky < 0 ? -(s32)rsticky : (s32)rsticky;
+
+					if (tmp > mainmag) {
+						mainmag = tmp;
+					}
+
+					if (tmp2 > rmag) {
+						rmag = tmp2;
+					}
+
+					if (rmag > mainmag) {
+						cstickx = rstickx;
+						csticky = rsticky;
+					}
+				}
+#endif
 #ifdef AVOID_UB
 				// if cstickx is -128, it will get negated and stored into absstickx, negating it again if it's 8 bit
 				s32 absstickx;
