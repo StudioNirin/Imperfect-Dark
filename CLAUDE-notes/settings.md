@@ -518,3 +518,30 @@ through the right hand. The branch is gated to ADS Mode now
 left gun dual-wielded (the split branch, untouched) and otherwise only aims,
 in either mode. ADS Mode's scoped-gun fallback (raise disabled by the scope,
 bind fires) is unchanged. Pinned by `tools/ci/aimmodefire.sh`.
+
+## Menu edges fire once per frame, not once per net tick (2026-12-18)
+
+Online a rendered frame can run several net ticks (catch-up after a stall;
+60Hz ticks against the render rate), and `menuProcessInput()` runs per tick
+while the edges it reads are per frame: `buttonspressed` (computed once per
+frame by `joyConsumeSamples`), the keyboard's `vkFrameState` and the
+physical D-pad/face latches. One physical press therefore fired the menu
+once per tick - an A opened the End Game confirmation and activated it again
+the same frame (it closed instantly, reading as a double-tap), and D-pad
+taps - bound `CK_C_U`/`CK_C_D` in the standard pad layout, so they arrive as
+`U_CBUTTONS`/`D_CBUTTONS` through `buttonspressed` - leapt rows. Offline
+there is one tick per frame and none of it shows. The state-gated actions
+self-cancelled, which is why the pause menu itself still opened: START's
+toggle is gated on `PAUSEMODE_UNPAUSED` and respawn on the dead state, so
+their second fire was a no-op.
+
+The fix is the latch the physical edges already had, extended to the rest:
+`inputFrameSeq()` (bumped in `inputUpdate()`, once per frame) and a
+`struct menu` `inputframe` stamp - the frame's first `menuProcessInput`
+spends `inputs.select`/`back`, `starttap`, `ytapdir`/`xtapdir`; later ticks
+of the same frame keep the held directions and the repeat timers (hold
+repeat pacing is per tick and unchanged). Per menu, so split-screen players
+each still get their press. The GE Plus frontends (gecinema's skip,
+gewatch/gexfront's watch and inventory, gecredits/geintro/gedeathcam) read
+the same per-frame state at tick rate online: their toggles self-cancel and
+only gecinema's double-advance is left as a known remainder.

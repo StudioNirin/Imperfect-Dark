@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 227 2026-12-18
+Online menus: one press moves the menu once now. A frame could run several 60Hz ticks while catching up, and the press edges are per frame, so one A opened the End Game confirmation and closed it again instantly, and D-pad taps leapt rows.
+
 notes 226 2026-12-18
 Radial weapon wheel: either analogue stick selects now. Only the left (movement) stick drove it before; the right (aim) stick did nothing while Dual Analog is on. Whichever stick is pushed further from centre wins, so both work.
 
