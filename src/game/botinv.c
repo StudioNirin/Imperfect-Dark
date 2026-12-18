@@ -229,6 +229,14 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// Bowcaster's and a quicker shot, so its preference sits just above the
 	// crossbow twin's and below the sniper family's two-damage rows.
 	[WEAPON_PLASMAPISTOL]        = { 132, 180, 0,   0,   1, 0, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        50,            0,   10, 0,  2, 0 },
+	// The Phaser is the Laser cloned whole (invitems.c), stream and all, with
+	// no ammunition - so the Laser's row is its row: the same preference, the
+	// same distance configs, and no ammo goals because there is no pool to
+	// read. Both modes are streams, so both carry a goal flag; the act layer
+	// gives the bot the primary (the killing beam), as it does for every gun.
+	// Without this row the Phaser scored zero while unarmed scored thirteen
+	// and up, so a simulant dealt one dropped it for its fists.
+	[WEAPON_PHASER]              = { 112, 112, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_CLOSE,          0,             0,   0,  0,  1, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)
