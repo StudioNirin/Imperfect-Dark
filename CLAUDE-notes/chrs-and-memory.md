@@ -897,3 +897,11 @@ could press Start back into a round. The fix is the death record - each seat's
 mark (`counterStrikeSeatSpent`, counterstrike.inc) - the signal One Shall
 Stand... already uses. Attrition's `attritionLivesSpent` still reads
 `ACT_DEAD` and carries the same hole for humans; LMS is safe (numdeaths).
+
+The same hole in Attrition was fixed the same way (2026-12-18): `attritionSeatDead`
+reads `isdead` for humans (the death record), chr state for sims. The netspec
+dead-watch camera now serves all three modes that keep the dead watching (LMS,
+Attrition, CounterStrike): each mode's own spent gate is the trigger, and the
+watch ends when the mode's own reset happens (round restart, pool refill, match
+end). The player.c and mplayer.c gates extend to all three; `netSpecWatchName()`
+picks the log line's mode name.
