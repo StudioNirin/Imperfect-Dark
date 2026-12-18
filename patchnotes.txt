@@ -40,6 +40,12 @@
 #
 # mod-base 69
 
+notes 229 2026-12-18
+Soundtrack: six new file tunes - Bioshock - Combat 1, Doom - BFG Division, UT - BoneTrousle Band and Metal, UT - Megalovania Band and Metal.
+Combat Simulator music: the Multiple Tunes pool keeps playing its chosen tune after a death or a pause now. Every resume re-rolled the pool before, so a long song could be cut off a minute in; a tune now plays its full length, and the rotation picks the next one when it expires.
+Online: the Soundtrack page is on Room Setup now, host-only like the other setup pages, and the host's music choice plays on every client's machine for the match.
+Multiplayer: the end-of-match stats panel shows Game Time, the match's length in minutes and seconds, as its first row.
+
 notes 228 2026-12-18
 Online: the End Game confirmation no longer closes itself. One press was sometimes read on two frames in a row, so the menu acted on the same press twice; select and back now fire once per press, until the button is released.
 
