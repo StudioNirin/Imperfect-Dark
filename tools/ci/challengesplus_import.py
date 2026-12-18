@@ -170,6 +170,17 @@ def table_cell(text, field, path):
     return m.group(1).strip()
 
 
+def table_cell_row(text, field, path):
+    # The Options cell holds `A | B | C` - pipes inside the cell - so table_cell
+    # would stop at the first one and keep only the first bit. The row is a
+    # full table row whose last cell (the "shown" note) holds no pipes, so the
+    # stored cell is what sits between the field pipe and that last cell.
+    m = re.search(r"^\|\s*" + re.escape(field) + r"\s*\|\s*(.*?)\s*\|[^|]*\|\s*$", text, re.M)
+    if not m:
+        raise ValueError(f"{path}: missing table field {field}")
+    return m.group(1).strip().strip("`")
+
+
 def parse_ratio_values(value, field, path):
     # KD_RATIO and AVG_LONGEST_SPREE thresholds are authored as plain
     # decimals ("1.5") and stored x1000 so the datasets stay integer (1500).
@@ -266,7 +277,7 @@ def parse_challenge(n):
         "scenario": ident(text, r"- \*\*Scenario\*\*:\s*`([^`]+)`", path, "scenario"),
         "stage": ident(text, r"- \*\*Arena\*\*:\s*`([^`]+)`", path, "arena"),
         "timelimit": table_cell(text, "Time limit", path),
-        "options": table_cell(text, "Options", path),
+        "options": table_cell_row(text, "Options", path),
         "startarmed": table_cell(text, "Start armed", path).lower(),
         "akimbo": table_cell(text, "Akimbo", path).lower(),
         "music": table_cell(text, "Music", path),

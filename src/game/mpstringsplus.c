@@ -260,16 +260,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE05
 	{
-		"A Dodge This challenge against a team of simulants in the Complex. One gun, one bullet.",
+		"Counter-Strike rounds against expert simulants in the Complex: one life each, akimbo, from your own loadout. Wipe the enemy team, or hold more players when the round clock runs out.",
 		{
-			"CassSim\n",
-			"GuardSim:1\n",
-			"GuardSim:2\n",
-			"GuardSim:3\n",
-			"GuardSim:4\n",
-			"GuardSim:5\n",
-			"GuardSim:6\n",
-			"GuardSim:7\n",
+			"BlondeSim:1\n",
+			"BlondeSim:2\n",
+			"BlondeSim:3\n",
+			"BlondeSim:4\n",
+			"BlondeSim:5\n",
+			"BlondeSim:6\n",
+			"BlondeSim:7\n",
+			"BlondeSim:8\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE06
@@ -330,7 +330,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE10
 	{
-		"Fight against a team of simulants for control of the boxes. Touch a box to claim it for your team.",
+		"Counter-Strike rounds against SWAT simulants in the Temple: one life per round, one-hit kills, no auto-aim and no radar.",
 		{
 			"GuardSim:1\n",
 			"SWATSim:1\n",
@@ -344,16 +344,16 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE11
 	{
-		"Counter-Strike rounds against expert simulants in the Complex: one life each, akimbo, from your own loadout. Wipe the enemy team, or hold more players when the round clock runs out.",
+		"A Dodge This challenge against a team of simulants in the Complex. One gun, one bullet.",
 		{
-			"BlondeSim:1\n",
-			"BlondeSim:2\n",
-			"BlondeSim:3\n",
-			"BlondeSim:4\n",
-			"BlondeSim:5\n",
-			"BlondeSim:6\n",
-			"BlondeSim:7\n",
-			"BlondeSim:8\n",
+			"CassSim\n",
+			"GuardSim:1\n",
+			"GuardSim:2\n",
+			"GuardSim:3\n",
+			"GuardSim:4\n",
+			"GuardSim:5\n",
+			"GuardSim:6\n",
+			"GuardSim:7\n",
 		},
 	},
 	// MPCONFIG_CHALLENGE12
@@ -400,7 +400,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE15
 	{
-		"Capture the briefcase in the Grid with devastators.",
+		"One VIP per team in the Grid: points only for killing the enemy VIP, and a VIP lost passes the role on by respawn.",
 		{
 			"LabSim:1\n",
 			"LabSim:2\n",
