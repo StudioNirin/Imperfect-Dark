@@ -926,6 +926,14 @@ void botSpawn(struct chrdata *chr, u8 respawning)
 #endif
 
 		spartanshieldGrant(chr);
+
+		// A SpartanSim always carries a shield into the match. Where the
+		// regenerating shield itself is ruled out (one-hit kills, a
+		// GoldenEye room), it gets an ordinary full shield instead - the
+		// sim still has its shield, it just never comes back.
+		if (aibot->config->type == BOTTYPE_SPARTAN && !spartanshieldAppliesTo(chr)) {
+			chr->cshield = 8;
+		}
 	}
 }
 
@@ -2740,7 +2748,7 @@ bool botPassesCowardCheck(struct chrdata *botchr, struct chrdata *otherchr)
 	// back to regenerate. A partial shield still fights normally, and
 	// with Spartan Shield off there is no shield to lose.
 	if (aibot->config->type == BOTTYPE_SPARTAN
-			&& spartanshieldIsOn()
+			&& spartanshieldAppliesTo(botchr)
 			&& botchr->cshield <= 0.0f) {
 		return chrGetDistanceToCoord(botchr, &otherchr->prop->pos) < 250.0f;
 	}
@@ -4048,7 +4056,7 @@ void botTickUnpaused(struct chrdata *chr)
 		// shield is full: at full shield it presses straight in.
 		if ((aibot->config->type == BOTTYPE_KAZE
 						|| (aibot->config->type == BOTTYPE_SPARTAN
-								&& spartanshieldIsOn()
+								&& spartanshieldAppliesTo(chr)
 								&& chr->cshield >= 8.0f))
 				&& chr->target != -1
 				&& aibot->targetinsight
@@ -4648,7 +4656,7 @@ void botTickUnpaused(struct chrdata *chr)
 						aibot->followingplayernum = playernum;
 					}
 				} else if (aibot->config->type == BOTTYPE_SPARTAN
-						&& spartanshieldIsOn()) {
+						&& spartanshieldAppliesTo(chr)) {
 					// Full shield: press the target it can already see.
 					// Broken shield: fall back away from the visible enemy
 					// and let the countdown and refill run. A partial

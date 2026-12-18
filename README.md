@@ -179,11 +179,14 @@ never runs out — so it is cloaked all the time, even in arenas with no cloak
 spawn. It saves and hosts like the others, and an older client will refuse a
 room whose rules name it.
 
-**Spartan** is built for the Spartan Shield option. With it on, a Spartan at
-full shield presses in aggressively; once its shield breaks it falls back out
-of the fight to let the shield recharge, only brawling at point-blank range.
-With the option off it is an ordinary general sim. It saves and hosts like the
-others, and an older client will refuse a room whose rules name it.
+**Spartan** is built for the Spartan Shield option, and always carries one:
+a Spartan at full shield presses in aggressively, and once its shield breaks
+it falls back out of the fight to let the shield recharge, only brawling at
+point-blank range. That regenerating shield comes with the sim whether or not
+the match's Spartan Shield option is ticked; in a one-hit-kill or GoldenEye
+match, where a refilling shield is ruled out, it spawns with an ordinary full
+shield instead. It saves and hosts like the others, and an older client will
+refuse a room whose rules name it.
 
 ### Bodies
 

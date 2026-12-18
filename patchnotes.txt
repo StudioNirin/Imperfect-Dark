@@ -43,6 +43,9 @@
 notes 226 2026-12-18
 Radial weapon wheel: either analogue stick selects now. Only the left (movement) stick drove it before; the right (aim) stick did nothing while Dual Analog is on. Whichever stick is pushed further from centre wins, so both work.
 
+notes 225 2026-12-18
+Combat Simulator: a Spartan sim now always carries its regenerating shield, even with the Spartan Shield option off.
+
 notes 224 2026-12-18
 Phaser: sims use it now. It had no entry in the bot preference table, and a gun with no row is one no simulant picks up, holds or fires - dealt a Phaser, they dropped it for their fists.
 

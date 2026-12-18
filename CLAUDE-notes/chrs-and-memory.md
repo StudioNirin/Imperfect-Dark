@@ -905,3 +905,23 @@ Attrition, CounterStrike): each mode's own spent gate is the trigger, and the
 watch ends when the mode's own reset happens (round restart, pool refill, match
 end). The player.c and mplayer.c gates extend to all three; `netSpecWatchName()`
 picks the log line's mode name.
+
+
+## SpartanSim always has its shield (2026-12-18)
+
+Originally the SpartanSim's behaviour was gated on the match-wide Spartan
+Shield option, so unticked it was a plain general sim. It now always carries
+the regenerating shield instead: `spartanshieldAppliesTo(chr)` in
+spartanshield.c is the per-chr answer - on for everyone when the option is
+ticked, and on for a SpartanSim either way, with the two deliberate exclusions
+(one-hit kills, GoldenEye rooms) still holding for it because those modes
+actively fight a refilling shield. Grant, damage-delay and the refill tick all
+ask the per-chr predicate now; the tick loop itself just iterates and lets the
+per-chr check decide. The bot gates (full-shield aggression, broken-shield
+refusal and fallback) ask the same predicate, so an option-off Spartan fights
+exactly like an option-on one.
+
+The fallback for the ruled-out cases: `botSpawn()` gives a Spartan in a
+one-hit/GE match an ordinary full shield (TurtleSim/ShieldSim style) instead
+of nothing. `customsims.sh` asserts applies=1 with the option off, the full
+shield fought with, the broken refusal, and applies=0 under one-hit kills.

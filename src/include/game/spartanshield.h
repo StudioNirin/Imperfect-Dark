@@ -16,6 +16,7 @@
  */
 
 bool spartanshieldIsOn(void);
+bool spartanshieldAppliesTo(struct chrdata *chr);
 bool spartanshieldIsRegening(struct chrdata *chr);
 void spartanshieldNoteDamage(struct chrdata *chr);
 void spartanshieldGrant(struct chrdata *chr);

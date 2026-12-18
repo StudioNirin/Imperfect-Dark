@@ -47,15 +47,20 @@ commands
 	call botinvGiveSingleWeapon(g_MpBotChrPtrs[0], 49)
 	call botactGiveAmmoByType(g_MpBotChrPtrs[0]->aibot, 20, 18000)
 	printf "CUSTOMSIM2 predator=%d cloakammo=%d predname=%d\n", botGetShootDelay(g_MpBotChrPtrs[0]), g_MpBotChrPtrs[0]->aibot->ammoheld[20], langGet(g_BotProfiles[30].name) != 0
-	# SpartanSim with Spartan Shield on: general stats, fights at full
-	# shield, refuses a distant enemy once the shield is broken.
+	# SpartanSim: the regenerating shield applies to it even with the match
+	# option off. General stats, fights at full shield, refuses a distant
+	# enemy once the shield is broken. One-hit-kills still opts it out.
 	set var g_MpBotChrPtrs[1]->aibot->config->difficulty = 2
 	set var g_MpBotChrPtrs[1]->aibot->config->type = 22
-	set var g_MpSetup.options |= 65536
+	set var g_MpSetup.options &= ~65536
+	set var g_MpBotChrPtrs[1]->cshield = 0
 	call spartanshieldGrant(g_MpBotChrPtrs[1])
-	printf "CUSTOMSIM2 spartan=%d shield=%.0f fullpass=%d spartanname=%d\n", botGetShootDelay(g_MpBotChrPtrs[1]), g_MpBotChrPtrs[1]->cshield, botPassesCowardCheck(g_MpBotChrPtrs[1], g_MpBotChrPtrs[2]), langGet(g_BotProfiles[31].name) != 0
+	printf "CUSTOMSIM2 spartan=%d shield=%.0f fullpass=%d spartanname=%d applies=%d\n", botGetShootDelay(g_MpBotChrPtrs[1]), g_MpBotChrPtrs[1]->cshield, botPassesCowardCheck(g_MpBotChrPtrs[1], g_MpBotChrPtrs[2]), langGet(g_BotProfiles[31].name) != 0, spartanshieldAppliesTo(g_MpBotChrPtrs[1])
 	set var g_MpBotChrPtrs[1]->cshield = 0
 	printf "CUSTOMSIM2 spartanbrokenpass=%d\n", botPassesCowardCheck(g_MpBotChrPtrs[1], g_MpBotChrPtrs[2])
+	set var g_MpSetup.options |= 1
+	printf "CUSTOMSIM2 spartanonehit=%d\n", spartanshieldAppliesTo(g_MpBotChrPtrs[1])
+	set var g_MpSetup.options &= ~1
 	continue
 end
 

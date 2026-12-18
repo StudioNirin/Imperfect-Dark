@@ -48,6 +48,38 @@ bool spartanshieldIsOn(void)
 	return true;
 }
 
+/**
+ * Whether the regenerating shield applies to this chr. Everyone gets it when
+ * the match option is ticked. A SpartanSim gets it either way: its whole
+ * personality is built on the shield coming back, so ticking the option is
+ * not required to field one. The two exclusions still hold for it - a
+ * one-hit-kill match and a GoldenEye room deliberately fight a refilling
+ * shield - so there it falls back to an ordinary general sim.
+ */
+bool spartanshieldAppliesTo(struct chrdata *chr)
+{
+	if (!g_Vars.normmplayerisrunning) {
+		return false;
+	}
+
+	if (g_MpSetup.options & MPOPTION_ONEHITKILLS) {
+		return false;
+	}
+
+#ifndef PLATFORM_N64
+	if (geRoomActive()) {
+		return false;
+	}
+#endif
+
+	if ((g_MpSetup.options & MPOPTION_SPARTANSHIELD) != 0) {
+		return true;
+	}
+
+	return chr && chr->aibot && chr->aibot->config
+			&& chr->aibot->config->type == BOTTYPE_SPARTAN;
+}
+
 static void spartanshieldReset(struct chrdata *chr)
 {
 	chr->spartanshielddelay = 0;
@@ -60,7 +92,7 @@ static void spartanshieldReset(struct chrdata *chr)
  */
 void spartanshieldNoteDamage(struct chrdata *chr)
 {
-	if (spartanshieldIsOn()) {
+	if (spartanshieldAppliesTo(chr)) {
 		chr->spartanshielddelay = SPARTANSHIELD_DELAY;
 	}
 }
@@ -73,12 +105,12 @@ void spartanshieldNoteDamage(struct chrdata *chr)
  */
 bool spartanshieldIsRegening(struct chrdata *chr)
 {
-	return spartanshieldIsOn() && !chrIsDead(chr) && chr->cshield < SPARTANSHIELD_MAX;
+	return spartanshieldAppliesTo(chr) && !chrIsDead(chr) && chr->cshield < SPARTANSHIELD_MAX;
 }
 
 void spartanshieldGrant(struct chrdata *chr)
 {
-	if (spartanshieldIsOn()) {
+	if (spartanshieldAppliesTo(chr)) {
 		chr->cshield = SPARTANSHIELD_MAX;
 		spartanshieldReset(chr);
 	}
@@ -101,7 +133,7 @@ static void spartanshieldTick(struct chrdata *chr)
 	}
 #endif
 
-	if (!spartanshieldIsOn() || chrIsDead(chr)) {
+	if (!spartanshieldAppliesTo(chr) || chrIsDead(chr)) {
 		return;
 	}
 
@@ -141,7 +173,7 @@ void spartanshieldTickAll(void)
 	struct chrdata *chr;
 	s32 i;
 
-	if (!spartanshieldIsOn()) {
+	if (!g_Vars.normmplayerisrunning) {
 		return;
 	}
 

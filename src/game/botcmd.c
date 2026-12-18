@@ -59,7 +59,7 @@ void botcmdTickDistMode(struct chrdata *chr)
 
 	if (aibot->config->type == BOTTYPE_KAZE
 			|| (aibot->config->type == BOTTYPE_SPARTAN
-					&& spartanshieldIsOn()
+					&& spartanshieldAppliesTo(chr)
 					&& chr->cshield >= 8.0f)) {
 		// SpartanSim at full shield presses in like a KazeSim.
 		confignum = BOTDISTCFG_KAZE;

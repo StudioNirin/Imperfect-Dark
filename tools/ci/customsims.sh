@@ -61,6 +61,8 @@ pin 'BOTTYPE_PREDATOR' src/game/bot.c
 pin 'BOTTYPE_PREDATOR' src/game/chr.c
 pin 'BOTTYPE_SPARTAN' src/game/bot.c
 pin 'BOTTYPE_SPARTAN' src/game/botcmd.c
+pin 'spartanshieldAppliesTo' src/game/spartanshield.c
+pin 'BOTTYPE_SPARTAN' src/game/spartanshield.c
 pin 'mpInitSimulantText' src/game/mplayer/mplayer.c
 pin 'g_BotProfiles\[g_Menus\[g_MpPlayerNum\].mpsetup.unke24\].description' src/game/mplayer/setup.c
 pin 'sim->type > BOTTYPE_SPARTAN' port/src/net/netrules.c
@@ -110,9 +112,11 @@ grep -q 'CUSTOMSIM2 gunother=40' "$log" || fail "gunslinger non-pistol penalty w
 grep -q 'CUSTOMSIM2 names=1,1,1,1,1' "$log" || fail "the five new names do not resolve (see $log)"
 grep -q 'CUSTOMSIM2 predator=30 cloakammo=18000 predname=1' "$log" || fail "predator stats or cloak kit wrong (see $log)"
 grep -q 'CUSTOMSIM2 predcloak=1 ammo=18000' "$log" || fail "predator cloak drained or dropped (see $log)"
-grep -q 'CUSTOMSIM2 spartan=30 shield=8 fullpass=1 spartanname=1' "$log" || fail "spartan full-shield behaviour wrong (see $log)"
+grep -q 'CUSTOMSIM2 spartan=30 shield=8 fullpass=1 spartanname=1 applies=1' "$log" || fail "spartan always-on shield wrong (see $log)"
 grep -q 'CUSTOMSIM2 spartanbrokenpass=0' "$log" || fail "spartan broken-shield refusal wrong (see $log)"
-grep -q 'version=18' "$log" || fail "the saved setup is not at the newest version (see $log)"
+grep -q 'CUSTOMSIM2 spartanonehit=0' "$log" || fail "spartan one-hit opt-out wrong (see $log)"
+latest=$(grep -oE 'MPSETUP_VERSION_[A-Z0-9_]+ [0-9]+' "$ROOT/src/include/constants.h" | sort -t' ' -k2 -n | tail -1 | awk '{print $2}')
+grep -q "version=$latest" "$log" || fail "the saved setup is not at the newest version $latest (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last
 # periodic line is earlier than FRAMES; ask for one comfortably inside it.
 grep -q "CUSTOMSIM f$((FRAMES / 3))" "$log" || fail "no periodic simulant log (see $log)"

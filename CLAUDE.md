@@ -53,6 +53,7 @@ or a section heading, don't read one whole.
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — Marksman, Stormtrooper, Comeback, Objective and Gunslinger: the field-keyed skill seam, Comeback's respawn-only score-gap deal, Objective's close-threat gate, and Gunslinger's per-weapon tap cadence in bot-only code
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — PredatorSim: `maxdamage` cut to 3.2 for 20% less health, and a cloak cell `chr.c` will not drain for this type only, instead of the all-ammo unlimited flag
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — SpartanSim: with Spartan Shield on, Kaze aggression at full shield, a point-blank-only refusal and a directed fallback once the shield breaks
+- [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — SpartanSim always has its shield: the per-chr `spartanshieldAppliesTo()` makes the regenerating shield follow the sim type, with a regular-shield spawn where one-hit kills or a GoldenEye room rules the refill out
 - [chrs-and-memory.md](CLAUDE-notes/chrs-and-memory.md) — Casual, Novice, Intermediate and Elite: why difficulty values were appended rather than inserted, why menu order is a separate table, and why the ROM's old "disabled = 6" needs translating on read
 
 **Judging GE Plus against GoldenEye itself: `tools/gefidelity/`** (start at its README). `twin.py` runs one gdb
