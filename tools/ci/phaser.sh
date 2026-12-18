@@ -2,8 +2,9 @@
 # phaser.sh - the Phaser (0x94): the Laser cloned whole with two modes of its
 # own. Source pins: the appended number and its Combat Simulator row, the clone
 # (models, flags, no ammo) with the Laser untouched, the ramp and the stun's
-# shield where they hook in, the stream's reach lifted for it alone, and the
-# setup version that carries its row.
+# shield where they hook in, the stream's reach lifted for it alone, the beam
+# that draws and is tinted red/blue by mode with a body that holds the gun, and
+# the setup version that carries its row.
 #
 #   tools/ci/phaser.sh
 #
@@ -69,6 +70,29 @@ pin 'if (heatLocked(handnum)) {' src/game/bondgun.c
 pin 'heatTick(handnum, bgunGetWeaponNum(handnum)' src/game/prop.c
 pin 'Gfx *bgunDrawHudHeat(Gfx *gdl' src/game/bondgun.c
 pass 'heat climbs, locks at full until drained, gates the firing path and shows a bar'
+
+# --- the visuals: a beam that draws, tinted, and a body that holds it ----------
+# The Phaser was appended past the stock roster, and two number-keyed whitelists
+# did not know it: the beam-creation switch (bondgun.c) drew nothing in the air,
+# and the third-person body-model switch (playermgr.c) answered -1, so the body
+# stood empty-handed with its arms at its sides. Both now name it, and the beam
+# is tinted by mode - red for the killing beam, blue for the stunning one.
+pin '#define BEAM_COLOUR_KILL 1' src/include/types.h
+pin '#define BEAM_COLOUR_STUN 2' src/include/types.h
+pin 'u8 colourmode;' src/include/types.h
+# The beam is created for the Phaser at all, and tinted from its function.
+pin 'case WEAPON_PHASER:' src/game/bondgun.c
+pin 'colourmode = hand->gset.weaponfunc == FUNC_SECONDARY' src/game/gunfx.c
+pin 'beam->colourmode = colourmode;' src/game/gunfx.c
+pin 'if (beam->colourmode == BEAM_COLOUR_KILL)' src/game/gunfx.c
+pin 'fireslot->beam.colourmode = weapon->gset.weaponfunc == FUNC_SECONDARY' src/game/chraction.c
+# Every other beam stays untinted: beamCreate defaults it, and the autogun's two
+# direct writes set it, so a stale byte never tints a stock tracer.
+pin 'beam->colourmode = BEAM_COLOUR_NONE;' src/game/gunfx.c
+pin 'beam->colourmode = BEAM_COLOUR_NONE;' src/game/propobj.c
+# The body holds the Laser's held model, as the MP floor row names it.
+pin 'case WEAPON_PHASER:' src/game/playermgr.c
+pass 'the beam draws and is tinted red/blue by mode; the body holds the Laser model'
 
 [ "$status" = 0 ] && echo "phaser: as expected"
 exit "$status"

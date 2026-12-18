@@ -1981,6 +1981,28 @@ ammo slot, no wire change: the Phaser still has no ammunition, and the Laser
 is untouched. `tools/ci/phaser.sh` pins the constants, the gate, the tick and
 the bar.
 
+## The Phaser's visuals: a beam that draws, and a body that holds it (2026-12-18)
+
+Two number-keyed whitelists did not know the Phaser, because it was appended
+past the stock roster. **The beam:** bondgun.c's beam-creation switch names the
+guns whose shot draws a tracer in the air, and a number it does not name draws
+nothing however many beam flags its row sets - the comment in that switch is the
+Rail-Laser's own week without a bolt. The Phaser is named now, so its stream
+draws. It is tinted by mode: `struct beam` carries a fork `colourmode` byte
+(defaulted to none in `beamCreate`, and set at the two autogun sites that write a
+beam's fields directly, so no stock tracer is ever tinted), `beamCreateForHand`
+and `chrUpdateFireslot` set it from the firing function, and `beamRender` writes
+red for the killing beam and blue for the stunning one as bytes - the same way
+the stream's own flicker writes them, so the hue holds on every platform. The
+tinted beam flickers in alpha alone; the white-hot flash that washes the hue is
+left to the untinted stream. **The body:** playermgr.c's weapon-to-held-model
+switch answers -1 for any number past the stock block, so a body holding the
+Phaser stood empty-handed with its arms at its sides - and the animation chooser
+reads the empty hands as unarmed, which is the pose that was seen. It names the
+Phaser beside the Laser (`MODEL_CHRLASER`, the same model the MP floor row
+carries), so the body grips the gun and the chooser poses it as the one-handed
+gun it is. `tools/ci/phaser.sh` pins both.
+
 ## Falcon punch: one hit, and PD damage on converted levels (2026-12-18)
 
 Two fixes. **One tap, one hit:** the fire-button Falcon path ran the stock
