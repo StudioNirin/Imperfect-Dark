@@ -4045,6 +4045,13 @@ explosion's from what made it, a projectile named by its launcher, a GoldenEye g
 nothing named, 0xff none. The client hands it to the replay through `killfeedSetWireWeapon()`. Tested in
 `neteventtest.sh` (`--killfeed-log` on both machines: the client's list equals the host's, sims' kills among it).
 
+DEATH's tail has grown twice since (56 the headshot, 57 the assists: a count byte and three slots), and an
+encode/decode pair that moves apart drops the event whole: the assists commit wrote four bytes on the host but the
+client's decode read three, and `netEvParse()` ends in `netBufRemaining(b) == 0`, so the leftover byte made every
+DEATH fail to parse on every client (nettwelve: the host 29 deaths, the clients 0, kill tables empty) while their
+other ~8400 events applied fine. The payload is consumed to the byte or not at all - change the encode and the
+decode's read count moves with it, in the same commit.
+
 ## Counter-op online (protocol 32, 2026-10-12)
 
 The user: "lets add counter-ops to online play for PD, GE, etc.", then mid-build "also counter-ops should
