@@ -18,3 +18,9 @@ SW - Duel Fates Piano.mp3	232	Duel Fates Piano
 Sonic - Chemical Plant Zone.mp3	175	Sonic - Chemical Plant Zone
 Sonic - Live & Learn.mp3	291	Sonic - Live & Learn
 Bond - Golden Gun.mp3	157	Bond - Golden Gun
+Bioshock - Combat 1.mp3	117	Bioshock - Combat 1
+Doom - BFG Division.mp3	506	Doom - BFG Division
+UT - BoneTrousle Band.mp3	294	UT - BoneTrousle Band
+UT - BoneTrousle Metal.mp3	170	UT - BoneTrousle Metal
+UT - Megalovania Band.mp3	293	UT - Megalovania Band
+UT - Megalovania Metal.mp3	213	UT - Megalovania Metal
