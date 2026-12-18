@@ -5592,16 +5592,31 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 			damage *= 1000;
 		}
 
+		// The fork's Falcon Punch is a Perfect Dark move: on a converted level
+		// it carries PD's punch - its damage, BLUNTIMPACT's front cut,
+		// forceapplydamage and the one-hit KO from behind - not GoldenEye's
+		// slap model (geslappersDamageScale over the slapper's base of 2),
+		// which left it at half a PD punch from the front and landing into the
+		// shield. The AI's slap keeps GoldenEye's model.
+		bool geslapfalcon = false;
 #ifndef PLATFORM_N64
-		// GoldenEye's slap is cut its own way: by what the victim is doing
-		// and the side it is hit from, with no knock-out (geslappers.c)
-		if (gset->weaponnum == WEAPON_UNARMED && geslappersActive()) {
+		geslapfalcon = geslappersActive() && modIsFalconPunchEnabled()
+				&& gset->weaponnum == WEAPON_UNARMED && gset->weaponfunc == FUNC_PRIMARY
+				&& aprop && aprop->type == PROPTYPE_PLAYER;
+
+		// The Falcon Punch's base is Perfect Dark's punch already - the two
+		// player melee sites substitute it for the slapper's - so GoldenEye's
+		// cut is skipped here and BLUNTIMPACT below applies: PD's punch end to
+		// end. Every other unarmed hit keeps the slap model.
+		if (!geslapfalcon && gset->weaponnum == WEAPON_UNARMED && geslappersActive()) {
+			// GoldenEye's slap is cut its own way: by what the victim is doing
+			// and the side it is hit from, with no knock-out (geslappers.c)
 			damage *= geslappersDamageScale(chr, angle);
 		}
 #endif
 
 		// Punching and pistol whipping is less effective from the front
-		if (gsetHasFunctionFlags(gset, FUNCFLAG_BLUNTIMPACT)) {
+		if (gsetHasFunctionFlags(gset, FUNCFLAG_BLUNTIMPACT) || geslapfalcon) {
 			if (angle < 1.0470308065414f || angle > 5.2351541519165f) {
 				damage *= 0.4f;
 			} else if (angle < 2.0940616130829f || angle > 4.1881237030029f) {

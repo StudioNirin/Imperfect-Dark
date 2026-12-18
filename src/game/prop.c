@@ -1525,6 +1525,24 @@ void hitCreate(struct shotdata *shotdata, struct prop *prop, f32 hitdistance, s3
 	}
 }
 
+// The Falcon Punch on a converted level is Perfect Dark's move: it carries
+// PD's punch damage, not the slapper's (geslappers.c), so chrDamage skips
+// geslappersDamageScale for it and applies BLUNTIMPACT instead. AI slaps and
+// non-Falcon unarmed keep the slapper's number.
+static f32 meleeHitDamage(struct gset *gset)
+{
+	f32 damage = gsetGetDamage(gset);
+
+#ifndef PLATFORM_N64
+	if (geslappersActive() && modIsFalconPunchEnabled()
+			&& gset->weaponnum == WEAPON_UNARMED && gset->weaponfunc == FUNC_PRIMARY) {
+		damage = geslappersPdPunchDamage();
+	}
+#endif
+
+	return damage;
+}
+
 void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 {
 	s32 cdtypes;
@@ -1702,7 +1720,7 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 									hitpart = HITPART_TORSO;
 								}
 
-								func0f0341dc(chr, gsetGetDamage(gset), &gundir2d, gset,
+								func0f0341dc(chr, meleeHitDamage(gset), &gundir2d, gset,
 										g_Vars.currentplayer->prop, hitpart, chr->prop, node, model, side, 0);
 							}
 						}
@@ -1973,7 +1991,7 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 				bgunCalculatePlayerShotSpread(&gunpos2d, &gundir2d, handnum, true);
 				mtx4RotateVecInPlace(camGetProjectionMtxF(), &gundir2d);
 				bgunPlayPropHitSound(gset, target, -1);
-				func0f0341dc(target->chr, gsetGetDamage(gset), &gundir2d, gset,
+				func0f0341dc(target->chr, meleeHitDamage(gset), &gundir2d, gset,
 						player->prop, HITPART_TORSO, target, NULL, NULL, -1, NULL);
 
 				player->meleelungeprop = NULL;
@@ -2222,7 +2240,15 @@ void handTickAttack(s32 handnum)
 					}
 				}
 
-				handInflictMeleeDamage(handnum, &gset, false);
+				// A locked Falcon punch lands through the lunge's own strike
+				// (meleeFalconLungeTick), not this stock crosshair test: running
+				// both put two hits on one swing when the target was under the
+				// reticle and in the lock-on cone, which read as a double punch
+				// and a one-tap kill. The melee-button path already guards this
+				// with its own `if (!locked)`; this is the same guard.
+				if (!locked) {
+					handInflictMeleeDamage(handnum, &gset, false);
+				}
 
 				// The blow landing, and the one report a swing always makes:
 				// the other melee type below is the arm coming up, which only
