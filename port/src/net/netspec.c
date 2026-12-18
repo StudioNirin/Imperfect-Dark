@@ -50,11 +50,14 @@
  * The same two cameras serve a co-op player whose death does not come back
  * (Mission Respawn off, or Mission Lives spent: netCoopRespawnDue(); the
  * user, 2026-10-08: "let the dead players only spectate with no weapons
- * allowed"):
- * netSpecDeadCameraTick() from playerTick's dead camera, on this machine's
- * own player alone. Once the death has faded to black the picture fades back
- * in on a living player, and Z and A work as above; the player stays dead -
- * no gun, nothing to pick up, nobody's target - until the mission ends. When
+ * allowed"), and an eliminated player of the modes that keep the dead
+ * watching: One Shall Stand... (lives spent), Attrition (pool spent) and
+ * CounterStrike (out for the round - the round's fresh lives end the watch
+ * by themselves). netSpecDeadCameraTick() from playerTick's dead camera, on
+ * this machine's own player alone. Once the death has faded to black the
+ * picture fades back in on a living player, and Z and A work as above; the
+ * player stays dead - no gun, nothing to pick up, nobody's target - until
+ * the mission ends, the round restarts, or the pool refills. When
  * nobody is left alive the camera takes whatever body still stands: the last
  * death's, which GoldenEye's replay poses again (gedeathcam.c).
  */
@@ -81,10 +84,28 @@ static u32 s_FreeTicks = 0;
 static u32 s_Pulled = 0;
 static f32 s_Flown = 0;  // units the free camera has moved
 static u32 s_FollowTicks[MAX_PLAYERS];
-static s32 s_Dead = 0;        // this machine's player, dead in a co-op mission, watches
+static s32 s_Dead = 0;        // this machine's player, dead and out of the fight, watches
 static s32 s_DeadLife = 0;    // the death it watches since (lifestarttime60)
 static s32 s_DeadPlayer = -1; // offline splitscreen: which local player the watch belongs to
-static struct prop *s_LmsTargetProp; // offline LMS: a chr (human or simulant) to watch
+static struct prop *s_LmsTargetProp; // offline watch: a chr (human or simulant) to watch
+
+/**
+ * The watching mode's name for the logs: the mode whose spent gate put this
+ * player here, or co-op when no mode did.
+ */
+static const char *netSpecWatchName(void)
+{
+	if (!g_Vars.normmplayerisrunning) {
+		return "co-op";
+	}
+
+	switch (g_MpSetup.scenario) {
+	case MPSCENARIO_LASTMANSTANDING: return "one shall stand...";
+	case MPSCENARIO_ATTRITION:       return "attrition";
+	case MPSCENARIO_COUNTERSTRIKE:   return "counterstrike";
+	default:                         return "co-op";
+	}
+}
 
 /**
  * The dead-player camera is driven by the host in netplay and by the local
@@ -125,9 +146,10 @@ static bool lmsTickPass(void)
 }
 
 /**
- * Offline One Shall Stand... has simulants in the match, and they are not in
- * g_Vars.players, so the spectator cannot use the net player list to pick
- * someone to watch. Pick a living chr prop instead.
+ * The offline watch modes (One Shall Stand..., Attrition, CounterStrike) have
+ * simulants in the match, and they are not in g_Vars.players, so the
+ * spectator cannot use the net player list to pick someone to watch. Pick a
+ * living chr prop instead.
  */
 static bool lmsSpecTargetOkay(void)
 {
@@ -178,7 +200,7 @@ static void lmsSpecNextTarget(void)
 						|| g_MpAllChrConfigPtrs[i]->team == localteam)) {
 				if (prop != s_LmsTargetProp) {
 					sysLogPrintf(LOG_NOTE, "net: %s: following chr %d",
-							g_MpSetup.scenario == MPSCENARIO_ATTRITION ? "attrition" : "one shall stand...", i);
+							netSpecWatchName(), i);
 				}
 
 				s_LmsTargetProp = prop;
@@ -224,7 +246,7 @@ static void netSpecNext(s32 dir, const char *why)
 					name[strcspn(name, "\n")] = '\0';
 					s_Switches++;
 					sysLogPrintf(LOG_NOTE, "net: %s (tick %u): following player %d (\"%s\") (%s)",
-							s_Dead ? "co-op: out of the mission" : "spectator", g_NetTick, pn, name, why);
+							s_Dead ? netSpecWatchName() : "spectator", g_NetTick, pn, name, why);
 				}
 
 				s_Target = pn;
@@ -554,14 +576,20 @@ s32 netSpecOn(void)
 s32 netSpecDeadCameraTick(void)
 {
 	struct player *pl = g_Vars.currentplayer;
-	bool lms = g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING
-		&& pl->prop && pl->prop->chr && lmsLivesSpent(pl->prop->chr);
-	bool offlineLms = lms && g_NetMode == NETMODE_NONE;
+
+	// An eliminated player of a mode that keeps the dead watching: the
+	// mode's own spent gate is the trigger. Co-op's dead-but-waiting
+	// players are handled below (netCoopRespawnDue), not here.
+	bool watch = g_Vars.normmplayerisrunning && pl->prop && pl->prop->chr
+		&& ((g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING && lmsLivesSpent(pl->prop->chr))
+			|| (g_MpSetup.scenario == MPSCENARIO_ATTRITION && attritionLivesSpent(pl->prop->chr))
+			|| (g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE && counterStrikeRoundSpent(pl->prop->chr)));
+	bool offlineWatch = watch && g_NetMode == NETMODE_NONE;
 
 	// the host runs every player's pass: only this machine's own is watching.
 	// Offline One Shall Stand... has no net slot; the local player is its own.
 	if (g_NetMode == NETMODE_NONE) {
-		if (!lms) {
+		if (!watch) {
 			return 0;
 		}
 	} else if (netSessionSpectating() || g_Vars.currentplayernum != g_NetLocalSlot) {
@@ -574,7 +602,7 @@ s32 netSpecDeadCameraTick(void)
 	}
 
 	// (a counter-op's death is a press away from its next guard: no watching)
-	if (!lms && (g_Vars.normmplayerisrunning || g_Vars.coopplayernum < 0 || !pl->isdead || netCoopRespawnDue(g_Vars.currentplayernum)
+	if (!watch && (g_Vars.normmplayerisrunning || g_Vars.coopplayernum < 0 || !pl->isdead || netCoopRespawnDue(g_Vars.currentplayernum)
 			|| coopIsAntiNum(g_Vars.currentplayernum))) {
 		s_Dead = 0;
 		return 0;
@@ -584,7 +612,7 @@ s32 netSpecDeadCameraTick(void)
 		// out once the death has gone to black, unless nobody is left alive
 		// (the mission is lost, and ends on its own)
 		if (!pl->redbloodfinished || !pl->deathanimfinished || !playerIsFadeComplete() || pl->colourscreenfrac < 1
-				|| (!lms && (coopAllDead() || netCoopLostSubject() >= 0))) {
+				|| (!watch && (coopAllDead() || netCoopLostSubject() >= 0))) {
 			s_Dead = 0;
 			return 0;
 		}
@@ -600,9 +628,9 @@ s32 netSpecDeadCameraTick(void)
 		s_Flown = 0;
 		memset(s_FollowTicks, 0, sizeof(s_FollowTicks));
 		sysLogPrintf(LOG_NOTE, "net: %s: player %d is out (tick %u): watching the others, Z the next, A the free camera",
-				lms ? "one shall stand..." : "co-op", g_Vars.currentplayernum, g_NetTick);
+				netSpecWatchName(), g_Vars.currentplayernum, g_NetTick);
 
-		if (offlineLms) {
+		if (offlineWatch) {
 			lmsSpecNextTarget();
 		} else {
 			netSpecNext(1, "the first");
@@ -619,8 +647,8 @@ s32 netSpecDeadCameraTick(void)
 		netSpecControls(lmsLocalPad());
 	}
 
-	if (offlineLms ? !lmsSpecTargetOkay() : !netSpecEligible(s_Target)) {
-		if (offlineLms) {
+	if (offlineWatch ? !lmsSpecTargetOkay() : !netSpecEligible(s_Target)) {
+		if (offlineWatch) {
 			lmsSpecNextTarget();
 		} else {
 			netSpecNext(1, s_Target < 0 ? "the first" : "the last one went out of play");
@@ -629,7 +657,7 @@ s32 netSpecDeadCameraTick(void)
 
 	if (s_Free && s_HaveCam) {
 		netSpecFly(1);
-	} else if (offlineLms ? lmsSpecTargetOkay() : netSpecEligible(s_Target)) {
+	} else if (offlineWatch ? lmsSpecTargetOkay() : netSpecEligible(s_Target)) {
 		netSpecFollow();
 	} else if (s_HaveCam) {
 		// nobody up to watch: the camera stays where it was

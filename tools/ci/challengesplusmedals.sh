@@ -371,7 +371,9 @@ grep -qF 'attritionMatchOver' "$ROOT/src/game/lv.c" || fail 'attrition end condi
 grep -qF 'u8 g_MpPlusChallengeLives[30][4]' "$CFG" || fail 'per-challenge lives array not generated'
 grep -qF 'g_MpPlusChallengeLives' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition init does not read the authored pool'
 grep -qF 'g_MpSetup.options |= MPOPTION_TEAMSENABLED' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition does not force teams on'
-pass 'attrition scenario wired (pool, respawn gate, challenge lives)'
+grep -qF 'attritionSeatDead' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition human-death detection missing'
+grep -qF 'MPSCENARIO_ATTRITION && attritionLivesSpent' "$ROOT/port/src/net/netspec.c" || fail 'attrition spectate wiring missing from netspec.c'
+pass 'attrition scenario wired (pool, respawn gate, challenge lives, spectate)'
 
 grep -qF 'g_MpPlusChallengeGunGameLadders' "$ROOT/src/game/mplayer/scenarios/gungame.inc" || fail 'gungame init does not read the authored ladder'
 grep -qF 'mpGunGameLaddersFind' "$ROOT/src/game/mplayer/scenarios/gungame.inc" || fail 'gungame does not resolve the authored ladder by name'

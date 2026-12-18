@@ -274,10 +274,32 @@ s32 attritionPoolLeft(s32 teamnum)
 }
 
 /**
+ * Is this seat dead right now? A human's death shows in the player record,
+ * not the chr's state: a dead human's chr stays ACT_STAND (seen 2026-12-18),
+ * so a state test reads it as alive. A simulant's chr does go ACT_DEAD.
+ */
+static bool attritionSeatDead(s32 index)
+{
+	struct chrdata *chr;
+
+	if (index < 0 || index >= g_MpNumChrs || !g_MpAllChrConfigPtrs[index]) {
+		return false;
+	}
+
+	if (index < PLAYERCOUNT() && g_Vars.players[index]) {
+		return g_Vars.players[index]->isdead;
+	}
+
+	chr = g_MpAllChrPtrs[index];
+	return chr && (chr->actiontype == ACT_DEAD || chr->actiontype == ACT_DIE);
+}
+
+/**
  * True once this chr is dead with its team's pool spent. player.c,
  * chraction.c and modbodies.c ask this in place of gexPlusLivesSpent()
  * when Attrition is selected, so a spent player never respawns (and
- * spectates their teammates instead) and a spent simulant stays down.
+ * spectates their teammates instead - netspec.c's dead camera asks the
+ * same question) and a spent simulant stays down.
  * A chr still alive is never spent, even at an empty pool: the pool
  * gates respawns, not the living. Null on a client without the host's
  * block yet reads the local deaths, as One Shall Stand... does.
@@ -299,7 +321,7 @@ bool attritionLivesSpent(struct chrdata *chr)
 		return true;
 	}
 
-	return chr->actiontype == ACT_DEAD && attritionPoolLeft(g_MpAllChrConfigPtrs[index]->team) <= 0;
+	return attritionSeatDead(index) && attritionPoolLeft(g_MpAllChrConfigPtrs[index]->team) <= 0;
 }
 
 /**

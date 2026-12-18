@@ -120,6 +120,10 @@ grep -q 'counterstrike: round 1 over, winner team 1' "$OUT/s13t/log" \
 	|| fail 'round 1 did not go to the team that truly wiped the other'
 grep -q 'counterstrike: round 2 over, winner team 0' "$OUT/s13t/log" \
 	|| fail 'round 2 did not go to the other team'
-pass 'headless: teams - a true wipe ends the round'
+# The dead human watches instead of sitting on the death screen: the spent
+# gate is the watch trigger, and the round's fresh lives end the watch.
+grep -q 'net: counterstrike: player 0 is out' "$OUT/s13t/log" \
+	|| fail 'the dead human did not drop into the spectator camera'
+pass 'headless: teams - a true wipe ends the round, the dead watch'
 
 echo "counterstrike: all checks passed"

@@ -6892,10 +6892,14 @@ void playerTick(bool arg0)
 				&& geDeathCamCamera(&spf4, &camup, &camlook, &deathcamhint, deathcamrooms)) {
 			player0f0c1840(&spf4, &camup, &camlook, &deathcamhint, deathcamrooms);
 		} else if (g_Vars.currentplayer->isdead
-				&& (g_NetMode != NETMODE_NONE || g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING)
+				&& (g_NetMode != NETMODE_NONE
+					|| g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING
+					|| g_MpSetup.scenario == MPSCENARIO_ATTRITION
+					|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE)
 				&& netSpecDeadCameraTick()) {
 			// netplay: a dead co-op player watching the others (netspec.c);
-			// offline: an eliminated One Shall Stand... player doing the same
+			// offline: an eliminated One Shall Stand..., Attrition or
+			// CounterStrike player doing the same
 		} else
 #endif
 		{

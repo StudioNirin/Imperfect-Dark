@@ -3771,8 +3771,11 @@ Gfx *mpRenderModalText(Gfx *gdl)
 #endif
 
 	if (g_NetMode == NETMODE_CLIENT && netSpecOn()) return netSpecRenderText(gdl); // netplay: a spectator's keys, not the camera player's prompt
-	if (netSpecDeadOn() && (g_NetMode != NETMODE_NONE || g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING)
-			&& g_MpSetup.paused == MPPAUSEMODE_UNPAUSED) return netSpecRenderText(gdl); // a dead co-op or eliminated LMS player's, watching (netspec.c)
+	if (netSpecDeadOn() && (g_NetMode != NETMODE_NONE
+			|| g_MpSetup.scenario == MPSCENARIO_LASTMANSTANDING
+			|| g_MpSetup.scenario == MPSCENARIO_ATTRITION
+			|| g_MpSetup.scenario == MPSCENARIO_COUNTERSTRIKE)
+			&& g_MpSetup.paused == MPPAUSEMODE_UNPAUSED) return netSpecRenderText(gdl); // a dead co-op, eliminated LMS, spent-pool Attrition or out-for-the-round CounterStrike player's, watching (netspec.c)
 
 #ifndef PLATFORM_N64
 	// A GoldenEye match says both in GoldenEye's words and font, green in the
