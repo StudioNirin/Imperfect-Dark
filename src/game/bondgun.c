@@ -16549,6 +16549,52 @@ Gfx *bgunDrawHud(Gfx *gdl)
 		return gdl;
 	}
 
+	// The Phaser's heat bar. The gun has no ammunition, so the mag and reserve
+	// blocks above never run for it; draw the bar here, under each hand's own
+	// aspect and position, where its clip would have been (heat.c).
+	for (s32 hnum = HAND_RIGHT; hnum <= HAND_LEFT; hnum++) {
+		struct hand *hh = &player->hands[hnum];
+
+		if (!hh->inuse || !heatArmed(hh->gset.weaponnum)) {
+			continue;
+		}
+
+		s32 hx;
+
+		if (hnum == HAND_RIGHT) {
+			hx = (viGetViewLeft() + viGetViewWidth()) / g_ScaleX - barwidth - 24;
+
+			if (playercount == 2 && (optionsGetScreenSplit() == SCREENSPLIT_VERTICAL || IS4MB()) && playernum == 0) {
+				hx += 15;
+			} else if (playercount >= 3 && (playernum % 2) == 0) {
+				hx += 15;
+			}
+		} else {
+			hx = viGetViewLeft() / g_ScaleX + 24;
+
+			if (playercount == 2 && (optionsGetScreenSplit() == SCREENSPLIT_VERTICAL || IS4MB()) && playernum == 1) {
+				hx -= 14;
+			} else if (playercount >= 3 && (playernum & 1) == 1) {
+				hx -= 14;
+			}
+		}
+
+#ifndef PLATFORM_N64
+		if (playercount < 2 || (playercount == 2 && optionsGetScreenSplit() == SCREENSPLIT_HORIZONTAL)) {
+			gSPExtraGeometryModeEXT(gdl++, G_ASPECT_MODE_EXT, hnum == HAND_RIGHT ? g_HudAlignModeR : g_HudAlignModeL);
+		}
+#endif
+
+		gdl = bgunDrawHudHeat(gdl, hx, bottom - reserveheight - clipheight - 3, hx + barwidth,
+				bottom - reserveheight - 3, heatGet(hnum));
+
+#ifndef PLATFORM_N64
+		if (playercount < 2 || (playercount == 2 && optionsGetScreenSplit() == SCREENSPLIT_HORIZONTAL)) {
+			gSPClearExtraGeometryModeEXT(gdl++, G_ASPECT_MODE_EXT);
+		}
+#endif
+	}
+
 #ifndef PLATFORM_N64
 	// GoldenEye's own ammunition display for anything of GoldenEye's in the
 	// hand on GE Plus's levels; a Perfect Dark weapon keeps what follows
@@ -17139,52 +17185,6 @@ Gfx *bgunDrawHud(Gfx *gdl)
 
 			gdl = bgunDrawHudString(gdl, text, xpos + barwidth - 2, false, bottom - reserveheight + 1, 0, g_ModColours[MODCOLOUR_AMMORESTEXT]);
 		}
-	}
-
-	// The Phaser's heat bar. The gun has no ammunition, so the mag and reserve
-	// blocks above never run for it; draw the bar here, under each hand's own
-	// aspect and position, where its clip would have been (heat.c).
-	for (s32 hnum = HAND_RIGHT; hnum <= HAND_LEFT; hnum++) {
-		struct hand *hh = &player->hands[hnum];
-
-		if (!hh->inuse || !heatArmed(hh->gset.weaponnum)) {
-			continue;
-		}
-
-		s32 hx;
-
-		if (hnum == HAND_RIGHT) {
-			hx = (viGetViewLeft() + viGetViewWidth()) / g_ScaleX - barwidth - 24;
-
-			if (playercount == 2 && (optionsGetScreenSplit() == SCREENSPLIT_VERTICAL || IS4MB()) && playernum == 0) {
-				hx += 15;
-			} else if (playercount >= 3 && (playernum % 2) == 0) {
-				hx += 15;
-			}
-		} else {
-			hx = viGetViewLeft() / g_ScaleX + 24;
-
-			if (playercount == 2 && (optionsGetScreenSplit() == SCREENSPLIT_VERTICAL || IS4MB()) && playernum == 1) {
-				hx -= 14;
-			} else if (playercount >= 3 && (playernum & 1) == 1) {
-				hx -= 14;
-			}
-		}
-
-#ifndef PLATFORM_N64
-		if (playercount < 2 || (playercount == 2 && optionsGetScreenSplit() == SCREENSPLIT_HORIZONTAL)) {
-			gSPExtraGeometryModeEXT(gdl++, G_ASPECT_MODE_EXT, hnum == HAND_RIGHT ? g_HudAlignModeR : g_HudAlignModeL);
-		}
-#endif
-
-		gdl = bgunDrawHudHeat(gdl, hx, bottom - reserveheight - clipheight - 3, hx + barwidth,
-				bottom - reserveheight - 3, heatGet(hnum));
-
-#ifndef PLATFORM_N64
-		if (playercount < 2 || (playercount == 2 && optionsGetScreenSplit() == SCREENSPLIT_HORIZONTAL)) {
-			gSPClearExtraGeometryModeEXT(gdl++, G_ASPECT_MODE_EXT);
-		}
-#endif
 	}
 
 #ifndef PLATFORM_N64
