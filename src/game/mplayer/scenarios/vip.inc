@@ -14,9 +14,13 @@
  *
  * A team mode built on Pop a Cap's machinery: each team has one VIP. A
  * point goes to the team that kills an enemy VIP; killing anyone else
- * scores nothing. When the VIP dies they respawn as a normal player, and
- * the next player to respawn on that team becomes the VIP - assignment is
- * driven by spawns, so the first spawner of a match holds it initially.
+ * scores nothing. When the VIP dies the slot vacates and the next player
+ * to respawn on that team becomes the VIP - but not the one that just died
+ * as it: the death loop where the same seat was the VIP over and over is
+ * gated (vipHandleDeath marks it, vipAssignIfVacant skips it), and it is
+ * eligible again only once it dies again with the slot still vacant.
+ * Assignment is driven by spawns, so the first spawner of a match holds it
+ * initially.
  *
  * The VIP spawns with a standard shield bar and the gun in weapon slot 1
  * (host-selectable, DMR-392 fallback), and cannot be disarmed: there is no
@@ -195,6 +199,14 @@ bool vipAssignIfVacant(s32 chrindex, struct chrdata *chr)
 	team = vipTeamOf(chrindex);
 
 	if (team < 0 || team >= MAX_TEAMS) {
+		return false;
+	}
+
+	// The chr that most recently died as this team's VIP does not take the
+	// slot back on its next respawn; the next respawn that is not it takes
+	// the slot instead. vipHandleDeath clears the mark once it dies again,
+	// so with the slot still vacant by then it may have it (2026-12-18).
+	if (data->recentvipdeath[team] == chrindex) {
 		return false;
 	}
 
@@ -412,6 +424,7 @@ void vipStageReset(void)
 
 	for (t = 0; t < MAX_TEAMS; t++) {
 		g_ScenarioData.vip.vip[t] = -1;
+		g_ScenarioData.vip.recentvipdeath[t] = -1;
 	}
 
 #ifndef PLATFORM_N64
@@ -450,14 +463,32 @@ void vipHandleDeath(s32 attackerindex, s32 victimindex)
 
 	team = vipTeamOf(victimindex);
 
-	if (team < 0 || team >= MAX_TEAMS || data->vip[team] != victimindex) {
+	if (team < 0 || team >= MAX_TEAMS) {
+		return;
+	}
+
+	if (data->vip[team] != victimindex) {
+		// Not the VIP. If this is the chr that most recently died as the
+		// VIP, it is eligible for the slot again: the mark only holds it off
+		// its next respawn, and dying again with the slot still vacant is
+		// how it comes back (the user's rule, 2026-12-18).
+		if (data->recentvipdeath[team] == victimindex) {
+			data->recentvipdeath[team] = -1;
+		}
+
 		return;
 	}
 
 	data->vip[team] = -1;
 
+	// The VIP that just died does not take the slot back on its next respawn
+	// - the death loop where the same seat was the VIP over and over. The
+	// next respawn that is not it takes the slot; vipAssignIfVacant reads this
+	// mark, and the non-VIP branch above clears it when it dies again.
+	data->recentvipdeath[team] = (s16) victimindex;
+
 	// The next respawn rebuilds without the Dr Caroll body (or with it
-	// again, if this seat retakes the slot by being first back).
+	// again, once it is eligible for the slot).
 	if (victimindex < PLAYERCOUNT() && victimindex < (s32) ARRAYCOUNT(data->bodystale)) {
 		data->bodystale[victimindex] = true;
 	}
@@ -645,6 +676,46 @@ void vipSelfTest(void)
 	VIP_CHECK(vipWeapon() == WEAPON_DMR392, "the shield row falls back to the DMR-392");
 
 	g_MpSetup.weapons[0] = savedrow;
+
+	// Succession gating (2026-12-18): the VIP that just died does not take
+	// the slot back on its next respawn, the next respawn that is not it does,
+	// and once the mark clears (it died again with the slot still vacant) it
+	// may have it. vipHandleDeath sets and clears the mark; this pins the
+	// assignment side, which needs no running match.
+	{
+		struct mpchrconfig fake0, fake1;
+		const s32 keepnum = g_MpNumChrs;
+		struct mpchrconfig *const keep0 = g_MpAllChrConfigPtrs[0];
+		struct mpchrconfig *const keep1 = g_MpAllChrConfigPtrs[1];
+		const s32 keepsenario = g_MpSetup.scenario;
+		const s16 keepvip = g_ScenarioData.vip.vip[0];
+		const s16 keeprecent = g_ScenarioData.vip.recentvipdeath[0];
+
+		memset(&fake0, 0, sizeof(fake0));
+		memset(&fake1, 0, sizeof(fake1));
+		fake0.team = 0;
+		fake1.team = 0;
+		g_MpAllChrConfigPtrs[0] = &fake0;
+		g_MpAllChrConfigPtrs[1] = &fake1;
+		g_MpNumChrs = 2;
+		g_MpSetup.scenario = MPSCENARIO_VIP;
+		g_ScenarioData.vip.vip[0] = -1;
+
+		g_ScenarioData.vip.recentvipdeath[0] = 0;
+		VIP_CHECK(!vipAssignIfVacant(0, NULL), "the VIP that just died does not retake the slot");
+		VIP_CHECK(vipAssignIfVacant(1, NULL), "the next respawn that is not it takes the slot");
+
+		g_ScenarioData.vip.recentvipdeath[0] = -1;
+		g_ScenarioData.vip.vip[0] = -1;
+		VIP_CHECK(vipAssignIfVacant(0, NULL), "with the mark cleared and the slot vacant it may have it");
+
+		g_MpNumChrs = keepnum;
+		g_MpAllChrConfigPtrs[0] = keep0;
+		g_MpAllChrConfigPtrs[1] = keep1;
+		g_MpSetup.scenario = keepsenario;
+		g_ScenarioData.vip.vip[0] = keepvip;
+		g_ScenarioData.vip.recentvipdeath[0] = keeprecent;
+	}
 
 #undef VIP_CHECK
 

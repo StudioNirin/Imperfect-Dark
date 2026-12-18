@@ -4803,6 +4803,12 @@ struct scenariodata_vip {
 	/* chr index holding each team's VIP slot, -1 = vacant */
 	s16 vip[MAX_TEAMS];
 	s16 points[MAX_TEAMS];
+	// The chr that most recently died as this team's VIP, -1 = none. They do
+	// not take the slot back on their next respawn - it passes to the next
+	// respawn instead - and the mark clears when they die again, so with the
+	// slot still vacant by then they may have it. Host-only (the slot itself
+	// is host-assigned and crosses in NETSCEN).
+	s16 recentvipdeath[MAX_TEAMS];
 	// One mark per possible player, as Close Encounters' bodystale: a seat
 	// whose VIP status changed rebuilds its body (Dr Caroll while VIP).
 	bool bodystale[MAX_PLAYERS];

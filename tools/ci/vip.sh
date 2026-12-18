@@ -87,8 +87,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 	> "$OUT/test-log" 2>&1 )
 grep -q "vip test: all" "$OUT/test-log" || fail "self-test never reported"
 COUNT=$(grep -oE "vip test: all [0-9]+ checks" "$OUT/test-log" | grep -oE "[0-9]+")
-if [ "${COUNT:-0}" -lt 6 ]; then
-	echo "vip: $COUNT checks ran, expected at least 6"
+if [ "${COUNT:-0}" -lt 9 ]; then
+	echo "vip: $COUNT checks ran, expected at least 9 (6 gun resolver + 3 succession gating)"
 	exit 1
 fi
 pass 'self-test'
