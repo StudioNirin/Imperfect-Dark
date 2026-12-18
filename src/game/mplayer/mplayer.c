@@ -476,6 +476,7 @@ static s32 mpGetDisabledWeaponRow(void);
 	.fovzoommult = 1.f, \
 	.fovzoom = true, \
 	.mouseaimmode = MOUSEAIM_CLASSIC, \
+	.aimmode = 1, /* ADS Mode: the Fire Left bind raises the sights by default */ \
 	.mouseaimspeedx = 0.7f, \
 	.mouseaimspeedy = 0.7f, \
 	.radialmenuspeed = 4.f, \

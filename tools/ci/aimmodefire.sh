@@ -31,5 +31,9 @@ pin 'movedata.fireleft = (modIsAkimboTriggersOn() || PLAYER_EXTCFG().aimmode)' s
 pin 'g_Vars.currentplayer->adsactive = PLAYER_EXTCFG().aimmode' src/game/bondmove.c
 pass 'PD Default aims on the Fire Left bind; only ADS Mode can fire the right gun from it'
 
+# --- the default: ADS Mode, for a player with no saved AimMode -----------------
+pin '.aimmode = 1,' src/game/mplayer/mplayer.c
+pass 'a fresh player defaults to ADS Mode (a saved AimMode in pd.ini still wins)'
+
 [ "$status" = 0 ] && echo "aimmodefire: as expected"
 exit "$status"

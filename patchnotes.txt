@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 230 2026-12-18
+Controls: Aim Mode defaults to ADS Mode now - the Fire Left bind raises the sights for a new player instead of the game's own manual aim. A saved Aim Mode choice still wins; flip the Aim Mode row on the Key Bindings pages for PD Default.
+
 notes 229 2026-12-18
 Soundtrack: six new file tunes - Bioshock - Combat 1, Doom - BFG Division, UT - BoneTrousle Band and Metal, UT - Megalovania Band and Metal.
 Combat Simulator music: the Multiple Tunes pool keeps playing its chosen tune after a death or a pause now. Every resume re-rolled the pool before, so a long song could be cut off a minute in; a tune now plays its full length, and the rotation picks the next one when it expires.
