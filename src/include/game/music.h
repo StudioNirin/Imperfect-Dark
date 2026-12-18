@@ -16,6 +16,7 @@ void musicQueueStopAllEvent(void);
 void musicSaveInterval(void);
 void musicRestoreInterval(void);
 void musicStartPrimary(f32 arg0);
+void mpInvalidateChosenTrack(void); // mplayer.c: the next track choice rolls afresh (declared there too)
 void musicStartAmbient(f32 arg0);
 bool musicIsAnyPlayerInAmbientRoom(void);
 void musicStartNrg(f32 arg0);

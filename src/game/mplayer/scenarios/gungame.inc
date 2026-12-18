@@ -30,6 +30,7 @@
 #include "game/botinv.h"
 #include "game/botact.h"
 #include "game/mplayer/mplayer.h"
+#include "game/challenge.h"
 #include "game/savebuffer.h"
 #include "gungameladders.h"
 #include "game/game_0b0fd0.h"
@@ -246,6 +247,14 @@ void gungameStageReset(void)
 #endif
 }
 
+// Which saved ladder the live one stands on, -1 for a ladder nobody saved
+// (edited, stretched, reset, or a set deleted out from under it). Any rung,
+// length or reset edit retires the mark; picking a set, or saving over one,
+// restores it - the weapon sets' dirty question, kept simpler: a ladder is
+// either that set or it is not. Declared up here because gungameInit() marks
+// the live ladder with a challenge's authored ladder.
+static s32 s_CurrentLadderSet = -1;
+
 void gungameInit(void)
 {
 	s32 i;
@@ -258,6 +267,37 @@ void gungameInit(void)
 	}
 
 	gungameStageReset();
+
+#ifndef PLATFORM_N64
+	// A challenge's Gun Game ladder row names the ladder to climb, picked
+	// out of the ladders' list the way the editor's Set row picks it
+	// (gungameladders.c): the built-in presets and the player's saved
+	// ladders. Only the host and offline resolve the name - RULES carries
+	// the resolved rungs to clients, and a client's own list may not hold
+	// it at all. A name nobody saved leaves the live ladder standing.
+	if (!NET_CLIENT && g_BossFile.locktype == MPLOCKTYPE_CHALLENGE && g_ChallengeMode
+			&& g_MpChallengeIndex < 30) {
+		const char *laddername = g_MpPlusChallengeGunGameLadders[g_MpChallengeIndex];
+
+		if (laddername && laddername[0] != '\0') {
+			s32 set = mpGunGameLaddersFind(laddername);
+
+			if (set >= 0) {
+				const struct gungameladderentry *e = mpGunGameLaddersGet(set);
+
+				memcpy(g_GunGameLadder, e->rungs, sizeof(g_GunGameLadder));
+				g_GunGameLadderLength = e->len;
+				gungameLadderNormalize();
+				s_CurrentLadderSet = set;
+				sysLogPrintf(LOG_NOTE, "gungame: challenge %d climbs the `%s` ladder, %d rungs",
+						g_MpChallengeIndex + 1, laddername, g_GunGameLadderLength);
+			} else {
+				sysLogPrintf(LOG_NOTE, "gungame: challenge %d names the `%s` ladder, no such ladder: the live one stands",
+						g_MpChallengeIndex + 1, laddername);
+			}
+		}
+	}
+#endif
 }
 
 /**
@@ -976,13 +1016,6 @@ static char *gungameLadderOptionLabel(s32 option)
 
 	return bgunGetName(g_MpWeapons[row].weaponnum);
 }
-
-// Which saved ladder the live one stands on, -1 for a ladder nobody saved
-// (edited, stretched, reset, or a set deleted out from under it). Any rung,
-// length or reset edit retires the mark; picking a set, or saving over one,
-// restores it - the weapon sets' dirty question, kept simpler: a ladder is
-// either that set or it is not.
-static s32 s_CurrentLadderSet = -1;
 
 // The name page below, declared here because the row that opens it sits above it
 extern struct menudialogdef g_GunGameLadderSetNameMenuDialog;

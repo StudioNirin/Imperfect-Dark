@@ -19,6 +19,17 @@ rename, then rebuild.
 
 **Applying edits:** after changing a `challenge-NN.md`, run `python3 tools/ci/challengesplus_import.py` from anywhere (it finds the repo). It currently verifies all 30 docs and their descriptions are present in the plus dataset; the C entries are seeded copies of the stock ones and are edited by hand until the generator is extended. Keep the config identifier (`MPCONFIG_CHALLENGE01` .. `30`) unchanged unless you also move the matching record in `mpconfigsplus.c`.
 
+## Row reference
+
+Each template's `Rules / limits` table is one row per field, and a few rows
+are read by one scenario only: `Lives/Rounds` sets Attrition's shared team
+pool or CounterStrike's total rounds, and `Gun Game ladder` names the ladder
+a Gun Game challenge climbs - a built-in preset (`Gun Game`, the full ladder,
+or `Pistol Game`) or a ladder the player saved in the Gun Game ladder
+editor. `setup-guide.md` documents every row's format and what it does at
+match start, including how the ladder name is resolved and carried to
+clients.
+
 | #  | Config                 | Arena                 | Scenario                      | Description                                                                                                                |
 |----|------------------------|-----------------------|-------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | 1  | `MPCONFIG_CHALLENGE01` | `STAGE_MP_SKEDAR`     | `MPSCENARIO_COMBAT`           | A challenge against basic simulants using standard weaponry.                                                               |

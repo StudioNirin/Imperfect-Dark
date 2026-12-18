@@ -1203,6 +1203,7 @@ void musicTick(void)
 				// The death is complete. Are we due to start a new track?
 				if (g_MpEnableMusicSwitching && g_Vars.normmplayerisrunning && g_MusicLife60 < g_MusicAge60) {
 					g_MusicAge60 = 0;
+					mpInvalidateChosenTrack();
 					musicQueueStopEvent(TRACKTYPE_MENU);
 					musicQueueStopEvent(TRACKTYPE_DEATH);
 					musicQueueStopEvent(TRACKTYPE_PRIMARY);
@@ -1213,6 +1214,7 @@ void musicTick(void)
 			// Due to start a new track. Fade out the old one,
 			// then start a 2 second timer before starting the new one.
 			g_MusicAge60 = 0;
+			mpInvalidateChosenTrack();
 			musicQueueFadeEvent(TRACKTYPE_PRIMARY, 2, true);
 			g_MusicSilenceTimer60 = TICKS(120);
 		}

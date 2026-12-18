@@ -373,4 +373,12 @@ grep -qF 'g_MpPlusChallengeLives' "$ROOT/src/game/mplayer/scenarios/attrition.in
 grep -qF 'g_MpSetup.options |= MPOPTION_TEAMSENABLED' "$ROOT/src/game/mplayer/scenarios/attrition.inc" || fail 'attrition does not force teams on'
 pass 'attrition scenario wired (pool, respawn gate, challenge lives)'
 
+grep -qF 'g_MpPlusChallengeGunGameLadders' "$ROOT/src/game/mplayer/scenarios/gungame.inc" || fail 'gungame init does not read the authored ladder'
+grep -qF 'mpGunGameLaddersFind' "$ROOT/src/game/mplayer/scenarios/gungame.inc" || fail 'gungame does not resolve the authored ladder by name'
+pass 'gun game scenario wired (ladder row resolved from the ladders list)'
+
+grep -qF 'CHALBONUS_AVG_LONGEST_SPREE' "$ROOT/src/game/challenge.c" || fail 'avg longest spree is not graded'
+grep -qF 'spreecount' "$ROOT/src/game/challenge.c" || fail 'avg longest spree has no mean denominator'
+pass 'avg longest spree wired (mean of the humans best lives, x1000)'
+
 echo "challengesplusmedals: all gates passed"

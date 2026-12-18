@@ -738,6 +738,7 @@ void mpReset(void)
 		}
 
 		g_MpLockInfo.unk04 = -1;
+		mpInvalidateChosenTrack();
 	}
 
 	// Assign aibot commands to active menu slots
@@ -6089,6 +6090,41 @@ s32 mpGetCurrentTrackSlotNum(void)
 	return mpGetTrackSlotIndex(g_BossFile.tracknum);
 }
 
+/**
+ * The tune mpChooseTrack last rolled for playback, by row and by sequence.
+ * Music resumes (after a death, a pause menu, the NRG tune) ask for the
+ * primary track again through musicStartPrimary; rolling afresh there
+ * changed the song at every death, however long the tune still had to
+ * play - a 7-minute file tune cut off a minute or two in for the next
+ * pool pick (owner report, 2026-12-17). While Multiple Tunes rotation is
+ * on, a resume now gets the tune already playing: it plays for its full
+ * duration, and only the rotation in music.c (which invalidates this
+ * cache when a tune's life expires) or a new match rolls the next one.
+ * Single-tune and Random selections keep the old behaviour: their rolls
+ * are deterministic or deliberately fresh, and neither is guarded here.
+ */
+static s32 s_ChosenTrack = -1;
+static s32 s_ChosenSeq = -1;
+
+void mpInvalidateChosenTrack(void)
+{
+	s_ChosenTrack = -1;
+	s_ChosenSeq = -1;
+}
+
+static s32 mpChosenTrackFinish(s32 tracknum)
+{
+	g_MpLockInfo.unk04 = tracknum;
+	s_ChosenTrack = tracknum;
+	s_ChosenSeq = g_MpTracks[tracknum].musicnum;
+	g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
+	// A rolled tune's life runs from its first start, death pauses and
+	// restarts included (the manifest's "how long a match plays the
+	// tune"): a continuity hit in mpChooseTrack leaves the age alone.
+	g_MusicAge60 = 0;
+	return s_ChosenSeq;
+}
+
 s32 mpChooseTrack(void)
 {
 	s32 i;
@@ -6100,9 +6136,17 @@ s32 mpChooseTrack(void)
 	tracknum = challengePlusMusicTrack();
 
 	if (tracknum >= 0 && tracknum < MP_MAX_TRACKS) {
-		g_MpLockInfo.unk04 = tracknum;
-		g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
-		return g_MpTracks[tracknum].musicnum;
+		return mpChosenTrackFinish(tracknum);
+	}
+
+	// Continuity (above): the tune already playing, while rotation is on.
+	// The sequence check keeps a swapped track table (a mod swap rebuilds
+	// g_MpTracks in place) from answering with another tune's row.
+	if (g_MpEnableMusicSwitching
+			&& s_ChosenTrack >= 0 && s_ChosenTrack < mpGetNumTracks()
+			&& s_ChosenSeq >= 0 && g_MpTracks[s_ChosenTrack].musicnum == s_ChosenSeq
+			&& mpIsTrackUnlocked(s_ChosenTrack)) {
+		return s_ChosenSeq;
 	}
 
 	if (mpGetUsingMultipleTunes()) {
@@ -6120,10 +6164,7 @@ s32 mpChooseTrack(void)
 				tracknum = mpGetTrackNumAtSlotIndex(rngRandom() % numunlocked);
 			} while (tracknum == g_MpLockInfo.unk04);
 
-			g_MpLockInfo.unk04 = tracknum;
-			g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
-
-			return g_MpTracks[tracknum].musicnum;
+			return mpChosenTrackFinish(tracknum);
 		}
 
 		do {
@@ -6142,17 +6183,13 @@ s32 mpChooseTrack(void)
 			}
 
 			if (tracknum == -1) {
-				g_MusicLife60 = g_MpTracks[0].duration * TICKS(60);
-				return g_MpTracks[0].musicnum;
+				return mpChosenTrackFinish(0);
 			}
 
 			tracknum = mpGetTrackNumAtSlotIndex(tracknum);
 		} while (numselected > 1 && tracknum == g_MpLockInfo.unk04);
 
-		g_MpLockInfo.unk04 = tracknum;
-		g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
-
-		return g_MpTracks[tracknum].musicnum;
+		return mpChosenTrackFinish(tracknum);
 	}
 
 	tracknum = mpGetCurrentTrackSlotNum();
@@ -6164,16 +6201,11 @@ s32 mpChooseTrack(void)
 			tracknum = mpGetTrackNumAtSlotIndex(rngRandom() % numunlocked);
 		} while (tracknum == g_MpLockInfo.unk04);
 
-		g_MpLockInfo.unk04 = tracknum;
-		g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
-		return g_MpTracks[tracknum].musicnum;
+		return mpChosenTrackFinish(tracknum);
 	}
 
 	tracknum = mpGetTrackNumAtSlotIndex(tracknum);
-	g_MpLockInfo.unk04 = tracknum;
-	g_MusicLife60 = g_MpTracks[tracknum].duration * TICKS(60);
-
-	return g_MpTracks[tracknum].musicnum;
+	return mpChosenTrackFinish(tracknum);
 }
 
 struct mpchrconfig *mpGetChrConfigBySlotNum(s32 slot)

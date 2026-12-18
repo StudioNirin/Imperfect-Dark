@@ -28,6 +28,7 @@ enum challengebonusrequirement {
 	CHALBONUS_MAX_SIMUL_KILLS,
 	CHALBONUS_MULTIKILLS,
 	CHALBONUS_LONGEST_SPREE,
+	CHALBONUS_AVG_LONGEST_SPREE,
 	CHALBONUS_TOKEN_HELD_TIME,
 	CHALBONUS_BACKSHOTS,
 	CHALBONUS_DISTANCE,
@@ -68,6 +69,11 @@ extern s16 g_MpPlusChallengeMusic[30];
 extern const char *const g_MpPlusChallengeMusicFiles[30];
 // The challenge's list name from its template, or NULL for "Challenge+ N".
 extern const char *const g_MpPlusChallengeNames[30];
+// The ladder a Gun Game challenge climbs, from the template's Gun Game ladder
+// row: a name from the ladders' list (the built-in presets and the player's
+// saved ladders, gungameladders.c), resolved by the host at match start. NULL
+// leaves the live ladder as it stands.
+extern const char *const g_MpPlusChallengeGunGameLadders[30];
 // The override track for the Plus challenge being played, or -1. Consulted
 // by mpChooseTrack() so the same song starts on every machine.
 s32 challengePlusMusicTrack(void);

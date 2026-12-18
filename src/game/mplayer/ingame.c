@@ -1394,7 +1394,7 @@ static char *mpMenuTextChallengeResult(struct menuitem *item)
 	}
 
 	if (fmt == 3) {
-		// KD ratio, stored x1000: show it as a plain decimal, trimmed
+		// a x1000 decimal (K/D ratio, avg longest spree): show it trimmed
 		// (1500 -> "1.5", 2000 -> "2", 750 -> "0.75")
 		s32 milli = challengeBonusDisplayValue(g_ChallengeAchievedRequirement, g_ChallengeAchievedValue);
 		char num[16];

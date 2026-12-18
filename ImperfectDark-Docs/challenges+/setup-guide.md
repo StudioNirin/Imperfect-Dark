@@ -20,6 +20,7 @@ importer as a pre-build step.
 | Start armed | `none`, `first`, `fiesta`, or `loadout` |
 | Akimbo | `off` (default) or `on` |
 | Lives/Rounds | Attrition: the shared team pool per player count (1p/2p/3p/4p), 1-99 each. CounterStrike: total rounds on offer (odd, 1-15; even rounds up). One value = all tiers; absent = the scenario default (15 / 5). The old `Lives` label still parses |
+| Gun Game ladder | Gun Game only: the name of a ladder in the ladders' list - the built-in presets `Gun Game` (the full ladder) and `Pistol Game`, or a ladder the player saved in the ladder editor, 1-17 chars. The host resolves it at match start and RULES carries it to clients; a name nobody saved leaves the live ladder as it stands. Absent = the live ladder as it stands |
 | Music | `default` (default), a `MUSIC_*` track id, or a file-tune title |
 | Score limit (1p/2p/3p/4p) | one value or four comma-separated values, in star order; `400` = no limit |
 | Options | `MPOPTION_*` bits; challenge lists use `MPOPTION_TEAMSENABLED` |
@@ -42,6 +43,29 @@ the whole match. `off` (every template's default) keeps that forced-off test.
 the hand-out still following the player's own Akimbo Start? tick. Guards
 stay single-handed either way. The setting is uniform across the room, so a
 client plays the same kit as the host.
+
+`Gun Game ladder` applies only to a challenge whose Scenario is
+`MPSCENARIO_GUNGAME`; every other scenario ignores the row. The value is the
+name of a ladder in the Gun Game ladders' list, and the list has two kinds of
+entry. The built-in presets are always there: `Gun Game` is the full
+33-rung default ladder and `Pistol Game` the ten-rung pistol ladder, seeded
+in memory at startup under those names. The rest are ladders a player saved
+themselves on the Gun Game ladder editor's page (`port/src/gungameladders.c`,
+up to 16, name plus rungs, kept in their own save-side file). At match start
+the host looks the name up in its list, copies the rungs into the live ladder
+and normalizes it (bounds, and the final rung's unarmed punch); clients never
+resolve the name - the host's resolved rungs cross to them in the RULES
+packet, the same way the editor's ladder does - so a room plays one ladder
+even when the machines' saved lists differ. A name nobody saved leaves the
+live ladder as it stands and says so in the log, so a typo degrades to the
+default ladder rather than failing the match. Authoring tip: a built-in
+preset name plays the same on every machine out of the box; a saved-ladder
+name plays on the machine that saved it (and in net play wherever the host
+has it), so prefer the presets for a challenge meant to read the same
+everywhere. Adding a new built-in preset is a code change, not a template
+one: a rung table in `src/game/mplayer/scenarios.c` (X() rows of `WEAPON_*`
+ids, the final row `WEAPON_UNARMED`) and a seed call under a name in
+`mpGunGameLaddersSeedPresets()`.
 
 `Music` pins the song for the match. Normally a multiplayer match's music is
 each player's own selection: their chosen track, or a random pick from their
@@ -78,7 +102,7 @@ above) also require finishing inside the challenge's time limit: if the clock
 runs out with the team in front, the challenge still completes but only at
 bronze, whatever the bonus value reached.
 
-Values are integers, except `KD_RATIO` thresholds which are decimal ratios
+Values are integers, except `KD_RATIO` and `AVG_LONGEST_SPREE` thresholds which are decimal ratios
 authored plainly (`1.5` means 150%) and stored x1000. `ACCURACY` is a percentage. `FINISH_TIME`,
 `TOKEN_HELD_TIME`, `LONGEST_LIFE` and `FASTEST_2KILLS` are seconds in the
 template and stored as 60 Hz ticks. For lower-is-better conditions, silver is
@@ -99,6 +123,7 @@ the loosest limit and perfect the tightest.
 | `MAX_SIMUL_KILLS` | most simultaneous kills | higher |
 | `MULTIKILLS` | kills that extended a streak | higher |
 | `LONGEST_SPREE` | most kills in one life | higher |
+| `AVG_LONGEST_SPREE` | mean of the humans' best single lives, as a decimal | higher |
 | `TOKEN_HELD_TIME` | objective hold time | higher |
 | `BACKSHOTS` | `backshotcount` | higher |
 | `DISTANCE` | `distance / 10000` summed | higher |
@@ -135,7 +160,11 @@ together. `LONGEST_SPREE` ignores the window entirely and counts the kills of on
 life, from spawn to respawn, so it is the tag for surviving as much as for shooting
 fast; a team is graded on its best single life, not on every life added together.
 A player who never chains a kill has 0 of the first two but still has 1 spree per
-life it killed in.
+life it killed in. `AVG_LONGEST_SPREE` grades the same field the other way: the
+humans' best lives summed and divided by the human count, as a decimal like
+`KD_RATIO` (a two-human team with a 4-kill life and a 2-kill life grades 3), so
+one carrying life cannot carry the medal alone. Simulants and open seats stay
+out of the mean, as everywhere else on team 0.
 
 ## Simulants
 
@@ -202,7 +231,7 @@ Gold - 90s
 Perfect - 75s
 ```
 
-Times get an `s` suffix, ACCURACY a `%`, KD_RATIO a plain decimal, other tags a plain integer.
+Times get an `s` suffix, ACCURACY a `%`, KD_RATIO and AVG_LONGEST_SPREE a plain decimal, other tags a plain integer.
 `NONE` adds no bonus lines. The tabs are a preview; the tier actually applied
 is the real player count at match start.
 

@@ -1623,6 +1623,7 @@ const char *challengeBonusName(u8 requirement)
 	case CHALBONUS_MAX_SIMUL_KILLS: return "Best Multi-Kill"; // the panel row's name too (ingame.c): a streak of one is no multi-kill
 	case CHALBONUS_MULTIKILLS:   return "Multi-Kills";
 	case CHALBONUS_LONGEST_SPREE: return "Longest Spree";
+	case CHALBONUS_AVG_LONGEST_SPREE: return "Avg Longest Spree";
 	case CHALBONUS_TOKEN_HELD_TIME: return "Objective Time";
 	case CHALBONUS_BACKSHOTS:    return "Back Shots";
 	case CHALBONUS_DISTANCE:     return "Distance";
@@ -1644,7 +1645,8 @@ s32 challengeBonusFormat(u8 requirement)
 	case CHALBONUS_ACCURACY:
 		return 2;
 	case CHALBONUS_KD_RATIO:
-		return 3; // a plain decimal ratio, stored x1000
+	case CHALBONUS_AVG_LONGEST_SPREE:
+		return 3; // a plain decimal ratio or mean, stored x1000
 	default:
 		return 0;
 	}
@@ -1679,6 +1681,8 @@ struct challengemetrics {
 	s32 maxsimulkills;
 	s32 multikills;
 	s32 longestspree;
+	s32 spreesum;   // every human's best single life, for the mean tag
+	s32 spreecount; // how many humans that sum covers
 };
 
 /**
@@ -1775,6 +1779,11 @@ static void challengeGetTeamMetrics(struct challengemetrics *m)
 		if (v > m->longestspree) {
 			m->longestspree = v;
 		}
+
+		// The same field the other way round for AVG_LONGEST_SPREE: every
+		// human's best life summed, and counted for the mean's denominator.
+		m->spreesum += v;
+		m->spreecount++;
 	}
 
 	setCurrentPlayerNum(prevplayernum);
@@ -1860,6 +1869,10 @@ void challengeEvaluateBonus(s32 numplayers)
 		break;
 	case CHALBONUS_LONGEST_SPREE:
 		value = m.longestspree;
+		break;
+	case CHALBONUS_AVG_LONGEST_SPREE:
+		// mean of the humans' best single lives, x1000 like KD_RATIO
+		value = m.spreecount > 0 ? m.spreesum * 1000 / m.spreecount : 0;
 		break;
 	case CHALBONUS_TOKEN_HELD_TIME:
 		value = m.tokentime;

@@ -53,6 +53,7 @@ BONUS_IDS = {
     "MAX_SIMUL_KILLS": "CHALBONUS_MAX_SIMUL_KILLS",
     "MULTIKILLS": "CHALBONUS_MULTIKILLS",
     "LONGEST_SPREE": "CHALBONUS_LONGEST_SPREE",
+    "AVG_LONGEST_SPREE": "CHALBONUS_AVG_LONGEST_SPREE",
     "TOKEN_HELD_TIME": "CHALBONUS_TOKEN_HELD_TIME",
     "BACKSHOTS": "CHALBONUS_BACKSHOTS",
     "DISTANCE": "CHALBONUS_DISTANCE",
@@ -100,6 +101,7 @@ BONUS_LABELS = {
     "MAX_SIMUL_KILLS": "Max Simultaneous Kills",
     "MULTIKILLS": "Multi-Kills",
     "LONGEST_SPREE": "Longest Spree",
+    "AVG_LONGEST_SPREE": "Avg Longest Spree",
     "TOKEN_HELD_TIME": "Objective Time",
     "BACKSHOTS": "Back Shots",
     "DISTANCE": "Distance",
@@ -120,7 +122,7 @@ def tier_description(data, tier):
         return data["description"]
 
     def fmt(value):
-        if data["bonus_req"] == "KD_RATIO":
+        if data["bonus_req"] in ("KD_RATIO", "AVG_LONGEST_SPREE"):
             whole, frac = divmod(value, 1000)
             if frac == 0:
                 return str(whole)
@@ -150,7 +152,7 @@ with open(os.path.join(root, "src", "include", "constants.h")) as fh:
 
 def check_ident(value, path, what):
     for token in re.findall(r"[A-Za-z_]\w*", value):
-        if token.startswith("MP") and token not in DEFINES:
+        if token.startswith(("MP", "STAGE_")) and token not in DEFINES:
             raise ValueError(f"{path}: unknown {what} identifier {token}")
 
 
@@ -169,8 +171,8 @@ def table_cell(text, field, path):
 
 
 def parse_ratio_values(value, field, path):
-    # KD_RATIO thresholds are authored as plain decimals ("1.5") and stored
-    # x1000 so the datasets stay integer (1500).
+    # KD_RATIO and AVG_LONGEST_SPREE thresholds are authored as plain
+    # decimals ("1.5") and stored x1000 so the datasets stay integer (1500).
     parts = [p.strip() for p in value.split(",")]
     if len(parts) == 1:
         parts = parts * 4
@@ -275,7 +277,7 @@ def parse_challenge(n):
     }
     data["scorelimits"] = parse_tier_values(
         table_cell(text, "Score limit (1p/2p/3p/4p)", path), "score limit", path)
-    tier_parse = parse_ratio_values if data["bonus_req"] == "KD_RATIO" else parse_tier_values
+    tier_parse = parse_ratio_values if data["bonus_req"] in ("KD_RATIO", "AVG_LONGEST_SPREE") else parse_tier_values
     data["silver"] = tier_parse(
         table_cell(text, "silver (1p/2p/3p/4p)", path), "silver", path)
     data["gold"] = tier_parse(
@@ -310,6 +312,19 @@ def parse_challenge(n):
             if not 1 <= x <= 99:
                 raise ValueError(f"{path}: Lives/Rounds value {x} outside 1-99")
         data["lives"] = lives
+    # Optional: the ladder a Gun Game challenge climbs, by name from the
+    # ladders' list (the built-in presets and the player's saved ladders,
+    # gungameladders.c). Absent or empty stores NULL and the live ladder
+    # stands as it is. Names are MPSETUP_MAXNAME chars at most, the width
+    # of the ladders' own name field.
+    laddermatch = re.search(r"^\|\s*Gun Game ladder\s*\|\s*`?([^|`]+?)`?\s*\|", text, re.M)
+    data["gungameladder"] = None
+    if laddermatch:
+        laddername = laddermatch.group(1).strip()
+        if laddername:
+            if len(laddername) > 17:
+                raise ValueError(f"{path}: Gun Game ladder name {laddername!r} is {len(laddername)} chars, max 17")
+            data["gungameladder"] = laddername
     data["musicfile"] = None
     if data["music"].lower() == "default":
         data["music"] = -1
@@ -431,6 +446,7 @@ def build_arrays(all_data):
     music = ["s16 g_MpPlusChallengeMusic[30] = {"]
     musicfiles = ["const char *const g_MpPlusChallengeMusicFiles[30] = {"]
     names = ["const char *const g_MpPlusChallengeNames[30] = {"]
+    ggladders = ["const char *const g_MpPlusChallengeGunGameLadders[30] = {"]
     scorelimits = ["u16 g_MpPlusScoreLimits[30][4] = {"]
     bonus = ["struct challengebonus g_MpChallengeBonusPlus[30] = {"]
     extra_sims = ["struct mpconfigsim g_MpPlusExtraSims[30][8] = {"]
@@ -446,6 +462,7 @@ def build_arrays(all_data):
         music.append(f"\t{d['music']},")
         musicfiles.append(f"\t{cstr(d['musicfile']) if d['musicfile'] else 'NULL'},")
         names.append(f"\t{cstr(d['displayname']) if d['displayname'] else 'NULL'},")
+        ggladders.append(f"\t{cstr(d['gungameladder']) if d['gungameladder'] else 'NULL'},")
         scorelimits.append("\t{ " + ", ".join(str(v) for v in d["scorelimits"]) + " },")
         bid = BONUS_IDS[d["bonus_req"]]
         # Times are written in seconds in the docs and stored as 60 Hz ticks.
@@ -491,6 +508,7 @@ def build_arrays(all_data):
     music.append("};")
     musicfiles.append("};")
     names.append("};")
+    ggladders.append("};")
     scorelimits.append("};")
     bonus.append("};")
     extra_sims.append("};")
@@ -498,14 +516,14 @@ def build_arrays(all_data):
     tier_desc.append("};")
     return ("\n".join(converted), "\n".join(startarmed), "\n".join(akimbo), "\n".join(music), "\n".join(musicfiles), "\n".join(names), "\n".join(scorelimits),
             "\n".join(bonus), "\n".join(extra_sims), "\n".join(extra_names),
-            "\n".join(tier_desc), "\n".join(lives))
+            "\n".join(tier_desc), "\n".join(lives), "\n".join(ggladders))
 
 
 all_data = {n: parse_challenge(n) for n in range(1, 31)}
-cv, sa, ak, mu, mf, nm, sl, b, es, en, td, lv = build_arrays(all_data)
+cv, sa, ak, mu, mf, nm, sl, b, es, en, td, lv, gg = build_arrays(all_data)
 config_text = regenerate(configs_path,
                          [config_entry(n, all_data[n]) for n in range(1, 31)],
-                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + mf + "\n\n" + nm + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td + "\n\n" + lv)
+                         cv + "\n\n" + sa + "\n\n" + ak + "\n\n" + mu + "\n\n" + mf + "\n\n" + nm + "\n\n" + sl + "\n\n" + b + "\n\n" + es + "\n\n" + td + "\n\n" + lv + "\n\n" + gg)
 strings_text = regenerate(strings_path,
                           [strings_entry(n, all_data[n]) for n in range(1, 31)],
                           en)

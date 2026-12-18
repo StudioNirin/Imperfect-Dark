@@ -358,7 +358,7 @@ struct mpstrings g_MpStringsPlus[] = {
 	},
 	// MPCONFIG_CHALLENGE12
 	{
-		"Slow-motion combat in the Skedar arena.",
+		"Pistol Game: a ten-rung Gun Game ladder of pistols and magnums in the Warehouse - one kill per rung, and the punch ends it.",
 		{
 			"JoSim:1\n",
 			"JoSim:2\n",

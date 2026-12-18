@@ -354,12 +354,23 @@ static bool musicLevelTracksHeld(void)
 
 void musicStartPrimary(f32 arg0)
 {
+	s32 tracknum;
+
 	if (musicLevelTracksHeld()) {
 		return;
 	}
 
-	if (PRIMARYTRACK() >= 0) {
-		musicQueueStartEvent(TRACKTYPE_PRIMARY, PRIMARYTRACK(), arg0, musicGetVolume());
+	// One evaluation: PRIMARYTRACK rolls a fresh tune in Multiple Tunes
+	// mode, and asking twice rolled twice (the first discarded). With
+	// mpChooseTrack's continuity cache a resume gets the tune already
+	// playing, and its age keeps running from that tune's first start:
+	// restarting the sequence here must not reset the age, or the
+	// rotation check in musicEndDeath's caller could never fire at a
+	// death (mpChosenTrackFinish resets the age when a tune is rolled).
+	tracknum = PRIMARYTRACK();
+
+	if (tracknum >= 0) {
+		musicQueueStartEvent(TRACKTYPE_PRIMARY, tracknum, arg0, musicGetVolume());
 	}
 }
 
@@ -492,6 +503,7 @@ void musicSetStageAndStartMusic(s32 stagenum)
 	// restart the track seconds in
 	g_MusicAge60 = 0;
 	g_MusicSilenceTimer60 = 0;
+	mpInvalidateChosenTrack();
 #ifndef PLATFORM_N64
 	geMusicStageReset();
 

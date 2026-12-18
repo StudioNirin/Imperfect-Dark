@@ -144,6 +144,7 @@ void mpRandomiseMultiTracks(void);
 void mpSetTrackToRandom(void);
 s32 mpGetCurrentTrackSlotNum(void);
 s32 mpChooseTrack(void);
+void mpInvalidateChosenTrack(void); // the next mpChooseTrack rolls afresh (music.c rotation)
 struct mpchrconfig *mpGetChrConfigBySlotNum(s32 slot);
 s32 mpGetChrIndexBySlotNum(s32 slot);
 s32 mpGetNumChrs(void);

@@ -72,6 +72,24 @@ grep -A10 "void musicSetStageAndStartMusic" "$ROOT/src/game/music.c" | grep -q "
 	exit 1
 }
 
+# Continuity (2026-12-17): a music resume (death, pause, NRG) must not
+# reroll the pool tune - mpChooseTrack caches its pick while rotation is
+# on, the rotation sites in musicTick invalidate it when a tune's life
+# expires, and a fresh roll restarts the age. Without the cache a death
+# changed the song however long it still had to play.
+grep -q "s_ChosenTrack" "$ROOT/src/game/mplayer/mplayer.c" || {
+	echo "musictest: mpChooseTrack has no continuity cache"
+	exit 1
+}
+grep -q "mpInvalidateChosenTrack" "$ROOT/src/lib/music.c" || {
+	echo "musictest: the rotation no longer invalidates the chosen track"
+	exit 1
+}
+grep -A12 "static s32 mpChosenTrackFinish" "$ROOT/src/game/mplayer/mplayer.c" | grep -q "g_MusicAge60 = 0" || {
+	echo "musictest: a rolled tune does not restart its age"
+	exit 1
+}
+
 ls "$OUT/save" | sed 's/^/     file: /'
 test ! -e "$OUT/save/mptrackfilters-test.bin" || {
 	echo "musictest: the scratch groups file outlived the test"
