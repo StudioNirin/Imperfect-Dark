@@ -5296,3 +5296,39 @@ one place the rows live.
 is rare in a sim fight (they aim at centre mass, and the headless runs' 67 kills held no
 head), so the gate's runtime half is `neteventtest.sh`'s kill feed check, which now
 compares the headshot flag between the two machines; seeing a skull is a playtest.
+
+## VIP: a late joiner saw the whole team as Dr Caroll (2026-12-18, no wire change)
+
+Joining a VIP match mid-play rendered every simulant on the joiner's team in the
+Dr Caroll body, not just the VIP; other machines were correct and a start-of-match
+join was fine. The client builds the match locally from RULES and poses the host's
+entities onto it, and the only thing that puts Dr Caroll on a client simulant is
+`vipPrepareBotSpawn()`, while that simulant holds the slot. Two client-side defects
+in the NETSCEN VIP handler stranded the body after the slot moved on.
+
+A client never runs `scenarioInit()` - `netRulesPut` writes `g_MpSetup.scenario`
+straight (netrules.c:1690) - so `vipInit`/`vipStageReset` never run and the mirror
+and the home-body bookkeeping start zero-initialized. For VIP that is wrong where
+it is safe elsewhere: `g_VipNetVip[]`, `vip[]` and `homebody[]` want the vacant -1,
+and 0 is a live chr index. The first block then diffed against a phantom chr-0
+outgoing VIP, and the home-body save (`homebody < 0`) never fired, so a VIP that
+lost the slot was never restored to the body it came in with. Scenarios whose mirror
+reads 0 as a safe default (LMS's out flags, CounterStrike's round) never noticed;
+VIP, and anything else holding a chr index or a "remembered" value, must reset on
+the first block. The handler now calls `vipStageReset()` once, before it applies.
+
+The swap-back was also gated on `!chrIsDead`, but the outgoing VIP is usually a
+corpse by the time the slot moves on (it passes to the next respawn), and the
+handler only acts at the moment of change - so the simulant carried Dr Caroll into
+its next life, and the client's local respawn clock (`chrTickDead` -> `botSpawn`)
+only repairs a simulant that is neither hidden nor down for good. VIP succession
+passes the slot round the team all match, so over time most of a team's sims had
+held it. The gate is gone: re-bodying between ticks is the swap the host itself
+runs at respawn, and the pose re-applies the host's anim every tick (netPupChr),
+so a corpse re-bodied here is corrected on the next pose. Unlike Close Encounters'
+level-triggered ask (every live sim, every block), VIP stays edge-triggered on the
+slot change; the dead-skip was the hole, not the trigger.
+
+`tools/ci/vip.sh` pins the first-block reset; its loopback still fields both VIPs.
+A true late-join-with-succession reproduction needs two machines and is not run
+locally, so the fix is verified by analysis and the loopback, not a runtime repro.
