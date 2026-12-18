@@ -2003,6 +2003,17 @@ Phaser beside the Laser (`MODEL_CHRLASER`, the same model the MP floor row
 carries), so the body grips the gun and the chooser poses it as the one-handed
 gun it is. `tools/ci/phaser.sh` pins both.
 
+## The sims and the Phaser (2026-12-18)
+
+Sims never fired it, even dealt one in a Phaser-only match - they dropped it
+for their fists. The bot preference table (botinv.c) keys every gun a simulant
+will want by a row, and its own comment states the rule: a zero row is a gun no
+simulant picks up, holds or fires, however it was dealt. The Phaser, appended
+past the stock roster like the beam and body whitelists above, had no row, so
+it scored zero while unarmed scored thirteen and up. Its row is the Laser's -
+cloned whole as it is - so sims want one, hold one and fire the killing beam
+(the act layer gives the bot the primary, as it does for every gun).
+
 ## Falcon punch: one hit, and PD damage on converted levels (2026-12-18)
 
 Two fixes. **One tap, one hit:** the fire-button Falcon path ran the stock

@@ -94,5 +94,12 @@ pin 'beam->colourmode = BEAM_COLOUR_NONE;' src/game/propobj.c
 pin 'case WEAPON_PHASER:' src/game/playermgr.c
 pass 'the beam draws and is tinted red/blue by mode; the body holds the Laser model'
 
+# --- the simulant wants it -----------------------------------------------------
+# The bot preference table's zero-row rule (botinv.c's own comment): no row, no
+# simulant picks up, holds or fires the gun however it was dealt. The Phaser's
+# row is the Laser's, cloned whole as it is.
+pin '[WEAPON_PHASER]              = { 112, 112,' src/game/botinv.c
+pass 'the preference table has a Phaser row, the Laser'"'"'s shape'
+
 [ "$status" = 0 ] && echo "phaser: as expected"
 exit "$status"

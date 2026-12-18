@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 224 2026-12-18
+Phaser: sims use it now. It had no entry in the bot preference table, and a gun with no row is one no simulant picks up, holds or fires - dealt a Phaser, they dropped it for their fists.
+
 notes 223 2026-12-18
 Phaser: the beam now draws - red for the killing mode, blue for the stun - where before it showed only hit sparks. And a body seen in third person holds the Phaser instead of standing with its arms at its sides.
 
