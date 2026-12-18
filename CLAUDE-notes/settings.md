@@ -499,3 +499,14 @@ keyboards - and the Akimbo toggle no longer moves `CK_RTRIG` or `CK_0040`
 stays for old configs; its bind is inert now. The N64 and 1.x schemes keep
 their stock aim buttons - those read the physical R/L trigger bits, not the
 retired bind.
+
+**Fix (2026-12-18): PD Default aimed by firing.** The one-gun fire branch in
+`bgunTickGameplay` (`lefttrigger && !adsactive` -> `triggeron = true`) also
+fired the right gun in PD Default, where the Fire Left bind *is* the manual
+aim button: with Akimbo Triggers on, `fireleft` reads that bind, `adsactive`
+is ADS-only and so false here, and pressing the bind to aim put a single shot
+through the right hand. The branch is gated to ADS Mode now
+(`&& PLAYER_EXTCFG().aimmode`), matching the rule above - the bind fires the
+left gun dual-wielded (the split branch, untouched) and otherwise only aims,
+in either mode. ADS Mode's scoped-gun fallback (raise disabled by the scope,
+bind fires) is unchanged. Pinned by `tools/ci/aimmodefire.sh`.
