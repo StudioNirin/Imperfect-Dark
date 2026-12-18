@@ -2005,8 +2005,10 @@ punch end to end - front 0.2 with `forceapplydamage`, behind the one-hit KO.
 which is why behind still dropped in one.) AI slaps keep GoldenEye's model.
 
 **Spartan Shield (2026-12-18):** the shield is a whole regenerating layer over
-the health (`SPARTANSHIELD_MAX` 8 against a `maxdamage` of 4), so a punch that
-was a two-hit kill stops being one against it. With `spartanshieldIsOn()`,
-`meleeHitDamage` doubles the Falcon Punch's base, putting the shield back to
-one hit and the health one. Behind was already the one-hit KO and is untouched.
+the health - `SPARTANSHIELD_MAX` 8, the same 8-unit pool as health (both bars
+read `* 0.125`, so 8 is full). A punch that was a two-hit kill against 8 health
+now needs two hits on the shield plus two on the health. With
+`spartanshieldIsOn()`, `meleeHitDamage` doubles the Falcon Punch's base: front
+4 becomes 8, one hit breaks the shield and the next the health, so it is the
+two-hit kill again. Behind was already the one-hit KO and is untouched.
 `tools/ci/falconmelee.sh` pins all of it.
