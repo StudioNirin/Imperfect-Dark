@@ -10139,10 +10139,12 @@ void bgunCreateFx(struct hand *hand, s32 handnum, struct weaponfunc *funcdef, s3
 		case WEAPON_LASER:
 		case WEAPON_RAILLASER:
 		case WEAPON_SHOCKRIFLE:
+		case WEAPON_PHASER:
 			// A whitelist, not a fallback: a number this switch does not name
 			// draws nothing in the air at all, however many beam flags its row sets
 			// - which is how a Rail-Laser with the Moonraker's beam flags fired for
-			// a week without a bolt.
+			// a week without a bolt. The Phaser draws its stream here too, tinted
+			// by its mode in beamCreateForHand (red kill, blue stun).
 			hand->numfires++;
 			beamCreateForHand(handnum);
 			break;

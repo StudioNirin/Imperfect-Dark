@@ -845,6 +845,14 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 	case WEAPON_SNIPERRIFLE:      model = MODEL_CHRSNIPERRIFLE; break;
 	case WEAPON_CROSSBOW:         model = MODEL_CHRCROSSBOW; break;
 	case WEAPON_LASER:            model = MODEL_CHRLASER; break;
+	case WEAPON_PHASER:
+		// The Phaser is the Laser cloned whole (invitems.c): it wears the
+		// Laser's models, so a body holding it grips the Laser's held model -
+		// the same one the MP floor row names (mplayer.c). Without this row the
+		// default below answers -1 for the appended number and the body stands
+		// empty-handed, arms at its sides, whichever player is watching.
+		model = MODEL_CHRLASER;
+		break;
 	case WEAPON_RAILLASER:
 #ifndef PLATFORM_N64
 		// Where the release is installed this fork's gun wears the release's Moonraker

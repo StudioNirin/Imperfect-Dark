@@ -11360,6 +11360,14 @@ void chrUpdateFireslot(struct chrdata *chr, s32 handnum, bool withsound, bool wi
 
 			if (withbeam) {
 				beamCreate(&fireslot->beam, weaponnum, from, to);
+
+				// The Phaser's body beam is tinted by its mode, as the local
+				// player's hand beam is (gunfx.c beamCreateForHand): red for
+				// the killing beam, blue for the stunning one.
+				if (weaponHost(weaponnum) == WEAPON_PHASER) {
+					fireslot->beam.colourmode = weapon->gset.weaponfunc == FUNC_SECONDARY
+							? BEAM_COLOUR_STUN : BEAM_COLOUR_KILL;
+				}
 			}
 		}
 	}

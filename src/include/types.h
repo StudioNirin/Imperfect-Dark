@@ -2267,7 +2267,17 @@ struct beam {
 	/*0x20*/ f32 speed;
 	/*0x24*/ f32 mindist;
 	/*0x28*/ f32 dist;
+	// Fork addition (past the ROM's last field): tints the beam. Only the
+	// Phaser sets it (gunfx.c beamCreateForHand, chraction.c chrUpdateFireslot);
+	// beamCreate() defaults every other beam to BEAM_COLOUR_NONE, as do the two
+	// autogun sites that write a beam's fields directly.
+	u8 colourmode;
 };
+
+// struct beam colourmode values (beamRender tints the quad from these).
+#define BEAM_COLOUR_NONE 0 // no tint: the beam's stock colour
+#define BEAM_COLOUR_KILL 1 // the Phaser's killing beam: red
+#define BEAM_COLOUR_STUN 2 // the Phaser's stunning beam: blue
 
 struct abmag {
 	// When the gauge uses separate bars, this is zero/unused. When the gauge

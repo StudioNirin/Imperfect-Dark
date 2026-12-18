@@ -58,6 +58,7 @@ void beamCreate(struct beam *beam, s32 weaponnum, struct coord *from, struct coo
 
 	beam->age = 0;
 	beam->weaponnum = weaponnum;
+	beam->colourmode = BEAM_COLOUR_NONE;
 	beam->maxdist = distance;
 
 #ifndef PLATFORM_N64
@@ -166,6 +167,15 @@ void beamCreateForHand(s32 handnum)
 	} else {
 		struct beam *beam;
 		s32 weaponnum = bgunGetWeaponNum(handnum);
+		u8 colourmode = BEAM_COLOUR_NONE;
+
+		// The Phaser's beam is tinted by its mode: red for the killing beam,
+		// blue for the stunning one. Decided here, before the stream marker
+		// below drops the weapon's identity to -2.
+		if (weaponHost(weaponnum) == WEAPON_PHASER) {
+			colourmode = hand->gset.weaponfunc == FUNC_SECONDARY
+					? BEAM_COLOUR_STUN : BEAM_COLOUR_KILL;
+		}
 
 		if (gsetHasFunctionFlags(&hand->gset, FUNCFLAG_LASERSTREAM)) {
 			weaponnum = -2;
@@ -185,6 +195,8 @@ void beamCreateForHand(s32 handnum)
 		} else
 #endif
 		beamCreate(beam, weaponnum, &hand->muzzlepos, &hand->hitpos);
+
+		beam->colourmode = colourmode;
 
 		if (weaponHasFlag3(beam->weaponnum, WEAPONFLAG3_CHARGEBEAM)) {
 			beam->weaponnum = -3 - (s32)player->hands[handnum].matmot1;
@@ -217,6 +229,7 @@ void beamCreateForHand(s32 handnum)
 
 				if (!(radians > 0.08725257f) || weaponnum == -2) {
 					beamCreate(&g_Fireslots[chr->fireslots[handnum]].beam, weaponnum, &player->chrmuzzlelastpos[handnum], &hand->hitpos);
+					g_Fireslots[chr->fireslots[handnum]].beam.colourmode = colourmode;
 
 					if (weaponHasFlag3(g_Fireslots[chr->fireslots[handnum]].beam.weaponnum, WEAPONFLAG3_CHARGEBEAM)) {
 						g_Fireslots[chr->fireslots[handnum]].beam.weaponnum = -3 - (s32)player->hands[handnum].matmot1;
@@ -431,6 +444,21 @@ Gfx *beamRender(Gfx *gdl, struct beam *beam, bool arg2, u8 arg3)
 		}
 #endif
 
+		// The Phaser's tint: red for the killing beam, blue for the stunning
+		// one. Written as bytes the same way the stream's flicker below writes
+		// them, so the hue holds on every platform; only the Phaser sets
+		// colourmode (beamCreateForHand, chrUpdateFireslot), so every other
+		// beam keeps the white it has always drawn in.
+		if (beam->colourmode == BEAM_COLOUR_KILL) {
+			colours[0].r = 255;
+			colours[0].g = 40;
+			colours[0].b = 40;
+		} else if (beam->colourmode == BEAM_COLOUR_STUN) {
+			colours[0].r = 60;
+			colours[0].g = 120;
+			colours[0].b = 255;
+		}
+
 		if (weaponHasFlag2(beam->weaponnum, WEAPONFLAG2_LASERBEAM)) {
 			// Laser primary
 			sp130 = 50.0f;
@@ -442,7 +470,10 @@ Gfx *beamRender(Gfx *gdl, struct beam *beam, bool arg2, u8 arg3)
 
 			colours[0].a = 150 + (rngRandom() % 50);
 
-			if ((rngRandom() % 5) == 0) {
+			// The white-hot flash would wash the Phaser's hue out, so only the
+			// untinted stream flickers to white; the Phaser's beam keeps its
+			// colour and flickers in alpha alone.
+			if (beam->colourmode == BEAM_COLOUR_NONE && (rngRandom() % 5) == 0) {
 				colours[0].r = colours[0].g = 255 - (rngRandom() % 100);
 			}
 		} else {

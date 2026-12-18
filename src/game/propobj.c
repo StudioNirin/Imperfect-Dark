@@ -11170,6 +11170,7 @@ void autogunTickShoot(struct prop *autogunprop)
 
 						beam->age = 0;
 						beam->weaponnum = autogun->base.modelnum == MODEL_CETROOFGUN ? WEAPON_CALLISTO : WEAPON_RCP45;
+						beam->colourmode = BEAM_COLOUR_NONE;
 						beam->maxdist = distance;
 
 						if (distance < 500.0f) {
@@ -11405,6 +11406,7 @@ s32 autogunTickNetClient(struct prop *prop)
 
 					beam->age = 0;
 					beam->weaponnum = autogun->base.modelnum == MODEL_CETROOFGUN ? WEAPON_CALLISTO : WEAPON_RCP45;
+					beam->colourmode = BEAM_COLOUR_NONE;
 					beam->maxdist = distance;
 
 					if (distance < 500.0f) {
