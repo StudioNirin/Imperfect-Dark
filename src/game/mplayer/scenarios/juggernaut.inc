@@ -453,6 +453,28 @@ bool juggernautRadarChr(Gfx **gdl, struct prop *prop)
 	return true;
 }
 
+/**
+ * The holder glows where the VIP glows: the highlight-target option and the
+ * same subtle alpha, but in purple, written straight rather than through a
+ * MODCOLOUR (the mod table carries the green channel only). The radar dot
+ * above is the other half of standing out; this is the half seen in the
+ * world. (2026-12-18)
+ */
+bool juggernautHighlightProp(struct prop *prop, s32 *colour)
+{
+	if (!(g_MpSetup.options & MPOPTION_PAC_HIGHLIGHTTARGET)
+			|| (prop->type != PROPTYPE_PLAYER && prop->type != PROPTYPE_CHR)
+			|| !prop->chr || !juggernautIsJuggChr(prop->chr)) {
+		return false;
+	}
+
+	colour[0] = 0x80;
+	colour[1] = 0x00;
+	colour[2] = 0x80;
+	colour[3] = 0x40;
+	return true;
+}
+
 void juggernautSelfTest(void)
 {
 	s32 checks = 0;
@@ -490,6 +512,40 @@ void juggernautSelfTest(void)
 		JUGGERNAUT_CHECK(!juggernautSeatIsJugg(4), "the slot reader answers no for another");
 
 		g_MpNumChrs = numkeep;
+	}
+
+	// The purple glow (2026-12-18): the holder wears the highlight colour
+	// when the option is on, and nobody does with it off.
+	{
+		struct chrdata fakechr;
+		struct prop fakeprop;
+		s32 colour[4];
+		const s32 numkeep = g_MpNumChrs;
+		struct chrdata *const keepchr = g_MpAllChrPtrs[3];
+		const u32 keepopts = g_MpSetup.options;
+
+		memset(&fakechr, 0, sizeof(fakechr));
+		g_MpAllChrPtrs[3] = &fakechr;
+		g_MpNumChrs = 8;
+		g_ScenarioData.juggernaut.jugg = 3;
+
+		memset(&fakeprop, 0, sizeof(fakeprop));
+		fakeprop.type = PROPTYPE_CHR;
+		fakeprop.chr = &fakechr;
+
+		g_MpSetup.options |= MPOPTION_PAC_HIGHLIGHTTARGET;
+		colour[0] = colour[1] = colour[2] = colour[3] = -1;
+		JUGGERNAUT_CHECK(juggernautHighlightProp(&fakeprop, colour)
+				&& colour[0] == 0x80 && colour[1] == 0 && colour[2] == 0x80 && colour[3] == 0x40,
+				"the holder glows purple with the option on");
+
+		g_MpSetup.options &= ~MPOPTION_PAC_HIGHLIGHTTARGET;
+		JUGGERNAUT_CHECK(!juggernautHighlightProp(&fakeprop, colour),
+				"no glow with the option off");
+
+		g_MpNumChrs = numkeep;
+		g_MpAllChrPtrs[3] = keepchr;
+		g_MpSetup.options = keepopts;
 	}
 
 	// The numbers the mode is built on: the points and the kit.

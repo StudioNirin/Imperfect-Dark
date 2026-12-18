@@ -747,7 +747,7 @@ struct mpscenario g_MpScenarios[] = {
 		juggernautCalculatePlayerScore,
 		NULL,
 		juggernautRadarChr,
-		NULL,
+		juggernautHighlightProp,
 		NULL,
 		NULL,
 		NULL,

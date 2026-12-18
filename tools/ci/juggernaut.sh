@@ -57,6 +57,8 @@ grep -q 'JUGGERNAUT_SPEED_MULT' "$SRC/game/bondwalk.c" || fail 'player speed boo
 grep -q 'juggernautIsJuggChr' "$SRC/game/bot.c" || fail 'simulant speed boost not wired'
 grep -qF 'JUGGERNAUT_SPEED_MULT  1.5f' "$SRC/include/constants.h" || fail 'speed boost is not 1.5x'
 grep -q 'juggernautSeatIsJugg' "$SRC/include/game/mplayer/scenarios.h" || fail 'seat reader not declared'
+grep -q 'juggernautHighlightProp' "$SRC/game/mplayer/scenarios/juggernaut.inc" || fail 'the purple glow is not defined'
+grep -q 'juggernautHighlightProp' "$SRC/game/mplayer/scenarios.c" || fail 'the purple glow is not wired into the scenario table'
 pass 'mode mechanics'
 
 # --- netplay ------------------------------------------------------------------
@@ -75,7 +77,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 ( cd "$BUILD" && SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-offscreen} timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-juggernaut --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
-grep -q "juggernaut test: 8 checks, 0 failed" "$OUT/test-log" || fail "self-test did not pass"
+grep -q "juggernaut test: 10 checks, 0 failed" "$OUT/test-log" || fail "self-test did not pass"
 pass 'self-test'
 
 # --- headless: assignment, kit, Juggernaut scoring, transfer ------------------
