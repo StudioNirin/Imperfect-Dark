@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 228 2026-12-18
+Online: the End Game confirmation no longer closes itself. One press was sometimes read on two frames in a row, so the menu acted on the same press twice; select and back now fire once per press, until the button is released.
+
 notes 227 2026-12-18
 Online menus: one press moves the menu once now. A frame could run several 60Hz ticks while catching up, and the press edges are per frame, so one A opened the End Game confirmation and closed it again instantly, and D-pad taps leapt rows.
 

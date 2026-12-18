@@ -545,3 +545,19 @@ each still get their press. The GE Plus frontends (gecinema's skip,
 gewatch/gexfront's watch and inventory, gecredits/geintro/gedeathcam) read
 the same per-frame state at tick rate online: their toggles self-cancel and
 only gecinema's double-advance is left as a known remainder.
+
+**...and once per press, not once per frame (2026-12-18, the End Game
+popup).** The per-frame latch above did not fully fix it: online a physical
+press can be announced to the menu on two consecutive frames, not two ticks
+of one frame - the physical face/D-pad latch (`inputUpdate`, render rate)
+latches the rising edge on one frame and `buttonspressed`
+(`joyConsumeSamples`, sample rate) announces the same edge on the next, a
+present-only frame between them (present-only frames exist only online, which
+is why this never showed offline). The DIAG log caught it: the End Game
+confirmation pushed on frame N and `sel 1` popped it on frame N+1, one A
+press. So select/back also carry a per-menu release latch (`sellatch`/
+`backlatch`): the button bits that fired are held until released, and a
+re-announcement of a still-held press is dropped. The per-frame latch stays
+for the taps and the within-frame case; the release latch is what the popup
+needed. The D-pad taps (`ytapdir`/`xtapdir`) ride the same two sources and
+may have the same cross-frame duplication (left unfixed for now, to confirm).
