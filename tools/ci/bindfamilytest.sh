@@ -171,6 +171,8 @@ grep -qF 'PLAYER_EXTCFG().aimmode' "$ROOT/src/game/bondmove.c" \
 	|| fail "adsactive no longer follows the per-player Aim Mode"
 grep -qF 'inputFrameSeq()' "$ROOT/src/game/menu.c" \
 	|| fail "the menu's once-per-frame edge latch is gone - one press fires the menu per net tick again"
+grep -qF 'menu->sellatch' "$ROOT/src/game/menu.c" \
+	|| fail "the menu's once-per-press release latch is gone - a press announced on two frames fires twice (End Game popup)"
 grep -qF 'NET_PROTOCOL_VERSION 56' "$ROOT/port/include/net/netproto.h" \
 	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
