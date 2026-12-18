@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 221 2026-12-18
+Falcon punch: one tap is one hit now - a single punch could register twice and kill from the front in one tap. On GoldenEye maps it also does Perfect Dark's punch damage; before it was halved and landed into the shield, taking four or five hits instead of two.
+
 notes 220 2026-12-18
 Controls: PD Default aim mode now aims without firing. With a single weapon out the aim button (Fire Left) only aims; before, with Akimbo Triggers on it fired a single shot from the right hand. ADS Mode is unchanged.
 

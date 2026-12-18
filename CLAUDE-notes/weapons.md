@@ -1980,3 +1980,27 @@ heat.c, so another gun or mode can put the same bar and gate on its own. No
 ammo slot, no wire change: the Phaser still has no ammunition, and the Laser
 is untouched. `tools/ci/phaser.sh` pins the constants, the gate, the tick and
 the bar.
+
+## Falcon punch: one hit, and PD damage on converted levels (2026-12-18)
+
+Two fixes. **One tap, one hit:** the fire-button Falcon path ran the stock
+crosshair test (`handInflictMeleeDamage`) even when `meleeFalconLockOn()` had
+armed a lunge, so a target both under the reticle and in the cone took damage
+twice from one swing - once on the attack frame, once 8+ ticks later when the
+lunge's strike landed. Against a sim (which dies to the first hit) the second
+was invisible; against a human (a two-hit kill) it read as a double punch and a
+one-tap front kill. The melee-button path already guarded this with
+`if (!locked)`; the fire path does now too. The 60-tick cooldown stops a second
+*swing*, not two hits from one.
+
+**PD damage on a converted level:** on a GE map unarmed is the slapper
+(geslappers.c - base 2, `geslappersDamageScale` 0.125 from the front, no
+`BLUNTIMPACT`), so the Falcon punch did a quarter of a PD punch's front damage
+and landed into the shield (no `forceapplydamage`): four or five hits to kill
+instead of two. The player's two melee sites now substitute PD's punch damage
+(`meleeHitDamage` -> `geslappersPdPunchDamage`), and `chrDamage` skips
+`geslappersDamageScale` for it and applies `BLUNTIMPACT` instead, so it is PD's
+punch end to end - front 0.2 with `forceapplydamage`, behind the one-hit KO.
+(The behind one-hit KO was already the Falcon back-hit rule in `chrDamage`,
+which is why behind still dropped in one.) AI slaps keep GoldenEye's model.
+`tools/ci/falconmelee.sh` pins both.
