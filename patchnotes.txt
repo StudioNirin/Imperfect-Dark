@@ -40,7 +40,9 @@
 #
 # mod-base 69
 
-notes 217 2026-12-17
+notes 218 2026-12-18
+Phaser: it overheats now. Fire it until the red bar is full and it locks out until the bar drains to empty; let go and it cools.
+
 Combat Simulator: a new gun, the Phaser. Its beam builds the longer it stays on one target, and its stun mode staggers what it hits and gives the damage back to you as shield.
 
 Kill feed: the headshot skull has a space before it now, and is red.

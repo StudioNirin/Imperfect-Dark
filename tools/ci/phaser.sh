@@ -60,5 +60,15 @@ pin 'laserstream && shotdata.gset.weaponnum == WEAPON_PHASER ? 65536.0f : 300.0f
 pin 'shotdata.hits[i].distance > streamreach' src/game/prop.c
 pass 'the Phaser''s stream reaches as far as its pulse; the Laser keeps its 300'
 
+# --- the heat -----------------------------------------------------------------
+# Climbs while firing, falls while not, locked at full until it drains to
+# empty; the gate stops the firing path and the bar shows it over the clip.
+pin '#define HEAT_FULL_TICKS  150' port/src/heat.c
+pin '#define HEAT_DRAIN_TICKS 120' port/src/heat.c
+pin 'if (heatLocked(handnum)) {' src/game/bondgun.c
+pin 'heatTick(handnum, bgunGetWeaponNum(handnum)' src/game/prop.c
+pin 'Gfx *bgunDrawHudHeat(Gfx *gdl' src/game/bondgun.c
+pass 'heat climbs, locks at full until drained, gates the firing path and shows a bar'
+
 [ "$status" = 0 ] && echo "phaser: as expected"
 exit "$status"

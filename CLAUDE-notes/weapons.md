@@ -1964,3 +1964,19 @@ for everything else.
 Combat Simulator: its own row last (`MPWEAPON_PHASER`), the setup version 21
 carrying its bit, and the GE table's fork-gun count now eleven. `tools/ci/phaser.sh`
 pins the number, the clone, the ramp and stun hooks, the reach and the row.
+
+## The Phaser's heat (2026-12-18)
+
+The Phaser runs on heat, not ammunition (port/src/heat.c): a per-hand value,
+0 cool to 1 full, climbing while the trigger is held (2.5 s to full) and
+falling while it is not (2 s to empty). At full the gun is locked out - the
+firing path stops at `heatLocked()` in bondgun.c's shoot entry - and stays
+locked until the heat drains all the way to empty, which is the overheat
+punishment; then it is ready again. A red bar rises over the clip's place in
+the HUD while the gun is held (`bgunDrawHudHeat()`).
+
+The state and the gate are keyed by hand and armed per weapon number in
+heat.c, so another gun or mode can put the same bar and gate on its own. No
+ammo slot, no wire change: the Phaser still has no ammunition, and the Laser
+is untouched. `tools/ci/phaser.sh` pins the constants, the gate, the tick and
+the bar.
