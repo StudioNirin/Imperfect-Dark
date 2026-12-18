@@ -15490,10 +15490,14 @@ void bgunTickGameplay(bool triggeron)
 		gunsfiring[HAND_RIGHT] = triggeron;
 		gunsfiring[HAND_LEFT] = lefttrigger;
 		triggeron = triggeron || lefttrigger;
-	} else if (lefttrigger && !player->adsactive) {
+	} else if (lefttrigger && !player->adsactive && PLAYER_EXTCFG().aimmode) {
 		// One gun: either trigger fires it - unless the left trigger is
-		// aiming down the sights (adsactive, above), which is its one job
-		// while single-wielding.
+		// aiming. ADS Mode aims by raising the sights (adsactive, above),
+		// which silences this; a scoped gun's raise is disabled, so it falls
+		// back to firing. PD Default aims with the manual-aim button on the
+		// same Fire Left bind, and the aimmode gate keeps that bind off the
+		// right hand's trigger here, so aiming never fires (settings.md's Aim
+		// Mode: the bind "aims otherwise, in either mode").
 		triggeron = true;
 	}
 #endif
