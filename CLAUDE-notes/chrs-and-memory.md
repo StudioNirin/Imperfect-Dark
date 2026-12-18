@@ -881,3 +881,19 @@ silently refills nothing (or worse). The Juggernaut's mid-match ammo refill
 wrote exactly that walk first and the simulant's guns stayed empty until the
 gate's reserve trace caught it (2026-12-17); iterate `i < maxitems` and check
 `type` instead.
+
+## A dead human's chr stays ACT_STAND (2026-12-18)
+
+When a human player dies in a Combat Simulator match, their chr never goes
+ACT_DIE/ACT_DEAD the way a simulant's does - it stays ACT_STAND with prop and
+no hidden flags, for as long as the death screen lasts (CounterStrike's
+diagnostics saw it twenty-plus seconds and counting). Any "is this seat dead"
+test built on `chr->actiontype` therefore reads a dead human as alive. The
+CounterStrike round logic hit both ends of it: the living counts kept the dead
+seat standing, so a true wipe masked by dead humans dragged the round on until
+a respawn trip ended it, and the respawn gate read the same state, so humans
+could press Start back into a round. The fix is the death record - each seat's
+`numdeaths` snapshotted at the round's start, spent once it moves past the
+mark (`counterStrikeSeatSpent`, counterstrike.inc) - the signal One Shall
+Stand... already uses. Attrition's `attritionLivesSpent` still reads
+`ACT_DEAD` and carries the same hole for humans; LMS is safe (numdeaths).
