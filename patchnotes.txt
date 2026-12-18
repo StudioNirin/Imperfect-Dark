@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 219 2026-12-18
+Multiplayer: GoldenEye's own grenade and mines count as shots fired for accuracy now. Only Perfect Dark's throws counted before, so a GE thrower's blast hits landed against no shot and accuracy read above 100%.
+
 notes 218 2026-12-18
 Phaser: it overheats now. Fire it until the red bar is full and it locks out until the bar drains to empty; let go and it cools.
 
