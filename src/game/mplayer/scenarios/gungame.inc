@@ -1641,7 +1641,7 @@ struct menuitem g_GunGameOptionsMenuItems[] = {
 		MENUITEMTYPE_SELECTABLE,
 		0,
 		MENUITEMFLAG_LOCKABLEMINOR | MENUITEMFLAG_LITERAL_TEXT,
-		(uintptr_t)"Weapon Ladder...\n",
+		(uintptr_t)"Gun Game Ladder...\n",
 		0,
 		menuhandlerMpGunGameLadderEdit,
 	},
