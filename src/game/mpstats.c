@@ -418,6 +418,11 @@ s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum)
 		return 0;
 	}
 
+	// The bar doubles when the Spartan Shield option is on: every chr starts
+	// with a full shield, so softening one up takes more than the base.
+	const f32 assist_damage = (g_MpSetup.options & MPOPTION_SPARTANSHIELD)
+			? MPSTATS_ASSIST_DAMAGE * 2.0f : MPSTATS_ASSIST_DAMAGE;
+
 	for (i = 0; i < MAX_MPCHRS; i++) {
 		// the victim's own damage is no self-assist, and the killer is the
 		// killer: neither assists their own death
@@ -427,7 +432,7 @@ s32 mpstatsAwardAssists(s32 aplayernum, s32 vplayernum)
 
 		if (s_AssistLastHit[i][vplayernum] < 0
 				|| now - s_AssistLastHit[i][vplayernum] > MPSTATS_ASSIST_WINDOW
-				|| s_AssistStreak[i][vplayernum] * 8.0f < MPSTATS_ASSIST_DAMAGE) {
+				|| s_AssistStreak[i][vplayernum] * 8.0f < assist_damage) {
 			continue;
 		}
 
@@ -740,22 +745,23 @@ void mpstatsAssistsSelfTest(void)
 			"no assists without teams");
 
 	g_MpSetup.options |= MPOPTION_TEAMSENABLED;
+	g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;
 
-	// The threshold, in weapon-damage units (eight to a bar): 2.4 stays out,
-	// 2.5 counts and lists.
+	// The threshold, in weapon-damage units (eight to a bar): 2.9 stays out,
+	// 3.0 counts and lists.
 	mpstatsResetAssists();
-	mpstatsNoteDamage(1, 5, 2.4f * 0.125f);
-	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0, "2.4 damage is under the 2.5 threshold");
+	mpstatsNoteDamage(1, 5, 2.9f * 0.125f);
+	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 0, "2.9 damage is under the 3.0 threshold");
 
 	mpstatsResetAssists();
-	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(1, 5, 3.0f * 0.125f);
 	for (i = 0; i < MAX_PLAYERS; i++) {
 		g_Vars.playerstats[i].assists = 0;
 	}
 	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && g_Vars.playerstats[1].assists == 1
 			&& mpstatsDeathAssistCount() == 1 && mpstatsDeathAssist(0) == 1
 			&& mpstatsDeathAssist(1) == -1,
-			"2.5 damage counts, and the feed list carries the assist");
+			"3.0 damage counts, and the feed list carries the assist");
 
 	// The window's edges: 600 ticks is in, 601 is out.
 	mpstatsResetAssists();
@@ -774,13 +780,13 @@ void mpstatsAssistsSelfTest(void)
 
 	// The killer is the killer: their damage to the victim is no assist.
 	mpstatsResetAssists();
-	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(1, 5, 3.0f * 0.125f);
 	ASSIST_CHECK(mpstatsAwardAssists(1, 5) == 0, "the killer gets no assist for the kill");
 
 	// The victim's own damage is no self-assist, and is not even remembered.
 	mpstatsResetAssists();
-	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
-	mpstatsNoteDamage(5, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(1, 5, 3.0f * 0.125f);
+	mpstatsNoteDamage(5, 5, 3.0f * 0.125f);
 	for (i = 0; i < MAX_PLAYERS; i++) {
 		g_Vars.playerstats[i].assists = 0;
 	}
@@ -799,10 +805,10 @@ void mpstatsAssistsSelfTest(void)
 	// The feed list caps while every award still counts.
 	mpstatsResetAssists();
 	g_Vars.lvframe60 = 1000;
-	mpstatsNoteDamage(1, 5, 2.5f * 0.125f);
-	mpstatsNoteDamage(2, 5, 2.5f * 0.125f);
-	mpstatsNoteDamage(3, 5, 2.5f * 0.125f);
-	mpstatsNoteDamage(4, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(1, 5, 3.0f * 0.125f);
+	mpstatsNoteDamage(2, 5, 3.0f * 0.125f);
+	mpstatsNoteDamage(3, 5, 3.0f * 0.125f);
+	mpstatsNoteDamage(4, 5, 3.0f * 0.125f);
 	for (i = 0; i < MAX_PLAYERS; i++) {
 		g_Vars.playerstats[i].assists = 0;
 	}
@@ -817,9 +823,25 @@ void mpstatsAssistsSelfTest(void)
 	// the end screen shows such a chr a dash).
 	mpstatsResetAssists();
 	g_Vars.lvframe60 = 1000;
-	mpstatsNoteDamage(MAX_PLAYERS + 2, 5, 2.5f * 0.125f);
+	mpstatsNoteDamage(MAX_PLAYERS + 2, 5, 3.0f * 0.125f);
 	ASSIST_CHECK(mpstatsAwardAssists(2, 5) == 1 && mpstatsDeathAssist(0) == MAX_PLAYERS + 2,
 			"a simulant assistor past MAX_PLAYERS is carried by the feed list");
+
+	// The Spartan Shield option doubles the bar to 6: 3.0 stays out, 6.0 counts.
+	mpstatsResetAssists();
+	g_MpSetup.options |= MPOPTION_SPARTANSHIELD;
+	g_Vars.lvframe60 = 1000;
+	mpstatsNoteDamage(1, 5, 3.0f * 0.125f);
+	const s32 doubledunder = mpstatsAwardAssists(2, 5);
+	mpstatsResetAssists();
+	mpstatsNoteDamage(1, 5, 6.0f * 0.125f);
+	for (i = 0; i < MAX_PLAYERS; i++) {
+		g_Vars.playerstats[i].assists = 0;
+	}
+	const s32 doubledover = mpstatsAwardAssists(2, 5);
+	g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;
+	ASSIST_CHECK(doubledunder == 0 && doubledover == 1,
+			"Spartan Shield doubles the bar: 3.0 is out, 6.0 counts");
 
 	// The reset clears the memory.
 	mpstatsResetAssists();

@@ -25,7 +25,7 @@ PORT=$ROOT/port
 
 # --- the rule's constants and the memory -------------------------------------
 grep -qF '#define MPSTATS_ASSIST_WINDOW 600' "$SRC/include/game/mpstats.h" || fail 'the assist window is not 600 ticks (ten seconds)'
-grep -qF '#define MPSTATS_ASSIST_DAMAGE 2.5f' "$SRC/include/game/mpstats.h" || fail 'the assist threshold is not 2.5 weapon-damage units'
+grep -qF '#define MPSTATS_ASSIST_DAMAGE 3.0f' "$SRC/include/game/mpstats.h" || fail 'the assist threshold is not 3 weapon-damage units'
 grep -qF '#define MPSTATS_MAX_FEED_ASSISTS 3' "$SRC/include/game/mpstats.h" || fail 'the feed assist cap is not three'
 grep -qF 's_AssistLastHit[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the per-pair hit memory is missing (or not mpchr-sized: a sim past MAX_PLAYERS would overflow)'
 grep -qF 's_AssistStreak[MAX_MPCHRS][MAX_MPCHRS]' "$SRC/game/mpstats.c" || fail 'the streak memory is missing'
@@ -38,6 +38,7 @@ pass 'the rule and its memory'
 
 # --- the award's gates ---------------------------------------------------------
 grep -qF '!(g_MpSetup.options & MPOPTION_TEAMSENABLED)' "$SRC/game/mpstats.c" || fail 'the award is not gated to team modes'
+grep -qF 'MPSTATS_ASSIST_DAMAGE * 2.0f' "$SRC/game/mpstats.c" || fail 'the award does not double the bar with Spartan Shield on'
 grep -qF 'i == aplayernum' "$SRC/game/mpstats.c" || fail 'the killer is not excluded from the assists'
 grep -qF 'i == vplayernum' "$SRC/game/mpstats.c" || fail 'the victim is not excluded from the assists'
 grep -qF 'killfeedRecordAssist' "$SRC/game/mpstats.c" || fail 'the feed lines are not pushed after the kill'
@@ -74,7 +75,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 ( cd "$BUILD" && SDL_VIDEODRIVER=offscreen timeout -k 5 120 "$BIN" \
 	--savedir "$OUT/test" --skip-intro --no-sound --test-assists --exit-frame 120 \
 	> "$OUT/test-log" 2>&1 )
-grep -q "assists test: all 11 checks as expected" "$OUT/test-log" || fail "self-test did not pass"
+grep -q "assists test: all 12 checks as expected" "$OUT/test-log" || fail "self-test did not pass"
 pass 'self-test'
 
 echo "assists: all checks passed"

@@ -42,7 +42,8 @@ void mpstatsRecordDeath(s32 aplayernum, s32 vplayernum);
 // table crosses in MATCH_END's stats block, and DEATH carries the death's
 // assist list for the feed lines under the kill).
 #define MPSTATS_ASSIST_WINDOW 600   // 60ths: ten seconds, hit to death
-#define MPSTATS_ASSIST_DAMAGE 2.5f  // weapon-damage units, the scale the panel shows
+#define MPSTATS_ASSIST_DAMAGE 3.0f  // weapon-damage units, the scale the panel
+                                    // shows; doubles with Spartan Shield on
 #define MPSTATS_MAX_FEED_ASSISTS 3  // what DEATH carries per death; further
                                     // awarders still count in stats, the feed truncates
 void mpstatsNoteDamage(s32 aplayernum, s32 vplayernum, f32 damage);
