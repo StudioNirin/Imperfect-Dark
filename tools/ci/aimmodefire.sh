@@ -62,6 +62,16 @@ pin '&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT));' src/game/bondmo
 	|| fail 'a force-disable does not spare a weapon with its own aim mode'
 pass 'a lock-on or a scope keeps the stock aim on the Fire Left bind in ADS Mode'
 
+# --- the FarSight's auto-track beats Aim Lock ----------------------------------
+# The FarSight secondary turns the view toward its target with aimturnleftspeed
+# and speedvertaup, which the look code reads only with the natural turn/pitch
+# off. Aim Lock (on by default) forces them on and would discard the track, so
+# while the track is actively turning it switches them off - the stock game lets
+# the track win. Pinned on the horizontal half (movedata.cannaturalturn = false
+# is the FarSight block's alone; the reset uses data->).
+pin 'movedata.cannaturalturn = false;' src/game/bondmove.c
+pass 'the FarSight auto-track overrides Aim Lock while it turns'
+
 # --- the default: ADS Mode, for a player with no saved AimMode -----------------
 pin '.aimmode = 1,' src/game/mplayer/mplayer.c
 pass 'a fresh player defaults to ADS Mode (a saved AimMode in pd.ini still wins)'

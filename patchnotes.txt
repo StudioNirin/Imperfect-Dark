@@ -41,7 +41,7 @@
 # mod-base 69
 
 notes 234 2026-12-19
-Aim Mode: the lock-on reticles (CMP150, rocket launchers) and the FarSight's x-ray work in ADS Mode again - the aim button brings them up instead of being forced off. A lock-on only does so in its lock-on fire mode; its ordinary fire mode still raises the sights like any other gun. Scoped guns (FarSight, Sniper Rifle, Falcon 2 Scope) now zoom on the aim button instead of firing a shot. Ordinary guns are unchanged.
+Aim Mode: the lock-on reticles (CMP150, rocket launchers) and the FarSight's x-ray work in ADS Mode again - the aim button brings them up instead of being forced off. A lock-on only does so in its lock-on fire mode; its ordinary fire mode still raises the sights like any other gun. Scoped guns (FarSight, Sniper Rifle, Falcon 2 Scope) now zoom on the aim button instead of firing a shot. The FarSight's secondary also tracks towards enemies again - Aim Lock was cancelling it. Ordinary guns are unchanged.
 
 notes 233 2026-12-19
 Plasma Pistol: a kill with it no longer reads as Bowcaster in the kill feed. The plasma bolt flies under the Bowcaster's bolt number for its flight, so the feed now tells the two apart by the owner's gun.

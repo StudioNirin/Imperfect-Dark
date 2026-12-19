@@ -540,6 +540,16 @@ zooms instead of firing; an ordinary gun's raise is untouched. `insightaimmode`
 is a predicted field, but the change is in the input computation, so prediction
 and the wire follow. Pinned by `tools/ci/aimmodefire.sh`.
 
+**And the FarSight's auto-track vs Aim Lock (2026-12-19).** The FarSight's
+secondary turns the view toward its target - `bondmove.c`'s FarSight block sets
+`aimturnleftspeed` / `speedvertaup` - and the look code reads those only with the
+natural turn/pitch off. Aim Lock, on by default, forces both on, so it discarded
+the track: the secondary zoomed but never followed the enemy. While the track is
+actively turning (the target off-centre) it now switches the natural turn/pitch
+off, so the track wins as it does in the stock game; centred, the flags stay as
+they were and the stick/mouse look is untouched. Pinned in
+`tools/ci/aimmodefire.sh`.
+
 ## Menu edges fire once per frame, not once per net tick (2026-12-18)
 
 Online a rendered frame can run several net ticks (catch-up after a stall;
