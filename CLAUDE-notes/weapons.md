@@ -2123,7 +2123,12 @@ forced on-screen list alone came back empty on the Combat Simulator's stages
 (several cycles of `found=0`), and a portal walk from `cam_room` plus those rooms
 covers the beam's first leg but not a reflected ray that heads off at an angle -
 sideways, back down a corridor - so it found the next wall on one frame and
-missed it the next, the extra bounces flickering or stopping at one. Damage goes
-through `func0f0341dc`, so a reflected kill shows in the kill feed and a
+missed it the next, the extra bounces flickering or stopping at one. The surface
+normal is a second trap: the hit's `unk0c` is the triangle's raw face normal, an
+unnormalized cross product (`func0002f560`, its length twice the triangle's area),
+so `phaserReflectDir` scales it to unit first - reflecting off the long normal
+over-subtracts the normal component and sends the beam off along the normal
+instead of at the incidence angle, which also threw the later bounces off. Damage
+goes through `func0f0341dc`, so a reflected kill shows in the kill feed and a
 reflected stun still gives shield. No random number is drawn, so a replay plays
 the same game.

@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 241 2026-12-19
+Phaser: the beams now reflect off walls at the right angle - they bounced off perpendicular to the surface before, instead of mirroring the angle they came in at
+
 notes 240 2026-12-19
 Phaser: the beams' reflections no longer flicker on and off, and now bounce as far as the walls allow in every spot instead of stopping at one in some corridors
 
