@@ -39,15 +39,21 @@ pin 'g_Vars.currentplayer->adsactive = PLAYER_EXTCFG().aimmode' src/game/bondmov
 pass 'PD Default aims on the Fire Left bind; only ADS Mode can fire the right gun from it'
 
 # --- a weapon with its own aim mode keeps the stock aim in ADS Mode ------------
-# The lock-on reticle (CMP150, the rocket launchers, WEAPONFLAG_AIMTRACK) and
-# the scope zoom / x-ray (FarSight, Sniper, Falcon 2 Scope, bgunScopeCoversView)
-# ride on insightaimmode, which ADS Mode used to force off for every gun and
-# made a scoped gun fire at the press. bgunWeaponHasOwnAimMode is the
-# lock-on-or-scope test; the sight-raise, the manual-aim bind, the force-disable
-# and the fire fallback all spare it.
+# The scope zoom / x-ray (FarSight, Sniper, Falcon 2 Scope, bgunScopeCoversView)
+# rides on insightaimmode, which ADS Mode used to force off for every gun and
+# made a scoped gun fire at the press. A lock-on (WEAPONFLAG_AIMTRACK) rides on
+# it too, but only in its lock-on function - the CMP's and the launchers'
+# secondary; their ordinary fire mode is a plain gun and takes the raise. The
+# RL34 has no secondary, so its one (lock-on) function always aims with the
+# reticle. bgunWeaponHasOwnAimMode is that test; the sight-raise, the
+# manual-aim bind, the force-disable and the fire fallback all consult it.
 pin 'bool bgunWeaponHasOwnAimMode(s32 weaponnum)' src/game/bondgun.c
 pin 'if (weaponHasFlag(weaponnum, WEAPONFLAG_AIMTRACK)) {' src/game/bondgun.c
 pin 'return bgunScopeCoversView(weaponnum);' src/game/bondgun.c
+# the lock-on is function-dependent: reticle only in the secondary (or always,
+# when there is no secondary)
+pin 'weapon->functions[FUNC_SECONDARY] != NULL' src/game/bondgun.c
+pin 'g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_SECONDARY' src/game/bondgun.c
 # the sight-raise spares it ...
 pin '&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT));' src/game/bondmove.c
 # ... and so does the force-disable that would clear the aim state, in both branches

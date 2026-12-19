@@ -526,14 +526,19 @@ force-disabled `insightaimmode` for every gun - which also killed the CMP150's
 and the rocket launchers' lock-on reticle and the FarSight's x-ray and auto-seek,
 all of which ride on that flag (`bmoveIsInSightAimMode()` gates the tracked-prop
 code in `lv.c`; `movedata.zooming` pulls the scope's fov). `bgunWeaponHasOwnAimMode()`
-(bondgun.c: a lock-on's `WEAPONFLAG_AIMTRACK` or a scope's `bgunScopeCoversView`)
-now spares those weapons in all four ADS spots - the two `insightaimmode`
+(bondgun.c) now spares them in all four ADS spots - the two `insightaimmode`
 force-disables, the `aimbuttons` choice, `adsactive` and the fire fallback - so
 the Fire Left bind stays the manual aim for them and the lock-on reticle, the
-x-ray and the scope zoom come up as they do in PD Default. A scoped gun zooms
-instead of firing; an ordinary gun's raise is untouched. `insightaimmode` is a
-predicted field, but the change is in the input computation, so prediction and
-the wire follow. Pinned by `tools/ci/aimmodefire.sh`.
+x-ray and the scope zoom come up as they do in PD Default. A scope
+(`bgunScopeCoversView`: the FarSight's x-ray, the Sniper's and Falcon 2 Scope's
+zoom) always takes the manual aim - the x-ray wants the feet planted, as PD aim
+mode has them. A lock-on (`WEAPONFLAG_AIMTRACK`) takes it only while its lock-on
+function is up - the CMP's and the launchers' secondary, whose ordinary fire
+mode is a plain gun and takes the raise like any other; the RL34 has no
+secondary, so its one lock-on function always aims with the reticle. A scoped gun
+zooms instead of firing; an ordinary gun's raise is untouched. `insightaimmode`
+is a predicted field, but the change is in the input computation, so prediction
+and the wire follow. Pinned by `tools/ci/aimmodefire.sh`.
 
 ## Menu edges fire once per frame, not once per net tick (2026-12-18)
 
