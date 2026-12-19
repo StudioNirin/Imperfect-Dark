@@ -15393,18 +15393,34 @@ bool bgunScopeCoversView(s32 weaponnum)
 #endif
 
 /**
- * Whether a weapon has its own aim mode: the lock-on reticle of the CMP150
- * and the rocket launchers (WEAPONFLAG_AIMTRACK), or a scope that covers the
- * view (the FarSight's x-ray, the Sniper Rifle's and the Falcon 2 Scope's
- * zoom). In ADS Mode the Fire Left bind raises the sights for an ordinary
- * gun; for these it has to be the game's own sight aim (insightaimmode)
- * instead, or the lock-on and the scope never come up and a scoped gun fires
- * at the press instead of zooming. bondmove.c gates the sight-raise and the
+ * Whether the Fire Left bind should be the game's own sight aim
+ * (insightaimmode) rather than the ADS sight raise. Two cases:
+ *
+ * - A scope that covers the view (the FarSight's x-ray, the Sniper Rifle's
+ *   and the Falcon 2 Scope's zoom): always. The scope is the gun's aim, and
+ *   the x-ray wants the feet planted, as PD aim mode has them.
+ * - A lock-on (WEAPONFLAG_AIMTRACK: the CMP150 and the rocket launchers),
+ *   but only while its lock-on function is up - the secondary on the CMP and
+ *   the two launchers, where the ordinary fire mode is a plain gun and takes
+ *   the raise like any other. The RL34 has no secondary: its one function is
+ *   the lock-on, so it always aims with the reticle.
+ *
+ * Without this the lock-on and the scope never come up in ADS Mode and a
+ * scoped gun fires at the press. bondmove.c gates the sight-raise and the
  * manual-aim bind on it; bgunTickGameplay gates the fire fallback on it.
  */
 bool bgunWeaponHasOwnAimMode(s32 weaponnum)
 {
 	if (weaponHasFlag(weaponnum, WEAPONFLAG_AIMTRACK)) {
+		struct weapon *weapon = g_Weapons[weaponnum];
+
+		if (weapon != NULL && weapon->functions[FUNC_SECONDARY] != NULL) {
+			// A two-mode lock-on: the reticle is the aim only in the
+			// lock-on (secondary) function.
+			return g_Vars.currentplayer->hands[HAND_RIGHT].gset.weaponfunc == FUNC_SECONDARY;
+		}
+
+		// No secondary: the one function is the lock-on.
 		return true;
 	}
 
