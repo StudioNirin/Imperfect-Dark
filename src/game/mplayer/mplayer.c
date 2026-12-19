@@ -25,6 +25,7 @@
 #include "game/music.h"
 #include "game/mplayer/setup.h"
 #include "game/mplayer/scenarios.h"
+#include "game/mplayer/ingame.h"
 #include "game/mpstats.h"
 #include "game/challenge.h"
 #include "game/lang.h"
@@ -5313,6 +5314,11 @@ void mpEndMatch(void)
 		}
 	}
 #endif
+
+	// save this match's stats rows for the lobby's Previous Stats page: the
+	// state is whole here on every machine, and the page outlives the match
+	// (and its players) from now on
+	mpStatsSnapshotCapture();
 
 	func0f0f820c(NULL, -6);
 }

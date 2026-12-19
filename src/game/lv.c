@@ -3093,10 +3093,15 @@ void lvTick(void)
 	}
 
 #ifndef PLATFORM_N64
-	// netplay: slow motion and pause are the host's to decide
+	// netplay: slow motion and pause are the host's to decide - while the
+	// match runs. A match that ended here (GAMEOVER, mpEndMatch) freezes the
+	// stage clock on every machine alike: the client's override must not pull
+	// lvupdate240 back up to the tick rate, or the end screen's Game Time
+	// keeps counting on the clients while the host's stands still.
 	if (g_NetPass >= NETPASS_TICK) {
-		if (g_NetMode == NETMODE_CLIENT) g_Vars.lvupdate240 = netClientLvupdate240();
-		else netHostSetLvupdate240(g_Vars.lvupdate240);
+		if (g_NetMode == NETMODE_CLIENT) {
+			if (!mpIsPaused()) g_Vars.lvupdate240 = netClientLvupdate240();
+		} else netHostSetLvupdate240(g_Vars.lvupdate240);
 	}
 #endif
 
