@@ -592,6 +592,12 @@ struct menudialogdef g_MpEndscreenPlayerStatsMenuDialog = {
  * panel selects; this panel's dropdown writes the same value, so both stay in
  * step.
  */
+// The rows in the order the panel shows them (2026-12-19, the owner's list):
+// the match's length first, then the score rows, then the shooting rows,
+// then the streaks and damage, and the time rows last. The row's param is
+// its place here: the value formatter's cases, both row tables (the end
+// screen's and the lobby's Previous Stats) and the snapshot's saved rows
+// all speak these numbers.
 static const char *const s_ExtStatNames[] = {
 	// Match-global, not per-player: the same value whichever chr the
 	// dropdown selects, formatted exactly like the pause menu's
@@ -599,30 +605,30 @@ static const char *const s_ExtStatNames[] = {
 	// hours appearing past the hour. It leads the panel so the match
 	// length is visible without scrolling.
 	"Game Time\n",
-	"Accuracy\n",
-	"K/D Ratio\n",
-	"Back shots\n",
-	"Shots fired\n",
-	"Total hits\n",
-	"Headshots\n",
-	// The plain-number time rows carry their unit in the name: the value font's
-	// lowercase s is a Handel Gothic glyph that reads as a chunky capital
-	// S after the digits, so the plain-number values stay clean and the
-	// (s) sits in the label like the panel's other parentheses (2026-11-28).
-	"Longest life (s)\n",
-	"Fastest 2 kills (s)\n",
-	"Multi-kills\n",
-	"Best multi-kill\n",
-	"Longest spree\n",
-	"Distance\n",
-	"Damage taken\n",
-	"Damage dealt\n",
-	"Objective time (s)\n",
-	"Cloak time (s)\n",
 	"Kill score\n",
 	// Team modes only (mpstats.c): a free-for-all's row reads 0 rather than
 	// being hidden, the panel has no per-mode rows.
 	"Assists\n",
+	"K/D Ratio\n",
+	"Accuracy\n",
+	"Shots fired\n",
+	"Total hits\n",
+	"Headshots\n",
+	"Back shots\n",
+	"Multi-kills\n",
+	"Best multi-kill\n",
+	"Longest spree\n",
+	// The plain-number time rows carry their unit in the name: the value font's
+	// lowercase s is a Handel Gothic glyph that reads as a chunky capital
+	// S after the digits, so the plain-number values stay clean and the
+	// (s) sits in the label like the panel's other parentheses (2026-11-28).
+	"Fastest 2 kills (s)\n",
+	"Damage dealt\n",
+	"Damage taken\n",
+	"Longest life (s)\n",
+	"Objective time (s)\n",
+	"Cloak time (s)\n",
+	"Distance\n",
 };
 
 // The character to show: whatever the stats dropdown selects, or -1 when the
@@ -704,11 +710,11 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 	// every playerstats-backed row is a dash - the alternative was wearing
 	// the host's numbers.
 	if (!mpExtendedStatsHasPlayer(chrslot)) {
-		if (param == 17) {
+		if (param == 1) {
 			// the replicated kill table is all a sim has, and it is all
 			// this row needs
 			snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
-		} else if (param == 2) {
+		} else if (param == 3) {
 			s32 kills = 0;
 
 			for (i = 0; i < MAX_MPCHRS; i++) {
@@ -734,36 +740,33 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 	hits = mpstatsGetPlayerHitCount();
 	shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 
-	// (case 0, Game Time, is answered above the selection checks)
+	// (case 0, Game Time, is answered above the selection checks; the row's
+	// param is its place in s_ExtStatNames, the panel's display order)
 	switch (param) {
-	case 1: // accuracy of this match, not the saved cross-game average
-		snprintf(text, size, "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
+	case 1:
+		snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
 		break;
-	case 2:
+	case 2: // team modes only (mpstats.c): a free-for-all's row reads 0
+		snprintf(text, size, "%d\n", stats->assists);
+		break;
+	case 3:
 		snprintf(text, size, "%.2f\n", deaths > 0
 				? (f32) stats->killcount / deaths : (f32) stats->killcount);
 		break;
-	case 3:
-		snprintf(text, size, "%d\n", stats->backshotcount);
-		break;
-	case 4:
-		snprintf(text, size, "%d\n", shots);
+	case 4: // accuracy of this match, not the saved cross-game average
+		snprintf(text, size, "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
 		break;
 	case 5:
-		snprintf(text, size, "%d\n", hits);
+		snprintf(text, size, "%d\n", shots);
 		break;
 	case 6:
+		snprintf(text, size, "%d\n", hits);
+		break;
+	case 7:
 		snprintf(text, size, "%d\n", mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD));
 		break;
-	case 7: // the unit is in the row's name - see s_ExtStatNames
-		snprintf(text, size, "%d\n", stats->longestlife / 60);
-		break;
-	case 8: // stays at its initial S32_MAX until two kills come in a row
-		if (stats->fastest2kills >= S32_MAX) {
-			snprintf(text, size, "-\n");
-		} else {
-			snprintf(text, size, "%d\n", stats->fastest2kills / 60);
-		}
+	case 8:
+		snprintf(text, size, "%d\n", stats->backshotcount);
 		break;
 	case 9: // kills that extended a streak, over the whole match
 		snprintf(text, size, "%d\n", stats->multikillcount);
@@ -782,8 +785,12 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 	case 11: // most kills in one life, from spawn to respawn
 		snprintf(text, size, "%d\n", stats->maxkills);
 		break;
-	case 12:
-		snprintf(text, size, "%d\n", (s32) (stats->distance / 10000.0f));
+	case 12: // stays at its initial S32_MAX until two kills come in a row
+		if (stats->fastest2kills >= S32_MAX) {
+			snprintf(text, size, "-\n");
+		} else {
+			snprintf(text, size, "%d\n", stats->fastest2kills / 60);
+		}
 		break;
 	// The damage counters accumulate the engine's applied damage after its
 	// conversion to bar fractions (chrDamage's `* 0.125f`), so what they
@@ -794,22 +801,22 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 	// so a gun whose hit is 2.5 stays a 2.5. (2026-11-29, from a report
 	// that the rows read like whole lives - they were.)
 	case 13:
-		snprintf(text, size, "%.1f\n", stats->damreceived * 8.0f);
-		break;
-	case 14:
 		snprintf(text, size, "%.1f\n", stats->damtransmitted * 8.0f);
 		break;
+	case 14:
+		snprintf(text, size, "%.1f\n", stats->damreceived * 8.0f);
+		break;
 	case 15: // the unit is in the row's name - see s_ExtStatNames
+		snprintf(text, size, "%d\n", stats->longestlife / 60);
+		break;
+	case 16: // the unit is in the row's name - see s_ExtStatNames
 		snprintf(text, size, "%d\n", stats->tokenheldtime / 240);
 		break;
-	case 16:
+	case 17:
 		snprintf(text, size, "%d\n", stats->cloaktime / 60);
 		break;
-	case 17:
-		snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
-		break;
-	case 18: // assists: team modes only, a free-for-all's row reads 0
-		snprintf(text, size, "%d\n", stats->assists);
+	case 18:
+		snprintf(text, size, "%d\n", (s32) (stats->distance / 10000.0f));
 		break;
 	default:
 		text[0] = 0;
