@@ -2114,15 +2114,16 @@ records the segments, which `propsRenderBeams` draws with `beamRenderGeneric` in
 the mode's red or blue.
 
 Two hooks call it: the player's shot function (prop.c) and the sim's beam path
-(chraction.c, after `chrUpdateFireslot`). The bounce rays resolve their rooms
-exactly the way the shot function does - a portal walk from `cam_room`
-(`portal00018148`), the camera's forced on-screen rooms appended, and on a
-converted level every room the line enters (`shotGeRooms`, un-staticed in prop.c
-for this) - so a bounce lands where the beam's own leg would. The forced list
-alone is not enough: it came back empty on the Combat Simulator's stages and the
-GE expansion is what a converted level tests, so casting against
-`bgGetForceOnscreenRooms` by itself found no wall at all (F3, 2026-12-19,
-several cycles of `found=0` before the portal walk fixed it). Damage goes
+(chraction.c, after `chrUpdateFireslot`). The bounce rays resolve the rooms the
+segment passes through themselves - `shotGeRooms` (un-staticed in prop.c for
+this) over an empty seed, which collects every room whose box the line enters -
+so they are deterministic and independent of the camera. The camera's own room
+set is not enough for a reflection, and it took two rounds to see why: the
+forced on-screen list alone came back empty on the Combat Simulator's stages
+(several cycles of `found=0`), and a portal walk from `cam_room` plus those rooms
+covers the beam's first leg but not a reflected ray that heads off at an angle -
+sideways, back down a corridor - so it found the next wall on one frame and
+missed it the next, the extra bounces flickering or stopping at one. Damage goes
 through `func0f0341dc`, so a reflected kill shows in the kill feed and a
 reflected stun still gives shield. No random number is drawn, so a replay plays
 the same game.

@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 240 2026-12-19
+Phaser: the beams' reflections no longer flicker on and off, and now bounce as far as the walls allow in every spot instead of stopping at one in some corridors
+
 notes 239 2026-12-19
 Phaser: the beams' reflections now bounce on every stage - on some stages the reflected beam found no wall before and never bounced
 

@@ -72,11 +72,10 @@ pass 'the Phaser hit-push is a quarter of the stock impulse, in both directions'
 pin 'void phaserReflectBeam(' port/src/phaser.c
 pin 'damage *= 0.75f;' port/src/phaser.c
 pin '#define PHASER_MAX_BOUNCES 3' port/src/phaser.c
-# The bounce rays resolve rooms the way the shot function does - a portal walk
-# from cam_room, the forced on-screen rooms, and shotGeRooms on a converted
-# level - not bgGetForceOnscreenRooms alone, which found no wall on some stages.
-pin 'portal00018148(from, &to, spc8, spb8, rooms, 30);' port/src/phaser.c
-pin 'shotGeRooms(from, &to, rooms, gerooms' port/src/phaser.c
+# The bounce rays resolve the rooms the segment passes through themselves -
+# shotGeRooms over an empty seed - not the camera's portal walk and on-screen
+# rooms, which miss a reflected ray heading off at an angle.
+pin 'shotGeRooms(from, &to, empty, rooms' port/src/phaser.c
 pin 'phaserReflectBeam(&shotdata.gunpos3d' src/game/prop.c
 pin 'phaserReflectBeam(&gunpos, &reflectdir' src/game/chraction.c
 pin 'gdl = phaserReflectRender(gdl);' src/game/propobj.c
