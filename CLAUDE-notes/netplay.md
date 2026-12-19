@@ -5403,3 +5403,18 @@ match's end. The live end screen keeps its live rendering, as asked.
 `--net-test-lobby-stats-dialog` opens the page over the Game Lobby once the
 joiner is back in the room after its match (netlobbytest.sh's rematch pair
 checks it and shots it); `netlobbytest.sh`'s pairs gate covers both.
+
+## The kill feed's rematch leak (2026-12-19, no wire change)
+
+The feed kept its lines across a rematch on the same stage: `killfeedAdd()` clears
+them only when the stage *number* changes, and a rematch plays the same number, so
+the last match's lines survived the end screen. `lvReset()` zeroes `lvframe60` at
+every match start, which hid them for the first seconds (their timestamps sat in
+the future of the new clock, and the draw drops future and stale lines alike) -
+until the new match's frame count climbed past them and their age read under the
+five-second life again, showing the previous game's last kills and assists
+mid-match (the playtest, 2026-12-18: "sometimes shows the last result of the
+previous game's kill feed"). `killfeedClockRewound()` now drops the kept lines
+whenever `lvframe60` goes backwards - a clock rewind is a new match - at both the
+add and the draw; the stage-number guard stays for stage changes, and within a
+match the clock only moves forward (pauses pause it). `killfeed.sh` pins it.

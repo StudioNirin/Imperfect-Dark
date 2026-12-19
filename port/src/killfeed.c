@@ -283,6 +283,22 @@ static s32 killfeedTeam(s32 playernum)
  * killfeedRecord() resolves the weapon number to its name first; the assist
  * lines (killfeedRecordAssist) wear the word itself in the weapon slot.
  */
+/**
+ * lvReset() zeroes lvframe60 at every match start and a rematch keeps the
+ * stage number, so the stage guard alone leaves the last match's lines in -
+ * and the new match's clock climbing back past their timestamps shows them
+ * again (the playtest, 2026-12-18: the previous game's last kill in the new
+ * game's feed, mid-match, once the clock caught up). The clock going backwards
+ * is the new match: drop what is kept, as the stage guard does for a stage
+ * change. Within a match lvframe60 only moves forward (pauses pause it).
+ */
+static void killfeedClockRewound(void)
+{
+	if (s_Count > 0 && g_Vars.lvframe60 < s_Lines[s_Count - 1].at) {
+		s_Count = 0;
+	}
+}
+
 static void killfeedAdd(s32 aplayernum, s32 vplayernum, const char *weaponname, s32 headshot, s32 logweapon)
 {
 	struct feedline *line;
@@ -291,6 +307,8 @@ static void killfeedAdd(s32 aplayernum, s32 vplayernum, const char *weaponname, 
 	if (!g_Vars.normmplayerisrunning || vplayernum < 0 || vplayernum >= g_MpNumChrs) {
 		return;
 	}
+
+	killfeedClockRewound();
 
 	if (s_Stage != g_Vars.stagenum) {
 		s_Stage = g_Vars.stagenum;
@@ -548,7 +566,15 @@ Gfx *killfeedRender(Gfx *gdl)
 	s32 n = 0;
 	s32 i;
 
-	if (!g_Vars.normmplayerisrunning || s_Count == 0 || s_Stage != g_Vars.stagenum || !killfeedIsOn()) {
+	if (!g_Vars.normmplayerisrunning || !killfeedIsOn()) {
+		return gdl;
+	}
+
+	// a rematch on the same stage number: the clock going backwards is the
+	// new match, and the last one's lines go with it (killfeedClockRewound)
+	killfeedClockRewound();
+
+	if (s_Count == 0 || s_Stage != g_Vars.stagenum) {
 		return gdl;
 	}
 

@@ -126,5 +126,17 @@ pin 'static s32 projectileOwnerHeldWeapon(struct prop *ownerprop)' src/game/prop
 pin 'if (projectileOwnerHeldWeapon(ownerprop) == WEAPON_PLASMAPISTOL)' src/game/propobj.c
 pass 'a shared bolt names the gun that fired it'
 
+# --- the rematch ---------------------------------------------------------------
+# lvReset() zeroes lvframe60 at every match start and a rematch keeps the stage
+# number, so the stage guard alone leaves the last match's lines in, and the new
+# match's clock climbing back past their timestamps shows them again (the
+# playtest, 2026-12-18: the previous game's last kill in the new game's feed).
+# The clock going backwards drops them, at both the add and the draw.
+pin 'static void killfeedClockRewound(void)' port/src/killfeed.c
+pin 'g_Vars.lvframe60 < s_Lines[s_Count - 1].at' port/src/killfeed.c
+[ "$(grep -c 'killfeedClockRewound();' "$ROOT/port/src/killfeed.c")" = 2 ] \
+	|| fail 'the rewind check is not at both the add and the draw'
+pass 'a rematch drops the last match lines when the clock goes backwards'
+
 [ "$status" = 0 ] && echo "killfeed: as expected"
 exit "$status"
