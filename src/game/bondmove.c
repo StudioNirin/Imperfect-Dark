@@ -1329,7 +1329,8 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						// the manual aim is off entirely (its bind is the sight
 						// raise now), so a mode switch mid-aim cannot leave it on.
 						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse
-								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode)) {
+								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode
+										&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT)))) {
 							g_Vars.currentplayer->insightaimmode = false;
 						}
 						for (i = 0; i < numsamples; i++) {
@@ -1662,7 +1663,9 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 					// Mode the same bit is the sight raise (adsactive, below)
 					// and must not also plant the feet. It was the R trigger's
 					// own bind until the two aim buttons merged into one.
-					aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT;
+					// A weapon with its own aim mode (a lock-on or a scope) keeps
+					// the manual aim in ADS Mode too, so the reticle and the zoom come up.
+					aimbuttons = (PLAYER_EXTCFG().aimmode && !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT))) ? 0 : BUTTON_FIRELEFT;
 					invbuttons = A_BUTTON;
 				} else if (controlmode == CONTROLMODE_13 || controlmode == CONTROLMODE_14) {
 					shootbuttons = A_BUTTON;
@@ -1714,7 +1717,8 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 						// the manual aim is off entirely (its bind is the sight
 						// raise now), so a mode switch mid-aim cannot leave it on.
 						if (g_Vars.currentplayer->hands[HAND_LEFT].inuse
-								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode)) {
+								|| (controlmode == CONTROLMODE_PC && PLAYER_EXTCFG().aimmode
+										&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT)))) {
 							g_Vars.currentplayer->insightaimmode = false;
 						}
 						for (i = 0; i < numsamples; i++) {
@@ -2507,7 +2511,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 		&& !g_Vars.currentplayer->hands[HAND_LEFT].inuse
 		&& g_Vars.currentplayer->hands[HAND_RIGHT].inuse
 		&& modIsWeaponAGun(bgunGetWeaponNum(HAND_RIGHT))
-		&& !bgunScopeCoversView(bgunGetWeaponNum(HAND_RIGHT));
+		&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT));
 
 	bgunSetLeftTrigger(movedata.fireleft);
 

@@ -15392,6 +15392,29 @@ bool bgunScopeCoversView(s32 weaponnum)
 }
 #endif
 
+/**
+ * Whether a weapon has its own aim mode: the lock-on reticle of the CMP150
+ * and the rocket launchers (WEAPONFLAG_AIMTRACK), or a scope that covers the
+ * view (the FarSight's x-ray, the Sniper Rifle's and the Falcon 2 Scope's
+ * zoom). In ADS Mode the Fire Left bind raises the sights for an ordinary
+ * gun; for these it has to be the game's own sight aim (insightaimmode)
+ * instead, or the lock-on and the scope never come up and a scoped gun fires
+ * at the press instead of zooming. bondmove.c gates the sight-raise and the
+ * manual-aim bind on it; bgunTickGameplay gates the fire fallback on it.
+ */
+bool bgunWeaponHasOwnAimMode(s32 weaponnum)
+{
+	if (weaponHasFlag(weaponnum, WEAPONFLAG_AIMTRACK)) {
+		return true;
+	}
+
+#ifndef PLATFORM_N64
+	return bgunScopeCoversView(weaponnum);
+#else
+	return false;
+#endif
+}
+
 void bgunTickGameplay(bool triggeron)
 {
 	if (g_NetReplaying) return; // netplay: a prediction replay moves the player and does nothing else (netpredict.c)
@@ -15492,14 +15515,17 @@ void bgunTickGameplay(bool triggeron)
 		gunsfiring[HAND_RIGHT] = triggeron;
 		gunsfiring[HAND_LEFT] = lefttrigger;
 		triggeron = triggeron || lefttrigger;
-	} else if (lefttrigger && !player->adsactive && PLAYER_EXTCFG().aimmode) {
+	} else if (lefttrigger && !player->adsactive && PLAYER_EXTCFG().aimmode
+			&& !bgunWeaponHasOwnAimMode(player->gunctrl.weaponnum)) {
 		// One gun: either trigger fires it - unless the left trigger is
 		// aiming. ADS Mode aims by raising the sights (adsactive, above),
-		// which silences this; a scoped gun's raise is disabled, so it falls
-		// back to firing. PD Default aims with the manual-aim button on the
-		// same Fire Left bind, and the aimmode gate keeps that bind off the
-		// right hand's trigger here, so aiming never fires (settings.md's Aim
-		// Mode: the bind "aims otherwise, in either mode").
+		// which silences this. A weapon with its own aim mode (a lock-on or
+		// a scope) is silenced too: its Fire Left bind is the manual aim
+		// (insightaimmode, set in bondmove.c), so the reticle and the zoom
+		// come up and this must not fire. PD Default aims with the manual-aim
+		// button on the same Fire Left bind, and the aimmode gate keeps that
+		// bind off the right hand's trigger here, so aiming never fires
+		// (settings.md's Aim Mode: the bind "aims otherwise, in either mode").
 		triggeron = true;
 	}
 #endif
