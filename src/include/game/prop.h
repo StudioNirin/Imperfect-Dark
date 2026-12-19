@@ -25,6 +25,11 @@ Gfx *propsRender(Gfx *gdl, RoomNum renderroomnum, s32 renderpass, RoomNum *roomn
 void weaponPlayWhooshSound(s32 weaponnum, struct prop *prop);
 void func0f060bac(s32 weaponnum, struct prop *prop);
 struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpos2d, struct coord *gundir2d, struct coord *gunpos3d, struct coord *gundir3d, u32 arg6, f32 distance, bool arg8);
+#ifndef PLATFORM_N64
+// The rooms a shot's line is tested against on a converted level (prop.c); the
+// Phaser's beam reflection re-casts with it so a bounce lands where a shot would.
+void shotGeRooms(struct coord *from, struct coord *to, RoomNum *rooms, RoomNum *dst, s32 len);
+#endif
 struct prop *propFindAimingAt(s32 handnum, bool isshooting, u32 context);
 void shotCreate(s32 handnum, bool arg1, bool dorandom, s32 numshots, bool arg4);
 void hitCreate(struct shotdata *shotdata, struct prop *prop, f32 hitdistance, s32 hitpart, struct modelnode *bboxnode, struct hitthing *hitthing, s32 arg6, struct modelnode *dlnode, struct model *model, bool slowsbullet, bool bulletproof, struct coord *arg11, struct coord *arg12);

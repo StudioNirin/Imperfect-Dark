@@ -723,7 +723,7 @@ void func0f060bac(s32 weaponnum, struct prop *prop)
  * catwalks over his head (F3 20261003-154834). Every room the line meets,
  * nearest hit kept by the caller, is what GoldenEye's three passes come to.
  */
-static void shotGeRooms(struct coord *from, struct coord *to, RoomNum *rooms, RoomNum *dst, s32 len)
+void shotGeRooms(struct coord *from, struct coord *to, RoomNum *rooms, RoomNum *dst, s32 len)
 {
 	struct coord dist;
 	struct coord inv;
@@ -1051,7 +1051,7 @@ struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpo
 #ifndef PLATFORM_N64
 		// The Phaser's beam reflects off walls and props (phaser.c). The hit
 		// handling above is the beam's first leg; a chr there absorbed it.
-		if (laserstream && weaponHost(shotdata.gset.weaponnum) == WEAPON_PHASER) {
+		if (isshooting && laserstream && weaponHost(shotdata.gset.weaponnum) == WEAPON_PHASER) {
 			u8 colourmode = shotdata.gset.weaponfunc == FUNC_SECONDARY ? BEAM_COLOUR_STUN : BEAM_COLOUR_KILL;
 			phaserReflectBeam(&shotdata.gunpos3d, &shotdata.gundir3d, &shotdata.gset,
 					g_Vars.currentplayer->prop, colourmode);

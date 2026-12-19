@@ -26,9 +26,12 @@
 #include "game/player.h"
 #include "game/chr.h"
 #include "game/propobj.h"
+#include "game/prop.h"
 #include "game/bg.h"
 #include "game/gunfx.h"
 #include "game/game_0b0fd0.h"
+#include "lib/lib_17ce0.h"
+#include "geroom.h"
 #include "heat.h"
 #include "phaser.h"
 
@@ -147,19 +150,46 @@ static void phaserBounceRaycast(struct coord *from, struct coord *dir, struct ph
 	to.f[1] = from->f[1] + dir->f[1] * PHASER_BOUNCE_REACH;
 	to.f[2] = from->f[2] + dir->f[2] * PHASER_BOUNCE_REACH;
 
-	// Walls, over the rooms the camera is forcing on screen.
+	// Walls, over the rooms a shot would test. The shot function portal-walks
+	// from the camera's room to the line's end, appends the camera's forced
+	// on-screen rooms, and on a converted level expands that with every room the
+	// line enters (shotGeRooms); a bounce re-casts the same way, so it lands where
+	// the beam's own leg would.
 	{
-		RoomNum rooms[124];
+		RoomNum rooms[131];
+		RoomNum spc8[8];
+		RoomNum spb8[8];
+		RoomNum *roomsptr;
 
-		// It writes the on-screen rooms from rooms[0] and terminates the list
-		// itself, so there is no pre-existing list to scan past - the shot
-		// function's rooms come from portal00018148 first, and this ray has none.
-		bgGetForceOnscreenRooms(rooms, 100);
+		rooms[0] = rooms[130] = -1;
+		spc8[0] = g_Vars.currentplayer->cam_room;
+		spc8[1] = -1;
+		portal00018148(from, &to, spc8, spb8, rooms, 30);
 
-		for (s32 i = 0; rooms[i] != -1; i++) {
+		roomsptr = rooms;
+
+		while (*roomsptr != -1) {
+			roomsptr++;
+		}
+
+		// bgGetForceOnscreenRooms appends from where roomsptr points.
+		bgGetForceOnscreenRooms(roomsptr, 100);
+
+		RoomNum *testrooms = rooms;
+
+#ifndef PLATFORM_N64
+		RoomNum gerooms[512];
+
+		if (geRoomActive()) {
+			shotGeRooms(from, &to, rooms, gerooms, ARRAYCOUNT(gerooms));
+			testrooms = gerooms;
+		}
+#endif
+
+		for (s32 i = 0; testrooms[i] != -1; i++) {
 			struct hitthing ht;
 
-			if (bgTestHitInRoom(from, &to, rooms[i], &ht)) {
+			if (bgTestHitInRoom(from, &to, testrooms[i], &ht)) {
 				f32 dx = ht.pos.f[0] - from->f[0];
 				f32 dy = ht.pos.f[1] - from->f[1];
 				f32 dz = ht.pos.f[2] - from->f[2];
