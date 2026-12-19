@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 239 2026-12-19
+Phaser: the beams' reflections now bounce on every stage - on some stages the reflected beam found no wall before and never bounced
+
 notes 238 2026-12-19
 Phaser: both beams now bounce off walls and props so they can hit around corners - each bounce does three-quarters of the last, up to three bounces
 
