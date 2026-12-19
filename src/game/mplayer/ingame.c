@@ -665,6 +665,33 @@ char *mpMenuTextExtendedStatName(struct menuitem *item)
 	return "";
 }
 
+// The kills the K/D ratio counts: enemy kills only. A teammate killed is not
+// a kill - the same reading the kill score gives it (mpstats.c's
+// mpstatsGetPlayerKillScore takes one away, challenge grading never sees it)
+// and the one the owner asked for when a friendly-fire kill was showing on
+// the ratio. The raw killcount still feeds the spree and streak rows, which
+// are about the player's hands, not the room's politics.
+static s32 mpExtendedStatsKillsForKd(s32 chrslot)
+{
+	s32 kills = 0;
+	s32 i;
+
+	for (i = 0; i < MAX_MPCHRS; i++) {
+		if (i == chrslot || !mpIsChrSlotOn(i)) {
+			continue;
+		}
+
+		if ((g_MpSetup.options & MPOPTION_TEAMSENABLED)
+				&& MPCHR(i)->team == MPCHR(chrslot)->team) {
+			continue;
+		}
+
+		kills += MPCHR(chrslot)->killcounts[i];
+	}
+
+	return kills;
+}
+
 // One row's value for one chr slot, formatted exactly as the panel shows it
 // (trailing newline included). The panel answers it for the selected slot;
 // mpStatsSnapshotCapture() answers it for every slot at the match's end, so
@@ -715,13 +742,7 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 			// this row needs
 			snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
 		} else if (param == 3) {
-			s32 kills = 0;
-
-			for (i = 0; i < MAX_MPCHRS; i++) {
-				if (mpIsChrSlotOn(i) && i != chrslot) {
-					kills += MPCHR(chrslot)->killcounts[i];
-				}
-			}
+			s32 kills = mpExtendedStatsKillsForKd(chrslot);
 
 			snprintf(text, size, "%.2f\n", deaths > 0
 					? (f32) kills / deaths : (f32) kills);
@@ -749,9 +770,13 @@ static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size
 	case 2: // team modes only (mpstats.c): a free-for-all's row reads 0
 		snprintf(text, size, "%d\n", stats->assists);
 		break;
-	case 3:
-		snprintf(text, size, "%.2f\n", deaths > 0
-				? (f32) stats->killcount / deaths : (f32) stats->killcount);
+	case 3: // enemy kills only: a teammate killed is not a kill here
+		{
+			s32 kills = mpExtendedStatsKillsForKd(chrslot);
+
+			snprintf(text, size, "%.2f\n", deaths > 0
+					? (f32) kills / deaths : (f32) kills);
+		}
 		break;
 	case 4: // accuracy of this match, not the saved cross-game average
 		snprintf(text, size, "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
