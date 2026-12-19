@@ -13259,6 +13259,7 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 			case WEAPON_LASER:
 			case WEAPON_RAILLASER:
 			case WEAPON_SHOCKRIFLE:
+			case WEAPON_PHASER:
 			case WEAPON_PP9I:
 			case WEAPON_CC13:
 			case WEAPON_KL01313:

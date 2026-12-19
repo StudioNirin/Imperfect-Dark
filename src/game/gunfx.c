@@ -466,6 +466,14 @@ Gfx *beamRender(Gfx *gdl, struct beam *beam, bool arg2, u8 arg3)
 		} else if (beam->weaponnum == -2) {
 			// Laser secondary
 			sp130 = 10.0f;
+
+			// The Phaser's stream, a little thicker than the Laser's so it
+			// reads at range; only the Phaser tints its stream, so the
+			// colourmode is what marks it.
+			if (beam->colourmode != BEAM_COLOUR_NONE) {
+				sp130 = 16.0f;
+			}
+
 			texconfig = &g_TexLaserConfigs[0];
 
 			colours[0].a = 150 + (rngRandom() % 50);
