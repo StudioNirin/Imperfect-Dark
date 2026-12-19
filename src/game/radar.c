@@ -283,6 +283,16 @@ Gfx *radarRender(Gfx *gdl)
 			return gdl;
 		}
 
+		// Juggernaut: the holder plays without radar, a handicap for the
+		// strongest seat in the match. Everyone else still sees the holder's
+		// dot (the mode's identity is knowing where it is); it is the holder's
+		// own radar that is gone, and it returns the frame the role leaves
+		// them. (2026-12-19 playtest)
+		if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_JUGGERNAUT
+				&& juggernautSeatIsJugg(g_Vars.currentplayernum)) {
+			return gdl;
+		}
+
 		if ((g_PlayerConfigsArray[g_Vars.currentplayerstats->mpindex].base.displayoptions & 0x00000004) == 0) {
 			return gdl;
 		}
