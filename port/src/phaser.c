@@ -30,8 +30,6 @@
 #include "game/bg.h"
 #include "game/gunfx.h"
 #include "game/game_0b0fd0.h"
-#include "lib/lib_17ce0.h"
-#include "geroom.h"
 #include "heat.h"
 #include "phaser.h"
 
@@ -150,40 +148,24 @@ static void phaserBounceRaycast(struct coord *from, struct coord *dir, struct ph
 	to.f[1] = from->f[1] + dir->f[1] * PHASER_BOUNCE_REACH;
 	to.f[2] = from->f[2] + dir->f[2] * PHASER_BOUNCE_REACH;
 
-	// Walls, over the rooms a shot would test. The shot function portal-walks
-	// from the camera's room to the line's end, appends the camera's forced
-	// on-screen rooms, and on a converted level expands that with every room the
-	// line enters (shotGeRooms); a bounce re-casts the same way, so it lands where
-	// the beam's own leg would.
+	// Walls, over every room the segment passes through. The camera's portal
+	// walk and its on-screen rooms do not cover a reflected ray that heads off
+	// at an angle - sideways, back down a corridor, away from the view - so it
+	// found the next wall on one frame and missed it the next. The bounce
+	// resolves the rooms itself: shotGeRooms over an empty seed collects every
+	// room whose box the line enters, deterministically, wherever it points.
 	{
-		RoomNum rooms[131];
-		RoomNum spc8[8];
-		RoomNum spb8[8];
-		RoomNum *roomsptr;
-
-		rooms[0] = rooms[130] = -1;
-		spc8[0] = g_Vars.currentplayer->cam_room;
-		spc8[1] = -1;
-		portal00018148(from, &to, spc8, spb8, rooms, 30);
-
-		roomsptr = rooms;
-
-		while (*roomsptr != -1) {
-			roomsptr++;
-		}
-
-		// bgGetForceOnscreenRooms appends from where roomsptr points.
-		bgGetForceOnscreenRooms(roomsptr, 100);
-
-		RoomNum *testrooms = rooms;
+		RoomNum rooms[512];
+		RoomNum *testrooms;
 
 #ifndef PLATFORM_N64
-		RoomNum gerooms[512];
+		RoomNum empty[1] = { -1 };
 
-		if (geRoomActive()) {
-			shotGeRooms(from, &to, rooms, gerooms, ARRAYCOUNT(gerooms));
-			testrooms = gerooms;
-		}
+		shotGeRooms(from, &to, empty, rooms, ARRAYCOUNT(rooms));
+		testrooms = rooms;
+#else
+		bgGetForceOnscreenRooms(rooms, ARRAYCOUNT(rooms));
+		testrooms = rooms;
 #endif
 
 		for (s32 i = 0; testrooms[i] != -1; i++) {
