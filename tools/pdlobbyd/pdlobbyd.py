@@ -1870,10 +1870,8 @@ class Lobby:
         if room.status == "launched":
             raise HttpError(409, "the match has started")
         self.read_settings(room, body, False, req.ip)
-        # New settings are new terms: everybody readies again for them.
-        for o in room.members.values():
-            if not o.host:
-                o.ready = False
+        # New settings leave ready marks alone: a member who is ready stays
+        # ready (the countdown still stops; the host can launch straight away).
         self.cancel_countdown(room, unless_forced=False)
         room.changed()
         return {"ok": True, "version": room.version}

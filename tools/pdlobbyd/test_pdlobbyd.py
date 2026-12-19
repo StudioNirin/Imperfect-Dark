@@ -435,7 +435,7 @@ class RoomTests(Base):
         self.assertEqual((s["chat"][-1]["user"], s["chat"][-1]["text"], s["chat"][-1]["system"]),
                          ("Server", self.srv.cfg.shutdown_notice, True))
 
-    def test_settings_host_only_and_unready(self):
+    def test_settings_host_only_and_keeps_ready(self):
         host, (a,) = self.room_with("alpha")
         a.act("ready")
         self.assertEqual(a.act("settings", {"name": "mine"})[0], 403)
@@ -446,7 +446,8 @@ class RoomTests(Base):
         self.assertEqual(s["room"]["name"], "New Name")
         self.assertEqual(s["room"]["stage"], "Felicity")
         self.assertTrue(s["room"]["locked"])
-        self.assertFalse([m for m in s["members"] if m["user"] == "alpha"][0]["ready"])
+        # a member who is ready stays ready when the settings change
+        self.assertTrue([m for m in s["members"] if m["user"] == "alpha"][0]["ready"])
         self.assertEqual(host.act("settings", {"max_humans": 1})[0], 400)
 
     def test_kick(self):

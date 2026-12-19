@@ -87,7 +87,7 @@ empty body is `{}`.
 | `POST /rooms/<id>/ready` | member (not host) | `ready` (default true) | `version` |
 | `POST /rooms/<id>/team` | member | `team` 0-7, `spectator` | `version` |
 | `POST /rooms/<id>/chat` | member | `text` | `version` |
-| `POST /rooms/<id>/settings` | host | any create field but compat/dedicated | `version`; unreadies everyone, cancels a countdown |
+| `POST /rooms/<id>/settings` | host | any create field but compat/dedicated | `version`; ready marks stay, cancels a countdown |
 | `POST /rooms/<id>/kick` | host | `user` | `version`; the user cannot rejoin this room |
 | `POST /rooms/<id>/launch` | host | `force`?, `cancel`? | `version`, `countdown` (s) |
 | `POST /rooms/<id>/reopen` | host | | back to `open` after a match, nobody ready |
