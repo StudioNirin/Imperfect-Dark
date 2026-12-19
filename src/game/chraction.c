@@ -5845,6 +5845,13 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 					boostscale = 1;
 				}
 
+#ifndef PLATFORM_N64
+				// The Phaser's beam shoves less than the stock per-hit push (phaser.c)
+				if (gset->weaponnum == WEAPON_PHASER) {
+					boostscale *= 0.25f;
+				}
+#endif
+
 				g_Vars.currentplayer->bondshotspeed.x += vector->x * boostscale;
 				g_Vars.currentplayer->bondshotspeed.z += vector->z * boostscale;
 
@@ -5966,6 +5973,13 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 				} else {
 					boostscale = 0.75f;
 				}
+
+#ifndef PLATFORM_N64
+				// The Phaser's beam shoves less than the stock per-hit push (phaser.c)
+				if (gset->weaponnum == WEAPON_PHASER) {
+					boostscale *= 0.25f;
+				}
+#endif
 
 				chr->aibot->shotspeed.x += vector->x * boostscale;
 				chr->aibot->shotspeed.z += vector->z * boostscale;

@@ -5898,7 +5898,7 @@ struct weaponfunc_shootauto invfunc_phaser_kill = {
 	FUNCFLAG_LASERSTREAM, // the beam and the hum
 	&invrecoilsettings_laserstream,
 	0, // recoverytime60
-	0.1, // damage: a tick's worth before the ramp (phaser.c)
+	0.05, // damage: a tick's worth before the ramp, half the Laser's (phaser.c)
 	0, // spread
 	6, 18, 0, 6,
 	4, // recoildist
@@ -5926,7 +5926,7 @@ struct weaponfunc_shootauto invfunc_phaser_stun = {
 	FUNCFLAG_LASERSTREAM | FUNCFLAG_MAKEDIZZY, // the beam, the hum, and the stagger
 	&invrecoilsettings_laserstream,
 	0, // recoverytime60
-	0.05, // damage: half the primary's, and it comes back as shield (phaser.c)
+	0.05, // damage: the killing beam's base, no ramp; it comes back as shield (phaser.c)
 	0, // spread
 	6, 18, 0, 6,
 	4, // recoildist

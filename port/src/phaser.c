@@ -54,7 +54,7 @@ void phaserRampReset(void)
 
 void phaserStunShield(f32 damage)
 {
-	f32 frac = playerGetShieldFrac() + damage / 8.0f; // a full shield is 8 chr units
+	f32 frac = playerGetShieldFrac() + damage * 0.5f / 8.0f; // half the damage dealt, and a full shield is 8 chr units
 
 	if (frac > 1.0f) {
 		frac = 1.0f;
