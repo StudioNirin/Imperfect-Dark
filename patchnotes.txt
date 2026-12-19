@@ -40,6 +40,13 @@
 #
 # mod-base 69
 
+notes 231 2026-12-19
+Challenges+: online lobbies now grade on the humans actually in the room - the score goal, Attrition's lives, CounterStrike's rounds, the simulants' difficulties and the medal thresholds all take the right player-count column; an online match always used the 1-player column before.
+Challenges+: a fifth human in an online lobby now joins the human team instead of being placed on the sim side.
+Challenges+: every option a challenge lists now applies - only the first one did before, so Spartan KOTH's mobile hill and several radar options never took effect.
+Challenges+: slot 5 is CounterStrike and slot 11 Golden Shot now, slot 10 is a SWAT Counter-Strike match and slot 15 a VIP match, whose VIP shows on the radar and glows under Highlight Target.
+Challenges+: medal thresholds retuned from playtesting on Slaughter, Phantom Menace, Pistol Game and Instagib.
+
 notes 230 2026-12-18
 Controls: Aim Mode defaults to ADS Mode now - the Fire Left bind raises the sights for a new player instead of the game's own manual aim. A saved Aim Mode choice still wins; flip the Aim Mode row on the Key Bindings pages for PD Default.
 

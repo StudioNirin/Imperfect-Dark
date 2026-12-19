@@ -97,6 +97,23 @@ s32 challengeHumanCount(void)
 	s32 count = 0;
 	s32 i;
 
+#ifndef PLATFORM_N64
+	// Online, the humans actually in the room are the count: the seat mask is
+	// only set at match start, and the tier is read before that, at challenge
+	// pick - so the seats themselves answer first, open seats and spectators
+	// never among them, and a room of any size grades on its humans (an
+	// 8-seat lobby with 5 in it grades the 4-player tier). A client with no
+	// ROSTER yet falls through to the mask, which is 0 before the match too:
+	// its tier is moot, the host's score limit and pool ride RULES and NETSCEN.
+	if (g_NetMode != NETMODE_NONE) {
+		count = netJoinedHumanCount();
+
+		if (count > 0) {
+			return count;
+		}
+	}
+#endif
+
 	for (i = 0; i < MAX_LOCAL_PLAYERS; i++) {
 		if (g_MpSetup.chrslots & (1 << i)) {
 			count++;
@@ -1228,7 +1245,7 @@ void challengeApply(void)
 			modCanPlayerRoll(), modCanChrRoll(), modIsAkimboForPlayers(), modIsAkimboForGuards(), modGetSpawnAkimbo());
 #endif
 
-	for (i = 0; i < MAX_LOCAL_PLAYERS; i++) {
+	for (i = 0; i < MAX_PLAYERS; i++) {
 		g_PlayerConfigsArray[i].base.team = 0;
 	}
 

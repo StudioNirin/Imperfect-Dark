@@ -560,6 +560,11 @@ s32 netPlayerOutOfPlay(s32 playernum);
 // client before its first ROSTER. The scoreboard leaves such seats out
 // (mplayer.c's rankings): they are not players of the match.
 s32 netSeatIsOpen(s32 slot);
+// challenge.c: the humans actually in the room - the host's seats or the
+// ROSTER's copy of them, open seats and spectators never among them. Answers
+// before the match starts, when the seat mask and netSeatIsOpen() do not, so
+// a challenge tier reads the humans of a room of any size, not its seats.
+s32 netJoinedHumanCount(void);
 // playerreset.c: a co-op mission's first life, every player on the first's
 // spot (pos and rooms set, the facing returned); player.c: a co-op life's
 // pad, other players no obstacle (rooms: RoomNum[8])

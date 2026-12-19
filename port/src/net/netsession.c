@@ -6535,6 +6535,43 @@ s32 netSeatIsOpen(s32 slot)
 	return 0;
 }
 
+// The humans actually in the room, open seats and spectators never among
+// them: the host counts its own seats (HOST and TAKEN - a HELD seat is a
+// drop kept for its account, not a player in the room), a client the ROSTER's
+// copy of them. This answers before the match starts, when netSeatIsOpen()
+// and the seat mask do not: the challenge tier is read at challenge pick, and
+// a room of any size - an 8-seat lobby with 5 humans in it - grades on the
+// humans, not the seats. A client with no ROSTER yet answers 0.
+s32 netJoinedHumanCount(void)
+{
+	s32 count = 0;
+	s32 i;
+
+	if (g_NetMode == NETMODE_NONE) {
+		return 0;
+	}
+
+	if (s_Role == NETROLE_HOST) {
+		for (i = 0; i < MAX_PLAYERS; i++) {
+			if (s_Seats[i].state == NETSEAT_HOST || s_Seats[i].state == NETSEAT_TAKEN) {
+				count++;
+			}
+		}
+
+		return count;
+	}
+
+	if (s_Role == NETROLE_CLIENT && s_ClSeatValid) {
+		for (i = 0; i < MAX_PLAYERS; i++) {
+			if (s_ClSeat[i] == NETSEAT_HOST || s_ClSeat[i] == NETSEAT_TAKEN) {
+				count++;
+			}
+		}
+	}
+
+	return count;
+}
+
 // The host: the slot of the joined client called `user`, or -1
 s32 netSessionHostSlotOf(const char *user)
 {
