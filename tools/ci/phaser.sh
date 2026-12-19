@@ -64,6 +64,19 @@ pass 'the killing beam damage climbs with heat, the stun holds its base, and the
 pin 'boostscale *= 0.25f;' src/game/chraction.c
 pass 'the Phaser hit-push is a quarter of the stock impulse, in both directions'
 
+# --- the reflection -------------------------------------------------------------
+# Both beams bounce off walls and props (a chr absorbs it): phaserReflectBeam
+# re-casts from the hit, reflects off the surface normal, up to three times at
+# three-quarters damage each. Hooked into the player's shot and the sim's beam,
+# and drawn by propsRenderBeams.
+pin 'void phaserReflectBeam(' port/src/phaser.c
+pin 'damage *= 0.75f;' port/src/phaser.c
+pin '#define PHASER_MAX_BOUNCES 3' port/src/phaser.c
+pin 'phaserReflectBeam(&shotdata.gunpos3d' src/game/prop.c
+pin 'phaserReflectBeam(&gunpos, &reflectdir' src/game/chraction.c
+pin 'gdl = phaserReflectRender(gdl);' src/game/propobj.c
+pass 'both beams reflect off walls and props, three bounces at three-quarters damage, drawn for everyone'
+
 # --- the reach ----------------------------------------------------------------
 # The Laser's stream stops at 300 units; the Phaser's does not, and the Laser's
 # 300 is left exactly where it was.

@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 238 2026-12-19
+Phaser: both beams now bounce off walls and props so they can hit around corners - each bounce does three-quarters of the last, up to three bounces
+
 notes 237 2026-12-19
 Phaser: the killing beam's damage now climbs with its heat bar instead of time on target - cold it hits for less, hot (two-thirds bar) for more
 Phaser: an overloaded heat bar cuts the beam and locks it unfireable for five seconds before a fast drain

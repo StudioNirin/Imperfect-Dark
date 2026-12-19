@@ -2092,8 +2092,7 @@ The bar (port/src/heat.c) overloads: at full the beam cuts, the bar holds at
 full and unfireable for five seconds, then drains quickly to empty before the
 gun is ready again; releasing the trigger short of full just drains it back.
 Heat is keyed by hand and only the current player's hands tick it, so a sim's
-Phaser deals base damage. Reflection - both beams bouncing off walls to hit
-around corners - is planned next, not built yet.
+Phaser deals base damage.
 
 The hit-push is cut for the Phaser alone. Every shot that lands shoves its
 target by a fixed impulse in `chrDamage` (`bondshotspeed` for a player victim,
@@ -2102,3 +2101,22 @@ uniform across all ranged hits, no per-weapon field. The Phaser's beam
 multiplies that by 0.25 at both sites, so it shoves a quarter as hard in both
 directions; the Laser and every other gun keep the stock impulse. It is a
 Phaser-specific branch, the way the minigun's melee push is 0.1.
+
+## The Phaser's beam reflects off walls and props (2026-12-19)
+
+Both beams bounce: a beam that strikes a wall or prop reflects off its surface
+normal and carries on, up to three times, each reflection dealing three-quarters
+of the last one's damage and hitting whatever it finds around the corner. A chr
+absorbs the beam - it is damaged, not reflected off. `phaserReflectBeam`
+(port/src/phaser.c) re-casts its own rays with the game's hit tests
+(`bgTestHitInRoom` for walls, `chrTestHit`/`objTestHit` for props and chrs) and
+records the segments, which `propsRenderBeams` draws with `beamRenderGeneric` in
+the mode's red or blue.
+
+Two hooks call it: the player's shot function (prop.c) and the sim's beam path
+(chraction.c, after `chrUpdateFireslot`). The bounce rays reuse the shot's
+on-screen room set (`bgGetForceOnscreenRooms`), so a reflection that leaves the
+screen may not find a wall - fine for the near-player corner shots that matter.
+Damage goes through `func0f0341dc`, so a reflected kill shows in the kill feed
+and a reflected stun still gives shield. No random number is drawn, so a replay
+plays the same game.
