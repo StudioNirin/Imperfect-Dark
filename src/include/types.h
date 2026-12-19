@@ -4865,6 +4865,10 @@ struct scenariodata_gungame {
 struct scenariodata_juggernaut {
 	/* chr index holding the Juggernaut slot, -1 = vacant */
 	s16 jugg;
+	/* the chr that most recently died out of the slot with nobody to credit:
+	   the random reassign skips it, so a vacant slot does not land straight
+	   back on the chr that just died (2026-12-19 playtest); -1 = no exclusion */
+	s16 recentjugg;
 	/* the holder's shield last tick, to reset the refill delay on a hit */
 	f32 prevshield;
 	/* the kit (health, shield, ammo) has been applied to the holder */

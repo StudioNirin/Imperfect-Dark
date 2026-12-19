@@ -9,7 +9,8 @@
  * in the fighting (spartanshield.c's own timing, run for the Juggernaut only
  * - the match-wide option already covers everyone when it is on), a speed
  * boost, and their own guns with the ammunition refilled. A death that is not
- * a kill (a suicide, the environment) passes the role to a random living seat.
+ * a kill (a suicide, the environment) passes the role to a random living seat
+ * other than the one that just died.
  *
  * Everything is host-authoritative. A net client only renders the state
  * published in the NETSCEN block (see netscen.c's JUGG_WHO offset), the same
@@ -209,6 +210,9 @@ static void juggernautSetJugg(s32 chrindex)
 	data->jugg = (s16)chrindex;
 	data->prevshield = 0;
 	data->kited = false;
+	// The role has landed: the exclusion of the chr that last died out of the
+	// slot ends here, so a later vacancy is open to everyone again.
+	data->recentjugg = -1;
 
 	juggernautApplyKit(chrindex);
 
@@ -226,18 +230,23 @@ static void juggernautSetJugg(s32 chrindex)
 /**
  * A random living seat takes the role - the death that handed it over was not
  * a kill (a suicide, the environment), and the seat that lost it is dead or
- * gone, so the list excludes it by itself.
+ * gone, so the list excludes it by itself. The recentjugg exclusion covers
+ * the other half: when the death left nobody living the slot goes vacant and
+ * this runs again from the tick, by which time the chr that died has
+ * respawned - it is skipped, so the role lands on someone new rather than
+ * straight back on the chr that just died (2026-12-19 playtest).
  */
 static void juggernautReassignRandom(void)
 {
 	s32 living[MAX_MPCHRS];
 	s32 num = 0;
 	s32 i;
+	const struct scenariodata_juggernaut *data = &g_ScenarioData.juggernaut;
 
 	for (i = 0; i < g_MpNumChrs; i++) {
 		struct chrdata *chr = g_MpAllChrPtrs[i];
 
-		if (chr && !chrIsDead(chr) && !juggernautOutOfPlay(i)) {
+		if (chr && !chrIsDead(chr) && i != data->recentjugg && !juggernautOutOfPlay(i)) {
 			living[num++] = i;
 		}
 	}
@@ -283,6 +292,7 @@ void juggernautHandleKill(s32 attackerindex, s32 victimindex)
 				&& !juggernautOutOfPlay(attackerindex) && g_MpAllChrPtrs[attackerindex]) {
 			juggernautSetJugg(attackerindex);
 		} else {
+			data->recentjugg = (s16)victimindex;
 			juggernautReassignRandom();
 		}
 
@@ -328,6 +338,7 @@ void juggernautHandleSuicide(s32 victimindex)
 		return;
 	}
 
+	data->recentjugg = (s16)victimindex;
 	juggernautReassignRandom();
 }
 
@@ -335,6 +346,7 @@ void juggernautStageReset(void)
 {
 	memset(&g_ScenarioData.juggernaut, 0, sizeof(g_ScenarioData.juggernaut));
 	g_ScenarioData.juggernaut.jugg = -1;
+	g_ScenarioData.juggernaut.recentjugg = -1;
 
 #ifndef PLATFORM_N64
 	g_JuggNetWho = -1;
