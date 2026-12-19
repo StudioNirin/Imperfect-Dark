@@ -2077,3 +2077,26 @@ now, beside the Laser, the Rail-Laser and the Shock Rifle. The first-person
 stream (`weaponnum == -2`, width 10) is also a little thicker for the Phaser
 (16): only the Phaser tints its stream, so `colourmode != BEAM_COLOUR_NONE` is
 the marker. `tools/ci/phaser.sh` pins both.
+
+## The Phaser's damage rebalance: kill ramps, stun does not (2026-12-19)
+
+The two Phaser modes were retuned. The killing beam's base damage is halved -
+0.1 to 0.05 a tick (`invfunc_phaser_kill`) - and it still ramps: a second of
+unbroken hits on one target doubles it (`phaserRampMult`). The stun beam keeps
+the same base (0.05) but no longer ramps: the ramp in `chrHit` (chr.c) is now
+gated on `weaponfunc == FUNC_PRIMARY`, so only the killing beam builds. The
+stun's shield give-back is halved too - `phaserStunShield` adds
+`damage * 0.5f / 8.0f` instead of `damage / 8.0f`.
+
+The intent: kill is the ramping direct-DPS mode, stun is the lower-base mode
+whose value is the shield it returns and - planned next, not built yet -
+reflecting off walls to hit around corners. Taking the ramp off the stun is
+what clears the way for that.
+
+The hit-push is cut for the Phaser alone. Every shot that lands shoves its
+target by a fixed impulse in `chrDamage` (`bondshotspeed` for a player victim,
+`aibot->shotspeed` for a sim), 0.75 for sims and norm multiplayer and 1.0 solo -
+uniform across all ranged hits, no per-weapon field. The Phaser's beam
+multiplies that by 0.25 at both sites, so it shoves a quarter as hard in both
+directions; the Laser and every other gun keep the stock impulse. It is a
+Phaser-specific branch, the way the minigun's melee push is 0.1.

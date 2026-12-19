@@ -40,6 +40,11 @@
 #
 # mod-base 69
 
+notes 236 2026-12-19
+Phaser: the killing beam does half the damage it used to, and still builds up the longer it stays on one target
+Phaser: the stun beam no longer builds up, and the shield it gives back is half of what it was
+Phaser: the beam no longer shoves a target backwards as hard when it hits
+
 notes 235 2026-12-19
 Phaser: the beam now shows when simulants or other players fire it - it was only drawn for the local player. The first-person beam is also a little thicker, so it reads more easily.
 

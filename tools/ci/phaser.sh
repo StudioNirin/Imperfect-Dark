@@ -46,13 +46,23 @@ pin 'FUNCFLAG_LASERSTREAM, // the beam and the hum' src/game/invitems.c
 pin 'FUNCFLAG_LASERSTREAM | FUNCFLAG_MAKEDIZZY, // the beam, the hum, and the stagger' src/game/invitems.c
 pass 'cloned from the Laser, models and flags and all, the Laser itself untouched'
 
-# --- the ramp and the stun ----------------------------------------------------
+# --- the ramp, the damage and the stun -----------------------------------------
 pin '#define PHASER_RAMP_TICKS 60' port/src/phaser.c
 pin 'return 1.0f + (f32)s_Ticks / (f32)PHASER_RAMP_TICKS;' port/src/phaser.c
+# Only the killing beam ramps; the stun holds its base damage.
+pin 'weaponnum == WEAPON_PHASER && shotdata->gset.weaponfunc == FUNC_PRIMARY' src/game/chr.c
 pin 'phaserdamage *= phaserRampMult(chr->prop);' src/game/chr.c
+pin 'before the ramp, half the Laser' src/game/invitems.c
 pin 'phaserStunShield(phaserdamage);' src/game/chr.c
-pin 'f32 frac = playerGetShieldFrac() + damage / 8.0f;' port/src/phaser.c
-pass 'the beam ramps on one target and the stun gives its damage back as shield'
+pin 'f32 frac = playerGetShieldFrac() + damage * 0.5f / 8.0f;' port/src/phaser.c
+pass 'the killing beam ramps and the stun holds its base, and the stun gives back half its damage as shield'
+
+# --- the push -----------------------------------------------------------------
+# Every shot that lands shoves its target by a fixed impulse (chrDamage); the
+# Phaser's beam shoves a quarter of that, for the player and the sim alike, and
+# every other gun keeps the stock impulse.
+pin 'boostscale *= 0.25f;' src/game/chraction.c
+pass 'the Phaser hit-push is a quarter of the stock impulse, in both directions'
 
 # --- the reach ----------------------------------------------------------------
 # The Laser's stream stops at 300 units; the Phaser's does not, and the Laser's
