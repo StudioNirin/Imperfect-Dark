@@ -3080,6 +3080,12 @@ static MenuItemHandlerResult menuhandlerResetBindsPC(s32 operation, struct menui
 {
 	if (operation == MENUOP_SET) {
 		inputSetDefaultKeyBinds(g_ExtMenuPlayer, false);
+		// The page's own rows go back to the fresh-install defaults with the
+		// binds: Aim Mode to PLAYER_EXT_CFG_DEFAULT's (ADS Mode), the stick
+		// toggles unswapped. The N64 reset has no defaults of its own for
+		// them and leaves them be.
+		g_PlayerExtCfg[g_ExtMenuPlayer].aimmode = mpPlayerExtCfgDefaults()->aimmode;
+		inputControllerSetSticksSwapped(g_ExtMenuPlayer, 0);
 	}
 
 	return 0;

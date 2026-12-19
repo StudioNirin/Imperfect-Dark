@@ -35,5 +35,9 @@ pass 'PD Default aims on the Fire Left bind; only ADS Mode can fire the right gu
 pin '.aimmode = 1,' src/game/mplayer/mplayer.c
 pass 'a fresh player defaults to ADS Mode (a saved AimMode in pd.ini still wins)'
 
+# --- and the reset: Reset to PC Defaults puts the row back to that default -----
+pin 'g_PlayerExtCfg[g_ExtMenuPlayer].aimmode = mpPlayerExtCfgDefaults()->aimmode;' port/src/optionsmenu.c
+pass 'Reset to PC Defaults puts the Aim Mode row back to the default with the binds'
+
 [ "$status" = 0 ] && echo "aimmodefire: as expected"
 exit "$status"

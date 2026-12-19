@@ -678,6 +678,7 @@ extern struct menudialogdef g_HangarListMenuDialog;
 #ifndef PLATFORM_N64
 
 extern struct extplayerconfig g_PlayerExtCfg[MAX_LOCAL_PLAYERS];
+extern const struct extplayerconfig *mpPlayerExtCfgDefaults(void);
 
 extern struct weathercfg g_WeatherConfig[WEATHERCFG_MAX_STAGES];
 extern const struct weathercfg g_DefaultWeatherConfig;

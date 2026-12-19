@@ -498,6 +498,16 @@ struct extplayerconfig g_PlayerExtCfg[MAX_LOCAL_PLAYERS] = {
 	PLAYER_EXT_CFG_DEFAULT,
 };
 
+// The same defaults for a page that resets to them: the Key Bindings' Reset
+// to PC Defaults puts the page's own rows (Aim Mode) back to these with the
+// binds, rather than leaving what the player last chose in place.
+const struct extplayerconfig *mpPlayerExtCfgDefaults(void)
+{
+	static const struct extplayerconfig def = PLAYER_EXT_CFG_DEFAULT;
+
+	return &def;
+}
+
 #endif
 
 /**
