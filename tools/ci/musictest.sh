@@ -90,6 +90,34 @@ grep -A12 "static s32 mpChosenTrackFinish" "$ROOT/src/game/mplayer/mplayer.c" | 
 	exit 1
 }
 
+# Synced music (2026-12-19, owner): Random resolves to one tune at the RULES
+# write and every machine's rolls walk the match-id-seeded sequence; the
+# preview stops on select and on page close; all tracks are MP-unlocked.
+grep -q "mpNetPickRandomTrack" "$ROOT/src/game/mplayer/mplayer.c" || {
+	echo "musictest: the host's Random pick is not resolved"
+	exit 1
+}
+grep -q "mpNetMusicBegin(matchid)" "$ROOT/port/src/net/netrules.c" || {
+	echo "musictest: the RULES write does not seed the synced rolls"
+	exit 1
+}
+grep -q "mpNetMusicEnd()" "$ROOT/port/src/net/netrules.c" || {
+	echo "musictest: the synced rolls outlive the match"
+	exit 1
+}
+grep -q "MP_TRACKS_ALL_UNLOCKED" "$ROOT/src/game/mplayer/mplayer.c" || {
+	echo "musictest: tracks are gated again in MP"
+	exit 1
+}
+awk '/MenuItemHandlerResult mpSelectTuneListHandler/,/^}/' "$ROOT/src/game/mplayer/setup.c" | grep -q "musicStartMenu()" || {
+	echo "musictest: the tune preview outlives the click that selects"
+	exit 1
+}
+awk '/MenuDialogHandlerResult menudialogMpSelectTune/,/^}/' "$ROOT/src/game/mplayer/setup.c" | grep -q "musicStartMenu()" || {
+	echo "musictest: the tune preview outlives the page"
+	exit 1
+}
+
 ls "$OUT/save" | sed 's/^/     file: /'
 test ! -e "$OUT/save/mptrackfilters-test.bin" || {
 	echo "musictest: the scratch groups file outlived the test"

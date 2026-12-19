@@ -145,6 +145,9 @@ void mpSetTrackToRandom(void);
 s32 mpGetCurrentTrackSlotNum(void);
 s32 mpChooseTrack(void);
 void mpInvalidateChosenTrack(void); // the next mpChooseTrack rolls afresh (music.c rotation)
+void mpNetMusicBegin(u32 matchid);  // a net match's synced rolls start (netrules.c: host write, client apply)
+void mpNetMusicEnd(void);           // ...and end with it (netrules.c restore)
+s32 mpNetPickRandomTrack(void);     // the host's Random resolved to one tune for the RULES write
 struct mpchrconfig *mpGetChrConfigBySlotNum(s32 slot);
 s32 mpGetChrIndexBySlotNum(s32 slot);
 s32 mpGetNumChrs(void);

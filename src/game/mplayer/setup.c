@@ -7315,6 +7315,12 @@ MenuItemHandlerResult mpSelectTuneListHandler(s32 operation, struct menuitem *it
 				mpSetTrackToRandom();
 				g_Vars.modifiedfiles |= MODFILE_MPSETUP;
 			}
+
+			// The hover preview (LISTITEMFOCUS above) goes back to the
+			// normal menu music on the click that selects, not just when
+			// the page closes (owner, 2026-12-19): the preview rode the
+			// MENU slot and nothing took it off.
+			musicStartMenu();
 		}
 		break;
 	case MENUOP_GETSELECTEDINDEX:
@@ -7357,6 +7363,10 @@ MenuDialogHandlerResult menudialogMpSelectTune(s32 operation, struct menudialogd
 
 	if (operation == MENUOP_CLOSE) {
 		g_MusicInterval240 = 15;
+		// Closing without selecting (Back, or the page's own close) ends
+		// the hover preview too: the MENU slot goes back to the normal
+		// menu music, as it is on the click that selects (SET above).
+		musicStartMenu();
 	}
 
 	return false;

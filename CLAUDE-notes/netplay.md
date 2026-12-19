@@ -2599,6 +2599,26 @@ Root causes/motivation: the page was unreachable online at all, and each
 machine played its own boss-file music. A Challenges+ pin still wins in
 `mpChooseTrack`, on every machine alike.
 
+**Music is one song per match, on every machine (2026-12-19).** The owner:
+a random song changed at every death and differed per player; the pool's
+rotations differed too. Now Random is resolved once at the host's RULES
+write (`mpNetPickRandomTrack`, sent as that tune's identity key in the
+existing protocol 53 fields - no bump), the host plays it through the same
+net-pick, and every machine's rolls walk a sequence seeded from the RULES
+match id and a step that only a fresh roll advances (`mpMusicDraw`,
+mplayer.c), so no draw crosses the wire and the machines pick in the same
+order: same pool keys (RULES carries them), same unlocks
+(`MP_TRACKS_ALL_UNLOCKED`, the tracks' answer to `MP_CONTENT_ALL_UNLOCKED`
+for guns and maps - the owner: "all audio tracks should be unlocked for
+mp"), same expiry ticks. A resume never re-rolls (the continuity cache is
+no longer Multiple-only), and the step stays level because the rotation
+invalidates on every machine at the same due check. `mpNetMusicEnd` at
+`netRulesRestore` keeps a match's pick out of the next one. The pool file
+is version 2 and records every unlocked row's on/off, so a tune added
+since the last save starts on instead of silently off. The Soundtrack
+page's hover preview also stops on the click that selects and on the
+page's close (`musicStartMenu`), which the lobby never did before.
+
 ## A host ticks every player's hands: GoldenEye's slap, knife and throw (2026-10-08)
 
 The user, hosting: "unarmed punches are incredibly rapid online", "also

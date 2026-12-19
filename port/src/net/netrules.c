@@ -1203,19 +1203,36 @@ void netRulesWrite(struct netbuf *b, u32 matchid)
 	// tune identity, or the one tune it picked (Random when it has none).
 	// The keys resolve on the client against its own list - a file tune by
 	// filename, a stock tune by sequence - so no row number crosses.
+	//
+	// A Random selection (owner, 2026-12-19) is resolved here to one tune
+	// and sent as that tune's key: one random song per map, the same on
+	// every machine, instead of each machine rolling its own at every
+	// resume. The pick is the first draw of the match's synced roll
+	// sequence (mpNetMusicBegin), and the host plays it through the same
+	// net-pick, so no wire field says "random".
 	{
 		char keys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
 		char current[MPTRACKKEY_SIZE];
 		s32 numkeys = 0;
 		s32 hascurrent = 0;
+		s32 randompick = -1;
 
 		current[0] = '\0';
+		mpNetMusicBegin(matchid);
 
 		if (mpGetUsingMultipleTunes()) {
 			mpTrackPoolKeys(keys, &numkeys);
 		} else if (g_BossFile.tracknum >= 0 && g_BossFile.tracknum < mpGetNumTracks()) {
 			hascurrent = 1;
 			mpTrackKeyOfRow(g_BossFile.tracknum, current, sizeof(current));
+		} else {
+			// Random: resolve it to this match's tune
+			randompick = mpNetPickRandomTrack();
+
+			if (randompick >= 0) {
+				hascurrent = 1;
+				mpTrackKeyOfRow(randompick, current, sizeof(current));
+			}
 		}
 
 		netBufWriteU8(b, (u8)(mpGetUsingMultipleTunes() != 0));
@@ -1613,6 +1630,13 @@ struct mpplayerconfig *netRulesOwnPlayer(void)
  */
 static void netRulesApplyMusic(const struct netrulesmsg *rules)
 {
+	// The match's synced roll sequence starts here too, on the same match
+	// id the host seeded its write with: a Multiple Tunes rotation then
+	// walks the same picks on every machine. A resolved Random pick needs
+	// no roll - it arrives as the single tune below - but the seed still
+	// matches, so a later match's rolls line up.
+	mpNetMusicBegin(rules->matchid);
+
 	if (rules->musicmulti) {
 		s32 set = mpTrackApplyPoolKeys(rules->musickeys, rules->nmusickeys, "the host's music selection");
 
@@ -1930,6 +1954,11 @@ static void netRulesRestoreFrom(const struct netrulessaved *saved);
 void netRulesRestore(void)
 {
 	s32 i;
+
+	// The match's synced rolls end with it, on both sides: the host's
+	// resolved Random pick must not leak into the next (offline) match's
+	// rolls, and the sequence must not carry a step into a new match id.
+	mpNetMusicEnd();
 
 	if (s_NetSaved.client) {
 		netRulesRestoreFrom(&s_NetSaved);
