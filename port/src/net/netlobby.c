@@ -279,6 +279,8 @@ static s32 s_ScriptShotStep = 0;   // 0 nothing yet, 1 menu up, 2 shot taken
 static s32 s_ScriptChatAtLaunch = 0; // --net-test-chat-at-launch: join: the Game Lobby's Chat open as each later match launches
 static s32 s_ScriptTeamDialog = 0;   // --net-test-lobby-team-dialog: the Game Lobby's team picker open and screenshotted
 static u64 s_ScriptTeamAt = 0;
+static s32 s_ScriptStatsDialog = 0;  // --net-test-lobby-stats-dialog: the Game Lobby's Previous Stats page open and screenshotted
+static u64 s_ScriptStatsAt = 0;
 static u64 s_ScriptShotAt = 0;
 
 void netLobbyMenuPushRoom(void);     // netlobbymenu.c
@@ -287,6 +289,7 @@ void netLobbyMenuPushBriefing(void); // netlobbymenu.c
 s32 netLobbyMenuPageUp(s32 room);     // netlobbymenu.c
 s32 netLobbyMenuPushChat(void);       // netlobbymenu.c
 s32 netLobbyMenuPushTeamDialog(void); // netlobbymenu.c
+s32 netLobbyMenuPushPrevStatsDialog(void); // netlobbymenu.c
 void screenshotRequest(void);        // screenshot.h
 extern struct menudialogdef g_MpEndscreenSavePlayerMenuDialog;
 
@@ -4711,6 +4714,7 @@ void netLobbyArgs(void)
 		s_ScriptNoEcho = sysArgCheck("--net-test-no-echo");
 		s_ScriptChatAtLaunch = sysArgCheck("--net-test-chat-at-launch");
 		s_ScriptTeamDialog = sysArgCheck("--net-test-lobby-team-dialog");
+		s_ScriptStatsDialog = sysArgCheck("--net-test-lobby-stats-dialog");
 
 		if (sysArgGetString("--net-lobby-room")) {
 			s_ScriptRoom = sysArgGetString("--net-lobby-room");
@@ -4831,6 +4835,71 @@ static s32 lobbyScriptBackInRoom(void)
 {
 	return !netSessionMatchLoading() && g_StageNum == STAGE_CITRAINING && s_InRoom && s_Room.valid
 		&& !s_Room.launched && s_Room.countdownms < 0;
+}
+
+/**
+ * --net-test-lobby-stats-dialog: the Previous Stats page over the Game
+ * Lobby, opened once this machine is back in the room after its match - the
+ * snapshot the page reads was saved at that match's end - held, shot and
+ * closed, then the script moves on. Returns 1 while it is up, so the caller
+ * holds everything else.
+ */
+static s32 lobbyScriptStatsDialogTick(u64 now)
+{
+	struct menudialog *dialog = g_Menus[g_MpPlayerNum].curdialog;
+
+	if (!s_ScriptStatsDialog) {
+		return 0;
+	}
+
+	if (s_ScriptStatsDialog == 1) {
+		if (!lobbyScriptBackInRoom()) {
+			return 0; // not back yet: the caller's own case runs
+		}
+
+		// the Game Lobby fully up before the page goes over its windows
+		if (!netLobbyMenuPageUp(1)) {
+			netLobbyMenuPushRoom();
+			return 1;
+		}
+
+		if (!dialog || dialog->state != MENUDIALOGSTATE_POPULATED) {
+			return 1;
+		}
+
+		if (!netLobbyMenuPushPrevStatsDialog()) {
+			return 1;
+		}
+
+		s_ScriptStatsDialog = 2;
+		s_ScriptStatsAt = now;
+		sysLogPrintf(LOG_NOTE, "lobby script: stats page up over the Game Lobby");
+		return 1;
+	}
+
+	if (s_ScriptStatsDialog == 2) {
+		if (!dialog || dialog->state != MENUDIALOGSTATE_POPULATED) {
+			return 1;
+		}
+
+		if (now - s_ScriptStatsAt < 250) {
+			return 1;
+		}
+
+		screenshotRequest();
+		sysLogPrintf(LOG_NOTE, "lobby script: shot the stats page");
+		s_ScriptStatsDialog = 3;
+		s_ScriptStatsAt = now;
+		return 1;
+	}
+
+	if (now - s_ScriptStatsAt < 1500) {
+		return 1;
+	}
+
+	menuPopDialog();
+	s_ScriptStatsDialog = 0;
+	return 0;
 }
 
 extern s32 g_MpWeaponSetNum;
@@ -5483,6 +5552,12 @@ static void lobbyScriptTick(void)
 				s_ScriptLeaveFrame = 0;
 				netLobbyRejoin();
 				lobbyScriptStep(10, "join: going back into the match");
+				break;
+			}
+
+			// --net-test-lobby-stats-dialog: the Previous Stats page once back
+			// in the room after the match (its snapshot saved at the end)
+			if (lobbyScriptStatsDialogTick(now)) {
 				break;
 			}
 

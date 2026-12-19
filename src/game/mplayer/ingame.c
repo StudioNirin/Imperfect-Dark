@@ -659,10 +659,12 @@ char *mpMenuTextExtendedStatName(struct menuitem *item)
 	return "";
 }
 
-char *mpMenuTextExtendedStatValue(struct menuitem *item)
+// One row's value for one chr slot, formatted exactly as the panel shows it
+// (trailing newline included). The panel answers it for the selected slot;
+// mpStatsSnapshotCapture() answers it for every slot at the match's end, so
+// the saved rows and the live ones cannot drift apart.
+static void mpExtendedStatValueText(s32 chrslot, s32 param, char *text, s32 size)
 {
-	static char text[24];
-	s32 chrslot = mpExtendedStatsChr();
 	s32 chrnum = chrslot >= 0 ? mpGetChrIndexBySlotNum(chrslot) : -1;
 	s32 prevplayernum = g_Vars.currentplayernum;
 	struct playerstats *stats;
@@ -678,14 +680,14 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// drift apart (PAL scaling included). The stage timer stops when
 	// mpEndMatch pauses the match as game over, so what is read here on
 	// the end screen is the final length, frozen.
-	if (item->param == 0) {
-		snprintf(text, sizeof(text), "%s\n", menutextMatchTime(0));
-		return text;
+	if (param == 0) {
+		snprintf(text, size, "%s\n", menutextMatchTime(0));
+		return;
 	}
 
 	if (chrslot < 0) {
 		text[0] = 0;
-		return text;
+		return;
 	}
 
 	// every chr's kills on this one, its own included (the stock panel lists
@@ -702,11 +704,11 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// every playerstats-backed row is a dash - the alternative was wearing
 	// the host's numbers.
 	if (!mpExtendedStatsHasPlayer(chrslot)) {
-		if (item->param == 17) {
+		if (param == 17) {
 			// the replicated kill table is all a sim has, and it is all
 			// this row needs
-			snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
-		} else if (item->param == 2) {
+			snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
+		} else if (param == 2) {
 			s32 kills = 0;
 
 			for (i = 0; i < MAX_MPCHRS; i++) {
@@ -715,13 +717,13 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 				}
 			}
 
-			snprintf(text, sizeof(text), "%.2f\n", deaths > 0
+			snprintf(text, size, "%.2f\n", deaths > 0
 					? (f32) kills / deaths : (f32) kills);
 		} else {
-			snprintf(text, sizeof(text), "-\n");
+			snprintf(text, size, "-\n");
 		}
 
-		return text;
+		return;
 	}
 
 	// every read below goes through the current player, including the shot
@@ -733,38 +735,38 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	shots = mpstatsGetPlayerShotCountByRegion(SHOTREGION_TOTAL);
 
 	// (case 0, Game Time, is answered above the selection checks)
-	switch (item->param) {
+	switch (param) {
 	case 1: // accuracy of this match, not the saved cross-game average
-		snprintf(text, sizeof(text), "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
+		snprintf(text, size, "%d%%\n", shots > 0 ? hits * 100 / shots : 0);
 		break;
 	case 2:
-		snprintf(text, sizeof(text), "%.2f\n", deaths > 0
+		snprintf(text, size, "%.2f\n", deaths > 0
 				? (f32) stats->killcount / deaths : (f32) stats->killcount);
 		break;
 	case 3:
-		snprintf(text, sizeof(text), "%d\n", stats->backshotcount);
+		snprintf(text, size, "%d\n", stats->backshotcount);
 		break;
 	case 4:
-		snprintf(text, sizeof(text), "%d\n", shots);
+		snprintf(text, size, "%d\n", shots);
 		break;
 	case 5:
-		snprintf(text, sizeof(text), "%d\n", hits);
+		snprintf(text, size, "%d\n", hits);
 		break;
 	case 6:
-		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD));
+		snprintf(text, size, "%d\n", mpstatsGetPlayerShotCountByRegion(SHOTREGION_HEAD));
 		break;
 	case 7: // the unit is in the row's name - see s_ExtStatNames
-		snprintf(text, sizeof(text), "%d\n", stats->longestlife / 60);
+		snprintf(text, size, "%d\n", stats->longestlife / 60);
 		break;
 	case 8: // stays at its initial S32_MAX until two kills come in a row
 		if (stats->fastest2kills >= S32_MAX) {
-			snprintf(text, sizeof(text), "-\n");
+			snprintf(text, size, "-\n");
 		} else {
-			snprintf(text, sizeof(text), "%d\n", stats->fastest2kills / 60);
+			snprintf(text, size, "%d\n", stats->fastest2kills / 60);
 		}
 		break;
 	case 9: // kills that extended a streak, over the whole match
-		snprintf(text, sizeof(text), "%d\n", stats->multikillcount);
+		snprintf(text, size, "%d\n", stats->multikillcount);
 		break;
 	case 10: // the largest single streak, which cannot pass 4. Under 2 it is
 		// not a multi-kill at all - every lone kill records a best of 1, so
@@ -772,16 +774,16 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 		// grading and the awards' tie logic read it, and this row is only
 		// ever allowed to change what's shown.
 		if (stats->maxsimulkills < 2) {
-			snprintf(text, sizeof(text), "-\n");
+			snprintf(text, size, "-\n");
 		} else {
-			snprintf(text, sizeof(text), "%d\n", stats->maxsimulkills);
+			snprintf(text, size, "%d\n", stats->maxsimulkills);
 		}
 		break;
 	case 11: // most kills in one life, from spawn to respawn
-		snprintf(text, sizeof(text), "%d\n", stats->maxkills);
+		snprintf(text, size, "%d\n", stats->maxkills);
 		break;
 	case 12:
-		snprintf(text, sizeof(text), "%d\n", (s32) (stats->distance / 10000.0f));
+		snprintf(text, size, "%d\n", (s32) (stats->distance / 10000.0f));
 		break;
 	// The damage counters accumulate the engine's applied damage after its
 	// conversion to bar fractions (chrDamage's `* 0.125f`), so what they
@@ -792,22 +794,22 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	// so a gun whose hit is 2.5 stays a 2.5. (2026-11-29, from a report
 	// that the rows read like whole lives - they were.)
 	case 13:
-		snprintf(text, sizeof(text), "%.1f\n", stats->damreceived * 8.0f);
+		snprintf(text, size, "%.1f\n", stats->damreceived * 8.0f);
 		break;
 	case 14:
-		snprintf(text, sizeof(text), "%.1f\n", stats->damtransmitted * 8.0f);
+		snprintf(text, size, "%.1f\n", stats->damtransmitted * 8.0f);
 		break;
 	case 15: // the unit is in the row's name - see s_ExtStatNames
-		snprintf(text, sizeof(text), "%d\n", stats->tokenheldtime / 240);
+		snprintf(text, size, "%d\n", stats->tokenheldtime / 240);
 		break;
 	case 16:
-		snprintf(text, sizeof(text), "%d\n", stats->cloaktime / 60);
+		snprintf(text, size, "%d\n", stats->cloaktime / 60);
 		break;
 	case 17:
-		snprintf(text, sizeof(text), "%d\n", mpstatsGetPlayerKillScore(chrnum));
+		snprintf(text, size, "%d\n", mpstatsGetPlayerKillScore(chrnum));
 		break;
 	case 18: // assists: team modes only, a free-for-all's row reads 0
-		snprintf(text, sizeof(text), "%d\n", stats->assists);
+		snprintf(text, size, "%d\n", stats->assists);
 		break;
 	default:
 		text[0] = 0;
@@ -815,6 +817,107 @@ char *mpMenuTextExtendedStatValue(struct menuitem *item)
 	}
 
 	setCurrentPlayerNum(prevplayernum);
+}
+
+char *mpMenuTextExtendedStatValue(struct menuitem *item)
+{
+	static char text[24];
+
+	mpExtendedStatValueText(mpExtendedStatsChr(), item->param, text, sizeof(text));
+
+	return text;
+}
+
+/**
+ * The last match's stats, saved as the panel's own rendered rows at
+ * mpEndMatch() on every machine (the extended panel's rows and nothing
+ * else: the stock panel renders from live state). The lobby's Previous
+ * Stats page reads these (netlobbymenu.c), so the page outlives the match
+ * and the players in it: a seat emptied by a leaver keeps its name and
+ * numbers here, which the live panel cannot - the seat is "(open)" by then.
+ * Saved strings, not fields: the rows and the live panel share one formatter
+ * (mpExtendedStatValueText), so what was shown at the end is what is read.
+ */
+#define MPSTATS_SNAPSHOT_ROWS 19 // param 0 (Game Time) .. 18 (Assists)
+
+struct mpstatsSnapshotSlot {
+	char name[20]; // MPCHR's name cap (types.h's mpchrconfig)
+	char rows[MPSTATS_SNAPSHOT_ROWS][24];
+};
+
+static struct {
+	bool valid;
+	s32 nslots;
+	struct mpstatsSnapshotSlot slot[MAX_MPCHRS];
+} s_MpStatsSnapshot;
+
+// Called from mpEndMatch() once the awards are final: the match's state is
+// still whole here, on every machine (a client's is the host's by then,
+// netClientApplyMatchEnd having run above the call)
+void mpStatsSnapshotCapture(void)
+{
+	s32 i;
+	s32 row;
+	s32 n = 0;
+
+	for (i = 0; i < MAX_MPCHRS && n < MAX_MPCHRS; i++) {
+		if (!mpIsChrSlotOn(i)) {
+			continue;
+		}
+
+		snprintf(s_MpStatsSnapshot.slot[n].name,
+				sizeof(s_MpStatsSnapshot.slot[n].name), "%s", MPCHR(i)->name);
+
+		for (row = 0; row < MPSTATS_SNAPSHOT_ROWS; row++) {
+			mpExtendedStatValueText(i, row, s_MpStatsSnapshot.slot[n].rows[row],
+					sizeof(s_MpStatsSnapshot.slot[n].rows[row]));
+		}
+
+		n++;
+	}
+
+	s_MpStatsSnapshot.valid = n > 0;
+	s_MpStatsSnapshot.nslots = n;
+}
+
+bool mpStatsSnapshotValid(void)
+{
+	return s_MpStatsSnapshot.valid;
+}
+
+s32 mpStatsSnapshotSlots(void)
+{
+	return s_MpStatsSnapshot.nslots;
+}
+
+const char *mpStatsSnapshotSlotName(s32 slot)
+{
+	if (slot < 0 || slot >= s_MpStatsSnapshot.nslots) {
+		return "";
+	}
+
+	return s_MpStatsSnapshot.slot[slot].name;
+}
+
+const char *mpStatsSnapshotRowName(s32 row)
+{
+	if (row < 0 || row >= MPSTATS_SNAPSHOT_ROWS) {
+		return "";
+	}
+
+	return s_ExtStatNames[row];
+}
+
+const char *mpStatsSnapshotRowValue(s32 slot, s32 row)
+{
+	static char text[24];
+
+	if (slot < 0 || slot >= s_MpStatsSnapshot.nslots || row < 0 || row >= MPSTATS_SNAPSHOT_ROWS) {
+		text[0] = 0;
+		return text;
+	}
+
+	snprintf(text, sizeof(text), "%s", s_MpStatsSnapshot.slot[slot].rows[row]);
 
 	return text;
 }

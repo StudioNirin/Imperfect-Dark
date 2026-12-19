@@ -5351,3 +5351,35 @@ once with everyone still ready. Host migration and reopen still un-ready as befo
 (new host / new match are new terms; only the settings page changed its mind). The
 settings dialog's hint now reads "New settings leave ready marks alone; a countdown
 still stops." `test_pdlobbyd.py`'s settings test flipped to assert the mark stays.
+
+## The end screen's Game Time freezes on the clients too (2026-12-19, no wire change)
+
+The extended stats panel's Game Time row reads the stage clock, and the clock is
+supposed to stop with the match: `mpEndMatch()` pauses the match as game over,
+and `lvTick`'s pause branch zeroes `lvupdate240`. On a client that zeroing was
+thrown away three lines later - the netplay override ("slow motion and pause are
+the host's to decide") put `lvupdate240` back to the tick rate unconditionally,
+so the client's world and stage clock kept running under the end screen and its
+Game Time counted up while the host's stood still. The override now waits for
+`!mpIsPaused()`: the host's timescale applies while the match runs, a GAMEOVER
+pause freezes the client like the host. In-match behaviour is unchanged (a
+running client is never locally paused; the barrier's zero still rides the
+override). The pause menu's "Game Time:" row reads the same clock and is fixed
+with it.
+
+## The lobby's Previous Stats page (2026-12-19, no wire change)
+
+A player who leaves is "(open)" by the time the others look through the end
+screen's stats: the seat is renamed and cleared, and the panels read live state.
+The fix the owner asked for is a saved page, not a live one: `mpEndMatch()`
+captures the extended panel's own rendered rows (one formatter,
+`mpExtendedStatValueText`, shared with the panel, so saved and live cannot
+drift) for every chr slot - name plus nineteen strings - into a snapshot that
+survives the match. The Game Lobby's new "Previous Stats..." row (every member,
+hidden until a match has been played) opens those rows over the lobby with the
+panel's dropdown: every player of the last match, by name, leavers included.
+Saved strings, no wire, no live state; every machine saved its own copy at the
+match's end. The live end screen keeps its live rendering, as asked.
+`--net-test-lobby-stats-dialog` opens the page over the Game Lobby once the
+joiner is back in the room after its match (netlobbytest.sh's rematch pair
+checks it and shots it); `netlobbytest.sh`'s pairs gate covers both.

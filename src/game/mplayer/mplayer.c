@@ -5879,11 +5879,27 @@ struct mptrack g_MpTracks[MP_MAX_TRACKS] = {
 
 s32 g_MpNumTracks = MP_NUM_TRACKS_STATIC;
 
+// The fork's rule (2026-12-19, user): every multiplayer track is selectable
+// without the solo completions that gate it - the same rule MP_CONTENT_ALL_UNLOCKED
+// (challenge.c) applies to guns, maps and characters. The Soundtrack list,
+// the pool and the rolls all read through here; challenge pins validate against
+// the same answer. 0 restores the challenge-gated (solo best-times) table.
+#define MP_TRACKS_ALL_UNLOCKED 1
+
 bool mpIsTrackUnlocked(s32 tracknum)
 {
-	s16 stageindex = g_MpTracks[tracknum].unlockstage;
+	s16 stageindex;
 	bool unlocked = false;
 	u32 i;
+
+	if (tracknum < 0 || tracknum >= mpGetNumTracks()) {
+		return false;
+	}
+
+#if MP_TRACKS_ALL_UNLOCKED
+	unlocked = true;
+#else
+	stageindex = g_MpTracks[tracknum].unlockstage;
 
 	if (stageindex < 0 || stageindex > SOLOSTAGEINDEX_SKEDARRUINS) {
 		unlocked = true;
@@ -5895,6 +5911,7 @@ bool mpIsTrackUnlocked(s32 tracknum)
 			}
 		}
 	}
+#endif
 
 	return unlocked;
 }
@@ -6116,11 +6133,78 @@ s32 mpGetCurrentTrackSlotNum(void)
  * on, a resume now gets the tune already playing: it plays for its full
  * duration, and only the rotation in music.c (which invalidates this
  * cache when a tune's life expires) or a new match rolls the next one.
- * Single-tune and Random selections keep the old behaviour: their rolls
- * are deterministic or deliberately fresh, and neither is guarded here.
+ * Explicit single picks are deterministic, so they need no guard; Random is
+ * sticky too since 2026-12-19 (the owner: a random song changed at every
+ * death, and differed per machine), and a net match's rolls are synced by
+ * the sequence below rather than by this cache alone.
  */
 static s32 s_ChosenTrack = -1;
 static s32 s_ChosenSeq = -1;
+
+/**
+ * A net match's synced pick and roll sequence (owner, 2026-12-19): one
+ * random song per map, the same on every machine, and a Multiple Tunes
+ * rotation that walks the same picks everywhere. The host resolves its
+ * Random selection to a tune at the RULES write (mpNetPickRandomTrack,
+ * sent as that tune's identity key - clients already play a keyed single
+ * tune), and every machine's rolls derive from the RULES match id and a
+ * step that only a fresh roll advances, so no draw crosses the wire and
+ * the machines walk the same sequence: same pool keys (RULES carries
+ * them), same unlocks (MP_TRACKS_ALL_UNLOCKED), same expiry ticks. A
+ * rotation invalidates the continuity cache on every machine at the same
+ * due check, so the steps stay level. 0 and -1 offline, when rolls are
+ * this machine's own as before.
+ */
+static u32 s_NetMatchId = 0;
+static s32 s_NetRollStep = 0;
+static s32 s_NetPickedTrack = -1;
+
+void mpNetMusicBegin(u32 matchid)
+{
+	s_NetMatchId = matchid;
+	s_NetRollStep = 0;
+	s_NetPickedTrack = -1;
+}
+
+void mpNetMusicEnd(void)
+{
+	s_NetMatchId = 0;
+	s_NetRollStep = 0;
+	s_NetPickedTrack = -1;
+}
+
+// The nth draw of this match's synced roll sequence: a hash of the match
+// id, the step and the draw, so every machine computes the same numbers.
+static u32 mpMusicDraw(s32 n)
+{
+	u32 x = s_NetMatchId + (u32)(s_NetRollStep + 1) * 0x9e3779b9u + (u32)n * 0x85ebca6bu;
+
+	x ^= x >> 16;
+	x *= 0x7feb352dU;
+	x ^= x >> 15;
+	x *= 0x846ca68bU;
+	x ^= x >> 16;
+	return x;
+}
+
+// The host's Random selection resolved to one tune for the match (netrules.c
+// writes it as the pick's identity key; the host's own playback comes through
+// the net-pick check in mpChooseTrack). The first draw of the match, so the
+// roll is reproducible; -1 when there is no track to pick.
+s32 mpNetPickRandomTrack(void)
+{
+	s32 numunlocked = mpGetNumUnlockedTracks();
+	s32 tracknum;
+
+	if (numunlocked <= 0) {
+		return -1;
+	}
+
+	s_NetRollStep = 0;
+	tracknum = mpGetTrackNumAtSlotIndex((s32)(mpMusicDraw(0) % (u32)numunlocked));
+	s_NetPickedTrack = tracknum;
+	return tracknum;
+}
 
 void mpInvalidateChosenTrack(void)
 {
@@ -6145,6 +6229,7 @@ s32 mpChooseTrack(void)
 {
 	s32 i;
 	s32 tracknum;
+	s32 draw = 0;
 
 	// A Plus challenge with a pinned song plays that song on every machine,
 	// whatever each player's own track selection or pool says. It also
@@ -6155,11 +6240,19 @@ s32 mpChooseTrack(void)
 		return mpChosenTrackFinish(tracknum);
 	}
 
-	// Continuity (above): the tune already playing, while rotation is on.
-	// The sequence check keeps a swapped track table (a mod swap rebuilds
+	// A net match's resolved Random pick (above): the same tune on every
+	// machine for the whole match, whatever this machine's own selection
+	// says. An empty pool sent as a single pick lands here too.
+	if (s_NetPickedTrack >= 0 && s_NetPickedTrack < mpGetNumTracks()
+			&& mpIsTrackUnlocked(s_NetPickedTrack)) {
+		return mpChosenTrackFinish(s_NetPickedTrack);
+	}
+
+	// Continuity (above): the tune already playing, whatever mode - a
+	// resume (death, pause, NRG) must not reroll the match's tune. The
+	// sequence check keeps a swapped track table (a mod swap rebuilds
 	// g_MpTracks in place) from answering with another tune's row.
-	if (g_MpEnableMusicSwitching
-			&& s_ChosenTrack >= 0 && s_ChosenTrack < mpGetNumTracks()
+	if (s_ChosenTrack >= 0 && s_ChosenTrack < mpGetNumTracks()
 			&& s_ChosenSeq >= 0 && g_MpTracks[s_ChosenTrack].musicnum == s_ChosenSeq
 			&& mpIsTrackUnlocked(s_ChosenTrack)) {
 		return s_ChosenSeq;
@@ -6175,16 +6268,27 @@ s32 mpChooseTrack(void)
 			}
 		}
 
+		// A fresh roll of a net match walks the synced sequence; offline
+		// the roll stays this machine's own. The step advances once per
+		// roll, on every machine at the same expiry check.
+		if (s_NetMatchId) {
+			s_NetRollStep++;
+		}
+
 		if (numselected == 0) {
 			do {
-				tracknum = mpGetTrackNumAtSlotIndex(rngRandom() % numunlocked);
-			} while (tracknum == g_MpLockInfo.unk04);
+				tracknum = mpGetTrackNumAtSlotIndex(s_NetMatchId
+						? (s32)(mpMusicDraw(draw++) % (u32)numunlocked)
+						: (s32)(rngRandom() % (u32)numunlocked));
+			} while (tracknum == g_MpLockInfo.unk04 && numunlocked > 1);
 
 			return mpChosenTrackFinish(tracknum);
 		}
 
 		do {
-			s32 selectionindex = rngRandom() % numselected;
+			s32 selectionindex = s_NetMatchId
+					? (s32)(mpMusicDraw(draw++) % (u32)numselected)
+					: (s32)(rngRandom() % (u32)numselected);
 			s32 selectioncount = 0;
 			tracknum = -1;
 
@@ -6213,9 +6317,15 @@ s32 mpChooseTrack(void)
 	if (tracknum < 0) {
 		s32 numunlocked = mpGetNumUnlockedTracks();
 
+		if (s_NetMatchId) {
+			s_NetRollStep++;
+		}
+
 		do {
-			tracknum = mpGetTrackNumAtSlotIndex(rngRandom() % numunlocked);
-		} while (tracknum == g_MpLockInfo.unk04);
+			tracknum = mpGetTrackNumAtSlotIndex(s_NetMatchId
+					? (s32)(mpMusicDraw(draw++) % (u32)numunlocked)
+					: (s32)(rngRandom() % (u32)numunlocked));
+		} while (tracknum == g_MpLockInfo.unk04 && numunlocked > 1);
 
 		return mpChosenTrackFinish(tracknum);
 	}

@@ -29,6 +29,7 @@
 #include "game/game_1531a0.h"
 #include "game/mplayer/mplayer.h"
 #include "game/mplayer/scenarios.h"
+#include "game/mplayer/ingame.h"
 #include "lib/vi.h"
 #include "lib/joy.h"
 #include "game/lang.h"
@@ -5598,6 +5599,119 @@ static MenuDialogHandlerResult dialogRoom(s32 operation, struct menudialogdef *d
 	return 0;
 }
 
+/**
+ * Previous Stats: the last match's extended stats, saved as rendered rows
+ * at mpEndMatch (ingame.c's snapshot). The page is saved state only - a
+ * dropdown over the match's players, the same nineteen rows the end screen
+ * showed - so it reads a player who has left by name and number, which the
+ * live panels cannot: their seat is "(open)" by then. No wire, no live
+ * match state; every machine saved its own copy at the match's end.
+ */
+static s32 s_PrevStatsSel = 0;
+
+static char *prevStatsTitle(struct menudialogdef *dialogdef)
+{
+	// "Stats for %s", as the live panels' title
+	sprintf(g_StringPointer, langGet(L_MPMENU_280), mpStatsSnapshotSlotName(s_PrevStatsSel));
+	return g_StringPointer;
+}
+
+static MenuItemHandlerResult prevStatsDropdownHandler(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_GETOPTIONTEXT) {
+		if (data->list.value >= 0 && data->list.value < mpStatsSnapshotSlots()) {
+			return (uintptr_t) mpStatsSnapshotSlotName(data->list.value);
+		}
+
+		return (uintptr_t) "";
+	}
+
+	if (operation == MENUOP_SET) {
+		if (data->list.value >= 0 && data->list.value < mpStatsSnapshotSlots()) {
+			s_PrevStatsSel = data->list.value;
+		}
+	}
+
+	if (operation == MENUOP_GETSELECTEDINDEX) {
+		data->list.value = s_PrevStatsSel;
+	}
+
+	return 0;
+}
+
+static char *prevStatsRowName(struct menuitem *item)
+{
+	return (char *) mpStatsSnapshotRowName(item->param);
+}
+
+static char *prevStatsRowValue(struct menuitem *item)
+{
+	return (char *) mpStatsSnapshotRowValue(s_PrevStatsSel, item->param);
+}
+
+#define PREVSTATS_ROW(n) { \
+	MENUITEMTYPE_LABEL, \
+	(n), \
+	MENUITEMFLAG_SMALLFONT, \
+	(uintptr_t) &prevStatsRowName, \
+	(uintptr_t) &prevStatsRowValue, \
+	NULL, \
+}
+
+static struct menuitem s_PrevStatsItems[] = {
+	{
+		MENUITEMTYPE_DROPDOWN,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_DROPDOWN_BELOW,
+		(uintptr_t) "Player\n",
+		0,
+		prevStatsDropdownHandler,
+	},
+	PREVSTATS_ROW(0),
+	PREVSTATS_ROW(1),
+	PREVSTATS_ROW(2),
+	PREVSTATS_ROW(3),
+	PREVSTATS_ROW(4),
+	PREVSTATS_ROW(5),
+	PREVSTATS_ROW(6),
+	PREVSTATS_ROW(7),
+	PREVSTATS_ROW(8),
+	PREVSTATS_ROW(9),
+	PREVSTATS_ROW(10),
+	PREVSTATS_ROW(11),
+	PREVSTATS_ROW(12),
+	PREVSTATS_ROW(13),
+	PREVSTATS_ROW(14),
+	PREVSTATS_ROW(15),
+	PREVSTATS_ROW(16),
+	PREVSTATS_ROW(17),
+	PREVSTATS_ROW(18),
+	{ MENUITEMTYPE_END },
+};
+
+static struct menudialogdef s_PrevStatsDialog = {
+	MENUDIALOGTYPE_DEFAULT,
+	(uintptr_t) &prevStatsTitle,
+	s_PrevStatsItems,
+	NULL,
+	MENUDIALOGFLAG_1000, // as the extended stats dialog's (JPNFLAG_1000)
+	NULL,
+};
+
+static MenuItemHandlerResult handlerPrevStats(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	if (operation == MENUOP_CHECKHIDDEN) {
+		return !mpStatsSnapshotValid();
+	}
+
+	if (operation == MENUOP_SET) {
+		s_PrevStatsSel = 0;
+		menuPushDialog(&s_PrevStatsDialog);
+	}
+
+	return 0;
+}
+
 // The buttons: the dialog itself, the box at the foot of the right column
 // (the windows around it are drawn by netLobbyMenuRenderPanels)
 static struct menuitem s_RoomItems[] = {
@@ -5606,6 +5720,7 @@ static struct menuitem s_RoomItems[] = {
 	{ MENUITEMTYPE_SELECTABLE, 0, 0, (uintptr_t)&textTeam, 0, handlerTeam },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Chat\n", 0, handlerChat },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SELECTABLE_OPENSDIALOG, (uintptr_t)"Player Setup...\n", 0, (void *)&g_NetPlayerSetupMenuDialog },
+	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Previous Stats...\n", 0, handlerPrevStats },
 	{ MENUITEMTYPE_SELECTABLE, 1, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Kick...\n", 0, handlerHostOnly },
 	{ MENUITEMTYPE_SELECTABLE, 2, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Settings...\n", 0, handlerHostOnly },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Back to Campaign\n", 0, handlerCampaign },
@@ -7196,6 +7311,20 @@ s32 netLobbyMenuPushTeamDialog(void)
 	}
 
 	return isCurrent(&s_TeamDialog);
+}
+
+// The Previous Stats page, over the Game Lobby: --net-test-lobby-stats-dialog
+// opens it once a match has been played (its snapshot saved at that match's
+// end), as PushTeamDialog does for the picker
+s32 netLobbyMenuPushPrevStatsDialog(void)
+{
+	netLobbyMenuPushRoom();
+
+	if (!isCurrent(&s_PrevStatsDialog)) {
+		menuPushDialog(&s_PrevStatsDialog);
+	}
+
+	return isCurrent(&s_PrevStatsDialog);
 }
 
 // The lobby test's screenshots: is that page the one on screen?

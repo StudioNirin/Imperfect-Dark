@@ -25,7 +25,10 @@
 #   "rematch" pair: the host ends each match at frame 300 (MATCH_END: the
 #         joiner's end screen, then back to the room still connected); the
 #         joiner READYs again and a second match is launched and played on
-#         the same connection, no new ticket.
+#         the same connection, no new ticket. Back in the room after match
+#         1 the joiner opens the Game Lobby's Previous Stats page
+#         (--net-test-lobby-stats-dialog: the snapshot its match's end
+#         saved), over the lobby, and it is screenshotted.
 #         Before the second launch the joiner opens the Game Lobby's Chat
 #         (typing, as a keyboard player's does) and is still in it as the
 #         match loads; it holds W (the keyboard, --net-test-hold-key) from
@@ -131,7 +134,8 @@ game rematch-host hostguy2 $((GPORT + 1)) 300 --net-lobby-script host --net-lobb
 	--net-lobby-matches 2 --net-lobby-end-frame 300 --net-test-stage 0x32 --net-test-sims 2 --rng-seed 8 &
 P3=$!
 game rematch-join joiner2 $((GPORT + 1)) 300 --net-lobby-script join --net-lobby-room "Rematch Test" \
-	--net-lobby-matches 2 --net-lobby-leave-frame 0 --net-test-chat-at-launch --net-test-hold-key W,60,240 &
+	--net-lobby-matches 2 --net-lobby-leave-frame 0 --net-test-chat-at-launch --net-test-hold-key W,60,240 \
+	--net-test-lobby-stats-dialog &
 P4=$!
 # the room's own rules (owner, F3 20261010-053136): the host plays with
 # non-stock settings offline; its room starts at stock, one rule is changed
@@ -310,6 +314,9 @@ H=$OUT/rematch-host.log; J=$OUT/rematch-join.log
 [ "$(grep -c 'join: the host ended the match' "$J")" = 2 ] && pass "rematch: join saw both end (MATCH_END, end screen closed)" || fail "rematch: join did not see two ends"
 grep -q "client back in room $ROOMID after match 1 .*session still connected" "$J" && pass "rematch: $(line "$J" "client back in room $ROOMID after match 1")" \
 	|| fail "rematch: join not back in the room still connected after match 1"
+grep -q "lobby script: stats page up over the Game Lobby" "$J" && grep -q "shot the stats page" "$J" \
+	&& pass "rematch: join: the Previous Stats page opened over the Game Lobby after the match and was shot" \
+	|| fail "rematch: join: the Previous Stats page never came up: $(line "$J" "stats page")"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else

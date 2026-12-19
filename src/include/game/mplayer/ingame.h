@@ -26,4 +26,14 @@ MenuItemHandlerResult menuhandler00178018(s32 operation, struct menuitem *item, 
 MenuItemHandlerResult menuhandlerMpInGameLimitLabel(s32 operation, struct menuitem *item, union handlerdata *data);
 MenuItemHandlerResult menuhandlerMpPause(s32 operation, struct menuitem *item, union handlerdata *data);
 
+// The last match's extended stats, saved at mpEndMatch on every machine for
+// the lobby's Previous Stats page (netlobbymenu.c): rows as the panel shows
+// them, by the players of the match - leavers included, by name
+void mpStatsSnapshotCapture(void);
+bool mpStatsSnapshotValid(void);
+s32 mpStatsSnapshotSlots(void);
+const char *mpStatsSnapshotSlotName(s32 slot);
+const char *mpStatsSnapshotRowName(s32 row);
+const char *mpStatsSnapshotRowValue(s32 slot, s32 row);
+
 #endif
