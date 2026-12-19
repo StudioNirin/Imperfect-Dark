@@ -237,15 +237,35 @@ static void phaserBounceRaycast(struct coord *from, struct coord *dir, struct ph
 	}
 }
 
-// Reflect `dir` about `normal` (both unit) into `out`.
+// Reflect unit `dir` about the surface normal into `out`. The hit's normal is
+// the triangle's raw face normal - an unnormalized cross product (bg.c's
+// func0002f560, its length twice the triangle's area) - so scale it to unit
+// first: reflecting off a long normal over-subtracts the normal component and
+// sends the beam off along the normal instead of at the incidence angle.
 static void phaserReflectDir(struct coord *dir, struct coord *normal, struct coord *out)
 {
-	f32 dot = dir->f[0] * normal->f[0] + dir->f[1] * normal->f[1] + dir->f[2] * normal->f[2];
+	f32 nlen = sqrtf(normal->f[0] * normal->f[0] + normal->f[1] * normal->f[1] + normal->f[2] * normal->f[2]);
+	f32 nx;
+	f32 ny;
+	f32 nz;
+	f32 dot;
 	f32 len;
 
-	out->f[0] = dir->f[0] - 2.0f * dot * normal->f[0];
-	out->f[1] = dir->f[1] - 2.0f * dot * normal->f[1];
-	out->f[2] = dir->f[2] - 2.0f * dot * normal->f[2];
+	if (nlen > 0.00001f) {
+		nx = normal->f[0] / nlen;
+		ny = normal->f[1] / nlen;
+		nz = normal->f[2] / nlen;
+	} else {
+		nx = 0.0f;
+		ny = 1.0f;
+		nz = 0.0f;
+	}
+
+	dot = dir->f[0] * nx + dir->f[1] * ny + dir->f[2] * nz;
+
+	out->f[0] = dir->f[0] - 2.0f * dot * nx;
+	out->f[1] = dir->f[1] - 2.0f * dot * ny;
+	out->f[2] = dir->f[2] - 2.0f * dot * nz;
 
 	len = sqrtf(out->f[0] * out->f[0] + out->f[1] * out->f[1] + out->f[2] * out->f[2]);
 
