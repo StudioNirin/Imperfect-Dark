@@ -13,6 +13,7 @@
 #include "game/camera.h"
 #include "game/chr.h"
 #include "game/chraction.h"
+#include "phaser.h"
 #include "game/modalarm.h"
 #include "game/modrules.h"
 #include "game/chrai.h"
@@ -13303,6 +13304,19 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 		osSyncPrintf("off");
 
 		chrUpdateFireslot(chr, handnum, firingthisframe, firingthisframe && makebeam, &gunpos, &hitpos);
+
+#ifndef PLATFORM_N64
+		// The Phaser's beam reflects off walls and props (phaser.c); the sim's
+		// beam runs gunpos to hitpos, so reflect from there.
+		if (firingthisframe && makebeam && weaponHost(gset.weaponnum) == WEAPON_PHASER) {
+			struct coord reflectdir;
+			u8 colourmode = gset.weaponfunc == FUNC_SECONDARY ? BEAM_COLOUR_STUN : BEAM_COLOUR_KILL;
+			reflectdir.f[0] = hitpos.f[0] - gunpos.f[0];
+			reflectdir.f[1] = hitpos.f[1] - gunpos.f[1];
+			reflectdir.f[2] = hitpos.f[2] - gunpos.f[2];
+			phaserReflectBeam(&gunpos, &reflectdir, &gset, chr->prop, colourmode);
+		}
+#endif
 
 		if (isaibot) {
 			if (firingthisframe) {

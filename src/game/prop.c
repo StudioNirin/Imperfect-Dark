@@ -7,6 +7,7 @@
 #include "../lib/naudio/n_sndp.h"
 #include "game/bondmove.h"
 #include "heat.h"
+#include "phaser.h"
 #include "game/coop.h"
 #include "game/bondwalk.h"
 #include "game/chraction.h"
@@ -1046,6 +1047,16 @@ struct prop *shotCalculateHits(s32 handnum, bool isshooting, struct coord *gunpo
 				}
 			}
 		}
+
+#ifndef PLATFORM_N64
+		// The Phaser's beam reflects off walls and props (phaser.c). The hit
+		// handling above is the beam's first leg; a chr there absorbed it.
+		if (laserstream && weaponHost(shotdata.gset.weaponnum) == WEAPON_PHASER) {
+			u8 colourmode = shotdata.gset.weaponfunc == FUNC_SECONDARY ? BEAM_COLOUR_STUN : BEAM_COLOUR_KILL;
+			phaserReflectBeam(&shotdata.gunpos3d, &shotdata.gundir3d, &shotdata.gset,
+					g_Vars.currentplayer->prop, colourmode);
+		}
+#endif
 
 		if (hitbg && !blockedbyprop) {
 			rooms2[0] = room;

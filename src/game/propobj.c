@@ -15,6 +15,7 @@
 #include "game/playerreset.h"
 #include "game/chr.h"
 #include "game/prop.h"
+#include "phaser.h"
 #include "game/setuputils.h"
 #include "game/propsnd.h"
 #include "game/objectives.h"
@@ -13740,6 +13741,13 @@ Gfx *propsRenderBeams(Gfx *gdl)
 
 		prop = prop->next;
 	}
+
+#ifndef PLATFORM_N64
+	// The Phaser's reflected beam segments (phaser.c), drawn with everyone
+	// else's beams and cleared for the next tick's shots.
+	gdl = phaserReflectRender(gdl);
+	phaserReflectClear();
+#endif
 
 	return gdl;
 }
