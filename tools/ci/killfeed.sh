@@ -1,7 +1,8 @@
 #!/bin/bash
 # killfeed.sh - the kill feed's headshot mark: the bit chrDamage notes, the
 # byte DEATH carries, the skull glyph langfont draws for it, and the line the
-# feed puts out. Source pins and a shape check on the glyph's rows; the online
+# feed puts out - plus the projectile's gun (a shared bolt names the gun that
+# fired it). Source pins and a shape check on the glyph's rows; the online
 # half (a client listing the host's headshot kills) is neteventtest.sh's, which
 # needs gdb.
 #
@@ -113,6 +114,17 @@ pin 'const char *text[5];' port/include/gehud.h
 [ "$(grep -c 'j < 5' "$ROOT/port/src/gehud.c")" = 2 ] || fail 'the GE feed still clips at four pieces'
 [ "$(grep -c 's32 widths\[5\];' "$ROOT/port/src/killfeed.c")" = 1 ] || fail 'the PD feed measures four pieces'
 pass 'a headshot wears a red skull, with a space before it, inside the brackets'
+
+# --- the projectile's gun -----------------------------------------------------
+# A projectile flies under its own number, and the damage path remaps it to the
+# gun that fired - for the damage and for the feed's name. The plasma pistol's
+# primary bolt is the one number two guns share (it flies as the Bowcaster's
+# bolt, for the flight), so the remap reads the owner's held gun to tell them
+# apart: a plasma pistol's bolt names the pistol, not the Bowcaster. The damage
+# is the same either way (both bolts do 1), so this moves the name alone.
+pin 'static s32 projectileOwnerHeldWeapon(struct prop *ownerprop)' src/game/propobj.c
+pin 'if (projectileOwnerHeldWeapon(ownerprop) == WEAPON_PLASMAPISTOL)' src/game/propobj.c
+pass 'a shared bolt names the gun that fired it'
 
 [ "$status" = 0 ] && echo "killfeed: as expected"
 exit "$status"

@@ -2045,3 +2045,20 @@ now needs two hits on the shield plus two on the health. With
 4 becomes 8, one hit breaks the shield and the next the health, so it is the
 two-hit kill again. Behind was already the one-hit KO and is untouched.
 `tools/ci/falconmelee.sh` pins all of it.
+
+## The plasma pistol's bolt in the kill feed (2026-12-19)
+
+A plasma pistol kill read as "Bowcaster" in the feed. The projectile damage
+path (propobj.c's `projectileTick`) remaps a projectile's own number to the gun
+that fired it, for both the damage and the feed's name: Shock orb to Shock
+Rifle, plasma orb to plasma pistol, Bowcaster bolt to Bowcaster. The plasma
+pistol's primary bolt is the one number two guns share - it flies as
+`WEAPON_BOWCASTERBOLT`, the Bowcaster's bolt row, for the flight (it neither
+embeds nor comes back as ammunition) - so the remap's Bowcaster-bolt case named
+the pistol's kill as the Bowcaster. The damage was never wrong (both bolts do
+1); only the name. The remap now reads the owner's held gun for that case
+(`projectileOwnerHeldWeapon`), the same signal the kill feed's own held logic
+uses, so a plasma pistol's bolt names the pistol. A dedicated bolt number would
+decouple them too, but the number is checked in two dozen places for the flight
+and the orb already carries its own; the owner read is the one-line disambiguation.
+`tools/ci/killfeed.sh` pins it.
