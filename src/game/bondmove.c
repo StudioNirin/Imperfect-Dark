@@ -2621,16 +2621,26 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 
 			cam0f0b4eb8(&spa0, crosspos, eraserfov, g_Vars.currentplayer->c_perspaspect);
 
+			// The track turns the view with these speeds, and the look code
+			// below reads them only with the natural turn/pitch off - which
+			// Aim Lock (on by default) forces on, discarding the track. While
+			// it is actively turning, switch that off so the track wins, as it
+			// does in the stock game; centred on the target the flags stay as
+			// they were and the stick/mouse look is untouched.
 			if (crosspos[0] < (camGetScreenLeft() + camGetScreenWidth() * 0.5f) - 20.0f) {
 				movedata.aimturnleftspeed = 0.25f;
+				movedata.cannaturalturn = false;
 			} else if (crosspos[0] > camGetScreenLeft() + camGetScreenWidth() * 0.5f + 20.0f) {
 				movedata.aimturnrightspeed = 0.25f;
+				movedata.cannaturalturn = false;
 			}
 
 			if (crosspos[1] < (camGetScreenTop() + camGetScreenHeight() * 0.5f) - 20.0f) {
 				movedata.speedvertaup = 0.25f;
+				movedata.cannaturalpitch = false;
 			} else if (crosspos[1] > camGetScreenTop() + camGetScreenHeight() * 0.5f + 20.0f) {
 				movedata.speedvertadown = 0.25f;
+				movedata.cannaturalpitch = false;
 			}
 		}
 
