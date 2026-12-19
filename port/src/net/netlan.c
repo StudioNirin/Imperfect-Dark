@@ -845,11 +845,9 @@ void netLanHostReopen(void)
 	lanHostChanged();
 }
 
-// The host changed the setup (Room Settings): new terms, everybody readies again
+// The host changed the setup (Room Settings): ready marks stay as they are
 void netLanHostSettings(const char *name, const char *password, s32 maxhumans, s32 withpassword)
 {
-	s32 i;
-
 	if (!s_Host.on || s_Host.status == NETROOM_LAUNCHED) {
 		return;
 	}
@@ -864,12 +862,6 @@ void netLanHostSettings(const char *name, const char *password, s32 maxhumans, s
 
 	if (maxhumans >= 2 && maxhumans <= MAX_PLAYERS && maxhumans >= lanHostHumans()) {
 		s_Host.maxhumans = maxhumans;
-	}
-
-	for (i = 0; i < s_Host.nmembers; i++) {
-		if (!s_Host.members[i].host) {
-			s_Host.members[i].ready = 0;
-		}
 	}
 
 	lanHostCancelCountdown(0);

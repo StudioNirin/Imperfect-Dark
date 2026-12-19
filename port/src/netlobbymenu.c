@@ -6018,7 +6018,7 @@ static const char *previewStatusText(void)
 static const char *previewHint(struct menudialog *dialog)
 {
 	if (dialog->definition == &g_NetRoomSettingsMenuDialog) {
-		return "New settings un-ready everyone.";
+		return "New settings leave ready marks alone; a countdown still stops.";
 	}
 
 	if (netLobbyMode() == NETLOBBY_MODE_LAN) {

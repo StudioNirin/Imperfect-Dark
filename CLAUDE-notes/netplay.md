@@ -5339,3 +5339,15 @@ slot change; the dead-skip was the hole, not the trigger.
 `tools/ci/vip.sh` pins the first-block reset; its loopback still fields both VIPs.
 A true late-join-with-succession reproduction needs two machines and is not run
 locally, so the fix is verified by analysis and the loopback, not a runtime repro.
+
+## Room Settings no longer un-ready the room (2026-12-19, no wire change)
+
+A settings change used to clear every non-host member's ready mark, on both room
+kinds: pdlobbyd's `act_settings()` and the LAN host's `netLanHostSettings()`. The
+owner asked for the opposite: a client that has ticked Ready keeps it when the host
+touches Room Settings. Both loops are gone; the countdown still cancels, so a
+settings change mid-countdown still stops the launch and the host can relaunch at
+once with everyone still ready. Host migration and reopen still un-ready as before
+(new host / new match are new terms; only the settings page changed its mind). The
+settings dialog's hint now reads "New settings leave ready marks alone; a countdown
+still stops." `test_pdlobbyd.py`'s settings test flipped to assert the mark stays.
