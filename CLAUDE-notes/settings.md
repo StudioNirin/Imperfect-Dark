@@ -517,7 +517,23 @@ through the right hand. The branch is gated to ADS Mode now
 (`&& PLAYER_EXTCFG().aimmode`), matching the rule above - the bind fires the
 left gun dual-wielded (the split branch, untouched) and otherwise only aims,
 in either mode. ADS Mode's scoped-gun fallback (raise disabled by the scope,
-bind fires) is unchanged. Pinned by `tools/ci/aimmodefire.sh`.
+bind fires) is unchanged at the time (superseded 2026-12-19, below). Pinned by
+`tools/ci/aimmodefire.sh`.
+
+**Fix (2026-12-19): lock-ons and scoped guns keep the stock aim in ADS Mode.**
+That scoped-gun fallback fired a scoped gun at the Fire Left press, and ADS Mode
+force-disabled `insightaimmode` for every gun - which also killed the CMP150's
+and the rocket launchers' lock-on reticle and the FarSight's x-ray and auto-seek,
+all of which ride on that flag (`bmoveIsInSightAimMode()` gates the tracked-prop
+code in `lv.c`; `movedata.zooming` pulls the scope's fov). `bgunWeaponHasOwnAimMode()`
+(bondgun.c: a lock-on's `WEAPONFLAG_AIMTRACK` or a scope's `bgunScopeCoversView`)
+now spares those weapons in all four ADS spots - the two `insightaimmode`
+force-disables, the `aimbuttons` choice, `adsactive` and the fire fallback - so
+the Fire Left bind stays the manual aim for them and the lock-on reticle, the
+x-ray and the scope zoom come up as they do in PD Default. A scoped gun zooms
+instead of firing; an ordinary gun's raise is untouched. `insightaimmode` is a
+predicted field, but the change is in the input computation, so prediction and
+the wire follow. Pinned by `tools/ci/aimmodefire.sh`.
 
 ## Menu edges fire once per frame, not once per net tick (2026-12-18)
 

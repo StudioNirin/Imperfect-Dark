@@ -4,7 +4,11 @@
 # the single-gun fire branch in bgunTickGameplay is gated to ADS Mode
 # (aimmode), PD Default puts the manual-aim button on BUTTON_FIRELEFT, and
 # fireleft and adsactive both read aimmode - so the bind aims in PD Default
-# and raises the sights in ADS Mode, never firing the right gun to aim.
+# and raises the sights in ADS Mode, never firing the right gun to aim. A
+# weapon with its own aim mode (bgunWeaponHasOwnAimMode: a lock-on's
+# WEAPONFLAG_AIMTRACK or a scope's bgunScopeCoversView) keeps the manual aim
+# in ADS Mode too, so the lock-on reticle and the scope zoom come up instead
+# of the raise or a shot.
 #
 #   tools/ci/aimmodefire.sh
 #
@@ -18,18 +22,39 @@ fail() { echo "FAIL aimmodefire: $1"; status=1; }
 pass() { echo "ok   aimmodefire: $1"; }
 pin() { grep -qF "$1" "$ROOT/$2" || fail "missing '$1' in $2"; }
 
-# --- the fix: the single-gun fire branch is ADS-only --------------------------
-pin '} else if (lefttrigger && !player->adsactive && PLAYER_EXTCFG().aimmode) {' src/game/bondgun.c
+# --- the fix: the single-gun fire branch is ADS-only, and spares own-aim guns --
+pin '} else if (lefttrigger && !player->adsactive && PLAYER_EXTCFG().aimmode' src/game/bondgun.c
+pin '&& !bgunWeaponHasOwnAimMode(player->gunctrl.weaponnum)) {' src/game/bondgun.c
 
 # --- the wiring it depends on --------------------------------------------------
 # PD Default puts the manual-aim button on Fire Left; ADS Mode puts nothing
-# there (the raise reads the bit through adsactive instead).
-pin 'aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT;' src/game/bondmove.c
+# there for an ordinary gun (the raise reads the bit through adsactive
+# instead) - but a weapon with its own aim mode keeps the manual-aim button in
+# ADS Mode too, so its reticle and zoom come up.
+pin 'aimbuttons = (PLAYER_EXTCFG().aimmode && !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT))) ? 0 : BUTTON_FIRELEFT;' src/game/bondmove.c
 # fireleft and adsactive both read aimmode: the bind fires the left gun
 # dual-wielded and aims otherwise, in either mode (settings.md).
 pin 'movedata.fireleft = (modIsAkimboTriggersOn() || PLAYER_EXTCFG().aimmode)' src/game/bondmove.c
 pin 'g_Vars.currentplayer->adsactive = PLAYER_EXTCFG().aimmode' src/game/bondmove.c
 pass 'PD Default aims on the Fire Left bind; only ADS Mode can fire the right gun from it'
+
+# --- a weapon with its own aim mode keeps the stock aim in ADS Mode ------------
+# The lock-on reticle (CMP150, the rocket launchers, WEAPONFLAG_AIMTRACK) and
+# the scope zoom / x-ray (FarSight, Sniper, Falcon 2 Scope, bgunScopeCoversView)
+# ride on insightaimmode, which ADS Mode used to force off for every gun and
+# made a scoped gun fire at the press. bgunWeaponHasOwnAimMode is the
+# lock-on-or-scope test; the sight-raise, the manual-aim bind, the force-disable
+# and the fire fallback all spare it.
+pin 'bool bgunWeaponHasOwnAimMode(s32 weaponnum)' src/game/bondgun.c
+pin 'if (weaponHasFlag(weaponnum, WEAPONFLAG_AIMTRACK)) {' src/game/bondgun.c
+pin 'return bgunScopeCoversView(weaponnum);' src/game/bondgun.c
+# the sight-raise spares it ...
+pin '&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT));' src/game/bondmove.c
+# ... and so does the force-disable that would clear the aim state, in both branches
+[ "$(grep -cF '&& !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT)))) {' src/game/bondmove.c)" = 2 ] \
+	&& pass 'both ADS force-disables spare a weapon with its own aim mode' \
+	|| fail 'a force-disable does not spare a weapon with its own aim mode'
+pass 'a lock-on or a scope keeps the stock aim on the Fire Left bind in ADS Mode'
 
 # --- the default: ADS Mode, for a player with no saved AimMode -----------------
 pin '.aimmode = 1,' src/game/mplayer/mplayer.c
