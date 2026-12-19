@@ -40,6 +40,10 @@
 #
 # mod-base 69
 
+notes 237 2026-12-19
+Phaser: the killing beam's damage now climbs with its heat bar instead of time on target - cold it hits for less, hot (two-thirds bar) for more
+Phaser: an overloaded heat bar cuts the beam and locks it unfireable for five seconds before a fast drain
+
 notes 236 2026-12-19
 Phaser: the killing beam does half the damage it used to, and still builds up the longer it stays on one target
 Phaser: the stun beam no longer builds up, and the shield it gives back is half of what it was

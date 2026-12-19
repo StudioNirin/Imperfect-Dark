@@ -46,16 +46,16 @@ pin 'FUNCFLAG_LASERSTREAM, // the beam and the hum' src/game/invitems.c
 pin 'FUNCFLAG_LASERSTREAM | FUNCFLAG_MAKEDIZZY, // the beam, the hum, and the stagger' src/game/invitems.c
 pass 'cloned from the Laser, models and flags and all, the Laser itself untouched'
 
-# --- the ramp, the damage and the stun -----------------------------------------
-pin '#define PHASER_RAMP_TICKS 60' port/src/phaser.c
-pin 'return 1.0f + (f32)s_Ticks / (f32)PHASER_RAMP_TICKS;' port/src/phaser.c
-# Only the killing beam ramps; the stun holds its base damage.
+# --- the heat damage and the stun ----------------------------------------------
+# The killing beam's damage climbs with the weapon's heat; the stun holds its
+# base. Damage is heat-driven now, not time-on-target (the old ramp is gone).
+pin 'f32 phaserHeatMult(void)' port/src/phaser.c
 pin 'weaponnum == WEAPON_PHASER && shotdata->gset.weaponfunc == FUNC_PRIMARY' src/game/chr.c
-pin 'phaserdamage *= phaserRampMult(chr->prop);' src/game/chr.c
-pin 'before the ramp, half the Laser' src/game/invitems.c
+pin 'phaserdamage *= phaserHeatMult();' src/game/chr.c
+pin 'the cold base; heat doubles it' src/game/invitems.c
 pin 'phaserStunShield(phaserdamage);' src/game/chr.c
 pin 'f32 frac = playerGetShieldFrac() + damage * 0.5f / 8.0f;' port/src/phaser.c
-pass 'the killing beam ramps and the stun holds its base, and the stun gives back half its damage as shield'
+pass 'the killing beam damage climbs with heat, the stun holds its base, and the stun gives back half as shield'
 
 # --- the push -----------------------------------------------------------------
 # Every shot that lands shoves its target by a fixed impulse (chrDamage); the
@@ -72,14 +72,17 @@ pin 'shotdata.hits[i].distance > streamreach' src/game/prop.c
 pass 'the Phaser''s stream reaches as far as its pulse; the Laser keeps its 300'
 
 # --- the heat -----------------------------------------------------------------
-# Climbs while firing, falls while not, locked at full until it drains to
-# empty; the gate stops the firing path and the bar shows it over the clip.
+# Climbs while firing, falls while not; at full it overloads - the bar holds at
+# full and unfireable for five seconds, then drains quickly - and the gate stops
+# the firing path while locked, with the bar showing it over the clip.
 pin '#define HEAT_FULL_TICKS  150' port/src/heat.c
 pin '#define HEAT_DRAIN_TICKS 120' port/src/heat.c
+pin '#define HEAT_OVERLOAD_HOLD_TICKS  300' port/src/heat.c
+pin '#define HEAT_OVERLOAD_DRAIN_TICKS 60' port/src/heat.c
 pin 'if (heatLocked(handnum)) {' src/game/bondgun.c
 pin 'heatTick(handnum, bgunGetWeaponNum(handnum)' src/game/prop.c
 pin 'Gfx *bgunDrawHudHeat(Gfx *gdl' src/game/bondgun.c
-pass 'heat climbs, locks at full until drained, gates the firing path and shows a bar'
+pass 'heat climbs, overloads to a five-second lockout then a fast drain, gates the firing path and shows a bar'
 
 # --- the visuals: a beam that draws, tinted, and a body that holds it ----------
 # The Phaser was appended past the stock roster, and number-keyed whitelists did

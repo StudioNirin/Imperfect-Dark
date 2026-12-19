@@ -2078,20 +2078,22 @@ stream (`weaponnum == -2`, width 10) is also a little thicker for the Phaser
 (16): only the Phaser tints its stream, so `colourmode != BEAM_COLOUR_NONE` is
 the marker. `tools/ci/phaser.sh` pins both.
 
-## The Phaser's damage rebalance: kill ramps, stun does not (2026-12-19)
+## The Phaser's damage runs on heat, and the bar overloads (2026-12-19)
 
-The two Phaser modes were retuned. The killing beam's base damage is halved -
-0.1 to 0.05 a tick (`invfunc_phaser_kill`) - and it still ramps: a second of
-unbroken hits on one target doubles it (`phaserRampMult`). The stun beam keeps
-the same base (0.05) but no longer ramps: the ramp in `chrHit` (chr.c) is now
-gated on `weaponfunc == FUNC_PRIMARY`, so only the killing beam builds. The
-stun's shield give-back is halved too - `phaserStunShield` adds
-`damage * 0.5f / 8.0f` instead of `damage / 8.0f`.
+The killing beam's damage is driven by the weapon's heat now, not time-on-target
+- the old `phaserRampMult` is gone. `phaserHeatMult` (port/src/phaser.c) reads
+the Phaser's heat, the higher of the two hands' bars since only the hand holding
+it accumulates, and climbs from the cold base to twice it at two-thirds of the
+bar, capped there: 0.05 a tick cold, 0.1 hot. The stun deals its base (0.05)
+without scaling and gives half its damage back as shield. The multiplier is
+applied in `chrHit` (chr.c), gated on `weaponfunc == FUNC_PRIMARY`.
 
-The intent: kill is the ramping direct-DPS mode, stun is the lower-base mode
-whose value is the shield it returns and - planned next, not built yet -
-reflecting off walls to hit around corners. Taking the ramp off the stun is
-what clears the way for that.
+The bar (port/src/heat.c) overloads: at full the beam cuts, the bar holds at
+full and unfireable for five seconds, then drains quickly to empty before the
+gun is ready again; releasing the trigger short of full just drains it back.
+Heat is keyed by hand and only the current player's hands tick it, so a sim's
+Phaser deals base damage. Reflection - both beams bouncing off walls to hit
+around corners - is planned next, not built yet.
 
 The hit-push is cut for the Phaser alone. Every shot that lands shoves its
 target by a fixed impulse in `chrDamage` (`bondshotspeed` for a player victim,
