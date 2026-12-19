@@ -2062,3 +2062,18 @@ uses, so a plasma pistol's bolt names the pistol. A dedicated bolt number would
 decouple them too, but the number is checked in two dozen places for the flight
 and the orb already carries its own; the owner read is the one-line disambiguation.
 `tools/ci/killfeed.sh` pins it.
+
+## The Phaser's beam, seen by everyone, and thicker in first person (2026-12-19)
+
+The Phaser's beam drew for the local player only. There are two number-keyed
+beam-creation whitelists: bondgun.c's switch (the local player's
+`beamCreateForHand`) and chraction.c's switch (the character beam a sim or
+another player draws, via `chrUpdateFireslot`). The 2026-12-18 fix named the
+Phaser in bondgun.c and in playermgr.c's body-model switch, but chraction.c's
+whitelist was missed - so a sim or another player firing the Phaser fell to
+`default: makebeam = false` and drew no beam at all (first person worked, which
+is why it read as a tint bug rather than a missing beam). The Phaser is named
+now, beside the Laser, the Rail-Laser and the Shock Rifle. The first-person
+stream (`weaponnum == -2`, width 10) is also a little thicker for the Phaser
+(16): only the Phaser tints its stream, so `colourmode != BEAM_COLOUR_NONE` is
+the marker. `tools/ci/phaser.sh` pins both.

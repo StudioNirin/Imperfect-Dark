@@ -72,27 +72,34 @@ pin 'Gfx *bgunDrawHudHeat(Gfx *gdl' src/game/bondgun.c
 pass 'heat climbs, locks at full until drained, gates the firing path and shows a bar'
 
 # --- the visuals: a beam that draws, tinted, and a body that holds it ----------
-# The Phaser was appended past the stock roster, and two number-keyed whitelists
-# did not know it: the beam-creation switch (bondgun.c) drew nothing in the air,
-# and the third-person body-model switch (playermgr.c) answered -1, so the body
-# stood empty-handed with its arms at its sides. Both now name it, and the beam
+# The Phaser was appended past the stock roster, and number-keyed whitelists did
+# not know it: the local player's beam-creation switch (bondgun.c) and the
+# character/sim beam switch (chraction.c) each drew nothing in the air, and the
+# third-person body-model switch (playermgr.c) answered -1, so the body stood
+# empty-handed with its arms at its sides. All three now name it, and the beam
 # is tinted by mode - red for the killing beam, blue for the stunning one.
 pin '#define BEAM_COLOUR_KILL 1' src/include/types.h
 pin '#define BEAM_COLOUR_STUN 2' src/include/types.h
 pin 'u8 colourmode;' src/include/types.h
-# The beam is created for the Phaser at all, and tinted from its function.
+# The beam is created for the Phaser at all - for the local player (bondgun.c)
+# and for a simulant or another player (chraction.c) - and tinted from its
+# function.
 pin 'case WEAPON_PHASER:' src/game/bondgun.c
+pin 'case WEAPON_PHASER:' src/game/chraction.c
 pin 'colourmode = hand->gset.weaponfunc == FUNC_SECONDARY' src/game/gunfx.c
 pin 'beam->colourmode = colourmode;' src/game/gunfx.c
 pin 'if (beam->colourmode == BEAM_COLOUR_KILL)' src/game/gunfx.c
 pin 'fireslot->beam.colourmode = weapon->gset.weaponfunc == FUNC_SECONDARY' src/game/chraction.c
+# The first-person stream is a little thicker for the Phaser; only the Phaser
+# tints its stream, so the colourmode is what marks it.
+pin 'if (beam->colourmode != BEAM_COLOUR_NONE)' src/game/gunfx.c
 # Every other beam stays untinted: beamCreate defaults it, and the autogun's two
 # direct writes set it, so a stale byte never tints a stock tracer.
 pin 'beam->colourmode = BEAM_COLOUR_NONE;' src/game/gunfx.c
 pin 'beam->colourmode = BEAM_COLOUR_NONE;' src/game/propobj.c
 # The body holds the Laser's held model, as the MP floor row names it.
 pin 'case WEAPON_PHASER:' src/game/playermgr.c
-pass 'the beam draws and is tinted red/blue by mode; the body holds the Laser model'
+pass 'the beam draws for the player and for sims, tinted red/blue by mode and thicker in first person; the body holds the Laser model'
 
 # --- the simulant wants it -----------------------------------------------------
 # The bot preference table's zero-row rule (botinv.c's own comment): no row, no
