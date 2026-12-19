@@ -5898,7 +5898,7 @@ struct weaponfunc_shootauto invfunc_phaser_kill = {
 	FUNCFLAG_LASERSTREAM, // the beam and the hum
 	&invrecoilsettings_laserstream,
 	0, // recoverytime60
-	0.05, // damage: a tick's worth before the ramp, half the Laser's (phaser.c)
+	0.05, // damage: the cold base; heat doubles it (phaser.c)
 	0, // spread
 	6, 18, 0, 6,
 	4, // recoildist

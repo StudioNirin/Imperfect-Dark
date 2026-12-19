@@ -4,19 +4,16 @@
 #include <PR/ultratypes.h>
 
 /**
- * The Phaser's two modes (invitems.c): the ramp on its beam and the shield the
- * stunning one gives back. The killing beam builds the longer it stays on the
- * one target - a second on target doubles its damage - and moving to another
- * target, or a gap between hits, drops it back. The stun is the same ramp at
- * half damage and gives what it deals back to the shooter as shield.
+ * The Phaser's two modes (invitems.c): the heat-driven kill damage and the
+ * shield the stun gives back. The killing beam's damage climbs with the
+ * weapon's heat - cold it deals its base, two-thirds of the bar doubles it and
+ * it stays there. The stun deals its base without scaling and gives what it
+ * deals back to the shooter as shield.
  */
 
-// The damage multiplier the ramp is at for a hit on `target` this tick: 1 at
-// the first tick on a target, climbing to 2 after PHASER_RAMP_TICKS of them.
-f32 phaserRampMult(struct prop *target);
-
-// The ramp back to nothing (a match ending, a switch of gun).
-void phaserRampReset(void);
+// The killing beam's damage multiplier at the current heat: 1 cold (the base),
+// 2 at two-thirds of the bar, and capped there.
+f32 phaserHeatMult(void);
 
 // Give `damage` back to the shooter as shield, up to a full shield.
 void phaserStunShield(f32 damage);

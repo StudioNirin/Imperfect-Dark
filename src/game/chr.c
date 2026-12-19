@@ -5940,10 +5940,10 @@ void chrHit(struct shotdata *shotdata, struct hit *hit)
 		f32 phaserdamage = gsetGetDamage(&shotdata->gset);
 
 #ifndef PLATFORM_N64
-		// The killing beam builds the longer it stays on this target; the stun
-		// does not ramp (phaser.c)
+		// The killing beam's damage climbs with the weapon's heat; the stun
+		// deals its base (phaser.c)
 		if (shotdata->gset.weaponnum == WEAPON_PHASER && shotdata->gset.weaponfunc == FUNC_PRIMARY) {
-			phaserdamage *= phaserRampMult(chr->prop);
+			phaserdamage *= phaserHeatMult();
 		}
 #endif
 

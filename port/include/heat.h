@@ -5,10 +5,10 @@
 
 /**
  * A weapon's heat (port/src/heat.c), the Phaser's bar. Heat climbs while the
- * trigger is held and falls while it is not; at full the gun is locked out
- * until the heat drains all the way to empty, which is the overheat
- * punishment. Keyed by hand and armed per weapon number, so another gun or
- * mode can put the same bar and gate on its own.
+ * trigger is held and falls while it is not; at full the gun overloads - the
+ * beam cuts, the bar stays full and the gun unfirable for five seconds, then
+ * the heat drains quickly to empty. Keyed by hand and armed per weapon number,
+ * so another gun or mode can put the same bar and gate on its own.
  */
 
 // Whether `weaponnum` runs on heat at all (the list lives in heat.c).
