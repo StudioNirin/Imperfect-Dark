@@ -7509,6 +7509,33 @@ static struct prop *geMineUnder(struct prop *prop, struct coord *at)
 }
 #endif
 
+#ifndef PLATFORM_N64
+/**
+ * The gun the owner of a projectile holds right now - the kill feed's own
+ * reading of "who fired this" (killfeed.c's killfeedHeld), needed for the one
+ * projectile whose number is shared: the plasma pistol's primary flies as the
+ * Bowcaster's bolt, and the owner tells the two apart.
+ */
+static s32 projectileOwnerHeldWeapon(struct prop *ownerprop)
+{
+	if (!ownerprop) {
+		return -1;
+	}
+
+	if (ownerprop->type == PROPTYPE_PLAYER) {
+		s32 pn = playermgrGetPlayerNumByProp(ownerprop);
+
+		if (pn >= 0 && pn < MAX_PLAYERS && g_Vars.players[pn]) {
+			return g_Vars.players[pn]->gunctrl.weaponnum;
+		}
+	} else if (ownerprop->type == PROPTYPE_CHR && ownerprop->chr && ownerprop->chr->aibot) {
+		return ownerprop->chr->aibot->weaponnum;
+	}
+
+	return -1;
+}
+#endif
+
 s32 projectileTick(struct defaultobj *obj, bool *embedded)
 {
 #ifndef PLATFORM_N64
@@ -8323,10 +8350,24 @@ s32 projectileTick(struct defaultobj *obj, bool *embedded)
 									{
 										struct gset firegset = weapon->gset;
 
-										firegset.weaponnum = weapon->weaponnum == WEAPON_SHOCKORB
-																					? WEAPON_SHOCKRIFLE
-																					: (weapon->weaponnum == WEAPON_PLASMAORB
-																						? WEAPON_PLASMAPISTOL : WEAPON_BOWCASTER);
+										if (weapon->weaponnum == WEAPON_SHOCKORB) {
+											firegset.weaponnum = WEAPON_SHOCKRIFLE;
+										} else if (weapon->weaponnum == WEAPON_PLASMAORB) {
+											firegset.weaponnum = WEAPON_PLASMAPISTOL;
+										} else {
+											// WEAPON_BOWCASTERBOLT: the plasma pistol's primary
+											// flies under this number too (its row is the
+											// Bowcaster's bolt, for the flight), so the owner's
+											// held gun tells the two apart and the feed names the
+											// gun that fired. The damage is the same either way -
+											// both bolts do 1 - so this moves the name alone.
+											firegset.weaponnum = WEAPON_BOWCASTER;
+#ifndef PLATFORM_N64
+											if (projectileOwnerHeldWeapon(ownerprop) == WEAPON_PLASMAPISTOL) {
+												firegset.weaponnum = WEAPON_PLASMAPISTOL;
+											}
+#endif
+										}
 #ifndef PLATFORM_N64
 										if (g_BoltTrace) {
 											struct gset identitygset = weapon->gset;
