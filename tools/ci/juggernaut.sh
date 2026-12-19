@@ -59,6 +59,19 @@ grep -qF 'JUGGERNAUT_SPEED_MULT  1.5f' "$SRC/include/constants.h" || fail 'speed
 grep -q 'juggernautSeatIsJugg' "$SRC/include/game/mplayer/scenarios.h" || fail 'seat reader not declared'
 grep -q 'juggernautHighlightProp' "$SRC/game/mplayer/scenarios/juggernaut.inc" || fail 'the purple glow is not defined'
 grep -q 'juggernautHighlightProp' "$SRC/game/mplayer/scenarios.c" || fail 'the purple glow is not wired into the scenario table'
+# The holder is blind on radar (2026-12-19): radarRender bails for the current
+# player while they hold the slot.
+grep -qF 'juggernautSeatIsJugg(g_Vars.currentplayernum)' "$SRC/game/radar.c" || fail 'the Juggernaut holder is not blind on radar'
+# The role lands on someone new (2026-12-19): the chr that just died out of the
+# slot is skipped by the random reassign, so a vacancy cannot land back on it.
+grep -qF 'recentjugg' "$SRC/include/types.h" || fail 'the recent-holder exclusion is not in the scenario state'
+grep -qF 'i != data->recentjugg' "$INC" || fail 'the random reassign does not skip the chr that just died'
+# The shields are slower (2026-12-19): the Juggernaut's refill is doubled to
+# 12 seconds, and the lull before any recharge is 6 seconds, stock and
+# Juggernaut alike.
+grep -qF 'JUGGERNAUT_SHIELDDELAY   360.0f' "$INC" || fail 'the Juggernaut shield delay is not 6 seconds'
+grep -qF 'JUGGERNAUT_SHIELDREFILL  720.0f' "$INC" || fail 'the Juggernaut shield refill is not 12 seconds'
+grep -qF 'SPARTANSHIELD_DELAY  360.0f' "$SRC/game/spartanshield.c" || fail 'the Spartan shield delay is not 6 seconds'
 pass 'mode mechanics'
 
 # --- netplay ------------------------------------------------------------------

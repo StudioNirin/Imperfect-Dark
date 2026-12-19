@@ -15,7 +15,7 @@
  * Halo-style timing, in 60Hz ticks (LVUPDATE60FREAL()'s unit, so PAL is handled
  * by the engine's own frame-rate conversion). Full shield is 8 units.
  */
-#define SPARTANSHIELD_DELAY  180.0f // 3 seconds without damage
+#define SPARTANSHIELD_DELAY  360.0f // 6 seconds without damage
 #define SPARTANSHIELD_REFILL 360.0f // then a further 6 seconds back to full
 #define SPARTANSHIELD_MAX    8.0f
 

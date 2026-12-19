@@ -6,8 +6,8 @@
  * its kit) to the killer and scores nothing. Only the Juggernaut scores: a
  * kill it makes is 1 point to it, and nobody else's kills count. The
  * Juggernaut carries full health, a Spartan shield that refills after a lull
- * in the fighting (spartanshield.c's own timing, run for the Juggernaut only
- * - the match-wide option already covers everyone when it is on), a speed
+ * in the fighting (twice spartanshield.c's refill time, run for the Juggernaut
+ * only - the match-wide option already covers everyone when it is on), a speed
  * boost, and their own guns with the ammunition refilled. A death that is not
  * a kill (a suicide, the environment) passes the role to a random living seat
  * other than the one that just died.
@@ -38,13 +38,15 @@
 
 extern struct menudialogdef g_ExtGameOptionsMenuDialog;
 
-// The Juggernaut's own numbers. The shield timings are spartanshield.c's,
-// run here only while the match-wide option is off. The speed boost is
+// The Juggernaut's own numbers. The shield is spartanshield.c's shape - a
+// lull, then a refill - run here only while the match-wide option is off,
+// and slower: twice the refill time, so the holder cannot hide behind it as
+// long as everyone else's (2026-12-19 playtest). The speed boost is
 // JUGGERNAUT_SPEED_MULT in constants.h, beside the sprint's and the
 // infected's.
 #define JUGGERNAUT_KILLPOINTS    1
-#define JUGGERNAUT_SHIELDDELAY   180.0f
-#define JUGGERNAUT_SHIELDREFILL  360.0f
+#define JUGGERNAUT_SHIELDDELAY   360.0f
+#define JUGGERNAUT_SHIELDREFILL  720.0f
 #define JUGGERNAUT_SHIELDMAX     8.0f
 
 #ifndef PLATFORM_N64
