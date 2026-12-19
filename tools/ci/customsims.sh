@@ -72,6 +72,9 @@ pin 'BOTTYPE_GUNSLINGER' src/game/botinv.c
 pin 'botinvIsPistolWeapon' src/game/botinv.c
 pin 'botinvIsRangedWeapon' src/game/botcmd.c
 pin 'botUpdateComebackMood' src/game/bot.c
+[ "$(grep -c 'botUpdateComebackMood(chr)' "$ROOT/src/game/bot.c")" -ge 2 ] \
+	|| fail 'comeback strength not recomputed every tick'
+pin 'botGetEasySkillValue' src/game/bot.c
 pin 'botFindNearestTeammate' src/game/bot.c
 pin 'botactGetShootInterval60(struct chrdata \*chr' src/game/botact.c
 [ "$(grep -c 'botPassesObjectiveCheck(botchr' "$ROOT/src/game/bot.c")" -ge 3 ] \
@@ -115,6 +118,15 @@ grep -q 'CUSTOMSIM2 predcloak=1 ammo=18000' "$log" || fail "predator cloak drain
 grep -q 'CUSTOMSIM2 spartan=30 shield=8 fullpass=1 spartanname=1 applies=1' "$log" || fail "spartan always-on shield wrong (see $log)"
 grep -q 'CUSTOMSIM2 spartanbrokenpass=0' "$log" || fail "spartan broken-shield refusal wrong (see $log)"
 grep -q 'CUSTOMSIM2 spartanonehit=0' "$log" || fail "spartan one-hit opt-out wrong (see $log)"
+grep -q 'CUSTOMSIM2 surgespeedstart=0.60 surgedamage=1.00 surgeaimstart=60' "$log" \
+	|| fail "surge easy-to-picked ramp wrong (see $log)"
+grep -q 'CUSTOMSIM2 comebacklive=0.00' "$log" || fail "comeback strength not recomputed live (see $log)"
+# The periodic line logs the Elite Surge's speed scale: it must have left its
+# 0.60 Easy start but not reached the 1.00 picked-difficulty top yet.
+ramp=$(grep -o "CUSTOMSIM f600 .*surgespeed=[0-9.]*" "$log" | grep -o 'surgespeed=[0-9.]*' | cut -d= -f2)
+[ -n "$ramp" ] || fail "no periodic surge speed (see $log)"
+awk -v v="$ramp" 'BEGIN { if (v > 0.60 && v <= 1.0) exit 0; exit 1 }' \
+	|| fail "surge speed ramp out of range: $ramp (see $log)"
 latest=$(grep -oE 'MPSETUP_VERSION_[A-Z0-9_]+ [0-9]+' "$ROOT/src/include/constants.h" | sort -t' ' -k2 -n | tail -1 | awk '{print $2}')
 grep -q "version=$latest" "$log" || fail "the saved setup is not at the newest version $latest (see $log)"
 # The exit-frame check happens before lvTick at that frame, so the last

@@ -932,8 +932,9 @@ struct aibot {
 	// VultureSim waits this long in 60ths for somebody to get hurt before it
 	// gives up waiting and takes on a healthy target.
 	s32 vulturepatience60;
-	// ComebackSim's strength for this life, 0..1, recomputed on respawn from
-	// the score gap to the leader. Cleared with the rest of the per-life state.
+	// ComebackSim's strength, 0..1, recomputed from the score gap to the
+	// leader on spawn and every tick. Cleared with the rest of the per-life
+	// state.
 	f32 comeback01;
 #endif
 };

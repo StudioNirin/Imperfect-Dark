@@ -9,8 +9,8 @@ the long form.
 - **Simulants running on the spot at the head of a ladder** — chrs-and-memory.md, the section of that name: the jump's floor-reaching collision box was given to every simulant whose smoothed ground was over its real one, which is every step down and every ladder head (a simulant goes down a ladder by walking off it) - `chrGetBbox()` is the box a chr's *own* moves are tested with, so it stood inside the ledge; `botIsJumping()` now, `tools/simstall/run.sh` is the probe, stock stalls too (2-21% a run), and `--spectate` hides it
 - **A head on a body it was not made for** — chrs-and-memory.md, "Heads fitted to bodies by measurement": `port/src/headfit.c` replaces the ROM's type table for mixed pairs (own heads and stock one-type pairs untouched); a list's vertices are in the space of the G_MTX loaded before them, not the node's; the release's meshes now take a head's offset through `xblaMeshPose()`
 - **A simulant's stat sliders, and what the player count really changes** — chrs-and-memory.md, the section of that name: no code scales a simulant by the player count except a challenge's per-player-count *difficulty* table; `botGetStatScale()` and its five sites; `g_MpAllChrPtrs[i]` is not bot slot `i - 1`
-- **Boomstick, Vulture and Surge: three new simulant types** — chrs-and-memory.md, the section of that name: the profile table gained a description field because blurbs were `L_MISC_106 + profile index` and the ROM has no spare slot at index 18; names and blurbs are port text patched in `mpInit()`; their fields must be `u16` because port ids wrap negative in the ROM's `s16` and crash the type menu; Surge ramps skill values from Meat to Perfect without changing `config->difficulty`, and Zombies uses its round clock; Vulture's patience lives on the aibot and is reset with it; netplay's RULES gate had to move off `BOTTYPE_VENGE`
-- **Marksman, Stormtrooper, Comeback, Objective and Gunslinger** — chrs-and-memory.md, the section of that name (2026-12-09): the skill seam takes a field and stacks mood then type modifier, settle never touched; Comeback deals its strength on respawn from score gap only; Gunslinger's tap cadence comes from the bot-only shoot interval, per weapon; Objective is a close-threat target gate; Reprisal resets on death and Disarm wants armed targets
+- **Boomstick, Vulture and Surge: three new simulant types** — chrs-and-memory.md, the section of that name: the profile table gained a description field because blurbs were `L_MISC_106 + profile index` and the ROM has no spare slot at index 18; names and blurbs are port text patched in `mpInit()`; their fields must be `u16` because port ids wrap negative in the ROM's `s16` and crash the type menu; Surge ramps skill values from Easy up to the picked difficulty without changing `config->difficulty` (reworked 2026-12-19: it used to ramp Meat to Perfect and scaled damage/toughness), and Close Encounters uses its round clock; Vulture's patience lives on the aibot and is reset with it; netplay's RULES gate had to move off `BOTTYPE_VENGE`
+- **Marksman, Stormtrooper, Comeback, Objective and Gunslinger** — chrs-and-memory.md, the section of that name (2026-12-09): the skill seam takes a field and stacks mood then type modifier, settle never touched; Comeback tracks the score gap live, on spawn and every tick (reworked 2026-12-19: it used to be respawn-only); Gunslinger's tap cadence comes from the bot-only shoot interval, per weapon; Objective is a close-threat target gate; Reprisal resets on death and Disarm wants armed targets
 - **PredatorSim: always cloaked, 20% less health** — chrs-and-memory.md, the section of that name (2026-12-14): health is `maxdamage` 3.2 against the stock 4, set absolutely each spawn so it cannot compound; cloak is the enabled flag plus a pool `chr.c` refuses to drain for this type only, not the all-ammo unlimited flag
 - **SpartanSim: aggressive at full shield, retreats when it breaks** — chrs-and-memory.md, the section of that name (2026-12-15): only acts with Spartan Shield on; full shield borrows Kaze's attack-on-sight and close band, broken shield refuses fights beyond point-blank through the coward gate and falls back 500 units away from the visible enemy
 - **A head past the Combat Simulator's list** — chrs-and-memory.md, "A head past the Combat Simulator's list: Perfect Heads the port never has" (2026-09-22): an `mpheadnum` at or past `mpGetNumHeads2()` means a Perfect Head, whose store `pheadInit()` never allocates on the port, and the list shrinks under a saved number when the release's pool or a mod's borrowed heads come off its tail - `mpHeadNumSafe()` at every reader, `modGhostCiHead()` for the Institute's pick
@@ -723,11 +723,15 @@ things were not automatic:
   of the new types, which is the honest answer.
 - **Surge must not rewrite difficulty.** `config->difficulty` still says what
   the menu picked and hands out the kit and shield; `botGetSkillValue()`
-  blends the aim/reaction numbers from Meat toward Perfect using the match
-  clock, and `botGetStatScale()` grows damage, toughness and speed. A Dark
-  ceiling is not reachable by dividing a nonzero error, hence the blend.
-  Zombies has its own round clock in `g_ScenarioData.closeencounters.roundtime60`,
-  so its ramp restarts with each round.
+  blends the aim/reaction numbers from Easy up to the picked difficulty using
+  the match clock (`botGetEasySkillValue()` is the ramp's floor), and speed
+  ramps from EasySim's multiplier to the picked one. Damage and toughness do
+  not vary by difficulty, so they no longer scale: the sim ends the match
+  exactly at the picked difficulty. A Dark ceiling is not reachable by
+  dividing a nonzero error, hence the blend.
+  Close Encounters has its own round clock in
+  `g_ScenarioData.closeencounters.roundtime60`, so its ramp restarts with
+  each round.
 
 Vulture's patience is an aibot field, cleared by `botReset()`, and its target
 check runs next to `botPassesPeaceCheck()` in all three places. A stock
@@ -792,10 +796,12 @@ take the old path untouched, which `replaytest.sh compare` proves.
   free-for-all there is nobody to follow and it fights normally. Stats are
   the mirror of Marksman's: delay -15, errors x1.25, turn `min(6, base+2)`,
   dizzy +1000 capped at 4000, speed -2.
-- **Comeback** recomputes only on respawn (`botUpdateComebackMood()` in
-  `botSpawn()`): score gap to the leader (team score in team games), nothing
-  within two points, full strength at twelve, blending the picked difficulty
-  toward Perfect values for that life. No mid-life updates or hysteresis.
+- **Comeback** (`botUpdateComebackMood()`): score gap to the leader (team
+  score in team games), nothing within two points, full strength at twelve,
+  blending the picked difficulty toward Perfect values. Recomputed on spawn
+  *and every tick* (2026-12-19): a sim that takes the lead mid-life drops
+  back to its picked difficulty instead of keeping the boost for the rest of
+  the life. No downside below the picked difficulty, and no hysteresis.
   Damage and toughness cap at +50%; speed blends its multiplier to Perfect's.
 - **Objective** is a target gate beside the Peace/Coward/Vulture checks: in
   hill, capture-the-case, hacker-central and hold-the-briefcase it only fights
@@ -925,3 +931,32 @@ The fallback for the ruled-out cases: `botSpawn()` gives a Spartan in a
 one-hit/GE match an ordinary full shield (TurtleSim/ShieldSim style) instead
 of nothing. `customsims.sh` asserts applies=1 with the option off, the full
 shield fought with, the broken refusal, and applies=0 under one-hit kills.
+
+
+## Surge starts Easy, Comeback tracks the lead live (2026-12-19)
+
+Two mood reworks after playtesting.
+
+**Surge** used to blend Meat to Perfect over the clock and multiply damage,
+toughness and speed by up to 2.5, so it ended stronger than anything the menu
+could pick. It now starts as an EasySim and scales *up to the picked
+difficulty*: `botGetSkillValue()`'s Surge branch is
+`botGetEasySkillValue(field) + (own - easy) * progress` (the `floor`
+parameter went away with it), and speed ramps from EasySim's multiplier to
+the picked one. Damage and toughness no longer scale at all - they do not
+vary by difficulty, so there was no Easy value to ramp from, and a 2.5x at
+the end overshot the pick. A pick weaker than Easy (Casual, Meat) therefore
+ramps slightly downward; that is the literal rule, kept simple on purpose.
+
+**Comeback** dealt its strength on respawn only, so a sim that took the lead
+mid-life kept fighting at the boosted strength until it died - it "improved
+and then stayed Perfect while winning". `botUpdateComebackMood()` now runs
+every tick from `botTickUnpaused()` (from frame 145, where that function
+takes over), so the moment the gap is within two points the sim drops back to
+its picked difficulty. No downside below the picked difficulty was added:
+leading is stock, not weak.
+
+`customsims.sh` pins both: the Elite Surge's start values (speed 0.60 =
+6.2/10.3, damage 1.00, aim 60 = Easy's delay), a hand-dealt comeback boost
+dropping to zero live, and the per-tick call's presence (two
+`botUpdateComebackMood(chr)` sites).

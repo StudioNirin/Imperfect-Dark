@@ -557,9 +557,10 @@ void botTryDodge(struct chrdata *chr)
 
 #ifndef PLATFORM_N64
 /**
- * Recompute a ComebackSim's strength for the life it is about to live, from
- * the score gap to the leader. Called on spawn only: this life keeps the
- * strength it was dealt, however the scores move while it is alive.
+ * Recompute a ComebackSim's strength from the score gap to the leader.
+ * Called on spawn and every tick afterwards, so a sim that takes the lead
+ * mid-life drops back to its picked difficulty instead of keeping the boost
+ * it was spawned with.
  */
 static void botUpdateComebackMood(struct chrdata *chr)
 {
@@ -1956,21 +1957,50 @@ static f32 botDifficultySpeedMultiplier(s32 diff)
 }
 
 /**
+ * EasySim's value for an aim or reaction field, the bottom of a SurgeSim's
+ * ramp: it starts the match as an Easy sim and scales up to the difficulty
+ * it was set to from here.
+ */
+static f32 botGetEasySkillValue(s32 field)
+{
+	switch (field) {
+	case BOTSKILL_SHOOTDELAY:
+		return g_BotDifficulties[BOTDIFF_EASY].shootdelay;
+	case BOTSKILL_SETTLE:
+		return g_BotDifficulties[BOTDIFF_EASY].unk0c;
+	case BOTSKILL_ERR04:
+		return g_BotDifficulties[BOTDIFF_EASY].unk04;
+	case BOTSKILL_ERR08:
+		return g_BotDifficulties[BOTDIFF_EASY].unk08;
+	case BOTSKILL_ERR18:
+		return g_BotDifficulties[BOTDIFF_EASY].unk18;
+	case BOTSKILL_TURN:
+		return g_BotDifficulties[BOTDIFF_EASY].unk10;
+	case BOTSKILL_CLOAK:
+		return g_BotDifficulties[BOTDIFF_EASY].unk14;
+	default:
+		return 0.0f;
+	}
+}
+
+/**
  * A difficulty value for aim and reaction after the mood blend and any
- * type modifier. Surge blends Meat to Perfect over the match clock and
- * Comeback blends the picked difficulty toward Perfect by the strength it
- * was dealt on respawn, so a zero at the top really is zero. Marksman and
- * Stormtrooper then trade delay and aim one way, GunslingerSim only while
- * the gun in its hands is (or is not) a pistol. Aim settle is never
+ * type modifier. Surge blends Easy up to the picked difficulty over the
+ * match clock, and Comeback blends the picked difficulty toward Perfect by
+ * the strength it was dealt, so a zero at the top really is zero. Marksman
+ * and Stormtrooper then trade delay and aim one way, GunslingerSim only
+ * while the gun in its hands is (or is not) a pistol. Aim settle is never
  * modified by any of them.
  */
-static f32 botGetSkillValue(struct chrdata *chr, f32 own, f32 floor, f32 ceiling, s32 field)
+static f32 botGetSkillValue(struct chrdata *chr, f32 own, f32 ceiling, s32 field)
 {
 	f32 value = own;
 	s32 type = chr->aibot->config->type;
 
 	if (botIsSurge(chr)) {
-		value = floor + (ceiling - floor) * botSurgeProgress();
+		f32 easy = botGetEasySkillValue(field);
+
+		value = easy + (own - easy) * botSurgeProgress();
 	} else if (botIsComeback(chr)) {
 		value = own + (ceiling - own) * chr->aibot->comeback01;
 	}
@@ -2063,8 +2093,18 @@ static f32 botGetMoodScale(struct chrdata *chr, s32 stat)
 	f32 scale = 1.0f;
 	s32 type = chr->aibot->config->type;
 
-	if (botIsSurge(chr) && (stat == BOTSTAT_DAMAGE || stat == BOTSTAT_TOUGHNESS || stat == BOTSTAT_SPEED)) {
-		scale *= 1.0f + 1.5f * botSurgeProgress();
+	if (botIsSurge(chr)) {
+		if (stat == BOTSTAT_SPEED) {
+			// Speed ramps from EasySim's up to the picked difficulty's,
+			// mirroring the aim ramp. Damage and toughness do not vary
+			// by difficulty, so there is nothing to ramp there: a
+			// SurgeSim ends the match exactly at the picked difficulty.
+			f32 easy = botDifficultySpeedMultiplier(BOTDIFF_EASY);
+			f32 own = botDifficultySpeedMultiplier(chr->aibot->config->difficulty);
+			f32 start = easy / own;
+
+			scale *= start + (1.0f - start) * botSurgeProgress();
+		}
 	} else if (botIsComeback(chr)) {
 		if (stat == BOTSTAT_DAMAGE || stat == BOTSTAT_TOUGHNESS) {
 			scale *= 1.0f + 0.5f * chr->aibot->comeback01;
@@ -2141,7 +2181,6 @@ s32 botGetShootDelay(struct chrdata *chr)
 {
 	s32 diff = chr->aibot->config->difficulty;
 	f32 delay = botGetSkillValue(chr, g_BotDifficulties[diff].shootdelay,
-			g_BotDifficulties[BOTDIFF_MEAT].shootdelay,
 			g_BotDifficulties[BOTDIFF_PERFECT].shootdelay, BOTSKILL_SHOOTDELAY);
 
 	return botStatWorse(delay, g_BotDifficulties[BOTDIFF_HARD].shootdelay, botGetStatScale(chr, BOTSTAT_REACTION));
@@ -2607,14 +2646,14 @@ void bot0f192a74(struct chrdata *chr)
 	f32 err18;
 
 	settletime = botStatWorse(botGetSkillValue(chr, g_BotDifficulties[diff].unk0c,
-			g_BotDifficulties[BOTDIFF_MEAT].unk0c, g_BotDifficulties[BOTDIFF_PERFECT].unk0c, BOTSKILL_SETTLE),
+			g_BotDifficulties[BOTDIFF_PERFECT].unk0c, BOTSKILL_SETTLE),
 			g_BotDifficulties[BOTDIFF_HARD].unk0c, botGetStatScale(chr, BOTSTAT_REACTION));
 	skill04 = botGetSkillValue(chr, g_BotDifficulties[diff].unk04,
-			g_BotDifficulties[BOTDIFF_MEAT].unk04, g_BotDifficulties[BOTDIFF_PERFECT].unk04, BOTSKILL_ERR04);
+			g_BotDifficulties[BOTDIFF_PERFECT].unk04, BOTSKILL_ERR04);
 	skill08 = botGetSkillValue(chr, g_BotDifficulties[diff].unk08,
-			g_BotDifficulties[BOTDIFF_MEAT].unk08, g_BotDifficulties[BOTDIFF_PERFECT].unk08, BOTSKILL_ERR08);
+			g_BotDifficulties[BOTDIFF_PERFECT].unk08, BOTSKILL_ERR08);
 	skill18 = botGetSkillValue(chr, g_BotDifficulties[diff].unk18,
-			g_BotDifficulties[BOTDIFF_MEAT].unk18, g_BotDifficulties[BOTDIFF_PERFECT].unk18, BOTSKILL_ERR18);
+			g_BotDifficulties[BOTDIFF_PERFECT].unk18, BOTSKILL_ERR18);
 
 	liftaim = accuracy < 1.0f
 			&& botDifficultyRank(chr) > mpGetDifficultyOrderIndex(BOTDIFF_HARD);
@@ -2643,7 +2682,7 @@ void bot0f192a74(struct chrdata *chr)
 		}
 
 		tmp = botGetSkillValue(chr, g_BotDifficulties[diff].unk10,
-				g_BotDifficulties[BOTDIFF_MEAT].unk10, g_BotDifficulties[BOTDIFF_PERFECT].unk10, BOTSKILL_TURN)
+				g_BotDifficulties[BOTDIFF_PERFECT].unk10, BOTSKILL_TURN)
 				* (aibot->speedtheta * g_Vars.lvupdate60f);
 
 		if (tmp < 0) {
@@ -2676,7 +2715,7 @@ void bot0f192a74(struct chrdata *chr)
 
 		if (target->chr->hidden & CHRHFLAG_CLOAKED) {
 			f32 cloakerror = botGetSkillValue(chr, g_BotDifficulties[diff].unk14,
-					g_BotDifficulties[BOTDIFF_MEAT].unk14, g_BotDifficulties[BOTDIFF_PERFECT].unk14, BOTSKILL_CLOAK);
+					g_BotDifficulties[BOTDIFF_PERFECT].unk14, BOTSKILL_CLOAK);
 
 			if (fVar11 < cloakerror) {
 				fVar11 = cloakerror;
@@ -3915,6 +3954,16 @@ void botTickUnpaused(struct chrdata *chr)
 			if (aibot->vulturepatience60 > VULTURE_PATIENCE) {
 				aibot->vulturepatience60 = VULTURE_PATIENCE;
 			}
+		}
+#endif
+
+#ifndef PLATFORM_N64
+		// A ComebackSim's strength tracks the score gap live, so the
+		// moment it takes the lead it drops back to its picked
+		// difficulty instead of keeping the boost it spawned with for
+		// the rest of the life.
+		if (aibot->config->type == BOTTYPE_COMEBACK) {
+			botUpdateComebackMood(chr);
 		}
 #endif
 

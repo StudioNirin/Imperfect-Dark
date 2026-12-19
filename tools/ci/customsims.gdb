@@ -61,6 +61,26 @@ commands
 	set var g_MpSetup.options |= 1
 	printf "CUSTOMSIM2 spartanonehit=%d\n", spartanshieldAppliesTo(g_MpBotChrPtrs[1])
 	set var g_MpSetup.options &= ~1
+	# SurgeSim: starts as an Easy sim and ramps up to the picked
+	# difficulty. An Elite pick starts at Easy's speed scale (6.2/10.3),
+	# its damage no longer scales, and its aim starts at Easy's delay.
+	set var g_MpBotChrPtrs[2]->aibot->config->difficulty = 9
+	set var g_MpBotChrPtrs[2]->aibot->config->type = 15
+	printf "CUSTOMSIM2 surgespeedstart=%.2f surgedamage=%.2f surgeaimstart=%.0f\n", botGetStatScale(g_MpBotChrPtrs[2], 0), botGetStatScale(g_MpBotChrPtrs[2], 3), botGetSkillValue(g_MpBotChrPtrs[2], g_BotDifficulties[9].shootdelay, g_BotDifficulties[4].shootdelay, 0)
+	# ComebackSim: strength is recomputed every tick, so a boost handed
+	# out by hand drops back to zero on its own once the sim starts
+	# ticking (from frame 145, when botTickUnpaused takes over). On
+	# bot 1, whose Spartan checks above have all been printed - bot 0
+	# must stay a Predator so its cloak cell is not drained again.
+	set var g_MpBotChrPtrs[1]->aibot->config->type = 18
+	set var g_MpBotChrPtrs[1]->aibot->comeback01 = 1
+	continue
+end
+
+break lvTick if g_Vars.lvframe60 == 250
+commands
+	silent
+	printf "CUSTOMSIM2 comebacklive=%.2f\n", g_MpBotChrPtrs[1]->aibot->comeback01
 	continue
 end
 
@@ -74,7 +94,7 @@ end
 break lvTick if g_Vars.lvframe60 % 600 == 0
 commands
 	silent
-	printf "CUSTOMSIM f%d types=%d,%d,%d targets=%d,%d,%d gun=%d patience=%d surgedmg=%.2f\n", g_Vars.lvframe60, g_BotConfigsArray[0].type, g_BotConfigsArray[1].type, g_BotConfigsArray[2].type, g_MpBotChrPtrs[0]->target, g_MpBotChrPtrs[1]->target, g_MpBotChrPtrs[2]->target, botGetWeaponNum(g_MpBotChrPtrs[0]), g_MpBotChrPtrs[1]->aibot->vulturepatience60, botGetStatScale(g_MpBotChrPtrs[2], 3)
+	printf "CUSTOMSIM f%d types=%d,%d,%d targets=%d,%d,%d gun=%d patience=%d surgespeed=%.2f\n", g_Vars.lvframe60, g_BotConfigsArray[0].type, g_BotConfigsArray[1].type, g_BotConfigsArray[2].type, g_MpBotChrPtrs[0]->target, g_MpBotChrPtrs[1]->target, g_MpBotChrPtrs[2]->target, botGetWeaponNum(g_MpBotChrPtrs[0]), g_MpBotChrPtrs[1]->aibot->vulturepatience60, botGetStatScale(g_MpBotChrPtrs[2], 0)
 	continue
 end
 

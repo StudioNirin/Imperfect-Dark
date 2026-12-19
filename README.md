@@ -148,9 +148,9 @@ older builds of this fork cannot read; one with every slider at 100% is not.
 Three extra types sit at the end of the Special Simulants list: **Boomstick**
 hunts shotguns but picks up and uses any other gun it finds, **Vulture** holds
 back until somebody is hurt and then goes after the wounded, and **Surge**
-starts as a MeatSim and grows to PerfectSim over the match. Surge ignores the
-difficulty setting; its ramp follows the time limit, or five minutes in an
-untimed match, and Close Encounters restarts it each round. All three save and host
+starts as an EasySim and scales up to its picked difficulty over the match.
+Surge's ramp follows the time limit, or five minutes in an untimed match, and
+Close Encounters restarts it each round. All three save and host
 normally, but an older client will refuse a room whose rules name one.
 
 Four extra difficulty tiers fill the gaps between the stock six: **Casual**
@@ -165,7 +165,8 @@ Five more types follow Surge in the Special Simulants list. **Marksman** fights
 at range with rifles, slower to fire but tighter of aim. **Stormtrooper** sticks
 with the nearest teammate, fast to fire but sloppy of aim. **Comeback** is dealt
 its strength for a life when it respawns: the further behind on score, the
-closer it comes to PerfectSim. **Objective** goes for the hill, token or uplink
+closer it comes to PerfectSim, and it drops back to its picked difficulty the
+moment it takes the lead. **Objective** goes for the hill, token or uplink
 and only fights threats that get close. **Gunslinger** fires pistols at the
 fastest tapped cadence and aims better with one in hand, and is clumsier with
 anything else. Marksman, Stormtrooper, Comeback and Gunslinger all scale their
