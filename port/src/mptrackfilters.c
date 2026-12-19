@@ -396,12 +396,20 @@ const char *mpTrackFiltersShown(s32 index)
 
 /* ---- the remembered pool --------------------------------------------------- */
 
-static s32 writePoolFile(char keys[][MPTRACKKEY_SIZE], s32 num)
+/**
+ * Version 2 (2026-12-19) records every unlocked row's on/off state, not
+ * just the on rows: version 1's "named means on, absent means off" turned
+ * every tune added since the last save off on the next boot (the owner's
+ * pool never showed the new songs until ticked by hand). A row the file
+ * does not name is a tune the file predates, and defaults to on.
+ */
+static s32 writePoolFile(const char keys[][MPTRACKKEY_SIZE], const u8 *on, s32 num)
 {
 	const char *filename = fsFullPath(poolPath());
 	u8 version = MPTRACKPOOL_VERSION;
 	u8 count = (u8)num;
 	FILE *f;
+	s32 i;
 
 	// "wb" below creates the file; no separate create-and-close pass, whose
 	// unchecked result fclose(NULL)'d when the save folder was not there yet
@@ -412,8 +420,10 @@ static s32 writePoolFile(char keys[][MPTRACKKEY_SIZE], s32 num)
 
 	fwrite(&version, 1, 1, f);
 	fwrite(&count, 1, 1, f);
-	if (num > 0) {
-		fwrite(keys, MPTRACKKEY_SIZE, (size_t)num, f);
+
+	for (i = 0; i < num; i++) {
+		fwrite(&keys[i], MPTRACKKEY_SIZE, 1, f);
+		fwrite(&on[i], 1, 1, f);
 	}
 
 	fsFileFree(f);
@@ -423,10 +433,20 @@ static s32 writePoolFile(char keys[][MPTRACKKEY_SIZE], s32 num)
 void mpTrackPoolSaveCurrent(void)
 {
 	char keys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
-	s32 num;
+	u8 on[MP_MAX_TRACKS];
+	s32 num = 0;
+	s32 row;
 
-	currentKeys(keys, &num);
-	writePoolFile(keys, num);
+	for (row = 0; row < mpGetNumTracks(); row++) {
+		if (!mpIsTrackUnlocked(row)) {
+			continue;
+		}
+		trackKey(row, keys[num], MPTRACKKEY_SIZE);
+		on[num] = mpIsMultiTrackSlotEnabled(mpGetTrackSlotIndex(row)) ? 1 : 0;
+		num++;
+	}
+
+	writePoolFile(keys, on, num);
 }
 
 /** The remembered pool back into the bits, by identity. 1 when a file was read. */
@@ -434,6 +454,7 @@ static s32 loadPoolFile(void)
 {
 	const char *filename = fsFullPath(poolPath());
 	char keys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
+	u8 on[MP_MAX_TRACKS];
 	u8 version;
 	u8 count;
 	s32 row;
@@ -456,21 +477,40 @@ static s32 loadPoolFile(void)
 		if (count > MP_MAX_TRACKS) {
 			count = MP_MAX_TRACKS;
 		}
-		got = (s32)fread(keys, MPTRACKKEY_SIZE, count, f);
-		fsFileFree(f);
-		if (got != count) {
-			return 0;
+
+		for (got = 0; got < (s32)count; got++) {
+			s32 k = (s32)fread(&keys[got], MPTRACKKEY_SIZE, 1, f);
+			s32 o = (s32)fread(&on[got], 1, 1, f);
+
+			if (k != 1 || o != 1) {
+				fsFileFree(f);
+				return 0;
+			}
 		}
+
+		fsFileFree(f);
 	}
 
 	for (row = 0; row < mpGetNumTracks(); row++) {
 		char key[MPTRACKKEY_SIZE];
+		s32 k = -1;
+		s32 i;
 
 		if (!mpIsTrackUnlocked(row)) {
 			continue;
 		}
 		trackKey(row, key, sizeof(key));
-		mpSetMultiTrackSlotEnabled(mpGetTrackSlotIndex(row), keysContain(keys, count, key));
+
+		for (i = 0; i < (s32)count; i++) {
+			if (strcmp(keys[i], key) == 0) {
+				k = i;
+				break;
+			}
+		}
+
+		// Named: its recorded state. Unnamed: the file predates this tune,
+		// and a tune nobody ever switched off is on.
+		mpSetMultiTrackSlotEnabled(mpGetTrackSlotIndex(row), k < 0 ? 1 : on[k] != 0);
 	}
 
 	return 1;
@@ -751,6 +791,45 @@ void mpTrackFiltersSelfTest(void)
 			mpTrackPoolSaveCurrent();
 			disableAllRows();
 			testCheck("the pool file reads back", loadPoolFile() == 1 && mpTrackFiltersIsCurrent(at));
+
+			// the v2 round trip: a row switched off at save time stays off,
+			// and a row the file does not name (a tune added since the save)
+			// starts on
+			{
+				s32 offrow = rowAtSlot(3);
+				s32 newrow = rowAtSlot(6);
+				char oldkeys[MP_MAX_TRACKS][MPTRACKKEY_SIZE];
+				u8 oldon[MP_MAX_TRACKS];
+				s32 numold = 0;
+				s32 r;
+
+				// off stays off: saved off, re-enabled in the bits, read back
+				setRowEnabled(offrow, 0);
+				mpTrackPoolSaveCurrent();
+				setRowEnabled(offrow, 1);
+				loadPoolFile();
+				testCheck("a tune switched off stays off", !rowEnabled(offrow));
+
+				// unnamed starts on: a file written without newrow's key, as
+				// one predating the tune would be, with newrow off in the bits
+				setRowEnabled(newrow, 0);
+
+				for (r = 0; r < mpGetNumTracks(); r++) {
+					if (!mpIsTrackUnlocked(r) || r == newrow) {
+						continue;
+					}
+					trackKey(r, oldkeys[numold], MPTRACKKEY_SIZE);
+					oldon[numold] = mpIsMultiTrackSlotEnabled(mpGetTrackSlotIndex(r)) ? 1 : 0;
+					numold++;
+				}
+
+				writePoolFile(oldkeys, oldon, numold);
+				loadPoolFile();
+				testCheck("a tune the file does not name starts on", rowEnabled(newrow));
+
+				// leave the pool as the group's own four, for the checks after
+				mpTrackFiltersApply(at);
+			}
 
 			// the wire round trip (netrules.c RULES): the pool as keys, then
 			// back into the bits with no group named - a host's selection

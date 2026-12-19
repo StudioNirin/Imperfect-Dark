@@ -23,7 +23,8 @@
  * the current selection (the pool file below), so rows past 48 keep their
  * ticks across restarts too. The boss file's own bits remain the stock
  * tracks' record, as the game has always kept it; identities the pool file
- * holds override it at startup for the rows it can name.
+ * holds override it at startup for the rows it can name, and a row the pool
+ * file does not name (a tune added since the last save) starts on.
  *
  * The groups themselves are a local preference, like the password-free boss
  * file: no saved setup names one. The pool selection they apply is another
@@ -33,7 +34,7 @@
  */
 
 #define MPTRACKFILTER_VERSION   1
-#define MPTRACKPOOL_VERSION     1
+#define MPTRACKPOOL_VERSION     2 // records every unlocked row's on/off, not just the on rows
 #define MPTRACKFILTER_MAXSAVED  16
 #define MPTRACKKEY_SIZE         48 // one tune's identity, as written to disk
 
