@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 244 2026-12-20
+Imperfect Settings: a new PD Aim Crouch option. Holding aim and pushing the stick down no longer crouches in PD aim mode by default (it did for every gun, including the CMP150 and the rocket launchers), so the stick stays movement while aiming. Tick PD Aim Crouch for the stock behaviour
+
 notes 243 2026-12-20
 Farsight: aims like stock PD now in both modes, primary and secondary - the reticle moves while your body stays put, and Aim Lock no longer holds the crosshair in the centre for it, whatever the setting
 

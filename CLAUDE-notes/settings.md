@@ -571,6 +571,20 @@ put instead of the view turning under a held crosshair. The GoldenEye tank's
 own held sight is untouched. This also leaves the natural turn/pitch unforced
 for the FarSight, so the secondary's auto-track reads as in the stock game.
 
+**PD Aim Crouch (2026-12-20).** Holding aim and pushing the stick down (or
+up) crouches and uncrouches in PD aim mode for every gun, as stock PD does -
+the two `bondmove.c` crouch blocks, one on the aim pad's stick and one on
+the movement pad's buttons (PC: the right stick). That is what made the
+lock-on guns moved to PD aiming (CMP150, the rocket launchers) drop to the
+floor while aiming. The **PD Aim Crouch** checkbox on the Imperfect Settings
+page gates both blocks on `modIsPDAimCrouchOn()`, and ships unticked, so the
+stick stays movement while aiming until it is turned on. It is a
+`NETKEY_PLAYER` key (`Mod.PDAimCrouch`, next to `Mod.CodAimLock`), read
+through `modOwn()`, so a host simulates a client's seat by the client's own
+choice. ADS Mode never had the behaviour - its aim button is not held - so
+the setting is PD aim mode only. The tap-aim-to-crouch (`AIMCONTROL_HOLD`)
+path is a different mechanism and is not gated.
+
 ## Menu edges fire once per frame, not once per net tick (2026-12-18)
 
 Online a rendered frame can run several net ticks (catch-up after a stall;
