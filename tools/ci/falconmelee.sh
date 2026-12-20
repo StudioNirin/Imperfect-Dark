@@ -12,6 +12,9 @@
 #  - Spartan Shield doubles the punch (meleeHitDamage, spartanshieldIsOn), so
 #    the regenerating shield layer keeps it a two-hit kill; behind is already
 #    the one-hit KO in chrDamage.
+#  - a released trigger cannot arm another lunge or take the stock hit during
+#    recovery. The first strike remains allowed for a quick plain punch, and
+#    an already armed lunge can finish after release.
 #
 #   tools/ci/falconmelee.sh
 #
@@ -31,6 +34,11 @@ awk '/if \(!locked\) \{/{l=NR}
      /handInflictMeleeDamage\(handnum, &gset, false\);/{if (NR==l+1) found=1}
      END{exit !found}' "$ROOT/src/game/prop.c" \
 	|| fail 'the fire-path stock test is not gated on !locked'
+
+# --- bug 4: released trigger recovery -----------------------------------------
+pin '!g_Vars.currentplayer->hands[handnum].triggeron' src/game/prop.c
+pin '&& g_Vars.currentplayer->hands[handnum].statecycles > 1' src/game/prop.c
+pass 'released trigger cannot re-arm during recovery'
 
 # --- bug 1: PD punch damage on a converted level ------------------------------
 pin 'static f32 meleeHitDamage(struct gset *gset)' src/game/prop.c

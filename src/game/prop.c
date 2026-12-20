@@ -2246,6 +2246,14 @@ void handTickAttack(s32 handnum)
 				bool locked = false;
 
 				if (falconpunch) {
+					// A released trigger must not arm another lunge or take the
+					// stock hit during recovery. The first strike is still allowed
+					// so a quick plain punch is not cancelled; the lunge tick above
+					// can finish an already armed lunge after release.
+					if (!g_Vars.currentplayer->hands[handnum].triggeron
+							&& g_Vars.currentplayer->hands[handnum].statecycles > 1) {
+						break;
+					}
 					locked = meleeFalconLockOn();
 
 					// One press, one lunge: the fist rests for a second
