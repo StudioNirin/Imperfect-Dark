@@ -5772,11 +5772,21 @@ void menuProcessInput(void)
 #ifndef PLATFORM_N64
 			// The pad's D-pad always navigates menus, whatever is bound
 			// to it for the match (sticks already did, via the axes), and
-			// its A and B buttons are always accept and cancel there.
-			buttons |= inputDpadButtons(contpadnums[i], 0xffffffff, 0);
-			buttonsnow |= inputDpadButtons(contpadnums[i], 0xffffffff, 1);
-			buttons |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 0);
-			buttonsnow |= inputPadFaceButtons(contpadnums[i], 0xffffffff, 1);
+			// its A and B buttons are always accept and cancel there. The
+			// latch reads the SDL controller, not the seat's contpad number:
+			// online the local pad is always controller 0 (netContGetReadData
+			// reads inputReadController(0)), while contpadnums are seat
+			// numbers (contpad1 = mpindex) and pads[] is NULL for any seat
+			// past the connected controllers - which left every online
+			// client's D-pad hardcode dead and menu navigation bind-dependent
+			// (up/down first: the Akimbo layout unbinds them from the C/D-pad
+			// contkeys). Offline the seat and the controller are the same
+			// number.
+			s32 latchidx = (g_NetMode != NETMODE_NONE) ? 0 : contpadnums[i];
+			buttons |= inputDpadButtons(latchidx, 0xffffffff, 0);
+			buttonsnow |= inputDpadButtons(latchidx, 0xffffffff, 1);
+			buttons |= inputPadFaceButtons(latchidx, 0xffffffff, 0);
+			buttonsnow |= inputPadFaceButtons(latchidx, 0xffffffff, 1);
 			menubuttons |= buttons;
 			menubuttonsnow |= buttonsnow;
 #endif
