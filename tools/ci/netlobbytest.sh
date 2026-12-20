@@ -330,6 +330,9 @@ grep -qF 'g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;' "$ROOT/src/game/mplayer
 grep -qF 'return item->param == (mine < 0 ? 8 : mine);' "$ROOT/port/src/netlobbymenu.c" \
 	&& pass "team picker: opens on the player's own team, not Red" \
 	|| fail "team picker: the prefocus on the current team is missing"
+grep -qF 'if (!netIsLocalSlot(i)) {' "$ROOT/port/src/net/netrules.c" \
+	&& pass "rules apply: local slots keep their own alt-fire choices" \
+	|| fail "rules apply: the local gunfuncs preservation is missing"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else

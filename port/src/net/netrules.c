@@ -1819,8 +1819,14 @@ static void netRulesPut(const struct netrulesmsg *rules, s32 coop)
 		p->options = h->options;
 		s_PutOptions[i] = h->options;
 
-		for (j = 0; j < GUNFUNCS_BYTES; j++) {
-			p->gunfuncs[j] = h->gunfuncs[j];
+		// A slot this machine controls keeps its own saved function choices:
+		// the host's RULES copy for a remote slot is not sourced from that
+		// client's bitmap (netslotcfg carries no gunfuncs), so taking it here
+		// is what reset every client's alt-fire choice at each match start.
+		if (!netIsLocalSlot(i)) {
+			for (j = 0; j < GUNFUNCS_BYTES; j++) {
+				p->gunfuncs[j] = h->gunfuncs[j];
+			}
 		}
 
 		// a profile is never saved from a net match (menutick.c's endscreen)
