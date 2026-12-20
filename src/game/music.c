@@ -43,7 +43,9 @@ s32 g_MusicSleepRemaining240 = 0;
 bool g_MusicSoloDeathIsPlaying = false;
 
 #if VERSION >= VERSION_NTSC_1_0
-u16 g_MusicVolume = 0x5000;
+// 30% of the 0x5000 full scale, matching gamefileLoadDefaults' new-file
+// default, so a fresh install starts quiet until a file sets otherwise
+u16 g_MusicVolume = 0x1800;
 #endif
 
 s32 g_MusicDeathTimer240 = 0;   // Counts down 5 seconds while death music plays

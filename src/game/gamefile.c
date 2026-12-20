@@ -157,7 +157,10 @@ void gamefileLoadDefaults(struct gamefile *file)
 	file->totaltime = 0;
 #if VERSION >= VERSION_NTSC_1_0
 	sndSetSfxVolume(0x5000);
-	optionsSetMusicVolume(0x5000);
+	// 30% of the 0x5000 full scale (gewatch.c's VOL_MAX), not full volume:
+	// a new file or a defaults reset starts the music quiet. Existing files
+	// keep the volume saved in them - this only runs for new/defaults.
+	optionsSetMusicVolume(0x1800);
 #else
 	sndSetSfxVolume(0x7f80);
 	optionsSetMusicVolume(0x7f80);
