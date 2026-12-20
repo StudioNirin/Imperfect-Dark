@@ -637,3 +637,15 @@ re-announcement of a still-held press is dropped. The per-frame latch stays
 for the taps and the within-frame case; the release latch is what the popup
 needed. The D-pad taps (`ytapdir`/`xtapdir`) ride the same two sources and
 may have the same cross-frame duplication (left unfixed for now, to confirm).
+
+## Lists page with left/right (2026-12-20)
+
+`menuitemListTick()` now takes left/right as a page step: a window's worth
+of options (`viewheight / g_LineHeight`, min 1) per press, clamped at the
+first/last option rather than wrapping like up/down (a page that wrapped
+would throw you back to the top). Hold repeats through the menu's repeat
+system, and the press consumes left/right so the dialog's horizontal focus
+move does not fire alongside it. Only a list longer than one window takes
+left/right - a short list leaves it to `dialogChangeItemFocus`'s horizontal
+move, and sliders, carousels and tabs keep left/right for their own item
+types (menuitemListTick never read it before).
