@@ -1557,7 +1557,15 @@ Gfx *lvRender(Gfx *gdl)
 				if (PLAYERCOUNT() == 1
 						|| g_Vars.coopplayernum >= 0
 						|| g_Vars.antiplayernum >= 0
-						|| (weaponHasFlag(bgunGetWeaponNum(HAND_RIGHT), WEAPONFLAG_AIMTRACK) && bmoveIsInSightAimMode())) {
+						|| (weaponHasFlag(bgunGetWeaponNum(HAND_RIGHT), WEAPONFLAG_AIMTRACK) && bmoveIsInSightAimMode())
+#ifndef PLATFORM_N64
+						// The laser dot is written by this query. The stock
+						// multiplayer shortcut skips it, and netHudAimFrame's
+						// temporary query restores the old dot state afterwards.
+						|| (bgunLasersightViewActive()
+							&& weaponHasFlag3(bgunGetWeaponNum(HAND_RIGHT), WEAPONFLAG3_LASERSIGHT))
+#endif
+						) {
 					g_Vars.currentplayer->lookingatprop.prop = propFindAimingAt(HAND_RIGHT, false, FINDPROPCONTEXT_QUERY);
 
 					if (g_Vars.currentplayer->lookingatprop.prop) {

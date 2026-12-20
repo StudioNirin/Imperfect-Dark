@@ -143,6 +143,7 @@ s32 bgunCreateModelCmdList(struct model *model, struct modelnode *node, uintptr_
 void bgunStartDetonateAnimation(s32 playernum);
 void bgunUpdateGangsta(struct hand *hand, s32 handnum, struct coord *arg2, struct weaponfunc *funcdef, Mtxf *arg4, Mtxf *arg5);
 void bgunUpdateSmoke(struct hand *hand, s32 handnum, s32 weaponnum, struct weaponfunc *funcdef);
+bool bgunLasersightViewActive(void);
 void bgunUpdateLasersight(struct hand *hand, struct modeldef *modeldef, s32 handnum, u8 *allocation);
 void bgunUpdateReaper(struct hand *hand, struct modeldef *modeldef);
 void bgunUpdateSniperRifle(struct modeldef *modeldef, u8 *allocation);

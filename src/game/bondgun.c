@@ -9336,6 +9336,21 @@ void bgunUpdateSmoke(struct hand *hand, s32 handnum, s32 weaponnum, struct weapo
 }
 
 /**
+ * Whether this view may draw the stock laser sight. The N64 only had one
+ * 8MB view. On PC, online remote passes are simulated but not drawn, while
+ * offline split-screen draws each local view in turn. Keeping the remote
+ * passes out of this state prevents them overwriting the local sight slots.
+ */
+bool bgunLasersightViewActive(void)
+{
+#ifdef PLATFORM_N64
+	return PLAYERCOUNT() == 1 && IS8MB();
+#else
+	return IS8MB() && (g_NetMode == NETMODE_NONE || netIsLocalSlot(g_Vars.currentplayernum));
+#endif
+}
+
+/**
  * Update the red beam and dot (used by the Falcon 2 and its variants).
  */
 void bgunUpdateLasersight(struct hand *hand, struct modeldef *modeldef, s32 handnum, u8 *allocation)
@@ -11017,7 +11032,7 @@ void bgun0f0a5550(s32 handnum)
 		bgunTickEject(hand, modeldef, isdetonator);
 	}
 
-	if (PLAYERCOUNT() == 1 && IS8MB() && hand->visible
+	if (bgunLasersightViewActive() && hand->visible
 			&& weaponHasFlag3(weaponnum, WEAPONFLAG3_LASERSIGHT)) {
 		bgunUpdateLasersight(hand, modeldef, handnum, mtxallocation);
 	} else {
@@ -14024,7 +14039,7 @@ void bgunRender(Gfx **gdlptr)
 		gdl = vi0000b0e8(gdl, 60, f2);
 	}
 
-	if (VIEWCOUNT() == 1 && IS8MB()) {
+	if (bgunLasersightViewActive()) {
 		gdl = lasersightRenderBeam(gdl);
 	}
 
