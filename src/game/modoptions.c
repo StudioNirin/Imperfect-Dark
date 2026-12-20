@@ -74,6 +74,7 @@ struct modoptions g_ModOptions = {
 	                         // Key Bindings pages' choice replaced it); kept
 	                         // for the preset blob and old pd.ini values
 	true,                     // codaimlock: Aim Lock, what ADS Mode means until it is turned off
+	false,                    // pdaimcrouch: off, so holding aim and pushing the stick down moves instead of crouching
 	true,                     // alarmsound
 	false,                    // cleantext: the ROM's bold outline cell, like the rest of the text
 	MODTILT_OFF,              // cameratilt: the tilt is the first thing a returning player notices
@@ -633,6 +634,18 @@ bool modIsExplosionShakeOn(void)
 bool modIsCodAimLockOn(void)
 {
 	return modOwn(&g_ModOptions.codaimlock) != 0;
+}
+
+/**
+ * PD Aim Crouch: holding aim and pushing the stick down (or up) crouches
+ * and uncrouches, as stock PD does, for every gun in PD aim mode. Off, the
+ * stick stays movement while aiming, so a lock-on or scope gun can be aimed
+ * on the move without dropping to the floor. ADS Mode never had the
+ * behaviour - its aim button is not held - so this is PD aim mode only.
+ */
+bool modIsPDAimCrouchOn(void)
+{
+	return modOwn(&g_ModOptions.pdaimcrouch) != 0;
 }
 
 /**

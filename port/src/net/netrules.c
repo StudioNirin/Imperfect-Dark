@@ -132,6 +132,7 @@ static const struct {
 	// (Mod.CodAiming left the list with the Aim Mode row: the mode itself
 	// rides in SLOTCFG's per-seat settings now.)
 	{ "Mod.CodAimLock",              NETKEY_PLAYER },
+	{ "Mod.PDAimCrouch",             NETKEY_PLAYER },
 	{ "Mod.AkimboTriggers",          NETKEY_PLAYER },
 	{ "Mod.QuickWeaponSwap",         NETKEY_PLAYER },
 	{ "Mod.CameraTilt",              NETKEY_PLAYER },

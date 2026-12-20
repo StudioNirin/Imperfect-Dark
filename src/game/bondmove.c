@@ -1522,7 +1522,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 					// Handle crouch and uncrouch
 					if (allowc1buttons) {
 						for (i = 0; i < numsamples; i++) {
-							if (!canmanualzoom && aimonhist[i]) {
+							if (!canmanualzoom && aimonhist[i] && modIsPDAimCrouchOn()) {
 								if (joyGetStickYOnSample(i, contpad2) > 30 && joyGetStickYOnSampleIndex(i, contpad2) <= 30) {
 									if (movedata.crouchdown) {
 										movedata.crouchdown--;
@@ -2303,7 +2303,7 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 							// as it was before COD aiming rode on this mode.
 							bool aimcrouch = aimonhist[i];
 
-							if (!canmanualzoom && aimcrouch) {
+							if (!canmanualzoom && aimcrouch && modIsPDAimCrouchOn()) {
 								bool goUp = joyGetButtonsPressedOnSample(i, contpad1, c1allowedbuttons & sumask);
 								if (controlmode == CONTROLMODE_PC) {
 									goUp = goUp || ((joyGetRStickYOnSample(i, contpad1) > 30 && joyGetRStickYOnSampleIndex(i, contpad1) <= 30));

@@ -4263,6 +4263,24 @@ static MenuItemHandlerResult menuhandlerModCodAimLock(s32 operation, struct menu
 }
 
 /**
+ * PD Aim Crouch: holding aim and pushing the stick down crouches, as
+ * stock PD does. Off, the stick stays movement while aiming. PD aim mode
+ * only - ADS Mode has no such behaviour.
+ */
+static MenuItemHandlerResult menuhandlerModPDAimCrouch(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	switch (operation) {
+	case MENUOP_GET:
+		return g_ModOptions.pdaimcrouch;
+	case MENUOP_SET:
+		g_ModOptions.pdaimcrouch = data->checkbox.value;
+		break;
+	}
+
+	return 0;
+}
+
+/**
  * Thin Text Outlines: the border of outlined text as a thin halo rather than
  * the bold one the ROM's font bakes as a filled cell. The renderer keeps its
  * own copy of the setting. Named "Clean Text Outlines" until 2026-09-12, and
@@ -6909,6 +6927,14 @@ struct menuitem g_ImperfectSettingsMenuItems[] = {
 		(uintptr_t)"Aim Lock",
 		0,
 		menuhandlerModCodAimLock,
+	},
+	{
+		MENUITEMTYPE_CHECKBOX,
+		0,
+		MENUITEMFLAG_LITERAL_TEXT,
+		(uintptr_t)"PD Aim Crouch",
+		0,
+		menuhandlerModPDAimCrouch,
 	},
 	{
 		MENUITEMTYPE_CHECKBOX,

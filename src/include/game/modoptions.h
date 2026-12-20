@@ -392,6 +392,7 @@ struct modoptions {
 	s32 explosionshake; // whether an explosion shakes the screen at all
 	s32 codaiming;   // retired: the Aim Mode row (g_PlayerExtCfg.aimmode) replaced it; kept for the preset blob and old pd.ini
 	s32 codaimlock;  // ... with the crosshair held in the centre and the aim stick turning the view
+	s32 pdaimcrouch; // holding aim and pushing the stick down crouches, as stock PD does
 	s32 alarmsound;  // whether the siren plays while the alarm is on
 	s32 cleantext;   // outlined text drawn with a halo, not the font's filled cell
 	s32 cameratilt;  // MODTILT_*: how far the view leans into a sidestep or a look, and bobs with a step
@@ -482,6 +483,7 @@ bool modIsAkimboTriggersOn(void);
 bool modIsSprintOn(void);
 bool modIsExplosionShakeOn(void);
 bool modIsCodAimLockOn(void);
+bool modIsPDAimCrouchOn(void);
 bool modCanAkimbo(s32 weaponnum);
 bool modIsWeaponAGun(s32 weaponnum);
 bool modIsAlarmSoundEnabled(void);
