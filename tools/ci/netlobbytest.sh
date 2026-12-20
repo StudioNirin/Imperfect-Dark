@@ -324,6 +324,9 @@ grep -qF 'handlerSettingsMaxPlayers' "$ROOT/port/src/netlobbymenu.c" \
 	&& grep -qF '\"max_humans\":%d,' "$ROOT/port/src/net/netlobby.c" \
 	&& pass "room settings: the Max Players row sends max_humans (no need to remake the lobby)" \
 	|| fail "room settings: the Max Players row or its max_humans field is missing"
+grep -qF 'g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;' "$ROOT/src/game/mplayer/scenarios.c" \
+	&& pass "close encounters: choosing the mode defaults Spartan Shields off (the host can re-enable)" \
+	|| fail "close encounters: the Spartan Shields default-off is missing"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else

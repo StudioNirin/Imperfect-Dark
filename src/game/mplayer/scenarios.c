@@ -1095,6 +1095,12 @@ MenuItemHandlerResult scenarioScenarioMenuHandler(s32 operation, struct menuitem
 					&& (teamgame || g_MpScenarioOverviews[i].teamonly == false)) {
 				if (count == data->list.value) {
 					scenarioSelect(i);
+					// Close Encounters is balanced around no shields and
+					// surprise: choosing it defaults Spartan Shields off.
+					// The option stays on its page, so the host can re-enable it.
+					if (i == MPSCENARIO_CLOSEENCOUNTERS) {
+						g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;
+					}
 					break;
 				}
 
