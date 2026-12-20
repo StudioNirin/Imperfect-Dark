@@ -5395,6 +5395,14 @@ static MenuItemHandlerResult handlerTeamName(s32 operation, struct menuitem *ite
 		return item->param == 8 && netLobbyIsHost();
 	}
 
+	if (operation == MENUOP_CHECKPREFOCUSED) {
+		// open the picker on the player's own team (Spectate when watching),
+		// not on Red: the playtest had players confirming red by accident
+		const s32 mine = netLobbyMyTeam();
+
+		return item->param == (mine < 0 ? 8 : mine);
+	}
+
 	if (operation == MENUOP_CHECKDISABLED) {
 		return !roomIsOpen();
 	}

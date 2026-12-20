@@ -327,6 +327,9 @@ grep -qF 'handlerSettingsMaxPlayers' "$ROOT/port/src/netlobbymenu.c" \
 grep -qF 'g_MpSetup.options &= ~MPOPTION_SPARTANSHIELD;' "$ROOT/src/game/mplayer/scenarios.c" \
 	&& pass "close encounters: choosing the mode defaults Spartan Shields off (the host can re-enable)" \
 	|| fail "close encounters: the Spartan Shields default-off is missing"
+grep -qF 'return item->param == (mine < 0 ? 8 : mine);' "$ROOT/port/src/netlobbymenu.c" \
+	&& pass "team picker: opens on the player's own team, not Red" \
+	|| fail "team picker: the prefocus on the current team is missing"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else
