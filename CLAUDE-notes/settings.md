@@ -649,3 +649,15 @@ move does not fire alongside it. Only a list longer than one window takes
 left/right - a short list leaves it to `dialogChangeItemFocus`'s horizontal
 move, and sliders, carousels and tabs keep left/right for their own item
 types (menuitemListTick never read it before).
+
+## Music volume default is 30% (2026-12-20)
+
+`gamefileLoadDefaults()` set the new-file music volume to 0x5000 (full
+scale, gewatch.c's VOL_MAX) and `g_MusicVolume`'s initial value was the
+same. Both are now 0x1800 (30% of full scale), so a new file or a defaults
+reset starts the music quiet. Existing files keep the volume saved in them
+- gamefileLoadDefaults only runs for new files and defaults resets (filemgr,
+pak, modmode, menutick), and the save/load path restores the stored volume.
+The SFX volume default is unchanged (still 0x5000). Only the NTSC 1.0+
+branch changes; the older-version branches keep their 0x7f80/0x7fff
+defaults (those ROM versions are not released).

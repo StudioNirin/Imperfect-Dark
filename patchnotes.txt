@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 247 2026-12-20
+Music: new files and defaults resets start the music at 30% volume instead of full. A volume you have already saved is unchanged.
+
 notes 246 2026-12-20
 Menus: long lists page with left/right now - a whole screenful of options at a time instead of one row, so the long weapon list is quicker to get through. Up and down still move one row.
 
