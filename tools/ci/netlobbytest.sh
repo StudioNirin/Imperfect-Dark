@@ -320,6 +320,10 @@ grep -q "lobby script: stats page up over the Game Lobby" "$J" && grep -q "shot 
 grep -qF 'data->list.value = mpStatsSnapshotSlots();' "$ROOT/port/src/netlobbymenu.c" \
 	&& pass "previous stats: the player dropdown reports its option count (the popup can't open on a garbage count)" \
 	|| fail "previous stats: the player dropdown lost MENUOP_GETOPTIONCOUNT"
+grep -qF 'handlerSettingsMaxPlayers' "$ROOT/port/src/netlobbymenu.c" \
+	&& grep -qF '\"max_humans\":%d,' "$ROOT/port/src/net/netlobby.c" \
+	&& pass "room settings: the Max Players row sends max_humans (no need to remake the lobby)" \
+	|| fail "room settings: the Max Players row or its max_humans field is missing"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else

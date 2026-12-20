@@ -3075,6 +3075,15 @@ void netLobbyChat(const char *text)
 	lobbyAction("chat", body);
 }
 
+// The Room Settings page's pending Max Players (0 = leave it as the room's).
+// The server accepts max_humans in any settings body, hosted lobby included.
+static s32 s_SettingsMaxHumans = 0;
+
+void netLobbySetMaxHumans(s32 maxhumans)
+{
+	s_SettingsMaxHumans = maxhumans;
+}
+
 void netLobbySendSettings(void)
 {
 	char body[1200];
@@ -3085,6 +3094,11 @@ void netLobbySendSettings(void)
 	}
 
 	len = snprintf(body, sizeof(body), "{");
+
+	if (s_SettingsMaxHumans > 0) {
+		len += snprintf(body + len, sizeof(body) - len, "\"max_humans\":%d,", s_SettingsMaxHumans);
+	}
+
 	len += lobbySettingsJson(body + len, sizeof(body) - len, 0);
 	snprintf(body + len, sizeof(body) - len, "}");
 	lobbyAction("settings", body);

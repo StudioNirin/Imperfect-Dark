@@ -5436,3 +5436,18 @@ previous game's kill feed"). `killfeedClockRewound()` now drops the kept lines
 whenever `lvframe60` goes backwards - a clock rewind is a new match - at both the
 add and the draw; the stage-number guard stays for stage changes, and within a
 match the clock only moves forward (pauses pause it). `killfeed.sh` pins it.
+
+## The kill feed's no-killer mark and Room Settings' Max Players (2026-12-20)
+
+Two playtest follow-ups. The kill feed's no-killer death (a fall, a self-explosion)
+used to read "Name died"; it now reads "Name ✖" with a chunky red heavy multiplication
+X (U+2716), drawn through langfont's KIND_DRAWN path like the headshot's skull:
+`DRAWN_HEAVY_X` in latin.py/langfont.h, the generated langfonttable.h row, and
+g_HeavyX's four sizes in langfont.c. killfeed.sh pins the glyph and validates its
+rows. Full rooms keep rejecting joins by design; expanding a room is instead a
+host-only Max Players row in Room Settings (netlobbymenu.c), whose pending value
+netLobbySendSettings() sends as max_humans in the settings body - the hosted
+lobby's settings action already accepts it, so no self-hosting is needed. The
+row hides for LAN/Direct Connect (their settings take another path) and its floor
+is the room's current humans, so the host cannot shrink past the people inside.
+netlobbytest.sh pins both halves.

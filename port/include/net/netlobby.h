@@ -187,6 +187,7 @@ s32 netLobbyMainChatAvailable(void); // 1 yes, -1 the lobby has none, 0 not hear
 s32 netLobbyMainChatLines(struct netlobbychat *out, s32 max);
 void netLobbyMainChatSay(const char *text);
 void netLobbySendSettings(void);     // host: the Combat Simulator setup again
+void netLobbySetMaxHumans(s32 maxhumans); // host: the Room Settings page's pending Max Players (0 = unchanged)
 void netLobbyPreviewRoom(struct netlobbyroom *out); // the room this machine's setup makes now (Create Room's preview)
 void netLobbyKick(const char *user);
 void netLobbyLaunch(s32 force);

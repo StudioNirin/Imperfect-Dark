@@ -6050,19 +6050,68 @@ static MenuItemHandlerResult handlerSettingsApply(s32 operation, struct menuitem
 	return 0;
 }
 
+static s32 s_SettingsMaxPlayers = 0; // the Room Settings page's pending Max Players
+
+/**
+ * Room Settings' Max Players: the room's size without remaking the lobby. The
+ * hosted lobby's settings action accepts max_humans, so this is a row and a
+ * JSON field, not a server change. The floor is the room's current humans, so
+ * the host cannot shrink past the people in the room; LAN and Direct Connect
+ * keep their own settings path and hide the row.
+ */
+static MenuItemHandlerResult handlerSettingsMaxPlayers(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	static char text[8];
+	const struct netlobbyroom *room = netLobbyGetRoom();
+	s32 floor = room && room->valid ? room->sum.humans : 2;
+
+	if (floor < 2) {
+		floor = 2;
+	}
+
+	switch (operation) {
+	case MENUOP_CHECKHIDDEN:
+		return netLobbyLocal();
+	case MENUOP_GETOPTIONCOUNT:
+		data->dropdown.value = MAX_PLAYERS - floor + 1;
+		break;
+	case MENUOP_GETOPTIONTEXT:
+		snprintf(text, sizeof(text), "%d", (s32)data->dropdown.value + floor);
+		return (intptr_t)text;
+	case MENUOP_SET:
+		s_SettingsMaxPlayers = data->dropdown.value + floor;
+		netLobbySetMaxHumans(s_SettingsMaxPlayers);
+		break;
+	case MENUOP_GETSELECTEDINDEX:
+		data->dropdown.value = s_SettingsMaxPlayers - floor;
+		break;
+	}
+
+	return 0;
+}
+
 static MenuDialogHandlerResult dialogRoomSettings(s32 operation, struct menudialogdef *dialogdef, union handlerdata *data)
 {
 	if (operation == MENUOP_OPEN) {
+		const struct netlobbyroom *room = netLobbyGetRoom();
+
 		memcpy(&s_SettingsSetup, &g_MpSetup, sizeof(s_SettingsSetup));
 		memcpy(s_SettingsBots, g_BotConfigsArray, sizeof(s_SettingsBots));
 		s_SettingsCoop = g_NetCoopSetup;
 		s_SettingsChallenge = g_NetChallengeSetup;
 		s_SettingsExtra = settingsExtra();
 		s_HostTeamTouched = 0;
+		s_SettingsMaxPlayers = room && room->valid ? room->sum.maxhumans : 0;
+		netLobbySetMaxHumans(s_SettingsMaxPlayers);
 	}
 
 	if (operation == MENUOP_CLOSE) {
-		if (memcmp(&s_SettingsSetup, &g_MpSetup, sizeof(s_SettingsSetup)) != 0
+		const struct netlobbyroom *room = netLobbyGetRoom();
+		const s32 maxchanged = room && room->valid && s_SettingsMaxPlayers > 0
+				&& s_SettingsMaxPlayers != room->sum.maxhumans;
+
+		if (maxchanged
+				|| memcmp(&s_SettingsSetup, &g_MpSetup, sizeof(s_SettingsSetup)) != 0
 				|| memcmp(s_SettingsBots, g_BotConfigsArray, sizeof(s_SettingsBots)) != 0
 				|| memcmp(&s_SettingsCoop, &g_NetCoopSetup, sizeof(s_SettingsCoop)) != 0
 				|| memcmp(&s_SettingsChallenge, &g_NetChallengeSetup, sizeof(s_SettingsChallenge)) != 0
@@ -6078,6 +6127,7 @@ static MenuDialogHandlerResult dialogRoomSettings(s32 operation, struct menudial
 
 static struct menuitem s_RoomSettingsItems[] = {
 	NETLOBBY_SETUP_ITEMS,
+	{ MENUITEMTYPE_DROPDOWN, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Max Players", 0, handlerSettingsMaxPlayers },
 	{ MENUITEMTYPE_SEPARATOR, 0, 0, 0, 0, NULL },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT, (uintptr_t)"Apply\n", 0, handlerSettingsApply },
 	{ MENUITEMTYPE_SELECTABLE, 0, MENUITEMFLAG_LITERAL_TEXT | MENUITEMFLAG_SELECTABLE_CLOSESDIALOG, (uintptr_t)"Back\n", 0, NULL },
