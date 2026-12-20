@@ -48,6 +48,7 @@ KIND_MARKONLY = 5 # a lone mark on no letter (degree sign, spacing accents)
 # the mark slots being free for a glyph drawn whole rather than composed.
 DRAWN_SHARP_S = 0
 DRAWN_SKULL = 1
+DRAWN_HEAVY_X = 2
 
 # Characters with no canonical decomposition, or that are better made another way.
 SPECIAL = {
@@ -69,6 +70,7 @@ SPECIAL = {
     0x00df: (KIND_DRAWN, 's'),
     0x1e9e: (KIND_DRAWN, 'S'),
     0x2620: (KIND_DRAWN, 'X', [DRAWN_SKULL]),  # skull and crossbones: the kill feed's headshot
+    0x2716: (KIND_DRAWN, 'X', [DRAWN_HEAVY_X]),  # heavy multiplication X: the kill feed's no-killer death
     0x00b0: (KIND_MARKONLY, 'RING'),
     0x00b4: (KIND_MARKONLY, 'ACUTE'),
     0x00a8: (KIND_MARKONLY, 'DIAERESIS'),
@@ -117,7 +119,7 @@ SPECIAL = {
 RANGES = [(0x00a0, 0x0180), (0x0218, 0x021c), (0x1e9e, 0x1e9f), (0x2010, 0x2027),
           (0x2039, 0x203b), (0x20ac, 0x20ad), (0x2122, 0x2123), (0x2212, 0x2213),
           (0x02c6, 0x02c7), (0x02dc, 0x02dd), (0x202f, 0x2030), (0x2009, 0x200a),
-          (0x2620, 0x2621)]
+          (0x2620, 0x2621), (0x2716, 0x2717)]
 
 
 def recipe(cp):

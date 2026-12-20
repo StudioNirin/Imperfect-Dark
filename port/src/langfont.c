@@ -124,6 +124,15 @@ static const char *const g_Skull[4][15] = {
 	{ "...fffff...", "..fffffff..", ".fffffffff.", "fffffffffff", "ff..fff..ff", "fffffffffff", "fffff.fffff", "fffffffffff", ".fffffffff.", ".fff.f.fff.", "..fffffff..", "...fffff..." },
 };
 
+// The heavy multiplication X (U+2716), the kill feed's no-killer death mark:
+// a bold X at every size, two texels of stroke where the size allows it.
+static const char *const g_HeavyX[4][15] = {
+	{ "ff.ff", ".fff.", "..f..", ".fff.", "ff.ff" },
+	{ "ff...ff", "fff.fff", ".fffff.", "..fff..", ".fffff.", "fff.fff", "ff...ff" },
+	{ "fff...fff", "ffff.ffff", ".fffffff.", "..fffff..", "...fff...", "..fffff..", ".fffffff.", "ffff.ffff", "fff...fff" },
+	{ "ffff...ffff", "fffff.fffff", ".fffffffff.", "..fffffff..", "...fffff...", "....fff....", "...fffff...", "..fffffff..", ".fffffffff.", "fffff.fffff", "ffff...ffff" },
+};
+
 static s32 langfontIsBelow(s32 mark)
 {
 	return mark == LANGFONT_MARK_CEDILLA || mark == LANGFONT_MARK_OGONEK || mark == LANGFONT_MARK_COMMABELOW;
@@ -1023,7 +1032,15 @@ s32 langfontMarkIsBelow(s32 mark)
 
 const char *const *langfontDrawnRows(s32 drawn, s32 size, s32 *width, s32 *height)
 {
-	const char *const *rows = drawn == LANGFONT_DRAWN_SKULL ? g_Skull[size] : g_SharpS[size];
+	const char *const *rows;
+
+	if (drawn == LANGFONT_DRAWN_SKULL) {
+		rows = g_Skull[size];
+	} else if (drawn == LANGFONT_DRAWN_HEAVY_X) {
+		rows = g_HeavyX[size];
+	} else {
+		rows = g_SharpS[size];
+	}
 	s32 n = 0;
 
 	while (n < 15 && rows[n]) {

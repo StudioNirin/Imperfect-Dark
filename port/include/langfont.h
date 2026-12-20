@@ -98,6 +98,7 @@ void langfontToUpper(char *text);
 // being free for a glyph drawn whole rather than composed.
 #define LANGFONT_DRAWN_SHARP_S 0
 #define LANGFONT_DRAWN_SKULL   1
+#define LANGFONT_DRAWN_HEAVY_X 2
 
 s32 langfontRecipeOf(u32 cp, s32 *kind, const char **text, s32 *mark1, s32 *mark2);
 const char *const *langfontMarkRows(s32 sizeclass, s32 mark, s32 *width, s32 *height);

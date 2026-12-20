@@ -244,4 +244,5 @@ static const struct langfontrecipe g_LangFontRecipes[] = {
 	{ 0x2122, 3, "T", 0, 0 }, // trade mark sign
 	{ 0x2212, 3, "-", 0, 0 }, // minus sign
 	{ 0x2620, 4, "X", 1, 0 }, // skull and crossbones
+	{ 0x2716, 4, "X", 2, 0 }, // heavy multiplication x
 };

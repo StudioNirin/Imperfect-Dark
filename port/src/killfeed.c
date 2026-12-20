@@ -433,10 +433,12 @@ static void killfeedParts(const struct feedline *line, s32 own, s32 alpha, struc
 	parts->box = killfeedFade((line->a == own || line->v == own) && own >= 0 ? COL_OWNBOX : COL_BOX, alpha);
 
 	if (line->a < 0) {
+		// no killer (a fall, a self-explosion): "Name ✖", the heavy X drawn
+		// red like the headshot's skull (U+2716, langfont's drawn glyph)
 		parts->text[parts->n] = line->victim;
 		parts->colour[parts->n++] = killfeedFade(vcol, alpha);
-		parts->text[parts->n] = " died";
-		parts->colour[parts->n++] = killfeedFade(COL_WEAPON, alpha);
+		parts->text[parts->n] = " \xE2\x9D\x96";
+		parts->colour[parts->n++] = killfeedFade(COL_HEADSHOT, alpha);
 		return;
 	}
 
