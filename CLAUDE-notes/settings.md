@@ -305,6 +305,16 @@ were seen there, with the lock-on arming off the button exactly as the fire butt
 arms it. Zombies do not run in a `--net-test-host` match, so a client's melee hit
 over the wire is the one part left to a playtest.
 
+## Melee Combos defaults on for a fresh install (2026-12-20)
+
+`g_ModOptions.melee` now starts `true`, so a fresh `pd.ini` has the punch and
+kick combo enabled. The Imperfect Settings row and the online Room Rules row
+already use the same `Mod.MeleeCombos` key and `menuhandlerModMelee()` handler,
+and the key remains `NETKEY_SYNC`, so the host's room value is what online
+matches play by. This changes only the default: an existing `Mod.MeleeCombos=0`
+line, a saved room value, and the Vanilla and Ghost Trials presets are left
+alone. Dab's Settings already had the combo on.
+
 ## Falcon lockout halved (2026-12-15)
 
 `ZOM_FALCON_COOLDOWN` is one second (`TICKS(60)`), not two. The lockout is
