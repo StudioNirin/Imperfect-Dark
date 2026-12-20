@@ -317,6 +317,9 @@ grep -q "client back in room $ROOMID after match 1 .*session still connected" "$
 grep -q "lobby script: stats page up over the Game Lobby" "$J" && grep -q "shot the stats page" "$J" \
 	&& pass "rematch: join: the Previous Stats page opened over the Game Lobby after the match and was shot" \
 	|| fail "rematch: join: the Previous Stats page never came up: $(line "$J" "stats page")"
+grep -qF 'data->list.value = mpStatsSnapshotSlots();' "$ROOT/port/src/netlobbymenu.c" \
+	&& pass "previous stats: the player dropdown reports its option count (the popup can't open on a garbage count)" \
+	|| fail "previous stats: the player dropdown lost MENUOP_GETOPTIONCOUNT"
 if grep -q "match 2: every machine has loaded; GO" "$H" && grep -q "net: match 2: GO" "$J"; then
 	pass "rematch: match 2 passed GO on both"
 else

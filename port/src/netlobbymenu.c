@@ -5618,6 +5618,13 @@ static char *prevStatsTitle(struct menudialogdef *dialogdef)
 
 static MenuItemHandlerResult prevStatsDropdownHandler(s32 operation, struct menuitem *item, union handlerdata *data)
 {
+	if (operation == MENUOP_GETOPTIONCOUNT) {
+		// the menu reads the count from data->list.value; without this the
+		// popup opens on a garbage count and every frame loops over it
+		data->list.value = mpStatsSnapshotSlots();
+		return 0;
+	}
+
 	if (operation == MENUOP_GETOPTIONTEXT) {
 		if (data->list.value >= 0 && data->list.value < mpStatsSnapshotSlots()) {
 			return (uintptr_t) mpStatsSnapshotSlotName(data->list.value);
@@ -5705,7 +5712,19 @@ static MenuItemHandlerResult handlerPrevStats(s32 operation, struct menuitem *it
 	}
 
 	if (operation == MENUOP_SET) {
+		s32 i;
+
+		// open on this player's own row when the snapshot has it, not always
+		// slot 0 (the host's)
 		s_PrevStatsSel = 0;
+
+		for (i = 0; i < mpStatsSnapshotSlots(); i++) {
+			if (strcmp(mpStatsSnapshotSlotName(i), netLobbyPlayName()) == 0) {
+				s_PrevStatsSel = i;
+				break;
+			}
+		}
+
 		menuPushDialog(&s_PrevStatsDialog);
 	}
 
