@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 242 2026-12-20
+Online menus: the D-pad works for clients again. The menu read the pad by its seat number, and for any seat past the first that pointed at a controller that was never there, so D-pad navigation fell back to whatever was bound (up and down first, with the Akimbo layout). It now reads the pad by controller, as the host always did.
+
 notes 241 2026-12-19
 Phaser: the beams now reflect off walls at the right angle - they bounced off perpendicular to the surface before, instead of mirroring the angle they came in at
 

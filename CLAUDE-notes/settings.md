@@ -442,6 +442,19 @@ bind. The bind labels also lost their square-bracket N64 contkey tags
 and the tags only ever echoed the contkey the row already sits on.
 Prev/Next Weapon are a named pair again (`CK_DPAD_L`/`CK_Y`).
 
+**...and the latch is indexed by controller, not by seat (2026-12-20).** The
+hardcode read `inputDpadButtons`/`inputPadFaceButtons` by `contpadnums[i]`
+(the seat's contpad number, `contpad1 = mpindex`), but `pads[]` in input.c is
+indexed by SDL controller. Online the local pad is always controller 0
+(`netContGetReadData` reads `inputReadController(0)` and places it at sample
+slot `s_LocalPad`), so for any client at a nonzero seat the latch read
+`pads[seat]` = NULL and died - menu navigation fell back to bind bits, and
+with the Akimbo layout D-pad up/down have no bind bit at all (they became
+bumper hold-binds), so clients could go left/right but not up/down while the
+host (seat 0) was fine. The latch now uses controller 0 online and
+`contpadnums[i]` offline; the joy-layer reads stay seat-based. Hosts and
+clients navigate identically, whatever is bound.
+
 **Menus also read the pad's A/B directly, and the N64 names are gone
 (2026-12-16).** `inputPadFaceButtons()` ORs physical A/B into the menu
 masks beside the D-pad hardcode, so accept is A and cancel is B on a
