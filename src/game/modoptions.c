@@ -43,7 +43,7 @@ struct modoptions g_ModOptions = {
 	0,                        // jumpheight: off, so a fresh install plays like the game people remember
 	MODWHO_EVERYONE,          // jumpwho
 	MODROLL_OFF,              // roll: off by default from 2026-12-13 (user): opt in on the Imperfect Settings page, or in room rules for a match
-	false,                    // melee
+	true,                     // melee: punch and kick combos on for a fresh install (user)
 	true,                     // falconpunch: the reworked punch, on until unticked (user)
 	true,                     // meleebutton: the melee button, the fork's own control, on like the dodge
 	false,                    // flinch
