@@ -901,6 +901,49 @@ bool menuitemListTick(struct menuitem *item, struct menuinputs *inputs, u32 tick
 				}
 			}
 
+			// Left/right page the list: a window's worth of options per
+			// press, clamped at the ends (unlike up/down's wrap, a page
+			// that wrapped would throw you back to the top). Only a list
+			// longer than one window takes left/right - a short list leaves
+			// it to the dialog's horizontal focus move. Sliders, carousels
+			// and tabs own left/right for their own item types.
+			if (inputs->leftright != 0) {
+				s32 page = data->list.viewheight / g_LineHeight;
+				if (page < 1) {
+					page = 1;
+				}
+
+				if ((s32)last + 1 > page) {
+					prev2 = data->list.index;
+					data->list.index += inputs->leftright * page;
+
+					if (data->list.index < 0) {
+						data->list.index = 0;
+					}
+
+					if (data->list.index > last) {
+						data->list.index = last;
+					}
+
+					// the stick pages it again: it takes the scroll back
+					// from the pointer, so the list re-centres as it did
+					if (g_MpPlayerNum >= 0 && g_MpPlayerNum < MAX_PLAYERS) {
+						g_MenuListPointerScroll[g_MpPlayerNum] = 0;
+					}
+
+					data->list.targetoffsety = menuitemListGetOffsetY(data->list.index, item);
+
+					if (prev2 != data->list.index) {
+						handlerdata.list.value = data->list.index;
+						item->handler(MENUOP_LISTITEMFOCUS, item, &handlerdata);
+
+						menuPlaySound(MENUSOUND_SUBFOCUS);
+					}
+
+					inputs->leftright = false;
+				}
+			}
+
 #ifndef PLATFORM_N64
 			// the pointer over the open popup puts the option under it under the
 			// highlight, as the dialog's rows do with dialogChangeItemFocusWithMouse()
