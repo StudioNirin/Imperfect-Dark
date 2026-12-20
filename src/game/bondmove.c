@@ -1090,7 +1090,11 @@ void bmoveProcessInput(bool allowc1x, bool allowc1y, bool allowc1buttons, bool i
 	// GoldenEye's tank with the cannon in hand holds its sight in the middle
 	// as Aim Lock does, the mouse turning the turret in aim mode (getank.c)
 	const bool tanksight = geTankHoldsSight();
-	const bool aimlock = modIsCodAimLockOn() || tanksight;
+	// The Farsight aims as stock PD does - the reticle moves while the body
+	// does not - in both its primary and secondary modes, so Aim Lock never
+	// applies to it, however Mod.CodAimLock is set. The GoldenEye tank keeps
+	// its own held sight regardless.
+	const bool aimlock = (modIsCodAimLockOn() && weaponHost(bgunGetWeaponNum(HAND_RIGHT)) != WEAPON_FARSIGHT) || tanksight;
 #endif
 
 	controlmode = optionsGetControlMode(g_Vars.currentplayerstats->mpindex);
