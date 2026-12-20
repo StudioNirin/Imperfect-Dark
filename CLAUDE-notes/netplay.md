@@ -2666,6 +2666,24 @@ by `geslappers.c`'s own clock, and that clock was `track[2]`,
   gesfx (its hit weapon is a begin/end bracket), gewater (lvTick, once a
   tick); `g_Gadgets.keyprop` stays one (there is one key).
 
+## A released trigger could re-arm a Falcon lunge (2026-12-20)
+
+A short online tap could produce two lunge hits. `handTickAttack` called
+`meleeFalconLockOn()` on every `HANDATTACKTYPE_MELEE` firing tick, not just on
+the press. After release, recovery still had `bgunIsFiring()` true; when the
+cooldown cleared it could arm another lunge with `triggeron=0`, and could also
+take the stock crosshair hit. The dedicated melee button uses a pressed edge
+and its own cooldown, so it did not have this path.
+
+The gate in `prop.c` suppresses later recovery ticks after release when
+`statecycles > 1`. The first strike remains allowed for a quick plain punch,
+and the lunge tick above can finish an already armed lunge after release. A
+held trigger can still make its normal repeated attacks after the cooldown.
+Loopback host/client checks with clean and relay profiles
+(`--net-sim 0,110,10,0,3000,300`) showed two lunge hits before the gate and one
+per tap after it; a long hold kept its held repeats but no post-release stock
+hit. `tools/ci/falconmelee.sh` pins the gate.
+
 ## F3 online: the [netplay] section (2026-10-08)
 
 The user: "you can upgrade F3 to help with online bugs". `nettrace.c`,

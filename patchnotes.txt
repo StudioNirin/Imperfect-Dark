@@ -46,6 +46,9 @@ Music: new files and defaults resets start the music at 30% volume instead of fu
 notes 246 2026-12-20
 Menus: long lists page with left/right now - a whole screenful of options at a time instead of one row, so the long weapon list is quicker to get through. Up and down still move one row.
 
+notes 248 2026-12-20
+Unarmed trigger punches no longer re-arm a second lunge after release online. One tap no longer hits twice, while held-trigger repeats still work
+
 notes 245 2026-12-20
 Melee Combos is on by default for a fresh install, in both the main settings and online room rules. Existing saved off values are unchanged
 
