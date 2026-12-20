@@ -563,6 +563,14 @@ off, so the track wins as it does in the stock game; centred, the flags stay as
 they were and the stick/mouse look is untouched. Pinned in
 `tools/ci/aimmodefire.sh`.
 
+**The FarSight never takes Aim Lock (2026-12-20).** The FarSight aims as stock
+PD does in both its primary and secondary modes, whatever `Mod.CodAimLock` is
+set to: `bmoveProcessInput`'s `aimlock` flag skips it when the right hand holds
+`WEAPON_FARSIGHT`, so the crosshair moves about the screen and the body stays
+put instead of the view turning under a held crosshair. The GoldenEye tank's
+own held sight is untouched. This also leaves the natural turn/pitch unforced
+for the FarSight, so the secondary's auto-track reads as in the stock game.
+
 ## Menu edges fire once per frame, not once per net tick (2026-12-18)
 
 Online a rendered frame can run several net ticks (catch-up after a stall;

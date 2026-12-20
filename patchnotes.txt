@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 243 2026-12-20
+Farsight: aims like stock PD now in both modes, primary and secondary - the reticle moves while your body stays put, and Aim Lock no longer holds the crosshair in the centre for it, whatever the setting
+
 notes 242 2026-12-20
 Online menus: the D-pad works for clients again. The menu read the pad by its seat number, and for any seat past the first that pointed at a controller that was never there, so D-pad navigation fell back to whatever was bound (up and down first, with the Akimbo layout). It now reads the pad by controller, as the host always did.
 
