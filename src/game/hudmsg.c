@@ -10,6 +10,7 @@
 #include "game/player.h"
 #include "game/savebuffer.h"
 #include "game/hudmsg.h"
+#include "game/challenge.h"
 #include "game/modghost.h"
 #include "game/menugfx.h"
 #include "game/playermgr.h"
@@ -152,9 +153,18 @@ extern s32 viGetHeight_hack(void);
  */
 static bool hudmsgIsMissionTimerVisible(void)
 {
-	return (optionsGetShowMissionTime(g_Vars.currentplayerstats->mpindex) || modGhostHasSplit())
+	// The clock is the player's own "Show Mission Time" option, and every
+	// challenge shows it regardless: the time-goal challenges are judged on
+	// the match clock, and g_ChallengeMode rides RULES so host and clients
+	// agree. A normal multiplayer match leaves the clock to that option.
+	bool show = optionsGetShowMissionTime(g_Vars.currentplayerstats->mpindex) || modGhostHasSplit();
+
+	if (g_Vars.normmplayerisrunning && g_ChallengeMode) {
+		show = true;
+	}
+
+	return show
 		&& var80075d60 == 2
-		&& g_Vars.normmplayerisrunning == false
 		&& g_Vars.stagenum != STAGE_CITRAINING
 		&& g_Vars.currentplayer->cameramode != CAMERAMODE_EYESPY
 		&& (g_Vars.currentplayer->cameramode != CAMERAMODE_THIRDPERSON || modGhostHasSplit());

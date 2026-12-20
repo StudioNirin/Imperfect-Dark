@@ -100,6 +100,9 @@ Plasma Pistol: a kill with it no longer reads as Bowcaster in the kill feed. The
 notes 232 2026-12-19
 Combat Simulator: Surge sims now start as Easy sims and scale up to their picked difficulty over the match, instead of from Meat to Perfect. Comeback sims drop back to their picked difficulty the moment they take the lead, instead of keeping the boost they spawned with for the rest of the life.
 
+notes 232 2026-12-20
+Challenges+: the match clock now counts up on screen in every challenge, and the Show Mission Time option works in normal multiplayer matches too.
+
 notes 231 2026-12-19
 Challenges+: online lobbies now grade on the humans actually in the room - the score goal, Attrition's lives, CounterStrike's rounds, the simulants' difficulties and the medal thresholds all take the right player-count column; an online match always used the 1-player column before.
 Challenges+: a fifth human in an online lobby now joins the human team instead of being placed on the sim side.
