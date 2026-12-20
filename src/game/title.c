@@ -41,7 +41,7 @@
 #include "xbla4jintro.h"
 #include "sndfile.h"
 #include "filemusic.h" // the intro track (assets/logo/Halo-intro.wav), port only
-#include "input.h" // VK_ESCAPE, the intro's one skip key, port only
+#include "input.h" // VK_ESCAPE, one of the intro's skip keys, port only
 #include "titleobj.h" // edited logo lettering (assets/logo), port only
 #endif
 
@@ -168,9 +168,9 @@ void titleSetLight(Lights1 *light, u8 r, u8 g, u8 b, f32 luminosity, struct coor
 #ifndef PLATFORM_N64
 // The intro plays one file track (filemusicPlayIntro) from the legal
 // screen through the PD logo, holding the finished logo until it ends.
-// Escape is the one key that skips it (no joypad button does); either
-// way the menu stage follows, not the demo's opening level, so
-// g_IsTitleDemo is cleared for titleInitSkip's stage pick.
+// Escape or a controller's Start button skips it (no other button or
+// key does); either way the menu stage follows, not the demo's opening
+// level, so g_IsTitleDemo is cleared for titleInitSkip's stage pick.
 static bool g_TitleIntroHaloWanted = false;
 static bool g_TitleIntroHalo = false;
 
@@ -188,7 +188,7 @@ static void titleIntroGoToMenu(void)
 	titleSetNextMode(TITLEMODE_SKIP);
 }
 
-// The intro track is over (ended, or Escape cut it): stop it dead,
+// The intro track is over (ended, or a skip cut it): stop it dead,
 // start the snap and the main menu track together (the snap's quiet
 // tail overlaps the menu music's start, and both are path slots that
 // survive the stage change), then move to the menu at once.
@@ -205,9 +205,24 @@ static void titleIntroBeginSnap(void)
 	titleIntroGoToMenu();
 }
 
-static bool titleIntroEscapePressed(void)
+// Escape, or Start pressed on any of the first four pads. The Start read
+// goes through the pad's usual binds, so its keyboard equivalent (Tab by
+// default) skips too; every other button and key still does not.
+static bool titleIntroSkipPressed(void)
 {
-	return inputKeyPressedThisFrame(VK_ESCAPE) != 0;
+	s32 pad;
+
+	if (inputKeyPressedThisFrame(VK_ESCAPE) != 0) {
+		return true;
+	}
+
+	for (pad = 0; pad < 4; pad++) {
+		if (joyGetButtonsPressedThisFrame(pad, START_BUTTON) != 0) {
+			return true;
+		}
+	}
+
+	return false;
 }
 #endif
 
@@ -254,7 +269,7 @@ void titleTickLegal(void)
 		g_TitleIntroHalo = filemusicPlayIntro() != 0;
 	}
 
-	if (titleIntroEscapePressed()) {
+	if (titleIntroSkipPressed()) {
 		titleIntroBeginSnap();
 		return;
 	}
@@ -914,7 +929,7 @@ void titleInitPdLogo(void)
 
 #ifndef PLATFORM_N64
 		// the PD logo always plays at its regular speed now: no
-		// skip-to-lettering teleport (Escape exits to the menu instead)
+		// skip-to-lettering teleport (Escape/Start exit to the menu instead)
 		g_TitleButtonPressed = false;
 		g_TitleFastForward = false;
 #else
@@ -969,9 +984,9 @@ void titleTickPdLogo(void)
 
 #ifndef PLATFORM_N64
 	// Hold the finished logo until the intro track ends, then move on
-	// to the menu. Escape ends the intro (and the track) at once.
+	// to the menu. Escape or Start ends the intro (and the track) at once.
 	if (g_TitleIntroHalo) {
-		if (titleIntroEscapePressed()
+		if (titleIntroSkipPressed()
 				|| !filemusicSlotLoaded(TRACKTYPE_PRIMARY)
 				|| filemusicIntroEnded(TRACKTYPE_PRIMARY)) {
 			titleIntroBeginSnap();
@@ -2489,7 +2504,7 @@ void titleTickNintendoLogo(void)
 	viSetUseZBuf(false);
 
 #ifndef PLATFORM_N64
-	if (titleIntroEscapePressed()) {
+	if (titleIntroSkipPressed()) {
 		titleIntroBeginSnap();
 		return;
 	}
@@ -2726,7 +2741,8 @@ void titleExitRareLogo(void)
 /**
  * The Rare logo plays at half speed (480 ticks; the renderer's fracdone
  * divisor matches) and hands to the Nintendo card below. On the port no
- * joypad button skips anything here - Escape ends the intro.
+ * joypad button other than Start skips anything here - Escape or Start
+ * ends the intro.
  */
 void titleTickRareLogo(void)
 {
@@ -2749,7 +2765,7 @@ void titleTickRareLogo(void)
 		g_TitleTimer += g_Vars.lvupdate60;
 
 #ifndef PLATFORM_N64
-		if (titleIntroEscapePressed()) {
+		if (titleIntroSkipPressed()) {
 			titleIntroBeginSnap();
 		} else
 #endif

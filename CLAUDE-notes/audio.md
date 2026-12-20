@@ -275,11 +275,13 @@ the custom lettering, opaque until now, fades in on the step fraction
 255 - and a mesh-local Y slide, both driven from
 `g_PdLogoTitleStepFrac` at the step-1 call site; later steps pass
 255/0), rising a little as it solidifies; the 4J
-card is untouched. No joypad button skips anything on the port (the
+card is untouched. No joypad button other than Start skips anything on the port (the
 Nintendo card's any-button fast-forward is compiled out): Escape
-(`inputKeyPressedThisFrame(VK_ESCAPE)`) is the one key, from any intro
-card to the menu stage (`titleIntroGoToMenu` clears `g_IsTitleDemo`, so
-`titleInitSkip` picks CITRAINING over the demo's DEFECTION opening).
+(`inputKeyPressedThisFrame(VK_ESCAPE)`) or Start on any of the first
+four pads (`joyGetButtonsPressedThisFrame(pad, START_BUTTON)`, through
+the pad's usual binds, so Tab skips too) ends any intro card to the menu
+stage (`titleIntroGoToMenu` clears `g_IsTitleDemo`, so `titleInitSkip`
+picks CITRAINING over the demo's DEFECTION opening).
 The stock sequenced title tracks (`MUSIC_TITLE1/2`) now only play on
 the N64 build and the AI's skip-to-lettering path is port-dead.
 Verified headlessly: Halo audible from the legal screen (disk-audio
