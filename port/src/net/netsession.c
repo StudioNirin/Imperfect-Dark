@@ -4542,6 +4542,24 @@ static void netClientEvent(const struct netevent *ev)
 			if (s_ClientState == NETCS_JOINED) {
 				s_FetchStageLen = 0;
 
+				// a player still on the last match's end screen when the next
+				// match loads: put the end screen away so the new match starts
+				// with everyone together (netlobby.c's script does the same)
+				if (g_MenuData.root == MENUROOT_MPENDSCREEN) {
+					s32 i;
+					const s32 prev = g_MpPlayerNum;
+
+					for (i = 0; i < MAX_PLAYERS; i++) {
+						g_MpPlayerNum = i;
+
+						while (g_Menus[i].curdialog) {
+							menuPopDialog();
+						}
+					}
+
+					g_MpPlayerNum = prev;
+				}
+
 				if (ev->len <= (s32)sizeof(s_FetchStage)) {
 					memcpy(s_FetchStage, ev->data, ev->len);
 					s_FetchStageLen = ev->len;

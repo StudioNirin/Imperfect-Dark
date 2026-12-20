@@ -5451,3 +5451,16 @@ lobby's settings action already accepts it, so no self-hosting is needed. The
 row hides for LAN/Direct Connect (their settings take another path) and its floor
 is the room's current humans, so the host cannot shrink past the people inside.
 netlobbytest.sh pins both halves.
+
+## A client on the old end screen when the next match loads (2026-12-20)
+
+When the host launches the next match while a player is still on the previous
+match's end screen, the client now puts that end screen away before beginning
+the new stage (netsession.c's STAGE_LOAD handler pops the end screen's dialogs
+for every player, the same thing netlobby.c's lobby script does), so the new
+match starts with everyone together instead of the old match lingering. The
+server has no say in this: it does not track anyone's screen, it only relays the
+launch. The automated lobby script always closes the end screen itself after a
+moment (--net-lobby-keep-endscreen leaves it up for the co-op endjoin case), so
+the keep-endscreen rematch repro could not be driven through netlobbytest.sh -
+this needs an in-game check with a player who walks away from the end screen.
