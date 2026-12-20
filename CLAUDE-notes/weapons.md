@@ -2046,6 +2046,18 @@ now needs two hits on the shield plus two on the health. With
 two-hit kill again. Behind was already the one-hit KO and is untouched.
 `tools/ci/falconmelee.sh` pins all of it.
 
+## Combo kicks need a standstill (2026-12-20)
+
+`chrPlayPunchAnimation` could choose the combo's kick while the body was
+running. The one-shot body animation did not stop movement, which read as a
+slide. `chrIsMovingForKick` now checks the existing player and bot movement
+intent and forced velocities. A moving finisher uses an ordinary punch without
+advancing the shared animation cursor or clearing the pending kick; a
+stationary finisher still kicks and starts the next combo. Damage, the RNG
+draw, and `punchtime60` are unchanged. Bot `speedmult` is the previous tick's
+intent because the punch runs before `botTick` assigns this tick's movement.
+`tools/ci/meleecombos.sh` pins the fallback.
+
 ## The plasma pistol's bolt in the kill feed (2026-12-19)
 
 A plasma pistol kill read as "Bowcaster" in the feed. The projectile damage
