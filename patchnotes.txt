@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 250 2026-12-20
+Falcon laser sight: the red beam and dot now work in PC multiplayer, including online matches
+
 notes 247 2026-12-20
 Music: new files and defaults resets start the music at 30% volume instead of full. A volume you have already saved is unchanged.
 

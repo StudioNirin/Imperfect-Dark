@@ -2046,6 +2046,30 @@ now needs two hits on the shield plus two on the health. With
 two-hit kill again. Behind was already the one-hit KO and is untouched.
 `tools/ci/falconmelee.sh` pins all of it.
 
+## Falcon laser sight in PC multiplayer (2026-12-20)
+
+The stock sight had three single-view restrictions. `bgun0f0a5550` only updated
+it for one 8MB player, `bgunRender` only drew its beam for one view, and
+`lvRender` only ran the crosshair query that writes the dot for single-player
+or special modes. In an online match the player count is greater than one, so
+the update path freed the sight slots. Enabling the update alone was not enough:
+the dot query was still skipped, and `netHudAimFrame`'s temporary query restores
+the old dot state after its own aim trace.
+
+`bgunLasersightViewActive()` now centralizes the policy. N64 keeps the original
+`PLAYERCOUNT() == 1 && IS8MB()` answer. On PC it requires 8MB and the local
+drawn view: offline every local split-screen view is active, while an online
+remote pass is not. The update and beam-render paths use that predicate, so
+remote host passes cannot overwrite or draw the local sight slots. `lvRender`
+also runs the existing `propFindAimingAt` query for a PC laser-sight gun, which
+populates `hasdotinfo`, `dotpos` and `dotrot` before the online HUD saves and
+restores them. No weapon definition or wire field changes.
+
+`tools/ci/lasersight.sh` pins the policy. Loopback host and client checks with
+Player Names off and on showed active sight slots, a live dot and local beam
+rendering; the host did not render the remote pass. Offline solo also exited
+cleanly, and the Linux and Windows builds pass.
+
 ## Combo kicks need a standstill (2026-12-20)
 
 `chrPlayPunchAnimation` could choose the combo's kick while the body was
