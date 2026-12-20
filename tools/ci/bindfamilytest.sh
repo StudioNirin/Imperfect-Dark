@@ -175,6 +175,8 @@ grep -qF 'menu->sellatch' "$ROOT/src/game/menu.c" \
 	|| fail "the menu's once-per-press release latch is gone - a press announced on two frames fires twice (End Game popup)"
 grep -qF '(g_NetMode != NETMODE_NONE) ? 0 : contpadnums[i]' "$ROOT/src/game/menu.c" \
 	|| fail "the menu's physical D-pad latch is indexed by seat again - online clients' hardcode is dead"
+grep -qF 'inputs->leftright * page' "$ROOT/src/game/menuitem.c" \
+	|| fail "lists no longer page with left/right - the weapons list is back to one row at a time"
 grep -qF 'NET_PROTOCOL_VERSION 57' "$ROOT/port/include/net/netproto.h" \
 	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
