@@ -109,9 +109,9 @@ grep -qF '{ CK_0200,' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the Melee bind has no row on the Key Bindings pages"
 awk '/^static const struct menubind menuBinds/,/^\};/' "$ROOT/port/src/optionsmenu.c" | grep -q 'CK_DPAD_R' \
 	&& fail "the menu-only D-Pad Right row is back (menus read the pad's D-pad directly)"
-grep -qF 'inputDpadButtons(contpadnums[i]' "$ROOT/src/game/menu.c" \
+grep -qF 'inputDpadButtons(latchidx' "$ROOT/src/game/menu.c" \
 	|| fail "menus do not read the pad's physical D-pad"
-grep -qF 'inputPadFaceButtons(contpadnums[i]' "$ROOT/src/game/menu.c" \
+grep -qF 'inputPadFaceButtons(latchidx' "$ROOT/src/game/menu.c" \
 	|| fail "menus do not read the pad's physical A/B as accept/cancel"
 grep -q 'n64name' "$ROOT/port/src/optionsmenu.c" \
 	&& fail "the N64 naming scheme is back in the bind rows"
@@ -165,7 +165,7 @@ grep -qF 'menutextAimMode' "$ROOT/port/src/optionsmenu.c" \
 	|| fail "the Aim Mode row is gone from the device pages"
 grep -qF 'LANG_N("PD-Aim' "$ROOT/port/src/optionsmenu.c" \
 	&& fail "the PD-Aim bind row is back - the two aim buttons merged into Aim Mode"
-grep -qF 'aimbuttons = PLAYER_EXTCFG().aimmode ? 0 : BUTTON_FIRELEFT' "$ROOT/src/game/bondmove.c" \
+grep -qF 'aimbuttons = (PLAYER_EXTCFG().aimmode && !bgunWeaponHasOwnAimMode(bgunGetWeaponNum(HAND_RIGHT))) ? 0 : BUTTON_FIRELEFT' "$ROOT/src/game/bondmove.c" \
 	|| fail "the PC aim button is not the Aim Mode's Fire Left bind again"
 grep -qF 'PLAYER_EXTCFG().aimmode' "$ROOT/src/game/bondmove.c" \
 	|| fail "adsactive no longer follows the per-player Aim Mode"
@@ -173,7 +173,9 @@ grep -qF 'inputFrameSeq()' "$ROOT/src/game/menu.c" \
 	|| fail "the menu's once-per-frame edge latch is gone - one press fires the menu per net tick again"
 grep -qF 'menu->sellatch' "$ROOT/src/game/menu.c" \
 	|| fail "the menu's once-per-press release latch is gone - a press announced on two frames fires twice (End Game popup)"
-grep -qF 'NET_PROTOCOL_VERSION 56' "$ROOT/port/include/net/netproto.h" \
+grep -qF '(g_NetMode != NETMODE_NONE) ? 0 : contpadnums[i]' "$ROOT/src/game/menu.c" \
+	|| fail "the menu's physical D-pad latch is indexed by seat again - online clients' hardcode is dead"
+grep -qF 'NET_PROTOCOL_VERSION 57' "$ROOT/port/include/net/netproto.h" \
 	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
 	|| fail "the left alt timer is not a prediction field"
