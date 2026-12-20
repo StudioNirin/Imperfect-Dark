@@ -9987,6 +9987,53 @@ static struct punchanim *chrGetPunchAnims(struct chrdata *chr, s32 *count, f32 *
 }
 
 #ifndef PLATFORM_N64
+static bool chrCoordMoving(const struct coord *v)
+{
+	return v->x != 0.0f || v->y != 0.0f || v->z != 0.0f;
+}
+
+/**
+ * Whether a combo finisher would move the body instead of letting it kick
+ * from a standstill. The player and bot movement fields are already present
+ * in prediction and snapshots, so this needs no new network state. Bot
+ * speedmult is the previous tick's intent because the punch runs before
+ * botTick assigns this tick's movement; do not reorder the AI to change that.
+ */
+static bool chrIsMovingForKick(struct chrdata *chr)
+{
+	if (chr == NULL || chr->prop == NULL) {
+		return true;
+	}
+
+	if (chr->prop->type == PROPTYPE_PLAYER) {
+		s32 playernum = playermgrGetPlayerNumByProp(chr->prop);
+		struct player *player;
+
+		if (playernum < 0 || playernum >= MAX_PLAYERS || g_Vars.players[playernum] == NULL) {
+			return true;
+		}
+
+		player = g_Vars.players[playernum];
+		return fabsf(player->speedforwards) > 0.05f
+			|| fabsf(player->speedsideways) > 0.05f
+			|| chrCoordMoving(&player->bondforcespeed)
+			|| chrCoordMoving(&player->rollspeed)
+			|| chrCoordMoving(&player->bondshotspeed)
+			|| chrCoordMoving(&player->moveinitspeed);
+	}
+
+	if (chr->aibot != NULL) {
+		return fabsf(chr->aibot->speedmultforwards) > 0.05f
+			|| fabsf(chr->aibot->speedmultsideways) > 0.05f
+			|| chrCoordMoving(&chr->fallspeed)
+			|| chrCoordMoving(&chr->aibot->shotspeed)
+			|| chrCoordMoving(&chr->extraspeed)
+			|| chr->pushspeed[0] != 0.0f || chr->pushspeed[1] != 0.0f;
+	}
+
+	return true;
+}
+
 /**
  * Play a punch or kick on a chr that is driving its own movement.
  *
@@ -10040,9 +10087,21 @@ void chrPlayPunchAnimation(struct chrdata *chr)
 		step = chr->punchstep;
 	}
 
-	if (step >= PUNCHCOMBO_LENGTH - 1) {
+	if (step >= PUNCHCOMBO_LENGTH - 1 && !chrIsMovingForKick(chr)) {
 		index = (CHRRACE(chr) == RACE_HUMAN) ? PUNCHANIM_HUMANKICK : PUNCHANIM_SKEDARKICK;
 		chr->punchstep = 0;
+	} else if (step >= PUNCHCOMBO_LENGTH - 1) {
+		// A moving finisher is an ordinary punch, not a kick. Keep the finisher
+		// pending and do not advance the shared cursor, so other chrs' combo
+		// order does not change while somebody is running.
+		s32 *cursor = (CHRRACE(chr) == RACE_HUMAN) ? &g_NextHumanPunchAnim : &g_NextSkedarPunchAnim;
+		s32 kick = (CHRRACE(chr) == RACE_HUMAN) ? PUNCHANIM_HUMANKICK : PUNCHANIM_SKEDARKICK;
+
+		index = *cursor;
+		if (index == kick) {
+			index = (index + count - 1) % count;
+		}
+		chr->punchstep = PUNCHCOMBO_LENGTH - 1;
 	} else {
 		s32 *cursor = (CHRRACE(chr) == RACE_HUMAN) ? &g_NextHumanPunchAnim : &g_NextSkedarPunchAnim;
 
