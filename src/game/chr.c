@@ -41,6 +41,8 @@
 #include "game/bot.h"
 #include "game/botact.h"
 #include "game/mplayer/mplayer.h"
+#include "game/radar.h"
+#include "game/spartanshield.h"
 #include "game/pad.h"
 #include "game/propobj.h"
 #include "game/splat.h"
@@ -6822,6 +6824,34 @@ f32 propGetShieldThing(struct prop **propptr)
 
 bool g_ShieldHitActive = false;
 
+/**
+ * A Spartan Shield bubble in a team match is team-coloured instead of using
+ * the stock green-to-red ramp. The fade follows the shield still standing:
+ * full strength at 8 and near-invisible at 0, so a drained shield does not
+ * hide the team colour of the body underneath.
+ */
+static bool chrShieldUsesTeamColour(struct chrdata *chr, f32 *fade)
+{
+	f32 frac;
+
+	if (!chr || (g_MpSetup.options & MPOPTION_TEAMSENABLED) == 0 || !spartanshieldAppliesTo(chr)) {
+		return false;
+	}
+
+	frac = chrGetShield(chr) * 0.125f;
+
+	if (frac < 0.0f) {
+		frac = 0.0f;
+	}
+
+	if (frac > 1.0f) {
+		frac = 1.0f;
+	}
+
+	*fade = 0.2f + 0.8f * frac;
+	return true;
+}
+
 Gfx *chrRenderShieldComponent(Gfx *gdl, struct shieldhit *hit, struct prop *prop, struct model *model,
 		struct modelnode *node, s32 side, s32 arg6, s32 arg7, s32 alpha)
 {
@@ -6850,6 +6880,9 @@ Gfx *chrRenderShieldComponent(Gfx *gdl, struct shieldhit *hit, struct prop *prop
 	f32 shieldamount;
 	s32 cloakfade;
 	s32 cmcount;
+	struct chrdata *shieldchr = NULL;
+	bool teamshield = false;
+	f32 teamshieldfade = 1.0f;
 
 	s32 sp104[6][4] = {
 		{ 0, 1, 3, 2 },
@@ -6877,6 +6910,8 @@ Gfx *chrRenderShieldComponent(Gfx *gdl, struct shieldhit *hit, struct prop *prop
 		shieldamount = chrGetShield(chr);
 		cloakfade = chr->cloakfadefrac;
 		cmcount = chr->cmcount;
+		shieldchr = chr;
+		teamshield = chrShieldUsesTeamColour(shieldchr, &teamshieldfade);
 	} else {
 		struct defaultobj *obj = prop->obj;
 		gap = 0.0f;
@@ -6989,7 +7024,19 @@ Gfx *chrRenderShieldComponent(Gfx *gdl, struct shieldhit *hit, struct prop *prop
 			}
 		}
 
+		if (teamshield) {
+			alpha = (s32) (alpha * teamshieldfade);
+		}
+
 		chr0f0295f8(shield, &red1, &green1, &blue1);
+
+		if (teamshield) {
+			u32 teamcolour = g_TeamColours[radarGetTeamIndex(shieldchr->team)];
+
+			red1 = (s32) (((teamcolour >> 24) & 0xff) * teamshieldfade);
+			green1 = (s32) (((teamcolour >> 16) & 0xff) * teamshieldfade);
+			blue1 = (s32) (((teamcolour >> 8) & 0xff) * teamshieldfade);
+		}
 
 		red2 = red1 - 20;
 		green2 = green1 - 20;
@@ -7319,57 +7366,71 @@ Gfx *chrRenderShieldComponent(Gfx *gdl, struct shieldhit *hit, struct prop *prop
 			colours[2].b = blue2;
 			colours[2].a = alpha1;
 
-			red1 += 100;
+			if (teamshield) {
+				// Keep the bright layers in the team hue: the stock
+				// white additions would wash a team colour out.
+				colours[3].r = red1;
+				colours[3].g = green1;
+				colours[3].b = blue1;
+				colours[3].a = alpha2;
 
-			if (red1 > 255) {
-				red1 = 255;
+				colours[4].r = red2;
+				colours[4].g = green2;
+				colours[4].b = blue2;
+				colours[4].a = alpha1;
+			} else {
+				red1 += 100;
+
+				if (red1 > 255) {
+					red1 = 255;
+				}
+
+				colours[3].r = red1;
+
+				green1 += 100;
+
+				if (green1 > 255) {
+					green1 = 255;
+				}
+
+				colours[3].g = green1;
+
+				blue1 += 100;
+
+				if (blue1 > 255) {
+					blue1 = 255;
+				}
+
+				colours[3].b = blue1;
+
+				colours[3].a = alpha2;
+
+				red2 += 70;
+
+				if (red2 > 255) {
+					red2 = 255;
+				}
+
+				colours[4].r = red2;
+
+				green2 += 70;
+
+				if (green2 > 255) {
+					green2 = 255;
+				}
+
+				colours[4].g = green2;
+
+				blue2 += 70;
+
+				if (blue2 > 255) {
+					blue2 = 255;
+				}
+
+				colours[4].b = blue2;
+
+				colours[4].a = alpha1;
 			}
-
-			colours[3].r = red1;
-
-			green1 += 100;
-
-			if (green1 > 255) {
-				green1 = 255;
-			}
-
-			colours[3].g = green1;
-
-			blue1 += 100;
-
-			if (blue1 > 255) {
-				blue1 = 255;
-			}
-
-			colours[3].b = blue1;
-
-			colours[3].a = alpha2;
-
-			red2 += 70;
-
-			if (red2 > 255) {
-				red2 = 255;
-			}
-
-			colours[4].r = red2;
-
-			green2 += 70;
-
-			if (green2 > 255) {
-				green2 = 255;
-			}
-
-			colours[4].g = green2;
-
-			blue2 += 70;
-
-			if (blue2 > 255) {
-				blue2 = 255;
-			}
-
-			colours[4].b = blue2;
-
-			colours[4].a = alpha1;
 
 			vertices = gfxAllocateVertices(30);
 
