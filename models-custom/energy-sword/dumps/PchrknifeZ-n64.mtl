@@ -1,0 +1,17 @@
+# Perfect Dark model materials
+newmtl n64_063a
+Kd 1 1 1
+map_Kd ../../../build/texture-dumps/pd-n64/063a_ci4.png
+
+newmtl n64_0639
+Kd 1 1 1
+map_Kd ../../../build/texture-dumps/pd-n64/0639_ci4.png
+
+newmtl n64_0323
+Kd 1 1 1
+map_Kd ../../../build/texture-dumps/pd-n64/0323_ci4.png
+
+newmtl n64_038b
+Kd 1 1 1
+map_Kd ../../../build/texture-dumps/pd-n64/038b_ci4.png
+

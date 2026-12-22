@@ -3,3 +3,7 @@ newmtl xbla_0fa7
 Kd 1 1 1
 map_Kd textures/0fa7.png
 
+newmtl energy_blade
+Kd 1 1 1
+map_Kd textures/0fa7_blade.png
+

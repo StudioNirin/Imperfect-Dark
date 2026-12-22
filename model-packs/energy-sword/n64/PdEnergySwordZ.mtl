@@ -3,3 +3,7 @@ newmtl xbla_154d
 Kd 1 1 1
 map_Kd textures/154d.png
 
+newmtl energy_blade
+Kd 1 1 1
+map_Kd textures/154d_blade.png
+

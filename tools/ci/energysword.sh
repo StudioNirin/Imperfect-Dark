@@ -62,7 +62,8 @@ pin 'case WEAPON_ENERGYSWORD:' src/game/playermgr.c
 pin 'model = MODEL_PD_ENERGYSWORD;' src/game/playermgr.c
 pin 'energyswordModelsRefresh();' port/src/main.c
 pin 'energyswordModelsRefresh();' port/src/mod.c
-pin '"${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla/*"' CMakeLists.txt
+pin '"${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64/*"' CMakeLists.txt
+pin 'def fit_transform' models-custom/energy-sword/fit-to-n64.py
 pass 'three aliases over the knife files, a body that wears its own model state, refreshed on a mod swap'
 
 # --- the simulant wants it -----------------------------------------------------
