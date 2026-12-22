@@ -34,6 +34,8 @@ struct prop *propFindAimingAt(s32 handnum, bool isshooting, u32 context);
 void shotCreate(s32 handnum, bool arg1, bool dorandom, s32 numshots, bool arg4);
 void hitCreate(struct shotdata *shotdata, struct prop *prop, f32 hitdistance, s32 hitpart, struct modelnode *bboxnode, struct hitthing *hitthing, s32 arg6, struct modelnode *dlnode, struct model *model, bool slowsbullet, bool bulletproof, struct coord *arg11, struct coord *arg12);
 void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2);
+bool meleeFalconIsLungeWeapon(const struct gset *gset);
+bool meleeFalconIsLungeHit(void);
 void handTickAttack(s32 handnum);
 void handsTickAttack(void);
 void propExecuteTickOperation(struct prop *prop, s32 op);

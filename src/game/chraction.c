@@ -5999,6 +5999,16 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 				chr->aibot->shotspeed.z += vector->z * boostscale;
 			}
 
+#ifndef PLATFORM_N64
+			// The sword shares the lunge's shove, but the unarmed branch below
+			// stays verbatim: GoldenEye's slap is explicitly excluded there.
+			if (gset->weaponnum == WEAPON_ENERGYSWORD && meleeFalconIsLungeHit()) {
+				sp80 = ZOM_FALCON_KNOCKBACK;
+				if (g_ModFalconDebug) {
+					sysLogPrintf(LOG_NOTE, "falcon: knockback %.1f on chr %d", sp80, chr->chrnum);
+				}
+			} else
+#endif
 			if (gset->weaponnum == WEAPON_UNARMED
 #ifndef PLATFORM_N64
 					// GoldenEye's slap does not shove
@@ -6247,8 +6257,8 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 					// horizontal. Keep the horizontal heading the knockback
 					// already has (away from the attacker) and tilt it up;
 					// a stock punch's straight shove is untouched.
-					if (modIsFalconPunchEnabled() && gset->weaponfunc == FUNC_PRIMARY
-							&& gset->weaponnum == WEAPON_UNARMED) {
+					if ((gset->weaponnum == WEAPON_UNARMED && meleeFalconIsLungeWeapon(gset))
+							|| (gset->weaponnum == WEAPON_ENERGYSWORD && meleeFalconIsLungeHit())) {
 						f32 angle = BADDEG2RAD(ZOM_FALCON_LAUNCH_ANGLE);
 						f32 horiz = sqrtf(chr->extraspeed.x * chr->extraspeed.x
 								+ chr->extraspeed.z * chr->extraspeed.z);

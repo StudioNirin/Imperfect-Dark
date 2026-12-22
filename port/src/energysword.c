@@ -21,8 +21,8 @@
 #ifndef PLATFORM_N64
 
 /**
- * The Energy Sword (WEAPON_ENERGYSWORD) is a test weapon: the combat
- * knife's slash on the knife's own edited XBLA mesh, melee only. Three
+ * The Energy Sword (WEAPON_ENERGYSWORD): the combat knife's slash on the
+ * knife's own edited XBLA mesh, melee only. Three
  * aliases, one per knife file, is what lets the edited mesh exist at all.
  * A weapon's rows name a file number, and the stock knife still has to draw
  * the ROM's mesh wherever it appears, so the fork's mesh cannot simply
@@ -114,8 +114,8 @@ void energyswordSelfTest(void)
 				"the primary is a melee function");
 		ES_CHECK(slash->base.ammoindex == -1,
 				"the slash spends no ammunition");
-		ES_CHECK(slash->damage == 2.0f && slash->range == 70.0f,
-				"the slash keeps the combat knife's damage and range");
+		ES_CHECK(slash->damage == 4.0f && slash->range == 70.0f,
+				"the slash has its own damage and the combat knife's range");
 		ES_CHECK(slash->base.fire_animation == ((const struct weaponfunc_melee *) knife->functions[FUNC_PRIMARY])->base.fire_animation,
 				"the slash uses the combat knife's fire animation");
 	}

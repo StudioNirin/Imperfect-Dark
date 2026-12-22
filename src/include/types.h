@@ -3204,6 +3204,12 @@ struct player {
 	// hit lands instead of before the dash. Set when the lunge starts,
 	// cleared when that delayed animation is started.
 	bool meleefalconanimstarted;
+#ifndef PLATFORM_N64
+	// Whether the sword currently has a target in the lock-on cone. The
+	// read-only search is ticked in handTickAttack and the sight reads this
+	// flag to draw the reticle blue without starting a dash of its own.
+	bool meleelockon;
+#endif
 	// The melee button's punch while a gun is held swings the pistol-whip
 	// animation with the gun attached instead of the bare fist (prop.c).
 	// Set when the button's swing arms, and the lunge tick reads it to know

@@ -5253,9 +5253,9 @@ enum weaponnum {
 	/*0x97*/ WEAPON_SENTRYSNIPER,
 	// The Energy Sword (invitems.c): the combat knife's slash on the knife's
 	// own edited XBLA mesh, melee only - no throw, no poison, no ammunition.
-	// It hosts itself, so it does not inherit the knife's number-keyed rules;
-	// it is a test weapon for now, with no Combat Simulator or netplay row.
-	// Appended, so no existing weapon number moves.
+	// It hosts itself, so it does not inherit the knife's number-keyed rules.
+	// Its Combat Simulator row and netplay setup width are defined with the
+	// other fork weapons. Appended, so no existing weapon number moves.
 	/*0x98*/ WEAPON_ENERGYSWORD,
 #endif
 	NUM_WEAPONS

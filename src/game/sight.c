@@ -758,8 +758,9 @@ Gfx *sightDrawDefault(Gfx *gdl, bool sighton, f32 crossx, f32 crossy)
 
 	switch (g_Vars.currentplayer->sighttracktype) {
 	case SIGHTTRACKTYPE_NONE:
-		// SIGHTTRACKTYPE_NONE is used for unarmed, but this appears to be
-		// unreachable. The aimer is never drawn when unarmed.
+		// Melee weapons use this sight type. The common lock overlay below
+		// turns the aimer blue without starting a dash or suppressing the
+		// rest of the sight draw. The flag is never set for the punch.
 		if (sighton) {
 			colour = SIGHT_COLOUR;
 			radius = 8;
@@ -1757,6 +1758,15 @@ Gfx *sightDraw(Gfx *gdl, bool sighton, s32 sight)
 	}
 
 	if (sight != SIGHT_NONE && optionsGetSightOnScreen(g_Vars.currentplayerstats->mpindex)) {
+#ifndef PLATFORM_N64
+		// The sword's read-only cone search is shared by every reticle
+		// renderer. Draw its lock indicator over the normal sight, including
+		// Always Show Target, rather than bypassing that renderer's drawing.
+		if (g_Vars.currentplayer->meleelockon
+				&& (sighton || optionsGetAlwaysShowTarget(g_Vars.currentplayerstats->mpindex))) {
+			gdl = sightDrawAimer(gdl, (s32) crossx / g_ScaleX, crossy, 8, 5, 0x0000ff60);
+		}
+#endif
 		if ((optionsGetAlwaysShowTarget(g_Vars.currentplayerstats->mpindex) && !sighton)
 				|| (sighton && sightHasTargetWhileAiming(sight))) {
 			gdl = sightDrawTarget(gdl, crossx, crossy);

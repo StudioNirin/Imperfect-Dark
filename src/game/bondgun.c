@@ -3260,13 +3260,9 @@ u32 var80070130 = 0x00000000;
 bool bgunTickIncAttackingMelee(s32 handnum, struct hand *hand)
 {
 	struct weaponfunc *func = gsetGetWeaponFunction(&hand->gset);
-	// The Falcon Punch holds its fire animation back until the lunge lands.
-	bool falconpunch = false;
-#ifndef PLATFORM_N64
-	falconpunch = modIsFalconPunchEnabled()
-			&& hand->gset.weaponnum == WEAPON_UNARMED
-			&& hand->gset.weaponfunc == FUNC_PRIMARY;
-#endif
+	// The Falcon Punch and the Energy Sword hold their fire animation back
+	// until the lunge lands. The shared predicate also supplies the toggle.
+	bool falconpunch = handnum == HAND_RIGHT && meleeFalconIsLungeWeapon(&hand->gset);
 
 	if (func == NULL) {
 		return true;

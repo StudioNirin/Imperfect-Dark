@@ -1767,21 +1767,67 @@ void handInflictMeleeDamage(s32 handnum, struct gset *gset, bool arg2)
 	}
 }
 
+/**
+ * Whether a gset is a melee attack that uses the Falcon lock-on and dash.
+ * The unarmed primary is the original punch. The Energy Sword uses the same
+ * machinery with its own slash function, damage and animation. The toggle
+ * stays Mod.FalconPunch for both, so one room rule decides the whole move.
+ */
+bool meleeFalconIsLungeWeapon(const struct gset *gset)
+{
+#ifndef PLATFORM_N64
+	if (gset == NULL || !modIsFalconPunchEnabled()) {
+		return false;
+	}
+
+	return (gset->weaponnum == WEAPON_UNARMED || gset->weaponnum == WEAPON_ENERGYSWORD)
+			&& gset->weaponfunc == FUNC_PRIMARY;
+#else
+	return false;
+#endif
+}
+
+// The lunge strike is synchronous. This flag lets chrDamage distinguish that
+// hit from an ordinary swing of the same weapon without changing the wire gset.
+static bool s_MeleeLungeHit = false;
+
+bool meleeFalconIsLungeHit(void)
+{
+	return s_MeleeLungeHit;
+}
+
 #define ZOM_FALCON_REACH 300.0f // how far the lock-on looks
 #define ZOM_FALCON_SPEED 12.0f // units a tick, the same idea as the roll's impulse
 #define ZOM_FALCON_TIME  TICKS(30) // the dash's whole window
-#define ZOM_FALCON_TRIP   8 // ticks the dash must run before it may hit
 #define ZOM_FALCON_HIT   90.0f // how close the dash has to get to land. Past
 // the 60 it was: two players' collision stops the dash at about 68 units
 // centre to centre, so a 60 radius could never land on a human however long
 // the dash ran, while simulants (smaller stop distance, and walking into the
-// dash) were hit. 90 clears the stop with margin; the anim lead below still
-// starts the swing 8 frames of travel short of the strike.
+// dash) were hit. 90 clears the stop with margin; the selected attack's anim
+// lead below starts the swing the corresponding travel short of the strike.
 #define ZOM_FALCON_COOLDOWN TICKS(60) // one second before the fist swings again
-#define ZOM_FALCON_ANIMLEAD 8 // animation frames up to the strike keyframe
+#define ZOM_FALCON_ANIMLEAD 8 // the punch gunscripts' strike keyframe
+#define ZOM_FALCON_WHIP_ANIMLEAD 23 // invanim_falcon2_pistolwhip's waittime(23)
+#define ZOM_ENERGYSWORD_ANIMLEAD 24 // invanim_combatknife_slash2's waittime(24)
 #define MELEEBUTTON_COOLDOWN TICKS(36) // the melee button's plain swing: about
 // half a second, the pace Halo keeps its melee at. With the lunge option on
 // the button takes ZOM_FALCON_COOLDOWN instead, one melee being one move.
+
+/** Return the selected attack's strike delay in 60 Hz ticks. */
+static s32 meleeFalconStrikeDelay(const struct gset *gset)
+{
+#ifndef PLATFORM_N64
+	if (gset && gset->weaponnum == WEAPON_ENERGYSWORD) {
+		return ZOM_ENERGYSWORD_ANIMLEAD;
+	}
+
+	if (g_Vars.currentplayer->meleewhip) {
+		return ZOM_FALCON_WHIP_ANIMLEAD;
+	}
+#endif
+
+	return ZOM_FALCON_ANIMLEAD;
+}
 
 /**
  * Play the unarmed fist swing now, in the first person and on the body.
@@ -1799,8 +1845,13 @@ static void meleeFalconStartPunchAnim(s32 handnum, struct gset *gset)
 	// (The tranquilizer's secondary is the lethal injection, which is a dart
 	// shot, and animates the tranquilizer's own parts, so it is neither right
 	// for this nor a safe generic swing.) The bare fist keeps its own swing,
-	// which is the animation for that.
-	if (g_Vars.currentplayer->meleewhip) {
+	// which is the animation for that. The Energy Sword is never a whip: its
+	// own slash stays selected even if an earlier gun whip left meleewhip set.
+	if (g_Vars.currentplayer->meleewhip
+#ifndef PLATFORM_N64
+			&& gset->weaponnum != WEAPON_ENERGYSWORD
+#endif
+			) {
 		struct weaponfunc *whip = weaponGetFunctionById(WEAPON_FALCON2, FUNC_SECONDARY);
 
 		if (whip && (whip->type & 0xff) == INVENTORYFUNCTYPE_MELEE && whip->fire_animation) {
@@ -1818,18 +1869,17 @@ static void meleeFalconStartPunchAnim(s32 handnum, struct gset *gset)
 #endif
 	}
 
+#ifndef PLATFORM_N64
 	chrPlayPunchAnimation(g_Vars.currentplayer->prop->chr);
+#endif
 }
 
 /**
- * Falcon Punch: pick the nearest chr inside a wide cone in front of the
- * player and set the dash going towards it. The stock crosshair test still
- * runs on the same swing, so a target under the reticle is hit as usual; the
- * lunge closes the gap when it is a little to one side or further away. No
- * target in the cone means a plain punch, not a dash into empty space.
- * Returns true when a lunge was armed.
+ * Read-only Falcon lock-on search: pick the nearest chr inside a wide cone
+ * in front of the player, with line of sight. The caller decides whether to
+ * arm the dash. No target means a plain swing, not a dash into empty space.
  */
-static bool meleeFalconLockOn(void)
+static struct prop *meleeFalconFindLock(void)
 {
 	struct player *player = g_Vars.currentplayer;
 	struct prop *best = NULL;
@@ -1841,7 +1891,15 @@ static bool meleeFalconLockOn(void)
 	// here would put the cone behind the player.
 	f32 forwardx = player->bond2.unk1c.x;
 	f32 forwardz = player->bond2.unk1c.z;
+	f32 forwardlen = sqrtf(forwardx * forwardx + forwardz * forwardz);
 	s32 i;
+
+	// The view vector is unit length in 3D. Normalize its horizontal part so
+	// looking up or down does not shrink the lock-on cone.
+	if (forwardlen > 0.0001f) {
+		forwardx /= forwardlen;
+		forwardz /= forwardlen;
+	}
 
 	// A multiplayer match's seats and simulants are the mp chr pool; they
 	// are not chrDeregister-ed from the slot list, so a slot walk finds no
@@ -1920,24 +1978,32 @@ static bool meleeFalconLockOn(void)
 		}
 	}
 
-	// Nothing in front: the swing stays a plain punch. A lunge is only
-	// committed when there is somebody to lunge at.
+	return best;
+}
+
+/** Arm the dash towards the target returned by the read-only search. */
+static bool meleeFalconLockOn(void)
+{
+	struct player *player = g_Vars.currentplayer;
+	struct prop *best = meleeFalconFindLock();
+	f32 dx;
+	f32 dz;
+	f32 dist;
+
 	if (!best) {
 		return false;
 	}
 
-	{
-		f32 dx = best->pos.x - player->prop->pos.x;
-		f32 dz = best->pos.z - player->prop->pos.z;
-		f32 dist = sqrtf(dx * dx + dz * dz);
+	dx = best->pos.x - player->prop->pos.x;
+	dz = best->pos.z - player->prop->pos.z;
+	dist = sqrtf(dx * dx + dz * dz);
 
-		player->meleelungeprop = best;
-		player->meleelungetime60 = ZOM_FALCON_TIME;
-		player->meleefalconanimstarted = false;
-		player->bondforcespeed.x = dx / dist * ZOM_FALCON_SPEED;
-		player->bondforcespeed.y = 0;
-		player->bondforcespeed.z = dz / dist * ZOM_FALCON_SPEED;
-	}
+	player->meleelungeprop = best;
+	player->meleelungetime60 = ZOM_FALCON_TIME;
+	player->meleefalconanimstarted = false;
+	player->bondforcespeed.x = dx / dist * ZOM_FALCON_SPEED;
+	player->bondforcespeed.y = 0;
+	player->bondforcespeed.z = dz / dist * ZOM_FALCON_SPEED;
 #ifndef PLATFORM_N64
 	if (g_ModFalconDebug) {
 		sysLogPrintf(LOG_NOTE, "falcon: locked at frame %d from (%.0f,%.0f)",
@@ -1960,6 +2026,7 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 	f32 dx;
 	f32 dz;
 	s32 elapsed;
+	s32 strike_delay;
 
 	if (player->meleelungetime60 <= 0) {
 		return;
@@ -1967,10 +2034,11 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 
 	target = player->meleelungeprop;
 	elapsed = ZOM_FALCON_TIME - player->meleelungetime60;
+	strike_delay = meleeFalconStrikeDelay(gset);
 
 	if (target) {
-		if (!target->chr || target->chr->chrnum < 0) {
-			target = NULL; // the locked chr is gone mid-dash
+		if (!target->chr || target->chr->chrnum < 0 || chrIsDead(target->chr)) {
+			target = NULL; // the locked chr is gone or dead mid-dash
 #ifndef PLATFORM_N64
 			if (g_ModFalconDebug) {
 				sysLogPrintf(LOG_NOTE, "falcon: locked chr gone mid-dash at frame %d", g_Vars.lvframe60);
@@ -1987,12 +2055,11 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 			}
 #endif
 
-			// Let the fist come across as the hit arrives: the swing's
-			// strike keyframe is 8 animation frames in, so start it about
-			// that much travel short of the target.
+			// Start the selected attack as its strike keyframe approaches:
+			// the punch, whip and sword slash have different wait times.
 			if (!player->meleefalconanimstarted
-					&& (dx * dx + dz * dz) < (ZOM_FALCON_HIT + ZOM_FALCON_SPEED * ZOM_FALCON_ANIMLEAD)
-							* (ZOM_FALCON_HIT + ZOM_FALCON_SPEED * ZOM_FALCON_ANIMLEAD)) {
+					&& (dx * dx + dz * dz) < (ZOM_FALCON_HIT + ZOM_FALCON_SPEED * strike_delay)
+							* (ZOM_FALCON_HIT + ZOM_FALCON_SPEED * strike_delay)) {
 				meleeFalconStartPunchAnim(handnum, gset);
 				player->meleefalconanimstarted = true;
 #ifndef PLATFORM_N64
@@ -2003,20 +2070,24 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 #endif
 			}
 
-			if (elapsed >= ZOM_FALCON_TRIP && (dx * dx + dz * dz) < ZOM_FALCON_HIT * ZOM_FALCON_HIT
+			if (elapsed >= strike_delay && (dx * dx + dz * dz) < ZOM_FALCON_HIT * ZOM_FALCON_HIT
 					&& cdTestLos04(&player->prop->pos, player->prop->rooms, &target->pos,
 							CDTYPE_OBJS | CDTYPE_DOORS | CDTYPE_PATHBLOCKER | CDTYPE_BG)) {
 				struct coord gunpos2d;
 				struct coord gundir2d;
+				bool previous_lunge_hit = s_MeleeLungeHit;
 
 				bgunCalculatePlayerShotSpread(&gunpos2d, &gundir2d, handnum, true);
 				mtx4RotateVecInPlace(camGetProjectionMtxF(), &gundir2d);
 				bgunPlayPropHitSound(gset, target, -1);
+				s_MeleeLungeHit = true;
 				func0f0341dc(target->chr, meleeHitDamage(gset), &gundir2d, gset,
 						player->prop, HITPART_TORSO, target, NULL, NULL, -1, NULL);
+				s_MeleeLungeHit = previous_lunge_hit;
 
 				player->meleelungeprop = NULL;
 				player->meleelungetime60 = 0;
+				player->meleewhip = false;
 				player->bondforcespeed.x = 0;
 				player->bondforcespeed.y = 0;
 				player->bondforcespeed.z = 0;
@@ -2034,7 +2105,7 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 		player->meleelungeprop = target;
 	}
 
-	player->meleelungetime60--;
+	player->meleelungetime60 -= g_Vars.lvupdate60;
 
 	if (player->meleelungetime60 <= 0) {
 		// A dash that never got close enough still has to swing its fist.
@@ -2046,9 +2117,10 @@ static void meleeFalconLungeTick(s32 handnum, struct gset *gset)
 		// The dash landed on nobody, so that swing whiffs: the punch's own
 		// miss sound. A lunge that connects has already played its hit sound
 		// where it landed, and returns before this.
-		weaponPlayWhooshSound(WEAPON_UNARMED, player->prop);
+		weaponPlayWhooshSound(gset->weaponnum, player->prop);
 
 		player->meleelungeprop = NULL;
+		player->meleewhip = false;
 		player->bondforcespeed.x = 0;
 		player->bondforcespeed.y = 0;
 		player->bondforcespeed.z = 0;
@@ -2067,6 +2139,12 @@ void handTickAttack(s32 handnum)
 	// locked out at full until it drains (heat.c)
 	heatTick(handnum, bgunGetWeaponNum(handnum), g_Vars.currentplayer->hands[handnum].firing);
 
+#ifndef PLATFORM_N64
+	if (handnum == HAND_RIGHT) {
+		g_Vars.currentplayer->meleelockon = false;
+	}
+#endif
+
 	// Falcon Punch: the seat's own cooldown bookkeeping. It runs even when
 	// the hand is idle, so the second counts from the punch rather than
 	// from the next press. The melee button shares the same lockout, so its
@@ -2081,7 +2159,13 @@ void handTickAttack(s32 handnum)
 
 		gsetPopulateFromCurrentPlayer(handnum, &gset);
 
-		if (gset.weaponnum == WEAPON_UNARMED && gset.weaponfunc == FUNC_PRIMARY) {
+#ifndef PLATFORM_N64
+		if (gset.weaponnum == WEAPON_ENERGYSWORD && g_Vars.currentplayer->meleecooldown60 <= 0) {
+			g_Vars.currentplayer->meleelockon = meleeFalconFindLock() != NULL;
+		}
+#endif
+
+		if (meleeFalconIsLungeWeapon(&gset)) {
 			meleeFalconLungeTick(handnum, &gset);
 		} else if (g_Vars.currentplayer->meleewhip && g_Vars.currentplayer->meleelungetime60 > 0) {
 			// The melee button's dash with a gun in hand: the same lunge
@@ -2098,10 +2182,9 @@ void handTickAttack(s32 handnum)
 	// The melee button: a punch any time, whatever the hand holds (the user's
 	// Halo-style request). It joins the fire button's melee rather than being
 	// a second move: with the lunge option on it locks on and dashes like
-	// that, and with it off it is the swing in place. It is always the punch
-	// - the gset is the unarmed's primary function, never the disarm, which
-	// is a function of its own the route never takes. The damage is the stock
-	// punch's, so it resets the Spartan Shield's regen the same way, and the
+	// that, and with it off it is the swing in place. It normally uses the
+	// unarmed primary, never the disarm, but an equipped Energy Sword uses
+	// its own slash so both melee controls attack with the held weapon. The
 	// hit goes through handInflictMeleeDamage / the lunge's own strike, so
 	// netplay attribution is the melee's that already works.
 	// Netplay: this block must run in every pass that simulates the player.
@@ -2135,12 +2218,21 @@ void handTickAttack(s32 handnum)
 
 		if (pressed) {
 			struct player *player = g_Vars.currentplayer;
-			struct gset punch = {WEAPON_UNARMED, 0, 0, FUNC_PRIMARY};
+			struct gset current;
+			struct gset attack = {WEAPON_UNARMED, 0, 0, FUNC_PRIMARY};
 			bool locked = false;
+			bool sword;
+
+			gsetPopulateFromCurrentPlayer(handnum, &current);
+			sword = current.weaponnum == WEAPON_ENERGYSWORD && current.weaponfunc == FUNC_PRIMARY;
+			if (sword) {
+				attack = current;
+			}
 
 			chrUncloakTemporarily(player->prop->chr);
-			// A gun in hand swings the whip; the bare fist keeps its anim
-			player->meleewhip = bgunGetWeaponNum(handnum) != WEAPON_UNARMED;
+			// A gun in hand swings the whip; the bare fist keeps its anim.
+			// The sword keeps its own slash instead of taking the whip.
+			player->meleewhip = !sword && bgunGetWeaponNum(handnum) != WEAPON_UNARMED;
 
 			if (modIsFalconPunchEnabled()) {
 				locked = meleeFalconLockOn();
@@ -2150,7 +2242,7 @@ void handTickAttack(s32 handnum)
 					? ZOM_FALCON_COOLDOWN : MELEEBUTTON_COOLDOWN;
 
 			if (!locked) {
-				meleeFalconStartPunchAnim(handnum, &punch);
+				meleeFalconStartPunchAnim(handnum, &attack);
 				// handInflictMeleeDamage marks a swing that reached nobody by
 				// setting unk0d0f_02 - the fire button's punch's own miss marker,
 				// which that punch turns into a whoosh down the shot path. This
@@ -2159,12 +2251,12 @@ void handTickAttack(s32 handnum)
 				// whoosh is played here. The flag is cleared before the swing so
 				// the marker reads as this swing's alone - a fire-button punch
 				// could have left one behind - and cleared after, as ever, so
-				// only the punch stands.
+				// only the attack stands.
 				player->hands[handnum].unk0d0f_02 = false;
-				handInflictMeleeDamage(handnum, &punch, false);
+				handInflictMeleeDamage(handnum, &attack, false);
 
 				if (player->hands[handnum].unk0d0f_02) {
-					weaponPlayWhooshSound(WEAPON_UNARMED, player->prop);
+					weaponPlayWhooshSound(attack.weaponnum, player->prop);
 				}
 
 				player->hands[handnum].unk0d0f_02 = false;
@@ -2239,10 +2331,13 @@ void handTickAttack(s32 handnum)
 			break;
 		case HANDATTACKTYPE_MELEE:
 			chrUncloakTemporarily(g_Vars.currentplayer->prop->chr);
+#ifndef PLATFORM_N64
+			// A fire-button attack never inherits a previous gun whip's state.
+			g_Vars.currentplayer->meleewhip = false;
+#endif
 
 			{
-				bool falconpunch = modIsFalconPunchEnabled()
-						&& weaponnum == WEAPON_UNARMED && gset.weaponfunc == FUNC_PRIMARY;
+				bool falconpunch = handnum == HAND_RIGHT && meleeFalconIsLungeWeapon(&gset);
 				bool locked = false;
 
 				if (falconpunch) {
@@ -2286,7 +2381,10 @@ void handTickAttack(s32 handnum)
 				// whatever is being swung, which is what the combo counts.
 				// A Falcon lunge plays its body swing with the delayed fist.
 #ifndef PLATFORM_N64
-				if (!falconpunch || !locked) {
+				if (!falconpunch) {
+					// Falcon attacks already played their body swing in the
+					// immediate or delayed animation helper. Only the stock
+					// attack needs the generic combo call here.
 					chrPlayPunchAnimation(g_Vars.currentplayer->prop->chr);
 				}
 #endif

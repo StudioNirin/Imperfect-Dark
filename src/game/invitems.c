@@ -6221,15 +6221,14 @@ extern struct guncmd invanim_combatknife_slash[];
 extern struct gunviscmd gunviscmds_knife[];
 
 /*
- * The Energy Sword (WEAPON_ENERGYSWORD): a test weapon wearing the combat
- * knife's slash, equip and hand placement on the knife's own edited XBLA
- * mesh (port/src/energysword.c registers its aliases). Melee only: no throw
+ * The Energy Sword (WEAPON_ENERGYSWORD): the combat knife's slash, equip and
+ * hand placement on the knife's own edited XBLA mesh
+ * (port/src/energysword.c registers its aliases). Melee only: no throw
  * function, no poison, no ammunition, so the slash has ammoindex -1 like a
  * pistol whip and the row has no ammos. It hosts itself, so the knife's
- * number-keyed rules do not apply; the damage and range are the knife's
- * until the sword has its own numbers. No Combat Simulator or netplay row
- * yet: give it from gdb with invGiveSingleWeapon(WEAPON_ENERGYSWORD) to
- * look at it.
+ * number-keyed rules do not apply. Its raw damage is 4 and its range is
+ * the knife's 70. The Combat Simulator row and the netplay setup width are
+ * in mplayer.c and constants.h.
  */
 struct weaponfunc_melee invfunc_energysword_slash = {
 	INVENTORYFUNCTYPE_MELEE,
@@ -6239,7 +6238,7 @@ struct weaponfunc_melee invfunc_energysword_slash = {
 	&invnoisesettings_silent,
 	invanim_combatknife_slash, // fire animation: the knife's slash
 	FUNCFLAG_NOMUZZLEFLASH,
-	2, // damage: the combat knife's
+	4, // damage: twice the combat knife's, for the lunge
 	70, // range: the combat knife's
 	105, // unused
 	105, // unused
@@ -6297,8 +6296,8 @@ void energyswordInitNames(void)
 		g_Weapons[WEAPON_ENERGYSWORD]->name = name;
 		g_Weapons[WEAPON_ENERGYSWORD]->shortname = name;
 		g_Weapons[WEAPON_ENERGYSWORD]->description = langAddPortText(
-			"A test weapon: the combat knife's slash on an edited knife "
-			"mesh, melee only, with no throw and no ammunition.\n");
+			"An Energy Sword based on the combat knife, melee only, with no "
+			"throw and no ammunition.\n");
 
 		invfunc_energysword_slash.base.name = langAddPortText("Slash\n");
 	}
