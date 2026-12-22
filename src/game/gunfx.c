@@ -1635,6 +1635,247 @@ Gfx *lasersightRenderBeam(Gfx *gdl)
 	return gdl;
 }
 
+/**
+ * Render one deployed sentry's continuous laser sight and its endpoint dot.
+ * Only the three new variants with `variant->laser` call this; the Laptop
+ * Gun, mission turrets and the Falcon 2 held-gun sight keep their own paths.
+ *
+ * The beam is one solid red, untextured, constant-width quad (3 world units
+ * either side of the centreline, the generic beam's effective halfwidth)
+ * from the muzzle (`beam->from`) to a single endpoint derived from the
+ * stored beam, so the beam and the dot can never disagree about where the
+ * trace ended. The dot is a separate camera-facing quad centered exactly
+ * on that same endpoint.
+ * The beam is drawn with vertex colours and G_CC_SHADE, not through
+ * beamRenderGeneric(), so no texture is sampled and its width does not
+ * stretch with the distance to the endpoint. The dot is drawn the
+ * same way: a solid-red camera-facing quad, not a textured
+ * beamRenderGeneric() draw, so it is not depth-culled against the
+ * wall at the endpoint and its size does not scale with distance.
+ */
+Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
+{
+	struct coord far;
+	struct coord dir;
+	struct coord perp;
+	struct coord sample;
+	struct drawslot slot;
+	struct coord *campos;
+	Mtxf *cameramtx;
+	Mtxf *worldtoscreenmtx;
+	Mtxf sp84;
+	Mtxf *mtx;
+	Vtx *vertices;
+	Col *colours;
+	const f32 halfwidth = 3.0f;
+	const f32 dotextent = 3.0f;
+	f32 dirlength;
+	bool beamvisible = false;
+	bool farvisible = false;
+	s32 i;
+
+	if (beam == NULL || beam->age < 0 || beam->maxdist <= 0.0f) {
+		return gdl;
+	}
+
+	// One endpoint, shared by the beam and the dot below. sentryTickLaser()
+	// already stores a unit direction and the range-capped distance to the
+	// traced hit; normalising a local copy only guards a degenerate or
+	// rescaled stored direction, it does not compute a second endpoint.
+	dir = beam->dir;
+	dirlength = sqrtf(dir.f[0] * dir.f[0] + dir.f[1] * dir.f[1] + dir.f[2] * dir.f[2]);
+	if (dirlength <= 0.0f) {
+		return gdl;
+	}
+	dir.x *= 1.0f / dirlength;
+	dir.y *= 1.0f / dirlength;
+	dir.z *= 1.0f / dirlength;
+
+	far.x = beam->from.x + dir.x * beam->maxdist;
+	far.y = beam->from.y + dir.y * beam->maxdist;
+	far.z = beam->from.z + dir.z * beam->maxdist;
+
+	// The turret itself may be outside the camera view while part of
+	// its beam crosses the screen. Sample the segment against this
+	// player's screen box: draw the beam when any sample is in view,
+	// and draw the dot only when the endpoint itself is in view.
+	slot.box.xmin = g_Vars.currentplayer->screenxminf;
+	slot.box.ymin = g_Vars.currentplayer->screenyminf;
+	slot.box.xmax = g_Vars.currentplayer->screenxmaxf;
+	slot.box.ymax = g_Vars.currentplayer->screenymaxf;
+	for (i = 0; i <= 8; i++) {
+		f32 frac = i / 8.0f;
+
+		sample.x = beam->from.x + (far.x - beam->from.x) * frac;
+		sample.y = beam->from.y + (far.y - beam->from.y) * frac;
+		sample.z = beam->from.z + (far.z - beam->from.z) * frac;
+		if (camIsPosInScreenBox(&sample, halfwidth, &slot)) {
+			beamvisible = true;
+		}
+		if (i == 8) {
+			farvisible = camIsPosInScreenBox(&far, dotextent, &slot);
+		}
+	}
+	if (!beamvisible) {
+		return gdl;
+	}
+	worldtoscreenmtx = camGetWorldToScreenMtxf();
+
+	// A unit vector perpendicular to both the beam and the view, so the
+	// quad has the same halfwidth at the muzzle and at the endpoint.
+	campos = &g_Vars.currentplayer->cam_pos;
+	perp.x = dir.y * (campos->f[2] - beam->from.f[2]) - dir.z * (campos->f[1] - beam->from.f[1]);
+	perp.y = dir.z * (campos->f[0] - beam->from.f[0]) - dir.x * (campos->f[2] - beam->from.f[2]);
+	perp.z = dir.x * (campos->f[1] - beam->from.f[1]) - dir.y * (campos->f[0] - beam->from.f[0]);
+	if (perp.x != 0.0f || perp.y != 0.0f || perp.z != 0.0f) {
+		guNormalize(&perp.x, &perp.y, &perp.z);
+	} else {
+		perp.x = 0.0f;
+		perp.y = 1.0f;
+		perp.z = 0.0f;
+	}
+
+	gDPSetCycleType(gdl++, G_CYC_1CYCLE);
+	gDPSetTextureFilter(gdl++, G_TF_BILERP);
+	gDPSetTexturePersp(gdl++, G_TP_NONE);
+	gDPSetColorDither(gdl++, G_CD_DISABLE);
+	gDPSetRenderMode(gdl++, G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2);
+	gDPSetAlphaCompare(gdl++, G_AC_NONE);
+	gDPSetTextureLOD(gdl++, G_TL_TILE);
+	gDPSetTextureConvert(gdl++, G_TC_FILT);
+	gDPSetTextureLUT(gdl++, G_TT_NONE);
+	gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);
+	gSPClearGeometryMode(gdl++, G_CULL_BOTH);
+
+	// Vertices are offsets from the muzzle under a world-to-screen matrix
+	// translated to beam->from, as in beamRenderGeneric(). The far offset
+	// is exactly `far` minus the muzzle, and every vertex uses fixed,
+	// unused UVs because no texture is sampled.
+	mtx4LoadTranslation(&beam->from, &sp84);
+	mtx00015be0(worldtoscreenmtx, &sp84);
+	mtx = gfxAllocateMatrix();
+	mtxF2L(&sp84, mtx);
+	gSPMatrix(gdl++, osVirtualToPhysical(mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+
+	colours = gfxAllocateColours(1);
+	colours[0].word = PD_BE32(0xff0000ff);
+	gSPColor(gdl++, osVirtualToPhysical(colours), 1);
+
+	vertices = gfxAllocateVertices(4);
+	for (i = 0; i < 4; i++) {
+		vertices[i].colour = 0;
+		vertices[i].s = 0;
+		vertices[i].t = 0;
+	}
+	vertices[0].x = perp.x * halfwidth;
+	vertices[0].y = perp.y * halfwidth;
+	vertices[0].z = perp.z * halfwidth;
+	vertices[1].x = -perp.x * halfwidth;
+	vertices[1].y = -perp.y * halfwidth;
+	vertices[1].z = -perp.z * halfwidth;
+	vertices[2].x = (far.x - beam->from.x) - perp.x * halfwidth;
+	vertices[2].y = (far.y - beam->from.y) - perp.y * halfwidth;
+	vertices[2].z = (far.z - beam->from.z) - perp.z * halfwidth;
+	vertices[3].x = (far.x - beam->from.x) + perp.x * halfwidth;
+	vertices[3].y = (far.y - beam->from.y) + perp.y * halfwidth;
+	vertices[3].z = (far.z - beam->from.z) + perp.z * halfwidth;
+
+	gSPVertex(gdl++, osVirtualToPhysical(vertices), 4, 0);
+	gSPTri2(gdl++, 0, 1, 2, 2, 3, 0);
+
+	// The dot is a solid-red camera-facing quad centered on the same
+	// `far` the beam ends at, drawn with the beam's own untextured
+	// style. A textured dot through beamRenderGeneric() was not
+	// reliable here: its texSelect() resets the render mode to a
+	// depth-tested one, so a dot centred on the traced hit surface
+	// was culled against the wall it ends on (and against pillars
+	// between the camera and the endpoint). The quad spans 3 units
+	// either way along the camera's right axis and 3 either way
+	// along the view-plane up axis, so its centre is exactly `far`
+	// and its size does not scale with the beam length. It is drawn
+	// only when the endpoint is in view (farvisible above); the beam
+	// itself may cross the screen from an offscreen muzzle.
+	if (farvisible) {
+		struct coord right;
+		struct coord up;
+		struct coord tocam;
+		f32 tocamlen;
+		f32 rightlen;
+
+		cameramtx = camGetProjectionMtxF();
+		right.x = cameramtx->m[0][0];
+		right.y = cameramtx->m[0][1];
+		right.z = cameramtx->m[0][2];
+		rightlen = sqrtf(right.f[0] * right.f[0] + right.f[1] * right.f[1] + right.f[2] * right.f[2]);
+		if (rightlen > 0.0f) {
+			right.x /= rightlen;
+			right.y /= rightlen;
+			right.z /= rightlen;
+		} else {
+			right.x = 1.0f;
+			right.y = 0.0f;
+			right.z = 0.0f;
+		}
+		tocam.x = campos->x - far.x;
+		tocam.y = campos->y - far.y;
+		tocam.z = campos->z - far.z;
+		tocamlen = sqrtf(tocam.f[0] * tocam.f[0] + tocam.f[1] * tocam.f[1] + tocam.f[2] * tocam.f[2]);
+		if (tocamlen > 0.0f) {
+			tocam.x /= tocamlen;
+			tocam.y /= tocamlen;
+			tocam.z /= tocamlen;
+		} else {
+			tocam.x = 0.0f;
+			tocam.y = 0.0f;
+			tocam.z = -1.0f;
+		}
+		// Up in the view plane: right x view direction.
+		up.x = right.y * tocam.z - right.z * tocam.y;
+		up.y = right.z * tocam.x - right.x * tocam.z;
+		up.z = right.x * tocam.y - right.y * tocam.x;
+		tocamlen = sqrtf(up.f[0] * up.f[0] + up.f[1] * up.f[1] + up.f[2] * up.f[2]);
+		if (tocamlen > 0.0f) {
+			up.x /= tocamlen;
+			up.y /= tocamlen;
+			up.z /= tocamlen;
+		} else {
+			up.x = 0.0f;
+			up.y = 1.0f;
+			up.z = 0.0f;
+		}
+
+		mtx4LoadTranslation(&far, &sp84);
+		mtx00015be0(worldtoscreenmtx, &sp84);
+		mtx = gfxAllocateMatrix();
+		mtxF2L(&sp84, mtx);
+		gSPMatrix(gdl++, osVirtualToPhysical(mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+		colours = gfxAllocateColours(1);
+		colours[0].word = PD_BE32(0xff0000ff);
+		gSPColor(gdl++, osVirtualToPhysical(colours), 1);
+		vertices = gfxAllocateVertices(4);
+		for (i = 0; i < 4; i++) {
+			vertices[i].colour = 0;
+			vertices[i].s = 0;
+			vertices[i].t = 0;
+		}
+		vertices[0].x = right.x * dotextent + up.x * dotextent;
+		vertices[0].y = right.y * dotextent + up.y * dotextent;
+		vertices[0].z = right.z * dotextent + up.z * dotextent;
+		vertices[1].x = -right.x * dotextent + up.x * dotextent;
+		vertices[1].y = -right.y * dotextent + up.y * dotextent;
+		vertices[1].z = -right.z * dotextent + up.z * dotextent;
+		vertices[2].x = -right.x * dotextent - up.x * dotextent;
+		vertices[2].y = -right.y * dotextent - up.y * dotextent;
+		vertices[2].z = -right.z * dotextent - up.z * dotextent;
+		vertices[3].x = right.x * dotextent - up.x * dotextent;
+		vertices[3].y = right.y * dotextent - up.y * dotextent;
+		vertices[3].z = right.z * dotextent - up.z * dotextent;
+		gSPVertex(gdl++, osVirtualToPhysical(vertices), 4, 0);
+		gSPTri2(gdl++, 0, 1, 2, 2, 3, 0);
+	}
+	return gdl;
+}
+
 void lasersightSetBeam(s32 id, s32 arg1, struct coord *near, struct coord *far)
 {
 	s32 i;

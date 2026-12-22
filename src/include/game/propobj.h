@@ -4,6 +4,53 @@
 #include "data.h"
 #include "types.h"
 
+#ifndef PLATFORM_N64
+struct sentryvariant {
+	s32 weaponnum;
+	s32 shot_weaponnum;
+	s32 deployment_cap;
+	s32 pellets;
+	s32 burst_size;
+	s32 burst_delay60;
+	s32 shot_delay60;
+	s32 laser;
+	s32 tracer;
+	s32 soundnum;
+};
+
+#define SENTRY_NET_SHOT_QUEUE 32
+
+struct sentrynetshot {
+	struct coord from;
+	struct coord to;
+	s32 firecount;
+	bool tracer;
+	bool sound;
+};
+
+struct sentrydeployment {
+	s32 weaponnum;
+	s32 burstcount;
+	s32 nextshot60;
+	s32 nextburst60;
+	struct sentrynetshot netshots[SENTRY_NET_SHOT_QUEUE];
+	s32 nethead;
+	s32 netcount;
+	struct beam laser;
+};
+
+extern struct sentrydeployment *g_SentryDeployments;
+
+const struct sentryvariant *sentryVariantFromWeapon(s32 weaponnum);
+struct sentrydeployment *sentryDeploymentForAutogun(struct autogunobj *autogun);
+void sentryDeploymentReset(struct autogunobj *autogun, s32 weaponnum);
+void sentryDeploymentSetWeapon(struct autogunobj *autogun, s32 weaponnum);
+s32 sentryNetClientShot(struct prop *prop, const struct coord *from, const struct coord *to,
+		s32 firecount, bool tracer, bool sound);
+#endif
+
+s32 sentryDeploymentWeapon(struct autogunobj *autogun);
+
 extern u32 var800698f0;
 extern u32 var800698f4;
 extern struct prop *g_EmbedProp;

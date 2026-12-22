@@ -474,9 +474,9 @@ void raillaserSelfTest(void)
 	RAILLASER_CHECK(g_MpWeapons[0x50].weaponnum == WEAPON_GE_TASER, "GoldenEye's last row is still at 0x50");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_RAILLASER].weaponnum == WEAPON_RAILLASER, "and the Rail-Laser's row is the one past it");
 	RAILLASER_CHECK(g_MpWeapons[MPWEAPON_BOWCASTER].weaponnum == WEAPON_BOWCASTER, "and the Bowcaster's row did not move when a third was appended");
-	// Its own row is still where it was; what comes after it is this fork's
-	// newest gun, whatever that is this week, so the check is that the list runs
-	// on past it rather than that it ends there (dmr392.c pins the last row).
+	// The later fork rows keep their own indices too. Check the DB-Shotgun's
+	// row as a canary that the list runs past the Rail-Laser, rather than
+	// assuming that any particular row is last.
 	RAILLASER_CHECK(NUM_MPWEAPONS > MPWEAPON_DBSHOTGUN
 			&& g_MpWeapons[MPWEAPON_DBSHOTGUN].weaponnum == WEAPON_DBSHOTGUN,
 			"and the list still holds the DB-Shotgun's row as the rows after it grow");
@@ -663,8 +663,9 @@ void raillaserSelfTest(void)
 	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
 	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_SLOTGROUPS);
 
-	RAILLASER_CHECK(g_MpWeaponSetRandomFilters[NUM_MPWEAPONS - 1] != 0, "a version 5 setup reads with the Rail-Laser selected");
-	RAILLASER_CHECK(g_MpWeaponSetRandomFilters[NUM_MPWEAPONS - 2] != 0, "and its own last row came from the file");
+	RAILLASER_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_RAILLASER] != 0, "a version 5 setup reads with the Rail-Laser selected");
+	RAILLASER_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_GE_SILVERPP7 + NUM_GE_CHEATGUNS - 1] != 0,
+			"and GoldenEye's last row came from the file");
 
 	memcpy(g_MpWeaponSetRandomFilters, keep, sizeof(keep));
 

@@ -46,6 +46,10 @@ void killfeedSetExplosion(s32 index);
 // named for the Laptop Gun, its rounds being the RC-P45's (true, then false)
 void killfeedSetSentry(s32 on);
 
+// A deployed variant keeps its own feed identity while its donor gun supplies
+// the damage and penetration numbers.
+void killfeedSetSentryVariant(s32 on, s32 weaponnum, s32 shotweaponnum);
+
 // The weapon of a death between these mpchr player numbers, for the wire
 // (netEvRecordDeath): KILLFEED_WEAPON_* or a weapon number
 u8 killfeedDeathWeapon(s32 aplayernum, s32 vplayernum);

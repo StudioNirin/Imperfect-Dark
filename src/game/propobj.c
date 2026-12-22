@@ -208,6 +208,74 @@ s32 g_EmbedHitPart = 0;
 u32 g_EmbedSide = 0x00000000;
 s16 var8006993c[3] = {0};
 u32 var80069944 = 0x00000000;
+#ifndef PLATFORM_N64
+struct sentryhitcapture {
+	struct prop *prop;
+	struct hitthing thing;
+	struct coord pos;
+	struct coord normal;
+	s32 hitpart;
+	struct modelnode *bboxnode;
+	s32 mtxindex;
+	struct modelnode *dlnode;
+	struct model *model;
+};
+
+static struct sentryhitcapture *s_SentryHitCapture = NULL;
+
+static void sentryCaptureHit(struct prop *prop, struct hitthing *thing, struct coord *pos,
+		struct coord *normal, s32 hitpart, struct modelnode *bboxnode, s32 mtxindex,
+		struct modelnode *dlnode, struct model *model)
+{
+	if (s_SentryHitCapture != NULL) {
+		s_SentryHitCapture->prop = prop;
+		s_SentryHitCapture->thing = *thing;
+		s_SentryHitCapture->pos = *pos;
+		s_SentryHitCapture->normal = *normal;
+		s_SentryHitCapture->hitpart = hitpart;
+		s_SentryHitCapture->bboxnode = bboxnode;
+		s_SentryHitCapture->mtxindex = mtxindex;
+		s_SentryHitCapture->dlnode = dlnode;
+		s_SentryHitCapture->model = model;
+	}
+}
+
+static void sentryCaptureFallback(struct prop *prop, struct coord *pos, struct coord *normal,
+		struct model *model)
+{
+	struct hitthing thing;
+
+	memset(&thing, 0, sizeof(thing));
+	sentryCaptureHit(prop, &thing, pos, normal, HITPART_TORSO, NULL, 0, NULL, model);
+}
+#endif
+
+static bool objHitIsGlass(struct defaultobj *obj, struct modelnode *dlnode)
+{
+	if (obj->flags & OBJFLAG_INVINCIBLE) {
+		return false;
+	}
+	if (obj->type == OBJTYPE_GLASS || obj->type == OBJTYPE_TINTEDGLASS) {
+		return true;
+	}
+	return obj->model != NULL && obj->model->definition != NULL
+		&& obj->model->definition->skel == &g_SkelWindowedDoor
+		&& dlnode == modelGetPart(obj->model->definition, MODELPART_WINDOWEDDOOR_0003);
+}
+
+static void objHandleWindowedGlassHit(struct defaultobj *obj, struct hit *hit)
+{
+	if (obj->model != NULL && obj->model->definition != NULL
+			&& obj->model->definition->skel == &g_SkelWindowedDoor && !hit->slowsbullet) {
+		struct doorobj *door = (struct doorobj *)obj;
+
+		door->glasshits++;
+		if (door->glasshits >= 3) {
+			doorDestroyGlass(door);
+		}
+	}
+}
+
 f32 g_CctvWaitScale = 1;
 f32 g_CctvDamageRxScale = 1;
 f32 g_AutogunAccuracyScale = 1;
@@ -218,7 +286,135 @@ struct padeffectobj *g_PadEffects = NULL;
 s32 g_LastPadEffectIndex = -1;
 struct autogunobj *g_ThrownLaptops = NULL;
 struct beam *g_ThrownLaptopBeams = NULL;
+#ifndef PLATFORM_N64
+struct sentrydeployment *g_SentryDeployments = NULL;
+#endif
 s32 g_MaxThrownLaptops = 0;
+
+#ifndef PLATFORM_N64
+static const struct sentryvariant s_SentryVariants[] = {
+	{ WEAPON_LAPTOPGUN,     WEAPON_RCP45,       200, 1, 0,  0,   0, 0, 1, SFX_8044 },
+	{ WEAPON_SENTRYGUN,     WEAPON_RCP45,       100, 1, 5, 60,  0, 1, 1, SFX_8044 },
+	{ WEAPON_SENTRYSHOTGUN, WEAPON_SENTRYSHOTGUN, 20, 6, 0,  0, 48, 1, 0, SFX_FIRE_SHOTGUN },
+	{ WEAPON_SENTRYSNIPER,  WEAPON_SENTRYSNIPER, 10, 1, 0,  0, 120, 1, 0, SFX_8066 },
+};
+
+const struct sentryvariant *sentryVariantFromWeapon(s32 weaponnum)
+{
+	for (s32 i = 0; i < ARRAYCOUNT(s_SentryVariants); i++) {
+		if (s_SentryVariants[i].weaponnum == weaponnum) {
+			return &s_SentryVariants[i];
+		}
+	}
+
+	return NULL;
+}
+
+struct sentrydeployment *sentryDeploymentForAutogun(struct autogunobj *autogun)
+{
+	if (g_SentryDeployments == NULL || g_ThrownLaptops == NULL || autogun == NULL) {
+		return NULL;
+	}
+
+	if (autogun < g_ThrownLaptops || autogun >= g_ThrownLaptops + g_MaxThrownLaptops) {
+		return NULL;
+	}
+
+	return &g_SentryDeployments[autogun - g_ThrownLaptops];
+}
+
+void sentryDeploymentReset(struct autogunobj *autogun, s32 weaponnum)
+{
+	struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+
+	if (deployment == NULL) {
+		return;
+	}
+
+	*deployment = (struct sentrydeployment){0};
+	deployment->weaponnum = weaponnum;
+	deployment->nextshot60 = -1;
+	deployment->nextburst60 = -1;
+	deployment->laser.weaponnum = WEAPON_FALCON2;
+	deployment->laser.age = -1;
+}
+
+// Change the replicated identity without throwing away shot events that
+// arrived before the first variant snapshot.
+void sentryDeploymentSetWeapon(struct autogunobj *autogun, s32 weaponnum)
+{
+	struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+
+	if (deployment == NULL) {
+		return;
+	}
+	deployment->weaponnum = weaponnum;
+	deployment->burstcount = 0;
+	deployment->nextshot60 = -1;
+	deployment->nextburst60 = -1;
+	deployment->laser.age = -1;
+}
+
+// Queue one authoritative visual shot for a client puppet. The queue is
+// sidecar state: autogunobj keeps its ROM layout. If a burst overflows the
+// cosmetic queue, drop the oldest shot rather than inventing client cadence.
+s32 sentryNetClientShot(struct prop *prop, const struct coord *from, const struct coord *to,
+		s32 firecount, bool tracer, bool sound)
+{
+	struct sentrydeployment *deployment;
+	struct sentrynetshot *shot;
+	s32 tail;
+
+	if (prop == NULL || prop->obj == NULL || prop->obj->type != OBJTYPE_AUTOGUN || from == NULL || to == NULL) {
+		return 0;
+	}
+
+	deployment = sentryDeploymentForAutogun((struct autogunobj *)prop->obj);
+	if (deployment == NULL || (prop->obj->flags & OBJFLAG_DEACTIVATED)) {
+		return 0;
+	}
+
+	if (deployment->netcount >= SENTRY_NET_SHOT_QUEUE) {
+		deployment->nethead = (deployment->nethead + 1) % SENTRY_NET_SHOT_QUEUE;
+		deployment->netcount--;
+	}
+
+	tail = (deployment->nethead + deployment->netcount) % SENTRY_NET_SHOT_QUEUE;
+	shot = &deployment->netshots[tail];
+	shot->from = *from;
+	shot->to = *to;
+	shot->firecount = firecount;
+	shot->tracer = tracer;
+	shot->sound = sound;
+	deployment->netcount++;
+	return 1;
+}
+
+static s32 sentryDeploymentCap(s32 weaponnum)
+{
+	const struct sentryvariant *variant = sentryVariantFromWeapon(weaponnum);
+
+	return variant != NULL ? variant->deployment_cap : 200;
+}
+#else
+static s32 sentryDeploymentCap(s32 weaponnum)
+{
+	return 200;
+}
+#endif
+
+s32 sentryDeploymentWeapon(struct autogunobj *autogun)
+{
+#ifndef PLATFORM_N64
+	struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+
+	if (deployment != NULL && deployment->weaponnum != WEAPON_NONE) {
+		return deployment->weaponnum;
+	}
+#endif
+
+	return weaponFindDeployable();
+}
 
 /**
  * Attempt to call a lift from the given door.
@@ -3216,6 +3412,7 @@ bool func0f06b610(struct defaultobj *obj, struct coord *arg1, struct coord *arg2
 							var8006993c[1] = thing1.pos.y;
 							var8006993c[2] = thing1.pos.z;
 
+							sentryCaptureHit(prop, &thing1, arg7, arg8, hitpart, spe4, mtxindex1, node1, model);
 							result = 1;
 						}
 					}
@@ -3296,6 +3493,7 @@ bool func0f06b610(struct defaultobj *obj, struct coord *arg1, struct coord *arg2
 
 						var80069944 = thing1.texturenum;
 
+						sentryCaptureHit(prop, &thing1, arg7, arg8, hitpart, spe4, mtxindex1, node1, model);
 						result = true;
 
 						if (thing1.texturenum == 10000) {
@@ -3312,6 +3510,7 @@ bool func0f06b610(struct defaultobj *obj, struct coord *arg1, struct coord *arg2
 					&& func0f06b488(prop, arg1, arg2, arg3, arg7, arg8, arg9)) {
 				g_EmbedModel = model;
 				g_EmbedNode = model->definition->rootnode;
+				sentryCaptureFallback(prop, arg7, arg8, model);
 				result = true;
 			}
 		}
@@ -3619,6 +3818,7 @@ bool func0f06c28c(struct chrdata *chr, struct coord *arg1, struct coord *arg2, s
 							var8006993c[1] = sp7c.pos.y;
 							var8006993c[2] = sp7c.pos.z;
 
+							sentryCaptureHit(prop, &sp7c, arg7, arg8, hitpart, spcc, sp78, sp74, model);
 							result = true;
 						}
 					}
@@ -3679,11 +3879,13 @@ bool func0f06c28c(struct chrdata *chr, struct coord *arg1, struct coord *arg2, s
 					g_EmbedHitPart = hitpart;
 					g_EmbedNode = spcc;
 
+					sentryCaptureHit(prop, &sp7c, arg7, arg8, hitpart, spcc, sp78, sp74, model);
 					result = true;
 				}
 			}
 		} else if (func0f06b488(prop, arg1, arg2, arg3, arg7, arg8, arg9)) {
 			g_EmbedHitPart = HITPART_TORSO;
+			sentryCaptureFallback(prop, arg7, arg8, model);
 			result = true;
 		}
 	}
@@ -3766,7 +3968,11 @@ bool projectileFindCollidingProp(struct prop *prop, struct coord *pos1, struct c
 						|| iterprop->type == PROPTYPE_DOOR) {
 					struct defaultobj *obj = iterprop->obj;
 
-					if ((obj->hidden & OBJHFLAG_ISRETICK) == 0 && (obj->flags2 & OBJFLAG2_THROWTHROUGH) == 0) {
+					if ((obj->hidden & OBJHFLAG_ISRETICK) == 0 && (obj->flags2 & OBJFLAG2_THROWTHROUGH) == 0
+#ifndef PLATFORM_N64
+							&& (s_SentryHitCapture == NULL || (obj->hidden & OBJHFLAG_PERIMDISABLED) == 0)
+#endif
+						) {
 						if (iterprop->type == PROPTYPE_DOOR) {
 							if ((cdtypes & CDTYPE_DOORS) == 0 && (propDoorGetCdTypes(iterprop) & cdtypes) == 0) {
 								continue;
@@ -10270,6 +10476,143 @@ static void autogunSlowBarrel(struct autogunobj *autogun)
 	}
 }
 
+#ifndef PLATFORM_N64
+static void sentryTickLaser(struct prop *autogunprop)
+{
+	struct autogunobj *autogun = (struct autogunobj *)autogunprop->obj;
+	struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+	const struct sentryvariant *variant = deployment != NULL ? sentryVariantFromWeapon(deployment->weaponnum) : NULL;
+	struct beam *laser = deployment != NULL ? &deployment->laser : NULL;
+	struct model *model = autogun->base.model;
+	struct modelnode *node;
+	struct modelnode *flashnode;
+	struct coord gunpos;
+	struct coord dir;
+	struct coord hitpos;
+	RoomNum gunrooms[8];
+	Mtxf *nodeMtx;
+	Mtxf spc8;
+	union modelrodata *rodata;
+	f32 distance;
+	bool flash;
+	bool perimdisabled;
+
+	if (laser == NULL || variant == NULL || !variant->laser) {
+		return;
+	}
+
+	if ((autogun->base.flags & OBJFLAG_DEACTIVATED) || model == NULL || model->definition == NULL) {
+		laser->age = -1;
+		return;
+	}
+	if ((autogunprop->flags & PROPFLAG_ONTHISSCREENTHISTICK) == 0) {
+		// The turret is off this player's screen, so objTickPlayer()
+		// did not pose its model matrices. Pose them here for the
+		// current player so the muzzle can still be traced in world
+		// space; the renderer decides per-view whether any part of
+		// the beam or its endpoint is actually in the frustum. An
+		// onscreen turret with no matrices is inconsistent (the
+		// safety net below still hides the laser for it).
+		model->matrices = gfxAllocate(model->definition->nummatrices * sizeof(Mtxf));
+		objInitMatrices(autogunprop);
+		modelUpdateRelationsQuick(model, model->definition->rootnode);
+	} else if (model->matrices == NULL) {
+		laser->age = -1;
+		return;
+	}
+
+	flashnode = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT);
+	node = flashnode;
+	if (node == NULL) {
+		flashnode = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHRIGHT);
+		node = flashnode;
+	}
+	flash = node != NULL;
+	if (node == NULL) {
+		node = modelGetPart(model->definition, MODELPART_AUTOGUN_0003);
+	}
+	if (node == NULL) {
+		laser->age = -1;
+		return;
+	}
+
+	nodeMtx = modelFindNodeMtx(model, node, 0);
+	if (nodeMtx == NULL) {
+		laser->age = -1;
+		return;
+	}
+
+	rodata = node->rodata;
+	if (flash) {
+		gunpos = rodata->chrgunfire.pos;
+	} else {
+		gunpos.x = 0.0f;
+		gunpos.y = 0.0f;
+		gunpos.z = 0.0f;
+	}
+
+	mtx00015be4(camGetProjectionMtxF(), nodeMtx, &spc8);
+	mtx4TransformVecInPlace(&spc8, &gunpos);
+	roomsCopy(autogunprop->rooms, gunrooms);
+
+	if (cdTestLos10(&autogunprop->pos, autogunprop->rooms, &gunpos, gunrooms,
+			CDTYPE_BG, GEOFLAG_BLOCK_SHOOT) == CDRESULT_COLLISION) {
+		// The muzzle cannot be traced from the turret origin, so there is
+		// no valid muzzle ray to draw. Hide the laser instead of
+		// substituting the autogun origin for the muzzle: laser->from
+		// must stay the muzzle whenever a beam is stored.
+		laser->age = -1;
+		return;
+	}
+
+	dir.x = cosf(autogun->xrot) * sinf(autogun->yrot);
+	dir.y = sinf(autogun->xrot);
+	dir.z = cosf(autogun->xrot) * cosf(autogun->yrot);
+	hitpos.x = gunpos.x + dir.x * 65536.0f;
+	hitpos.y = gunpos.y + dir.y * 65536.0f;
+	hitpos.z = gunpos.z + dir.z * 65536.0f;
+
+	// The visual query must not itself be blocked by this turret, but a
+	// caller may already have disabled its perimeter: restore exactly the
+	// state found here, not an unconditional enable.
+	perimdisabled = (autogun->base.hidden & OBJHFLAG_PERIMDISABLED) != 0;
+	propSetPerimEnabled(autogunprop, false);
+	if (cdExamLos08(&gunpos, gunrooms, &hitpos, CDTYPE_ALL, GEOFLAG_BLOCK_SHOOT) == CDRESULT_COLLISION) {
+		cdGetPos(&hitpos, __LINE__, "prop/propobj.c");
+	}
+	propSetPerimEnabled(autogunprop, !perimdisabled);
+
+	distance = sqrtf((hitpos.x - gunpos.x) * (hitpos.x - gunpos.x)
+		+ (hitpos.y - gunpos.y) * (hitpos.y - gunpos.y)
+		+ (hitpos.z - gunpos.z) * (hitpos.z - gunpos.z));
+	if (distance <= 0.0f) {
+		laser->age = -1;
+		return;
+	}
+	// The renderer derives its endpoint as from + dir * maxdist, so dir
+	// must be the traced hitpos - gunpos direction, not just the aim
+	// direction used for the probe above: cdGetPos() need not hand back
+	// a point exactly on that aim line. Normalise before capping, so
+	// the capped maxdist still lands on the same traced ray.
+	dir.x = (hitpos.x - gunpos.x) / distance;
+	dir.y = (hitpos.y - gunpos.y) / distance;
+	dir.z = (hitpos.z - gunpos.z) / distance;
+	if (distance > 10000.0f) {
+		distance = 10000.0f;
+	}
+
+	laser->from = gunpos;
+	laser->dir = dir;
+	laser->maxdist = distance;
+	laser->mindist = distance;
+	laser->speed = 0.0f;
+	laser->dist = 0.0f;
+	laser->age = 0;
+	laser->weaponnum = WEAPON_FALCON2;
+	laser->colourmode = BEAM_COLOUR_NONE;
+}
+#endif
+
 void autogunTick(struct prop *prop)
 {
 	struct autogunobj *autogun;
@@ -10825,9 +11168,917 @@ void autogunInitMatrices(struct prop *prop, Mtxf *mtx)
 	}
 }
 
+#ifndef PLATFORM_N64
+static bool sentryVariantReady(struct autogunobj *autogun, struct sentrydeployment *deployment,
+		const struct sentryvariant *variant, bool resetburst)
+{
+	if (autogun->ammoquantity == 0 || (autogun->base.flags & OBJFLAG_DEACTIVATED)) {
+		if (resetburst && variant->burst_size) {
+			deployment->burstcount = 0;
+			deployment->nextburst60 = -1;
+		}
+		return false;
+	}
+
+	if (!autogun->firing) {
+		if (resetburst && variant->burst_size) {
+			deployment->burstcount = 0;
+			deployment->nextburst60 = -1;
+		}
+		return false;
+	}
+
+	if (variant->burst_size) {
+		if (deployment->nextburst60 >= 0 && g_Vars.lvframe60 < deployment->nextburst60) {
+			return false;
+		}
+		deployment->nextburst60 = -1;
+		return true;
+	}
+
+	if (deployment->nextshot60 >= 0 && g_Vars.lvframe60 < deployment->nextshot60) {
+		return false;
+	}
+
+	return true;
+}
+
+static void sentryVariantAfterShot(struct sentrydeployment *deployment, const struct sentryvariant *variant)
+{
+	if (variant->burst_size) {
+		deployment->burstcount++;
+		if (deployment->burstcount >= variant->burst_size) {
+			deployment->burstcount = 0;
+			deployment->nextburst60 = g_Vars.lvframe60 + TICKS(variant->burst_delay60);
+		}
+	} else if (variant->shot_delay60 > 0) {
+		deployment->nextshot60 = g_Vars.lvframe60 + TICKS(variant->shot_delay60);
+	}
+}
+
+/** Calculate a deployed shot's spread without borrowing the current view. */
+static void sentryCalculateSpread(struct coord *dir, s32 weaponnum, struct chrdata *ownerchr)
+{
+	struct weapon *weapondef = weaponFindById(weaponnum);
+	struct player *ownerplayer = NULL;
+	struct weaponfunc *funcdef;
+	struct coord offset;
+	Mtxf mtx;
+	f32 spread = 0.0f;
+	f32 radius;
+	f32 scalex = 1.0f;
+	f32 scaley = 1.0f;
+	f32 fovy = viGetFovY();
+
+	if (weapondef != NULL) {
+		funcdef = weapondef->functions[FUNC_PRIMARY];
+		if (funcdef != NULL && (funcdef->type & 0xff) == INVENTORYFUNCTYPE_SHOOT) {
+			spread = ((struct weaponfunc_shoot *)funcdef)->spread;
+		}
+	}
+
+	if (ownerchr != NULL && ownerchr->prop != NULL) {
+		s32 playernum = playermgrGetPlayerNumByProp(ownerchr->prop);
+
+		if (playernum >= 0 && g_Vars.players[playernum] != NULL) {
+			ownerplayer = g_Vars.players[playernum];
+		}
+	}
+
+	if (ownerplayer != NULL) {
+		scalex = ownerplayer->c_scalex;
+		scaley = ownerplayer->c_scaley;
+		if (ownerplayer->c_perspfovy > 0.0f) {
+			fovy = ownerplayer->c_perspfovy;
+		}
+	}
+
+	if (fovy <= 0.0f) {
+		fovy = 60.0f;
+	}
+	radius = 120.0f * spread / fovy;
+	offset.x = scalex * (RANDOMFRAC() - 0.5f) * RANDOMFRAC() * radius;
+	offset.y = scaley * (RANDOMFRAC() - 0.5f) * RANDOMFRAC() * radius;
+	offset.z = -1.0f;
+	guNormalize(&offset.x, &offset.y, &offset.z);
+	mtx00016b58(&mtx, 0.0f, 0.0f, 0.0f, dir->x, dir->y, dir->z, 0.0f, -1.0f, 0.0f);
+	mtx4RotateVec(&mtx, &offset, dir);
+}
+#endif
+
+#ifndef PLATFORM_N64
+struct sentryrawhit {
+	struct sentryhitcapture hit;
+	bool slowsbullet;
+	bool bulletproof;
+	bool damageable;
+	bool friendly;
+};
+
+struct sentryshotresult {
+	struct shotdata shotdata;
+	struct coord hitpos;
+	RoomNum hitrooms[8];
+	bool missed;
+	bool friendly;
+	bool anydamage;
+};
+
+static struct defaultobj *sentryHitObject(struct prop *prop)
+{
+	if (prop->type == PROPTYPE_DOOR) {
+		return prop->door != NULL ? &prop->door->base : NULL;
+	}
+
+	if (prop->type == PROPTYPE_OBJ || prop->type == PROPTYPE_WEAPON) {
+		return prop->obj;
+	}
+
+	return NULL;
+}
+
+static struct prop *sentryRootProp(struct prop *prop)
+{
+	while (prop != NULL && prop->parent != NULL) {
+		prop = prop->parent;
+	}
+
+	return prop;
+}
+
+static f32 sentryCoordDistance(const struct coord *a, const struct coord *b)
+{
+	f32 x = a->x - b->x;
+	f32 y = a->y - b->y;
+	f32 z = a->z - b->z;
+
+	return sqrtf(x * x + y * y + z * z);
+}
+
+/* Use the model's own camera pair, as projectile hit tests do. The capture is
+ * filled by the stock walkers, including child props and display-list nodes. */
+static bool sentryDetailedHit(struct prop *hitprop, struct coord *gunpos,
+		struct coord *end, struct coord *dir, struct sentryhitcapture *capture)
+{
+	struct defaultobj *obj = sentryHitObject(hitprop);
+	struct model *model = hitprop->chr != NULL ? hitprop->chr->model : (obj != NULL ? obj->model : NULL);
+	struct coord viewpos;
+	struct coord viewdir;
+	struct coord worldpos = *end;
+	struct coord worldnormal;
+	Mtxf *w2s;
+	Mtxf *c2w;
+	f32 distance = sentryCoordDistance(gunpos, end);
+	f32 best = distance + 1.0f;
+
+	memset(capture, 0, sizeof(*capture));
+	worldnormal.x = -dir->x;
+	worldnormal.y = -dir->y;
+	worldnormal.z = -dir->z;
+
+	if (model == NULL) {
+		if (hitprop->type == PROPTYPE_PLAYER
+				&& func0f06b488(hitprop, gunpos, end, dir, &worldpos, &worldnormal, &best)) {
+			sentryCaptureFallback(hitprop, &worldpos, &worldnormal, NULL);
+		}
+		return capture->prop != NULL;
+	}
+	if (model->matrices == NULL) {
+		return false;
+	}
+
+	projectileHitCamera(model, &w2s, &c2w);
+	viewpos = *gunpos;
+	viewdir = *dir;
+	mtx4TransformVecInPlace(w2s, &viewpos);
+	mtx4RotateVecInPlace(w2s, &viewdir);
+	s_SentryHitCapture = capture;
+
+	if (hitprop->chr != NULL) {
+		func0f06c28c(hitprop->chr, gunpos, end, dir, distance,
+			&viewpos, &viewdir, &worldpos, &worldnormal, &best, c2w, w2s);
+	} else if (obj != NULL) {
+		func0f06b610(obj, gunpos, end, dir, distance,
+			&viewpos, &viewdir, &worldpos, &worldnormal, &best, c2w, w2s);
+	} else if (hitprop->type == PROPTYPE_PLAYER
+			&& func0f06b488(hitprop, gunpos, end, dir, &worldpos, &worldnormal, &best)) {
+		sentryCaptureFallback(hitprop, &worldpos, &worldnormal, model);
+	}
+
+	s_SentryHitCapture = NULL;
+	return capture->prop != NULL;
+}
+
+static void sentryClassifyRaw(struct sentryrawhit *raw, struct gset *gset,
+		struct prop *ownerprop, struct chrdata *ownerchr, s32 ownerplayernum,
+		struct prop *targetprop)
+{
+	struct prop *root = sentryRootProp(raw->hit.prop);
+	struct defaultobj *obj = sentryHitObject(raw->hit.prop);
+	bool ischr = root != NULL && (root->type == PROPTYPE_CHR || root->type == PROPTYPE_PLAYER);
+
+	raw->damageable = g_Vars.normmplayerisrunning || (targetprop != NULL && targetprop == root);
+	raw->friendly = root == ownerprop
+		|| (root != NULL && root->type == PROPTYPE_PLAYER && ownerplayernum >= 0
+			&& playermgrGetPlayerNumByProp(root) == ownerplayernum)
+		|| (ischr && root->chr != NULL && ownerchr != NULL
+			&& chrCompareTeams(root->chr, ownerchr, COMPARE_FRIENDS));
+
+	if (ischr) {
+		raw->slowsbullet = true;
+		raw->bulletproof = root->chr != NULL && chrGetShield(root->chr) > 0.0f;
+	} else if (obj != NULL) {
+		bool isglass = objHitIsGlass(obj, raw->hit.dlnode);
+
+		raw->slowsbullet = !isglass && !weaponHasFlag3(gset->weaponnum, WEAPONFLAG3_XRAYSHOT);
+		raw->bulletproof = (obj->flags2 & OBJFLAG2_BULLETPROOF) != 0
+			&& !weaponHasFlag3(gset->weaponnum, WEAPONFLAG3_PIERCESBULLETPROOF)
+			&& !weaponHasFlag3(gset->weaponnum, WEAPONFLAG3_XRAYSHOT);
+	} else {
+		raw->slowsbullet = true;
+		raw->bulletproof = true;
+	}
+
+	if (raw->friendly || !raw->damageable) {
+		raw->bulletproof = true;
+	}
+}
+
+/* Collect a complete hit list without applying damage. Every query starts at
+ * the original muzzle and ends at the same finite point. Disabled props make
+ * the next query return the next hit; this also makes portal traversal rebuild
+ * its cumulative room list instead of feeding a frontier back as a seed. */
+static void sentryTraceShot(struct prop *autogunprop, struct coord *gunpos,
+		RoomNum *gunrooms, struct coord *dir, struct gset *gset,
+		struct prop *ownerprop, struct chrdata *ownerchr, s32 ownerplayernum,
+		struct prop *targetprop, struct sentryshotresult *result)
+{
+	struct sentryrawhit raw[10];
+	struct prop *disabled[10];
+	struct coord rayend;
+	struct coord finalpos;
+	RoomNum testrooms[512];
+	bool useTestRooms = false;
+	s32 rawcount = 0;
+	s32 numdisabled = 0;
+	s32 slowcount = 0;
+	s32 penetration = gsetGetSinglePenetration(gset);
+	bool blocking = false;
+	bool blockingbg = false;
+	s32 i;
+
+	memset(result, 0, sizeof(*result));
+	if (penetration < 1) {
+		penetration = 1;
+	} else if (penetration > ARRAYCOUNT(result->shotdata.hits)) {
+		penetration = ARRAYCOUNT(result->shotdata.hits);
+	}
+
+	rayend.x = gunpos->x + dir->x * 65536.0f;
+	rayend.y = gunpos->y + dir->y * 65536.0f;
+	rayend.z = gunpos->z + dir->z * 65536.0f;
+	finalpos = rayend;
+	if (geRoomActive()) {
+		RoomNum walked[21];
+		RoomNum allrooms[21];
+
+		portal00018148(gunpos, &rayend, gunrooms, NULL, walked, 20);
+		allrooms[0] = -1;
+		roomsAppend(walked, allrooms, 20);
+		shotGeRooms(gunpos, &rayend, allrooms, testrooms, ARRAYCOUNT(testrooms));
+		useTestRooms = true;
+	}
+
+	while (rawcount < ARRAYCOUNT(raw)) {
+		struct coord end = rayend;
+		struct coord normal;
+		struct prop *hitprop;
+		struct defaultobj *obj;
+		struct sentryhitcapture capture;
+		struct sentryrawhit *rawhit;
+		bool ischr;
+		bool detailed;
+		f32 broadphasedistance;
+		s32 exam;
+
+		if (useTestRooms) {
+			exam = cdExamAToB(gunpos, &end, testrooms, CDTYPE_ALL, GEOFLAG_BLOCK_SHOOT,
+				CHECKVERTICAL_YES, 1, 0.0f, 0.0f);
+		} else {
+			exam = cdExamLos08(gunpos, gunrooms, &end, CDTYPE_ALL, GEOFLAG_BLOCK_SHOOT);
+		}
+		if (exam != CDRESULT_COLLISION) {
+			finalpos = end;
+			blocking = false;
+			break;
+		}
+
+		cdGetPos(&end, __LINE__, "prop/propobj.c");
+		cdGetObstacleNormal(&normal);
+		hitprop = cdGetObstacleProp();
+		finalpos = end;
+		blocking = true;
+
+		if (hitprop == NULL) {
+			blockingbg = true;
+			break;
+		}
+
+		if (hitprop == autogunprop) {
+			if (numdisabled >= ARRAYCOUNT(disabled)) {
+				break;
+			}
+			propSetPerimEnabled(hitprop, false);
+			disabled[numdisabled++] = hitprop;
+			continue;
+		}
+
+		obj = sentryHitObject(hitprop);
+		if (obj != NULL && (obj->flags2 & OBJFLAG2_SHOOTTHROUGH)) {
+			if (numdisabled >= ARRAYCOUNT(disabled)) {
+				break;
+			}
+			propSetPerimEnabled(hitprop, false);
+			disabled[numdisabled++] = hitprop;
+			continue;
+		}
+
+		ischr = hitprop->type == PROPTYPE_CHR || hitprop->type == PROPTYPE_PLAYER;
+		if (!ischr && obj == NULL) {
+			break;
+		}
+
+		detailed = sentryDetailedHit(hitprop, gunpos, &end, dir, &capture);
+		broadphasedistance = sentryCoordDistance(gunpos, &end);
+		if (!detailed || sentryCoordDistance(gunpos, &capture.pos) > broadphasedistance + 2.0f) {
+			memset(&capture, 0, sizeof(capture));
+			capture.prop = hitprop;
+			capture.thing.pos = end;
+			capture.thing.unk0c = normal;
+			capture.thing.texturenum = -1;
+			capture.pos = end;
+			capture.normal = normal;
+			capture.hitpart = HITPART_GENERAL;
+			capture.model = obj != NULL ? obj->model : (hitprop->chr != NULL ? hitprop->chr->model : NULL);
+		}
+
+		rawhit = &raw[rawcount++];
+		rawhit->hit = capture;
+		sentryClassifyRaw(rawhit, gset, ownerprop, ownerchr, ownerplayernum, targetprop);
+		if (rawhit->friendly) {
+			result->friendly = true;
+			break;
+		}
+		if (rawhit->slowsbullet) {
+			slowcount++;
+		}
+
+		if (rawhit->bulletproof || !rawhit->damageable || slowcount >= penetration) {
+			break;
+		}
+
+		if (numdisabled >= ARRAYCOUNT(disabled)) {
+			break;
+		}
+		propSetPerimEnabled(hitprop, false);
+		disabled[numdisabled++] = hitprop;
+	}
+
+	for (i = 0; i < numdisabled; i++) {
+		propSetPerimEnabled(disabled[i], true);
+	}
+
+	memset(&result->shotdata, 0, sizeof(result->shotdata));
+	result->shotdata.gunpos3d = *gunpos;
+	result->shotdata.gundir3d = *dir;
+	result->shotdata.gset = *gset;
+	result->shotdata.penetration = penetration;
+	result->shotdata.distance = 65536.0f;
+
+	for (i = rawcount - 1; i >= 0; i--) {
+		f32 distance = sentryCoordDistance(gunpos, &raw[i].hit.pos);
+
+		hitCreate(&result->shotdata, raw[i].hit.prop, distance,
+			raw[i].damageable ? raw[i].hit.hitpart : -1,
+			raw[i].hit.bboxnode, &raw[i].hit.thing, raw[i].hit.mtxindex,
+			raw[i].hit.dlnode, raw[i].hit.model, raw[i].slowsbullet,
+			raw[i].bulletproof, &raw[i].hit.pos, dir);
+	}
+
+	result->hitpos = finalpos;
+	portal00018148(gunpos, &result->hitpos, gunrooms, result->hitrooms, NULL, 0);
+	result->missed = blocking && blockingbg;
+}
+
+static struct player *sentryOwnerPlayer(s32 ownerplayernum)
+{
+	if (ownerplayernum >= 0 && ownerplayernum < MAX_PLAYERS) {
+		return g_Vars.players[ownerplayernum];
+	}
+
+	return NULL;
+}
+
+static void sentryApplyObjectHit(struct prop *autogunprop, struct hit *hit,
+		struct gset *gset, struct prop *ownerprop, struct chrdata *ownerchr,
+		s32 ownerplayernum, struct prop *targetprop)
+{
+	struct defaultobj *obj = sentryHitObject(hit->prop);
+	struct prop *root = sentryRootProp(hit->prop);
+	struct player *ownerplayer = sentryOwnerPlayer(ownerplayernum);
+	bool anti = ownerplayer != NULL && coopIsAnti(ownerplayer);
+	f32 damage = gsetGetDamage(gset);
+
+	if (obj == NULL || root == NULL) {
+		return;
+	}
+
+	if (!g_Vars.normmplayerisrunning && targetprop != NULL && targetprop->type == PROPTYPE_OBJ) {
+		if (root == targetprop && obj->modelnum == MODEL_TARGET) {
+			frCalculateHit(obj, &hit->pos, 0);
+			if (chrIsUsingPaintball(ownerchr)) {
+				sparksCreate(root->rooms[0], hit->prop, &hit->pos, NULL, NULL, SPARKTYPE_PAINT);
+			} else {
+				sparksCreate(root->rooms[0], hit->prop, &hit->pos, NULL, NULL, SPARKTYPE_DEFAULT);
+			}
+			bgunPlayPropHitSound(gset, hit->prop, TEXTURE_00F2);
+		}
+		return;
+	}
+
+	if (chrIsUsingPaintball(ownerchr)) {
+		sparksCreate(root->rooms[0], hit->prop, &hit->pos, NULL, NULL, SPARKTYPE_PAINT);
+	} else {
+		sparksCreate(root->rooms[0], hit->prop, &hit->pos, NULL, NULL, SPARKTYPE_DEFAULT);
+	}
+
+	if (hit->slowsbullet) {
+		bgunPlayPropHitSound(gset, hit->prop, hit->hitthing.texturenum);
+	} else {
+		bgunPlayGlassHitSound(&hit->prop->pos, hit->prop->rooms, hit->hitthing.texturenum);
+	}
+
+	if (hit->hitthing.texturenum == 10000) {
+		s16 localpos[3];
+
+		localpos[0] = hit->hitthing.pos.x;
+		localpos[1] = hit->hitthing.pos.y;
+		localpos[2] = hit->hitthing.pos.z;
+		shieldhitCreate(root, (obj->flags3 & OBJFLAG3_SHOWSHIELD) ? 4.0f : 8.0f,
+			hit->prop, hit->bboxnode, hit->model, hit->hitthing.unk28 / 2, localpos);
+		objDropRecursively(hit->prop, false);
+		return;
+	}
+
+	if (objIsHealthy(obj) && objIsMortal(obj) && hit->slowsbullet) {
+		mpstatsIncrementPlayerShotCount2(gset, SHOTREGION_OBJECT);
+	}
+
+	if (!anti || (obj->flags2 & OBJFLAG2_IMMUNETOANTI) == 0) {
+		if (obj->type == OBJTYPE_AUTOGUN) {
+			damage *= g_AutogunDamageRxScale;
+		}
+		objTakeGunfire(obj, damage, &hit->pos, gset->weaponnum, ownerplayernum);
+		objHandleWindowedGlassHit(obj, hit);
+	}
+
+	objDropRecursively(hit->prop, false);
+}
+
+static void sentryApplyChrPartEffects(struct sentryshotresult *result, struct hit *hit,
+		struct chrdata *hitchr, struct gset *gset, struct chrdata *ownerchr,
+		s32 ownerplayernum, f32 shield)
+{
+	if (shield > 0.0f) {
+		return;
+	}
+
+	if (hit->prop->type == PROPTYPE_WEAPON) {
+		struct weaponobj *weapon = hit->prop->weapon;
+		s32 surfacetype;
+
+		if (weapon == NULL) {
+			return;
+		}
+		if (weaponHost(weapon->weaponnum) == WEAPON_GRENADE
+				|| weaponHost(weapon->weaponnum) == WEAPON_GRENADEROUND
+				|| weaponHost(weapon->weaponnum) == WEAPON_ROCKET
+				|| weaponHost(weapon->weaponnum) == WEAPON_HOMINGROCKET
+				|| weaponHost(weapon->weaponnum) == WEAPON_TIMEDMINE
+				|| weaponHost(weapon->weaponnum) == WEAPON_REMOTEMINE
+				|| weaponHost(weapon->weaponnum) == WEAPON_PROXIMITYMINE) {
+			objSetDropped(hit->prop, DROPTYPE_DEFAULT);
+			hitchr->hidden |= CHRHFLAG_DROPPINGITEM;
+			objDamage(&weapon->base, gsetGetDamage(gset), &hit->pos, gset->weaponnum, ownerplayernum);
+			return;
+		}
+
+		if (hit->hitthing.texturenum < 0 || hit->hitthing.texturenum >= g_NumListTextures) {
+			surfacetype = SURFACETYPE_DEFAULT;
+		} else {
+			surfacetype = g_Textures[hit->hitthing.texturenum].surfacetype;
+		}
+		if (surfacetype >= 0 && surfacetype < 15) {
+			struct surfacetype *type = g_SurfaceTypes[surfacetype];
+
+			if (type->numwallhittexes > 0) {
+				s32 index = rngRandom() % type->numwallhittexes;
+
+				wallhitCreate(&hit->hitthing.pos, &hit->hitthing.unk0c, &result->shotdata.gunpos3d,
+					0, 0, geImpactTexnum(surfacetype, type->wallhittexes[index]), 1,
+					hit->prop, hit->mtxindex, 0, ownerchr, 0);
+			}
+		}
+
+		if (hitchr->aibot == NULL && (hitchr->flags & CHRFLAG0_CANLOSEGUN)) {
+			hitchr->gunprop = hit->prop;
+			objSetDropped(hit->prop, DROPTYPE_DEFAULT);
+			hitchr->hidden |= CHRHFLAG_DROPPINGITEM;
+		}
+	} else if (hit->hitpart == HITPART_HAT) {
+		struct surfacetype *type;
+		s32 surfacetype;
+		s32 index;
+
+		if (hit->hitthing.texturenum < 0 || hit->hitthing.texturenum >= g_NumListTextures) {
+			type = g_SurfaceTypes[0];
+			surfacetype = SURFACETYPE_DEFAULT;
+		} else {
+			surfacetype = g_Textures[hit->hitthing.texturenum].surfacetype;
+			if (surfacetype < 0 || surfacetype >= 15) {
+				surfacetype = SURFACETYPE_DEFAULT;
+			}
+			type = g_SurfaceTypes[surfacetype];
+		}
+		if (type->numwallhittexes > 0) {
+			index = rngRandom() % type->numwallhittexes;
+			wallhitCreate(&hit->hitthing.pos, &hit->hitthing.unk0c, &result->shotdata.gunpos3d,
+				0, 0, geImpactTexnum(surfacetype, type->wallhittexes[index]), 1,
+				hitchr->weapons_held[2], hit->mtxindex, 0, ownerchr, 0);
+		}
+	}
+}
+
+static void sentryApplyShotResult(struct prop *autogunprop, struct sentryshotresult *result,
+		struct gset *gset, struct prop *ownerprop, struct chrdata *ownerchr,
+		s32 ownerplayernum, const struct sentryvariant *variant, struct prop *targetprop)
+{
+	struct shotdata *shotdata = &result->shotdata;
+	struct player *ownerplayer = sentryOwnerPlayer(ownerplayernum);
+	f32 damage = gsetGetDamage(gset);
+	bool soloTargetObject = !g_Vars.normmplayerisrunning && targetprop != NULL
+		&& targetprop->type == PROPTYPE_OBJ;
+	s32 i;
+
+	if (result->friendly) {
+		return;
+	}
+
+	if (g_Vars.normmplayerisrunning) {
+		damage *= 0.5f;
+	}
+
+	for (i = 0; i < ARRAYCOUNT(shotdata->hits); i++) {
+		struct hit *hit = &shotdata->hits[i];
+		struct prop *root;
+
+		if (hit->prop == NULL) {
+			continue;
+		}
+		root = sentryRootProp(hit->prop);
+		if (root == NULL) {
+			continue;
+		}
+		if (soloTargetObject && (root->type == PROPTYPE_CHR || root->type == PROPTYPE_PLAYER)) {
+			result->missed = true;
+			continue;
+		}
+
+		if (root->type == PROPTYPE_CHR || root->type == PROPTYPE_PLAYER) {
+			struct chrdata *hitchr = root->chr;
+			s16 localpos[3];
+			f32 shield;
+
+			if (hitchr == NULL || hit->hitpart < 0) {
+				if (!g_Vars.normmplayerisrunning) {
+					result->missed = true;
+				}
+				continue;
+			}
+			if (ownerprop == root || (ownerchr != NULL
+					&& chrCompareTeams(hitchr, ownerchr, COMPARE_FRIENDS))) {
+				continue;
+			}
+			shield = chrGetShield(hitchr);
+			bgunPlayPropHitSound(gset, hit->prop, -1);
+			chrEmitSparks(hitchr, hit->prop, hit->hitpart, &hit->pos, &hit->dir, ownerchr);
+			if (variant != NULL) {
+				killfeedSetSentryVariant(g_Vars.normmplayerisrunning, variant->weaponnum, variant->shot_weaponnum);
+			} else {
+				killfeedSetSentry(g_Vars.normmplayerisrunning);
+			}
+			if (weaponHasFlag2(gset->weaponnum, WEAPONFLAG2_SHOTGUNDAMAGE)) {
+				chrDamageSetOrigin(&autogunprop->pos);
+			}
+			localpos[0] = hit->hitthing.pos.x;
+			localpos[1] = hit->hitthing.pos.y;
+			localpos[2] = hit->hitthing.pos.z;
+			result->anydamage = true;
+			func0f0341dc(hitchr, damage, &hit->dir, gset, ownerprop, hit->hitpart,
+				hit->prop, hit->bboxnode, hit->model, hit->hitthing.unk28 / 2, localpos);
+			if (weaponHasFlag2(gset->weaponnum, WEAPONFLAG2_SHOTGUNDAMAGE)) {
+				chrDamageSetOrigin(NULL);
+			}
+			killfeedSetSentry(false);
+			if (ownerplayer != NULL && coopIsAnti(ownerplayer)
+					&& (hitchr->hidden & CHRHFLAG_ANTINONINTERACTABLE)) {
+				continue;
+			}
+			if (g_Vars.coopplayernum >= 0 && !g_Vars.coopfriendlyfire && root->type == PROPTYPE_PLAYER) {
+				continue;
+			}
+			if (g_MissionConfig.iscoop && !g_Vars.coopfriendlyfire && hitchr->team == TEAM_ALLY) {
+				continue;
+			}
+			sentryApplyChrPartEffects(result, hit, hitchr, gset, ownerchr, ownerplayernum, shield);
+		} else {
+			if (!g_Vars.normmplayerisrunning && !soloTargetObject) {
+				result->missed = true;
+				continue;
+			}
+			if (soloTargetObject) {
+				if (root == targetprop && sentryHitObject(hit->prop) != NULL
+						&& sentryHitObject(hit->prop)->modelnum == MODEL_TARGET) {
+					result->anydamage = true;
+					result->missed = false;
+					sentryApplyObjectHit(autogunprop, hit, gset, ownerprop, ownerchr, ownerplayernum, targetprop);
+				} else {
+					result->missed = true;
+				}
+				continue;
+			}
+			if (sentryHitObject(hit->prop) != NULL) {
+				result->anydamage = true;
+			}
+			sentryApplyObjectHit(autogunprop, hit, gset, ownerprop, ownerchr, ownerplayernum, targetprop);
+		}
+	}
+
+	if (result->missed && !result->anydamage && !result->friendly) {
+		if (chrIsUsingPaintball(ownerchr)) {
+			sparksCreate(result->hitrooms[0], NULL, &result->hitpos, NULL, NULL, SPARKTYPE_PAINT);
+		} else {
+			sparksCreate(result->hitrooms[0], NULL, &result->hitpos, NULL, NULL, SPARKTYPE_DEFAULT);
+		}
+		bgunPlayBgHitSound(gset, &result->hitpos, -1, result->hitrooms);
+	}
+}
+
+#endif
+
+static void sentrySetFlash(struct model *model, bool fireleft, bool fireright)
+{
+	struct modelnode *node;
+
+	if (model == NULL) {
+		return;
+	}
+	node = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT);
+	if (node != NULL) {
+		union modelrwdata *rwdata = modelGetNodeRwData(model, node);
+		rwdata->chrgunfire.visible = fireleft;
+	}
+	node = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHRIGHT);
+	if (node != NULL) {
+		union modelrwdata *rwdata = modelGetNodeRwData(model, node);
+		rwdata->chrgunfire.visible = fireright;
+	}
+}
+
+static bool sentryPlayShotSound(struct prop *autogunprop, const struct sentryvariant *variant)
+{
+	struct autogunobj *autogun = (struct autogunobj *)autogunprop->obj;
+	s32 soundgap = variant->weaponnum == WEAPON_SENTRYGUN ? 4 : 2;
+	s32 soundnum = variant->soundnum;
+
+	if (autogun->allowsoundframe >= g_Vars.lvframe60) {
+		return false;
+	}
+
+	psStopSound(autogunprop, PSTYPE_GENERAL, 0xffff);
+	soundnum = geSfxOr(253, soundnum);
+	psCreate(NULL, autogunprop, soundnum, -1, -1, 0, 0, PSTYPE_NONE, 0, -1.0f, 0, -1, -1.0f, -1.0f, -1.0f);
+	autogun->allowsoundframe = soundgap + g_Vars.lvframe60;
+	return true;
+}
+
+static void sentryMakeBeam(struct prop *autogunprop, const struct sentryvariant *variant,
+		const struct coord *gunpos, const struct coord *hitpos)
+{
+	struct autogunobj *autogun = (struct autogunobj *)autogunprop->obj;
+	struct beam *beam = autogun->beam;
+	struct coord dist;
+	f32 distance;
+
+	if (beam == NULL) {
+		return;
+	}
+	dist.x = hitpos->x - gunpos->x;
+	dist.y = hitpos->y - gunpos->y;
+	dist.z = hitpos->z - gunpos->z;
+	distance = sqrtf(dist.x * dist.x + dist.y * dist.y + dist.z * dist.z);
+	if (distance <= 0.0f) {
+		return;
+	}
+
+	beam->from = *gunpos;
+	beam->dir.x = dist.x / distance;
+	beam->dir.y = dist.y / distance;
+	beam->dir.z = dist.z / distance;
+	beam->age = 0;
+	beam->weaponnum = variant->shot_weaponnum;
+	beam->colourmode = BEAM_COLOUR_NONE;
+	beam->maxdist = distance > 10000.0f ? 10000.0f : distance;
+	if (distance < 500.0f) {
+		distance = 500.0f;
+	}
+	beam->speed = 0.2f * distance;
+	beam->mindist = 0.2f * distance;
+	if (beam->mindist > 3000.0f) {
+		beam->mindist = 3000.0f;
+	}
+	beam->dist = 0.0f;
+}
+
+static void autogunTickShootSentry(struct prop *autogunprop, struct sentrydeployment *deployment,
+		const struct sentryvariant *variant)
+{
+	struct autogunobj *autogun = (struct autogunobj *)autogunprop->obj;
+	struct defaultobj *obj = autogunprop->obj;
+	struct model *model = obj->model;
+	bool fireleft = false;
+	bool fireright = false;
+	bool makebeam = false;
+	struct coord gunpos;
+	RoomNum gunrooms[8];
+	struct coord dirs[6];
+	struct sentryshotresult results[6];
+	struct gset gset = { variant->shot_weaponnum, 0, 0, FUNC_PRIMARY };
+	struct prop *ownerprop = NULL;
+	struct chrdata *ownerchr = NULL;
+	s32 ownerplayernum = OBJ_OWNER(obj);
+	struct prop *targetprop = autogun->target;
+	s32 pellets = variant->pellets;
+	s32 pellet;
+	bool anyfriendly = false;
+	bool sound;
+
+	if (lvIsPaused()) {
+		return;
+	}
+	if (!sentryVariantReady(autogun, deployment, variant, true)) {
+		sentrySetFlash(model, false, false);
+		return;
+	}
+	if (variant->burst_size && g_Vars.lvupdate240 <= TICKS(4)
+			&& ((g_Vars.lvframe60 & 1) || g_Vars.lvupdate60 == 0)) {
+		sentrySetFlash(model, false, false);
+		return;
+	}
+	if (model == NULL) {
+		return;
+	}
+
+	autogun->firecount++;
+	fireleft = (autogun->firecount % 2) == 0;
+	if (modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT) != NULL) {
+		fireright = (autogun->firecount % 2) == 1;
+	}
+	if (!fireleft && !fireright) {
+		sentrySetFlash(model, false, false);
+		return;
+	}
+
+	if (g_Vars.normmplayerisrunning) {
+		ownerchr = mpGetChrFromPlayerIndex(ownerplayernum);
+		if (ownerchr != NULL) {
+			ownerprop = ownerchr->prop;
+		}
+	} else if (ownerplayernum >= 0 && ownerplayernum < MAX_PLAYERS
+			&& g_Vars.players[ownerplayernum] != NULL) {
+		ownerprop = g_Vars.players[ownerplayernum]->prop;
+		if (ownerprop != NULL) {
+			ownerchr = ownerprop->chr;
+		}
+	}
+
+	{
+		struct modelnode *flashnode;
+		struct modelnode *posnode = NULL;
+		struct coord *shootfrom = &autogunprop->pos;
+		RoomNum *shootrooms = autogunprop->rooms;
+
+		flashnode = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHRIGHT);
+		if ((autogun->firecount & 7) != 0 || flashnode == NULL) {
+			flashnode = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT);
+		}
+		if (flashnode == NULL) {
+			posnode = modelGetPart(model->definition, MODELPART_AUTOGUN_0003);
+		}
+
+		propSetPerimEnabled(autogunprop, false);
+		gunpos = *shootfrom;
+		roomsCopy(shootrooms, gunrooms);
+		if ((autogunprop->flags & PROPFLAG_ONTHISSCREENTHISTICK) && (flashnode != NULL || posnode != NULL)) {
+			Mtxf *nodeMtx;
+			Mtxf mtx;
+			union modelrodata *rodata;
+
+			if (flashnode != NULL) {
+				nodeMtx = modelFindNodeMtx(model, flashnode, 0);
+				rodata = flashnode->rodata;
+				gunpos = rodata->chrgunfire.pos;
+			} else {
+				nodeMtx = modelFindNodeMtx(model, posnode, 0);
+				gunpos.x = 0.0f;
+				gunpos.y = 0.0f;
+				gunpos.z = 0.0f;
+			}
+			if (nodeMtx != NULL) {
+				mtx00015be4(camGetProjectionMtxF(), nodeMtx, &mtx);
+				mtx4TransformVecInPlace(&mtx, &gunpos);
+				if (cdTestLos10(shootfrom, shootrooms, &gunpos, gunrooms, CDTYPE_BG, GEOFLAG_BLOCK_SHOOT) == CDRESULT_COLLISION) {
+					gunpos = *shootfrom;
+					roomsCopy(shootrooms, gunrooms);
+				}
+			} else {
+				gunpos = *shootfrom;
+				roomsCopy(shootrooms, gunrooms);
+			}
+		}
+	}
+
+	for (pellet = 0; pellet < pellets; pellet++) {
+		dirs[pellet].x = cosf(autogun->xrot) * sinf(autogun->yrot);
+		dirs[pellet].y = sinf(autogun->xrot);
+		dirs[pellet].z = cosf(autogun->xrot) * cosf(autogun->yrot);
+		if (variant->weaponnum != WEAPON_SENTRYGUN) {
+			sentryCalculateSpread(&dirs[pellet], variant->shot_weaponnum, ownerchr);
+		}
+		sentryTraceShot(autogunprop, &gunpos, gunrooms, &dirs[pellet], &gset,
+			ownerprop, ownerchr, ownerplayernum, targetprop, &results[pellet]);
+		anyfriendly = anyfriendly || results[pellet].friendly;
+	}
+
+	if (anyfriendly) {
+		fireleft = false;
+		fireright = false;
+		goto done;
+	}
+
+	if (autogun->ammoquantity > 0 && autogun->ammoquantity != 255) {
+		autogun->ammoquantity--;
+	}
+	sentryVariantAfterShot(deployment, variant);
+	makebeam = variant->tracer && (autogun->firecount % 4) == 0;
+	if (makebeam) {
+		sentryMakeBeam(autogunprop, variant, &gunpos, &results[0].hitpos);
+	}
+
+	{
+		struct coord visualhitpos = results[0].hitpos;
+
+		for (pellet = 0; pellet < pellets; pellet++) {
+			// The friendly preflight is complete. Later pellets are traced again
+			// after earlier damage, so a killed or dropped prop is never reused.
+			if (pellet > 0) {
+				sentryTraceShot(autogunprop, &gunpos, gunrooms, &dirs[pellet], &gset,
+					ownerprop, ownerchr, ownerplayernum, targetprop, &results[pellet]);
+			}
+			sentryApplyShotResult(autogunprop, &results[pellet], &gset,
+				ownerprop, ownerchr, ownerplayernum, variant, targetprop);
+		}
+		sound = sentryPlayShotSound(autogunprop, variant);
+		netEvAutogunShot(autogunprop, &gunpos, &visualhitpos, autogun->firecount, sound, makebeam);
+	}
+
+done:
+	propSetPerimEnabled(autogunprop, true);
+	sentrySetFlash(model, fireleft, fireright);
+}
+
 void autogunTickShoot(struct prop *autogunprop)
 {
 #ifndef PLATFORM_N64
+	struct sentrydeployment *sentrydeployment = sentryDeploymentForAutogun((struct autogunobj *)autogunprop->obj);
+	const struct sentryvariant *sentryvariant = sentrydeployment != NULL && sentrydeployment->weaponnum != WEAPON_LAPTOPGUN
+		? sentryVariantFromWeapon(sentrydeployment->weaponnum) : NULL;
+
+	if (sentryvariant != NULL) {
+		autogunTickShootSentry(autogunprop, sentrydeployment, sentryvariant);
+		return;
+	}
+
 	// HACK: fire every other tick at 60+ fps and every tick at <60 fps.
 	// Above 60 FPS that means once per even 60th: lvframe60 stays even for
 	// several frames there, so without the lvupdate60 test it fired on each
@@ -11059,7 +12310,11 @@ void autogunTickShoot(struct prop *autogunprop)
 						struct defaultobj *hitobj = hitprop->obj;
 
 						if (hitobj->modelnum == MODEL_TARGET) {
+#ifndef PLATFORM_N64
+							struct gset gset = { sentryvariant != NULL ? sentryDeploymentWeapon(autogun) : weaponFindDeployable(), 0, 0, FUNC_SECONDARY };
+#else
 							struct gset gset = { weaponFindDeployable(), 0, 0, FUNC_SECONDARY };
+#endif
 
 							missed = false;
 
@@ -11289,6 +12544,118 @@ void autogunTickShoot(struct prop *autogunprop)
 }
 
 #ifndef PLATFORM_N64
+static void autogunNetClientBeam(struct prop *prop, const struct sentryvariant *variant,
+		const struct coord *from, const struct coord *to)
+{
+	struct autogunobj *autogun = (struct autogunobj *)prop->obj;
+	struct beam *beam = autogun->beam;
+	struct coord dist;
+	f32 distance;
+
+	if (beam == NULL) {
+		return;
+	}
+
+	dist.x = to->x - from->x;
+	dist.y = to->y - from->y;
+	dist.z = to->z - from->z;
+	distance = sqrtf(dist.x * dist.x + dist.y * dist.y + dist.z * dist.z);
+	if (distance <= 0.0f) {
+		return;
+	}
+
+	beam->from = *from;
+	beam->dir.x = dist.x / distance;
+	beam->dir.y = dist.y / distance;
+	beam->dir.z = dist.z / distance;
+	beam->age = 0;
+	beam->weaponnum = variant->shot_weaponnum;
+	beam->colourmode = BEAM_COLOUR_NONE;
+	beam->maxdist = distance > 10000.0f ? 10000.0f : distance;
+
+	if (distance < 500.0f) {
+		distance = 500.0f;
+	}
+
+	if (weaponHost(beam->weaponnum) == WEAPON_LASER) {
+		beam->speed = 0.25f * distance;
+		beam->mindist = 0.6f * distance;
+		if (beam->mindist > 3000.0f) {
+			beam->mindist = 3000.0f;
+		}
+		beam->dist = -0.25f * distance;
+	} else {
+		beam->speed = 0.2f * distance;
+		beam->mindist = 0.2f * distance;
+		if (beam->mindist > 3000.0f) {
+			beam->mindist = 3000.0f;
+		}
+		beam->dist = 0.0f;
+	}
+}
+
+static void autogunNetClientSound(struct prop *prop, const struct sentryvariant *variant)
+{
+	struct autogunobj *autogun = (struct autogunobj *)prop->obj;
+	s32 soundnum = variant->soundnum;
+
+	psStopSound(prop, PSTYPE_GENERAL, 0xffff);
+	soundnum = geSfxOr(253, soundnum);
+	psCreate(NULL, prop, soundnum, -1, -1, 0, 0, PSTYPE_NONE, 0, -1.0f, 0, -1, -1.0f, -1.0f, -1.0f);
+	autogun->allowsoundframe = 2 + g_Vars.lvframe60;
+}
+
+// The host records one event per actual variant trigger pull. Consume those
+// events instead of running a second cadence clock on the client.
+static s32 autogunTickNetClientVariant(struct prop *prop, struct sentrydeployment *deployment,
+		const struct sentryvariant *variant)
+{
+	struct autogunobj *autogun = (struct autogunobj *)prop->obj;
+	struct defaultobj *obj = prop->obj;
+	struct model *model = obj->model;
+	struct modelnode *node;
+	bool fireleft = false;
+	bool fireright = false;
+	s32 shots = 0;
+
+	if (obj->flags & OBJFLAG_DEACTIVATED) {
+		deployment->netcount = 0;
+	} else {
+		while (deployment->netcount > 0) {
+			struct sentrynetshot *shot = &deployment->netshots[deployment->nethead];
+
+			deployment->nethead = (deployment->nethead + 1) % SENTRY_NET_SHOT_QUEUE;
+			deployment->netcount--;
+			autogun->firecount = shot->firecount;
+			fireleft = (autogun->firecount % 2) == 0;
+			if (modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT)) {
+				fireright = (autogun->firecount % 2) == 1;
+			}
+
+			if (shot->tracer) {
+				autogunNetClientBeam(prop, variant, &shot->from, &shot->to);
+			}
+			if (shot->sound) {
+				autogunNetClientSound(prop, variant);
+			}
+			shots++;
+		}
+	}
+
+	node = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHLEFT);
+	if (node) {
+		union modelrwdata *rwdata = modelGetNodeRwData(model, node);
+		rwdata->chrgunfire.visible = fireleft;
+	}
+	node = modelGetPart(model->definition, MODELPART_AUTOGUN_FLASHRIGHT);
+	if (node) {
+		union modelrwdata *rwdata = modelGetNodeRwData(model, node);
+		rwdata->chrgunfire.visible = fireright;
+	}
+
+	return shots;
+}
+
 /**
  * An autogun on a net client (netPuppetObjTick; never offline or on the
  * host): the host's autogunTick and autogunTickShoot decide where it aims,
@@ -11307,6 +12674,11 @@ s32 autogunTickNetClient(struct prop *prop)
 	bool fireleft = false;
 	bool fireright = false;
 	s32 shots = 0;
+#ifndef PLATFORM_N64
+	struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+	const struct sentryvariant *variant = deployment != NULL && deployment->weaponnum != WEAPON_LAPTOPGUN
+		? sentryVariantFromWeapon(deployment->weaponnum) : NULL;
+#endif
 
 	if (autogun->beam) {
 		beamTick(autogun->beam);
@@ -11338,6 +12710,12 @@ s32 autogunTickNetClient(struct prop *prop)
 			autogun->barrelrot -= M_BADTAU;
 		}
 	}
+
+#ifndef PLATFORM_N64
+	if (variant != NULL) {
+		return autogunTickNetClientVariant(prop, deployment, variant);
+	}
+#endif
 
 	// autogunTickShoot's rate
 	if (g_Vars.lvupdate240 <= TICKS(4) && ((g_Vars.lvframe60 & 1) || g_Vars.lvupdate60 == 0)) {
@@ -13290,6 +14668,22 @@ s32 objTickPlayer(struct prop *prop)
 	}
 
 #ifndef PLATFORM_N64
+	// A deployed sentry whose model has not been instantiated yet must not
+	// reach the model->anim dereference below. Hide its laser and stop this
+	// tick before that dereference; other objects keep the existing path.
+	if (model == NULL && obj->type == OBJTYPE_AUTOGUN) {
+		struct sentrydeployment *deployment = sentryDeploymentForAutogun((struct autogunobj *)obj);
+		const struct sentryvariant *variant = deployment != NULL ? sentryVariantFromWeapon(deployment->weaponnum) : NULL;
+
+		if (variant != NULL && variant->laser) {
+			deployment->laser.age = -1;
+			prop->flags &= ~PROPFLAG_ONTHISSCREENTHISTICK;
+			return TICKOP_NONE;
+		}
+	}
+#endif
+
+#ifndef PLATFORM_N64
 	// A converted GoldenEye aircraft flying one of its animations. Its own
 	// tick has already stepped the animation and carried the root motion into
 	// the prop (gexplusveh.c), and GoldenEye poses it as a character is posed:
@@ -13665,6 +15059,13 @@ s32 objTickPlayer(struct prop *prop)
 		objDamage(obj, RANDOMFRAC() * 4.0f + 2.0f, &prop->pos, WEAPON_NONE, OBJ_OWNER(obj));
 	}
 
+#ifndef PLATFORM_N64
+	// The sight uses the turret's freshly posed muzzle, on both host and client.
+	if (fulltick && obj->type == OBJTYPE_AUTOGUN) {
+		sentryTickLaser(prop);
+	}
+#endif
+
 	if (fulltick && !NET_CLIENT) { // netplay C6b
 		if (obj->type == OBJTYPE_AUTOGUN) {
 			autogunTickShoot(prop);
@@ -13707,6 +15108,13 @@ Gfx *propsRenderBeams(Gfx *gdl)
 
 			if (obj->type == OBJTYPE_AUTOGUN) {
 				struct autogunobj *autogun = (struct autogunobj *)prop->obj;
+#ifndef PLATFORM_N64
+				struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+				const struct sentryvariant *variant = deployment != NULL ? sentryVariantFromWeapon(deployment->weaponnum) : NULL;
+				if (variant != NULL && variant->laser) {
+					gdl = sentryLaserRender(gdl, &deployment->laser);
+				}
+#endif
 				gdl = beamRender(gdl, autogun->beam, true, false);
 			} else if (obj->type == OBJTYPE_CHOPPER) {
 				struct chopperobj *chopper = (struct chopperobj *)prop->obj;
@@ -18526,16 +19934,7 @@ void func0f0859a0(struct prop *prop, struct shotdata *shotdata)
 		spd4 = -spd8.f[2];
 
 		if (spd4 <= shotdata->distance) {
-			isnotglass = true;
-
-			if ((obj->flags & OBJFLAG_INVINCIBLE) == 0) {
-				if (obj->type == OBJTYPE_GLASS || obj->type == OBJTYPE_TINTEDGLASS) {
-					isnotglass = false;
-				} else if (obj->model->definition->skel == &g_SkelWindowedDoor
-						&& modelGetPart(obj->model->definition, MODELPART_WINDOWEDDOOR_0003) == node2) {
-					isnotglass = false;
-				}
-			}
+			isnotglass = !objHitIsGlass(obj, node2);
 
 			mtx4TransformVec(camGetProjectionMtxF(), &spd8, &sp7c);
 			mtx4RotateVec(&model->matrices[spe4], &hitthing1.unk0c, &sp70);
@@ -18790,14 +20189,7 @@ void objHit(struct shotdata *shotdata, struct hit *hit)
 
 			objTakeGunfire(obj, damage, &sp110, shotdata->gset.weaponnum, g_Vars.currentplayernum);
 
-			if (obj->model->definition->skel == &g_SkelWindowedDoor && !hit->slowsbullet) {
-				struct doorobj *door = (struct doorobj *)obj;
-				door->glasshits++;
-
-				if (door->glasshits >= 3) {
-					doorDestroyGlass(door);
-				}
-			}
+			objHandleWindowedGlassHit(obj, hit);
 		}
 
 		objDropRecursively(hit->prop, false);
@@ -19166,7 +20558,7 @@ bool propobjInteract(struct prop *prop)
 				// the weapon that deploys as a sentry gun: the autogun does
 				// not remember which it was thrown as, and the struct is a
 				// setup file's layout
-				const s32 weaponnum = weaponFindDeployable();
+				const s32 weaponnum = sentryDeploymentWeapon(laptop);
 				obj->hidden |= OBJHFLAG_DELETING;
 				invGiveSingleWeapon(weaponnum);
 				currentPlayerQueuePickupWeaponHudmsg(weaponnum, false);
@@ -19377,6 +20769,11 @@ struct nameinfo var8006aa94pf[] = {
 	{ WEAPON_CALLISTO,         L_GUN_023, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN,    DETERMINER_AN    } },
 	{ WEAPON_RCP120,           L_GUN_022, 0,         { DETERMINER_AN,    DETERMINER_A,     DETERMINER_A,     DETERMINER_AN,    DETERMINER_AN    } },
 	{ WEAPON_LAPTOPGUN,        L_GUN_024, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN    } },
+#ifndef PLATFORM_N64
+	{ WEAPON_SENTRYGUN,        L_GUN_024, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN    } },
+	{ WEAPON_SENTRYSHOTGUN,    L_GUN_024, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN    } },
+	{ WEAPON_SENTRYSNIPER,     L_GUN_024, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN    } },
+#endif
 	{ WEAPON_DRAGON,           L_GUN_017, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN,    DETERMINER_AN    } },
 	{ WEAPON_K7AVENGER,        L_GUN_019, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_A,     DETERMINER_AN    } },
 	{ WEAPON_AR34,             L_GUN_016, 0,         { DETERMINER_AN,    DETERMINER_A,     DETERMINER_A,     DETERMINER_AN,    DETERMINER_THE   } },
@@ -19452,6 +20849,29 @@ struct nameinfo var8006aa94pf[] = {
 	{ WEAPON_SKROCKET,         L_GUN_044, 0,         { DETERMINER_A,     DETERMINER_A,     DETERMINER_AN,    DETERMINER_A,     DETERMINER_AN    } },
 	{ 0 },
 };
+
+/** Install the sentry variants' runtime names in the PAL pickup table. */
+void sentryVariantsInitPickupNames(void)
+{
+#if VERSION >= VERSION_PAL_BETA
+#ifndef PLATFORM_N64
+	static const s32 weapons[] = {
+		WEAPON_SENTRYGUN,
+		WEAPON_SENTRYSHOTGUN,
+		WEAPON_SENTRYSNIPER,
+	};
+
+	for (s32 i = 0; i < ARRAYCOUNT(weapons); i++) {
+		struct nameinfo *info = func0f087888pf(weapons[i], var8006aa94pf);
+
+		if (info != NULL && g_Weapons[weapons[i]] != NULL) {
+			info->singulartext = g_Weapons[weapons[i]]->name;
+			info->pluraltext = 0;
+		}
+	}
+#endif
+#endif
+}
 
 void func0f0878c8pf(char *dst, s32 id, bool plural, bool full, bool dual, struct nameinfo *table)
 {
@@ -22239,6 +23659,7 @@ struct autogunobj *laptopDeploy(s32 modelnum, struct gset *gset, struct chrdata 
 	struct model *model;
 	struct autogunobj *laptop = NULL;
 	s32 index;
+	s32 deploymentcap = sentryDeploymentCap(gset->weaponnum);
 
 	if (g_Vars.normmplayerisrunning) {
 		index = mpPlayerGetIndex(chr);
@@ -22319,7 +23740,7 @@ struct autogunobj *laptopDeploy(s32 modelnum, struct gset *gset, struct chrdata 
 			laptop->shotbondsum = 0;
 
 			if (chr->aibot) {
-				laptop->ammoquantity = botactTryRemoveAmmoFromReserve(chr->aibot, gset->weaponnum, FUNC_PRIMARY, 200);
+				laptop->ammoquantity = botactTryRemoveAmmoFromReserve(chr->aibot, gset->weaponnum, FUNC_PRIMARY, deploymentcap);
 			} else if (chr->prop->type == PROPTYPE_PLAYER) {
 				s32 qty;
 				s32 prevplayernum = g_Vars.currentplayernum;
@@ -22327,8 +23748,8 @@ struct autogunobj *laptopDeploy(s32 modelnum, struct gset *gset, struct chrdata 
 				setCurrentPlayerNum(playermgrGetPlayerNumByProp(chr->prop));
 				qty = bgunGetAmmoQtyForWeapon(gset->weaponnum, FUNC_PRIMARY);
 
-				if (qty >= 200) {
-					laptop->ammoquantity = 200;
+				if (qty >= deploymentcap) {
+					laptop->ammoquantity = deploymentcap;
 				} else {
 					laptop->ammoquantity = qty;
 				}
@@ -22360,6 +23781,9 @@ struct autogunobj *laptopDeploy(s32 modelnum, struct gset *gset, struct chrdata 
 			laptop->base.hidden |= OBJHFLAG_TAGGED;
 			laptop->base.flags |= OBJFLAG_THROWNLAPTOP | OBJFLAG_01000000 | OBJFLAG_WEAPON_AICANNOTUSE;
 			laptop->base.flags3 |= OBJFLAG3_INTERACTABLE | OBJFLAG3_08000000;
+#ifndef PLATFORM_N64
+			sentryDeploymentReset(laptop, gset->weaponnum);
+#endif
 		} else {
 			if (model) {
 				modelmgrFreeModel(model);
@@ -22497,6 +23921,7 @@ struct autogunobj *laptopMakeNetClient(s32 modelnum)
 	laptop->base.hidden |= OBJHFLAG_TAGGED;
 	laptop->base.flags |= OBJFLAG_THROWNLAPTOP | OBJFLAG_01000000 | OBJFLAG_WEAPON_AICANNOTUSE;
 	laptop->base.flags3 |= OBJFLAG3_INTERACTABLE | OBJFLAG3_08000000;
+	sentryDeploymentReset(laptop, WEAPON_LAPTOPGUN);
 
 	return laptop;
 }

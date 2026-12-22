@@ -5158,7 +5158,7 @@ void botTickUnpaused(struct chrdata *chr)
 
 							if (chr->aibot->throwtimer60 <= 0) {
 								if (botactGetAmmoQuantityByWeapon(aibot, aibot->weaponnum, aibot->gunfunc, false) > 0
-										|| weaponHost(aibot->weaponnum) == WEAPON_LAPTOPGUN
+										|| weaponHasFlag3(aibot->weaponnum, WEAPONFLAG3_DEPLOYS)
 										|| weaponHost(aibot->weaponnum) == WEAPON_DRAGON) {
 									bool throw = false;
 

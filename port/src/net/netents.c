@@ -21,6 +21,7 @@
 #include "game/inv.h"
 #include "game/bondmove.h"
 #include "game/prop.h"
+#include "game/propobj.h"
 #include "game/mplayer/mplayer.h"
 #include "gecinema.h"
 #include "gewatch.h"
@@ -881,12 +882,27 @@ static void netCaptureObj(struct netcap *c, struct prop *prop)
 			const struct autogunobj *autogun = (const struct autogunobj *)obj;
 			f32 yaw = autogun->yrot;
 			s32 pitch = (s32)roundf(autogun->xrot * 360.f * 2.f / (f32)M_BADTAU);
+			struct sentrydeployment *deployment = sentryDeploymentForAutogun((struct autogunobj *)autogun);
+			s32 variant = NETAUTOGUN_VARIANT_DEFAULT;
+
+			if (deployment != NULL) {
+				if (deployment->weaponnum == WEAPON_SENTRYGUN) {
+					variant = NETAUTOGUN_VARIANT_BURST;
+				} else if (deployment->weaponnum == WEAPON_SENTRYSHOTGUN) {
+					variant = NETAUTOGUN_VARIANT_SHOTGUN;
+				} else if (deployment->weaponnum == WEAPON_SENTRYSNIPER) {
+					variant = NETAUTOGUN_VARIANT_SNIPER;
+				}
+			}
 
 			while (yaw < 0) yaw += (f32)M_BADTAU;
 			while (yaw >= (f32)M_BADTAU) yaw -= (f32)M_BADTAU;
 
-			st->extra[0] = autogun->firing && (obj->flags & OBJFLAG_DEACTIVATED) == 0 ? NETAUTOGUN_FIRING : 0;
-			s_AutogunFiring += st->extra[0] != 0;
+			st->extra[0] = (autogun->firing && (obj->flags & OBJFLAG_DEACTIVATED) == 0 ? NETAUTOGUN_FIRING : 0)
+				| (variant << NETAUTOGUN_VARIANT_SHIFT)
+				| ((obj->flags & OBJFLAG_THROWNLAPTOP) && (obj->flags & OBJFLAG_DEACTIVATED) != 0
+					? NETAUTOGUN_DEACTIVATED : 0);
+			s_AutogunFiring += (st->extra[0] & NETAUTOGUN_FIRING) != 0;
 			st->extra[1] = (u8)((s32)roundf(yaw * 256.f / (f32)M_BADTAU) & 0xff);
 			st->extra[2] = (u8)(s8)(pitch < -127 ? -127 : pitch > 127 ? 127 : pitch);
 		}

@@ -396,8 +396,7 @@ void kar98SelfTest(void)
 	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
 	// Its row was the last one until the hunting rifle was appended after it, so
 	// what is asserted is that the row is still there and still its own gun; the
-	// newest row is what gemodels.c's huntingrifleSelfTest pins the end of the
-	// list against.
+	// later self-tests pin their own appended rows.
 	KAR98_CHECK(g_MpWeapons[MPWEAPON_KAR98].weaponnum == WEAPON_KAR98
 			&& (s32) g_MpWeapons[MPWEAPON_KAR98].model == playermgrGetModelOfWeapon(WEAPON_KAR98),
 			"the Combat Simulator still has a row for it, on the same floor model");
@@ -469,11 +468,11 @@ void kar98SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 13 file names NUM_MPWEAPONS - 4 rows (the chain in
-		// mpsetupfileLoadWad: the KAR-98's, the hunting rifle's, the plasma
-		// pistol's and the battle rifle's rows all postdate it), so only those
-		// come from the file; the rest are the loader's selected-by-default.
-		for (i = 0; i < NUM_MPWEAPONS - 4; i++) {
+		// A version 13 file names NUM_MPWEAPONS - 8 rows (the chain in
+		// mpsetupfileLoadWad). The KAR-98 and every row after it postdate it,
+		// so only the rows before the KAR-98 come from the file; the rest are
+		// the loader's selected-by-default.
+		for (i = 0; i < NUM_MPWEAPONS - 8; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -659,9 +658,10 @@ void huntingrifleSelfTest(void)
 	HUNTINGRIFLE_CHECK(pref.reloaddelay > 0 && pref.reloaddelay <= 7,
 			"and its reload wait is a real wait, inside the three bits it is stored in");
 
-	// Combat Simulator: its own row - one below the plasma pistol's, and two
-	// below the newest row - its own floor model, nothing unlocking it.
-	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 3
+	// Combat Simulator: its own row, one below the plasma pistol's and before
+	// the battle rifle, Phaser and sentry variants, its own floor model,
+	// nothing unlocking it.
+	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 7
 			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].weaponnum == WEAPON_HUNTINGRIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_HUNTINGRIFLE].model == playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE),
 			"the Combat Simulator has its own row, one below the pistol's, on the same floor model");
@@ -726,11 +726,11 @@ void huntingrifleSelfTest(void)
 	{
 		bool shifted = false;
 
-		// A version 14 file names NUM_MPWEAPONS - 3 rows (the chain in
-		// mpsetupfileLoadWad); only those come from the file, and the three
-		// rows after them - the hunting rifle's own included - read back as
-		// the loader's selected-by-default.
-		for (i = 0; i < NUM_MPWEAPONS - 3; i++) {
+		// A version 14 file names NUM_MPWEAPONS - 7 rows (the chain in
+		// mpsetupfileLoadWad); only those come from the file, and the rows
+		// after them - the hunting rifle's own included - read back as the
+		// loader's selected-by-default.
+		for (i = 0; i < NUM_MPWEAPONS - 7; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -897,8 +897,8 @@ void battlerifleSelfTest(void)
 	// its own host rather than an alias of the AR34's - which is why every
 	// site that keys the AR34 names this one too.
 	BATTLERIFLE_CHECK(WEAPON_BATTLERIFLE == 0x93 && weaponHost(WEAPON_BATTLERIFLE) == WEAPON_BATTLERIFLE
-			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 2,
-			"the number is 0x93, it hosts itself, and its Combat Simulator row is second to last, the Phaser's after it");
+			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 5,
+			"the number is 0x93, it hosts itself, and its Combat Simulator row precedes the Phaser and sentry variants");
 
 	// What the gun is: a three-round burst (FUNCFLAG_BURST3) to one press of
 	// the trigger (FUNCFLAG_ONEPRESS), on both modes. The burst rule lives in
@@ -1023,12 +1023,12 @@ void battlerifleSelfTest(void)
 			&& pref.criticalammopri <= pref.targetammopri,
 			"its ammunition goals sit inside the hundred-and-twenty-round reserve, the critical one below the goal");
 
-	// Combat Simulator: its own row, last, its own floor model, and half the
-	// reserve at the spawn.
-	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 2
+	// Combat Simulator: its own row, before the Phaser and sentry variants,
+	// its own floor model, and half the reserve at the spawn.
+	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 5
 			&& g_MpWeapons[MPWEAPON_BATTLERIFLE].weaponnum == WEAPON_BATTLERIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_BATTLERIFLE].model == playermgrGetModelOfWeapon(WEAPON_BATTLERIFLE),
-			"the Combat Simulator has its own row, last, on the same floor model");
+			"the Combat Simulator has its own row, on the same floor model");
 	BATTLERIFLE_CHECK(g_MpWeapons[MPWEAPON_BATTLERIFLE].priammotype == AMMOTYPE_BATTLERIFLE
 			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_BATTLERIFLE].unlockfeature)
 			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_BATTLERIFLE]),
@@ -1046,7 +1046,7 @@ void battlerifleSelfTest(void)
 	BATTLERIFLE_CHECK((ar34auto->base.type & 0xff00) == (INVENTORYFUNCTYPE_SHOOT_AUTOMATIC & 0xff00),
 			"and its primary is still the automatic the burst gate ignores");
 
-	// Saved setup: the curated list is one bit per row, this one newest.
+	// Saved setup: the curated list is one bit per row, this one included.
 	memcpy(keep, g_MpWeaponSetRandomFilters, sizeof(keep));
 
 	for (i = 0; i < NUM_MPWEAPONS; i++) {
@@ -1083,7 +1083,10 @@ void battlerifleSelfTest(void)
 	{
 		bool shifted = false;
 
-		for (i = 0; i < NUM_MPWEAPONS - 1; i++) {
+		// A version 16 file names NUM_MPWEAPONS - 5 rows (the chain in
+		// mpsetupfileLoadWad). The battle rifle, Phaser and sentry variants
+		// postdate it and read back selected.
+		for (i = 0; i < NUM_MPWEAPONS - 5; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

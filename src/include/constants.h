@@ -3618,7 +3618,10 @@ s32 langpackIsCjk(void);
 // and the battle rifle (WEAPON_BATTLERIFLE), the tenth.
 #define MPWEAPON_BATTLERIFLE      (MPWEAPON_PLASMAPISTOL + 1)
 #define MPWEAPON_PHASER           (MPWEAPON_BATTLERIFLE + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_PHASER + 1)
+#define MPWEAPON_SENTRYGUN        (MPWEAPON_PHASER + 1)
+#define MPWEAPON_SENTRYSHOTGUN    (MPWEAPON_SENTRYGUN + 1)
+#define MPWEAPON_SENTRYSNIPER     (MPWEAPON_SENTRYSHOTGUN + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_SENTRYSNIPER + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5238,6 +5241,9 @@ enum weaponnum {
 	// gives the damage back to the shooter as shield. Appended, so no existing
 	// weapon number moves and the Laser is untouched.
 	/*0x94*/ WEAPON_PHASER,
+	/*0x95*/ WEAPON_SENTRYGUN,
+	/*0x96*/ WEAPON_SENTRYSHOTGUN,
+	/*0x97*/ WEAPON_SENTRYSNIPER,
 #endif
 	NUM_WEAPONS
 };
@@ -5872,8 +5878,14 @@ enum weaponnum {
 // reads back selected.
 #define MPSETUP_VERSION_PHASER 21
 
+// File format versions for the three deployable sentry variants. Each new
+// multiplayer row adds one bit to the curated random weapon list.
+#define MPSETUP_VERSION_SENTRYGUN 22
+#define MPSETUP_VERSION_SENTRYSHOTGUN 23
+#define MPSETUP_VERSION_SENTRYSNIPER 24
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_PHASER
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_SENTRYSNIPER
 
 #endif
 

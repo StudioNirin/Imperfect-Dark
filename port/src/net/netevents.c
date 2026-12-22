@@ -78,6 +78,10 @@ static const char *const s_EvNames[NETEV_COUNT] = {
 
 #define NETEV_SCORES_CATCHUP 0x01
 
+// FIRESLOT's high bit marks an autogun rather than a chr. The remaining flags
+// keep their meanings; the trailing u32 is the host's firecount phase.
+#define NETEV_FIRESLOT_AUTOGUN 0x08
+
 /**
  * (protocol 29) Each event goes in one of three classes, each its own ENet
  * channel, so a lost packet of one never holds up another (ENet orders a
@@ -604,6 +608,25 @@ void netEvChrFireslot(struct chrdata *chr, s32 handnum, s32 withsound, s32 withb
 	netEvEnd(&b, NETEV_FIRESLOT, -1, -1);
 }
 
+// A deployed sentry is not a chr fireslot. Reuse the same cosmetic event
+// channel, with the autogun marker and the host's exact shot phase/endpoints.
+void netEvAutogunShot(struct prop *prop, struct coord *from, struct coord *to, s32 firecount, s32 withsound, s32 withbeam)
+{
+	struct netbuf b;
+
+	if (!prop || !netEvHostOn()) {
+		return;
+	}
+
+	netEvBegin(&b, NETEV_FIRESLOT);
+	netWriteRef(&b, prop);
+	netBufWriteU8(&b, (u8)(NETEV_FIRESLOT_AUTOGUN | (withsound ? 2 : 0) | (withbeam ? 4 : 0)));
+	netWritePos(&b, from);
+	netWritePos(&b, to);
+	netBufWriteU32(&b, (u32)firecount);
+	netEvEnd(&b, NETEV_FIRESLOT, -1, -1);
+}
+
 // The guns whose shots draw a tracer (chrTickShoot's list)
 static s32 netEvWeaponBeam(s32 weaponnum)
 {
@@ -621,6 +644,7 @@ static s32 netEvWeaponBeam(s32 weaponnum)
 	case WEAPON_CALLISTO:
 	case WEAPON_RCP120:
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
 	case WEAPON_DRAGON:
 	case WEAPON_K7AVENGER:
 	case WEAPON_AR34:
@@ -1664,6 +1688,9 @@ static s32 netEvParse(struct netbuf *b, struct netevc *e)
 		e->flags = netBufReadU8(b);
 		netReadPos(b, e->p0);
 		netReadPos(b, e->p1);
+		if (e->flags & NETEV_FIRESLOT_AUTOGUN) {
+			e->u[0] = netBufReadU32(b);
+		}
 		break;
 	case NETEV_PLAYERSHOT:
 		e->a = netBufReadS8(b);
@@ -2252,6 +2279,24 @@ static void netEvApply(struct netevc *e, f64 rt)
 
 	switch (e->type) {
 	case NETEV_FIRESLOT:
+#ifndef PLATFORM_N64
+		if (e->flags & NETEV_FIRESLOT_AUTOGUN) {
+			prop = netEvResolve(&e->r0);
+
+			if (!prop || !sentryNetClientShot(prop, &c0, &c1, (s32)e->u[0],
+					(e->flags & 4) != 0, (e->flags & 2) != 0 && !s_Quiet)) {
+				s_Unresolved++;
+				s_UnresolvedBy[e->type]++;
+				break;
+			}
+
+			s_ShotSounds += (e->flags & 2) != 0 && !s_Quiet;
+			snprintf(extra, sizeof(extra), "autogun %d firecount %u sound %d beam %d",
+					e->r0.id, e->u[0], (e->flags & 2) != 0, (e->flags & 4) != 0);
+			break;
+		}
+#endif
+
 		chr = netEvPuppetChr(&e->r0);
 
 		if (!chr) {

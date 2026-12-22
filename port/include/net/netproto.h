@@ -325,7 +325,10 @@
 //    after the headshot byte, so a client's feed lists "Z [assist] Y" under
 //    the kill line, and MATCH_END's stats table carries each player's assists
 //    after damtransmitted. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 57
+// 58 (sentry variants): the three new Combat Simulator rows widen RULES
+//    randomfilters by three bytes, and autogun OBJ byte 20 now carries
+//    variant/deactivation bits as well as firing. Same refusal for older peers.
+#define NET_PROTOCOL_VERSION 58
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2
@@ -1053,7 +1056,8 @@
  *     15, the last call's level in the high one; DOOR byte 4 bit 4,
  *     NETDOOR_GLASSGONE: a windowed door's pane shot out)
  *     (protocol 28: OBJ byte 0 bit 0x40, NETOBJ_MOUNTED: GoldenEye's tank
- *     (protocol 31: an autogun's OBJ byte 20 bit 1, NETAUTOGUN_FIRING;
+ *     (protocol 31: an autogun's OBJ byte 20 bit 0, NETAUTOGUN_FIRING;
+ *     protocol 58: bits 1-2 its variant and bit 3 its deactivation;
  *     byte 21 its turn in 256ths of a turn, byte 22 its elevation in half
  *     degrees, signed - GoldenEye's tank's bytes 21-22 are its turret's)
  *     with somebody in it, which nobody else may climb into; DOOR bytes

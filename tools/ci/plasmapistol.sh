@@ -84,7 +84,7 @@ grep -qE '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_[A-Z0-9]+' "$ROOT/src/i
 	|| fail "the newest setup format is not the one that stores the pistol's bit"
 grep -qF '&& (weaponnum) != WEAPON_PLASMAORB))' "$ROOT/src/include/constants.h" \
 	|| fail "the charge orb is cycleable: a landed shot could become a held gun"
-grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 11' "$ROOT/port/src/geguns.c" \
+grep -qF 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 14' "$ROOT/port/src/geguns.c" \
 	|| fail "the fork-gun count the GE table asserts against did not follow the pistol's row"
 
 # ---------------------------------------------------------------------------

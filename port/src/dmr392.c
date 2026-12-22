@@ -296,8 +296,8 @@ void dmr392SelfTest(void)
 
 	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
 	// Its row was the last one until the AM-99 was appended after it, so what is
-	// asserted is that the row is still there and still its own gun; the newest
-	// row is what am99.c pins the end of the list against.
+	// asserted is that the row is still there and still its own gun; the later
+	// self-tests pin their own appended rows.
 	DMR_CHECK(g_MpWeapons[MPWEAPON_DMR392].weaponnum == WEAPON_DMR392
 			&& (s32) g_MpWeapons[MPWEAPON_DMR392].model == playermgrGetModelOfWeapon(WEAPON_DMR392),
 			"the Combat Simulator still has a row for it, on the same floor model");
@@ -369,10 +369,10 @@ void dmr392SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 10 file names NUM_MPWEAPONS - 4 rows (the chain in
+		// A version 10 file names NUM_MPWEAPONS - 10 rows (the chain in
 		// mpsetupfileLoadWad), so only those come from the file; the rows
 		// after it read back selected.
-		for (i = 0; i < NUM_MPWEAPONS - 4; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 10; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

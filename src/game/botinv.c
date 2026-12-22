@@ -237,6 +237,12 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	// Without this row the Phaser scored zero while unarmed scored thirteen
 	// and up, so a simulant dealt one dropped it for its fists.
 	[WEAPON_PHASER]              = { 112, 112, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_CLOSE,          0,             0,   0,  0,  1, 0 },
+	// Primary preferences copy the donors. All three secondaries are the
+	// Laptop's deploy function, so they have a secondary goal and are scored
+	// beside Laptop's deploy secondary, not as the donors' second firing modes.
+	[WEAPON_SENTRYGUN]           = { 128, 140, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        100,           0,   30, 0,  3, 0 },
+	[WEAPON_SENTRYSHOTGUN]       = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_DEFAULT,        18,            0,   8,  0,  6, 1 },
+	[WEAPON_SENTRYSNIPER]        = { 148, 176, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        10,            0,   5,  0,  2, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)
@@ -693,7 +699,8 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			// holds and fires anything else it finds. The DB-Shotgun hosts
 			// itself, so it needs its own entry beside the stock shotgun.
 			if (chr->aibot->config->type == BOTTYPE_BOOMSTICK) {
-				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
+				if (weaponHost(weaponnum) == WEAPON_SHOTGUN
+						|| weaponHost(weaponnum) == WEAPON_SENTRYSHOTGUN) {
 					score1 = extra + 300;
 				} else if (weaponHost(weaponnum) == WEAPON_DBSHOTGUN) {
 					score1 = extra + 299;
@@ -786,7 +793,8 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 			// here reaches for the shotgun first.
 			if (g_Vars.normmplayerisrunning && g_MpSetup.scenario == MPSCENARIO_CLOSEENCOUNTERS
 					&& !closeEncountersIsInfected(chr)) {
-				if (weaponHost(weaponnum) == WEAPON_SHOTGUN) {
+				if (weaponHost(weaponnum) == WEAPON_SHOTGUN
+						|| weaponHost(weaponnum) == WEAPON_SENTRYSHOTGUN) {
 					score1 = extra + 400;
 				} else if (weaponHost(weaponnum) == WEAPON_DBSHOTGUN) {
 					score1 = extra + 399;
@@ -884,7 +892,14 @@ void botinvScoreWeapon(struct chrdata *chr, s32 weaponnum, s32 funcnum, s32 arg3
 		}
 		break;
 	case WEAPON_LAPTOPGUN:
+#ifndef PLATFORM_N64
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
+#endif
 		if (funcnum != FUNC_PRIMARY) {
+			// All three secondaries are the Laptop's deploy function, which
+			// has no ammunition pool and is not a firing mode for the bot.
 			score1 = 0;
 			score2 = 0;
 		}

@@ -317,7 +317,7 @@ void am99SelfTest(void)
 	// Combat Simulator: its own row, its own floor model, nothing unlocking it.
 	// Its row was the last one until the KAR-98 was appended after it, so what
 	// is asserted is that the row is still there and still its own gun; the
-	// newest row is what gemodels.c pins the end of the list against.
+	// later self-tests pin their own appended rows.
 	AM99_CHECK(g_MpWeapons[MPWEAPON_AM99].weaponnum == WEAPON_AM99
 			&& (s32) g_MpWeapons[MPWEAPON_AM99].model == playermgrGetModelOfWeapon(WEAPON_AM99),
 			"the Combat Simulator still has a row for it, on the same floor model");
@@ -389,10 +389,10 @@ void am99SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 12 file names NUM_MPWEAPONS - 5 rows (the chain in
+		// A version 12 file names NUM_MPWEAPONS - 9 rows (the chain in
 		// mpsetupfileLoadWad), so only those come from the file; the rows
 		// newer than it are the loader's defaults, not the file's pattern.
-		for (i = 0; i < NUM_MPWEAPONS - 5; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 9; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

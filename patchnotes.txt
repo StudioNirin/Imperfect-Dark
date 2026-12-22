@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 251 2026-12-22
+Sentry turrets: three new deployable variants of the Laptop Gun - a burst-firing Sentry Gun, a six-pellet Sentry Shotgun and a penetrating Sentry Sniper. Each wears the Laptop Gun, uses its own ammunition, and its deployed turret shows a thin red laser sight that follows its aim on host and client
+
 notes 250 2026-12-20
 Falcon laser sight: the red beam and dot now work in PC multiplayer, including online matches
 

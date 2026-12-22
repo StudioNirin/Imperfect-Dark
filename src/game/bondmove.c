@@ -94,6 +94,9 @@ static bool bgunAltSwitchOnPress(s32 hand)
 	case WEAPON_SNIPERRIFLE:
 	case WEAPON_RCP120:
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
 	case WEAPON_DRAGON:
 	case WEAPON_REMOTEMINE:
 		return false;

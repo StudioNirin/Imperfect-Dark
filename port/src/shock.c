@@ -347,10 +347,10 @@ void shockSelfTest(void)
 	memset(g_MpWeaponSetRandomFilters, 0, sizeof(keep));
 	mpsetupfileLoadWad(&readback, MPSETUP_VERSION_BOWCASTER);
 
-	SHOCK_CHECK(g_MpWeaponSetRandomFilters[NUM_MPWEAPONS - 1] != 0,
+	SHOCK_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_SHOCKRIFLE] != 0,
 			"a version 8 setup reads with the Shock Rifle selected");
-	SHOCK_CHECK(g_MpWeaponSetRandomFilters[NUM_MPWEAPONS - 2] != 0,
-			"and the Bowcaster's row, its last, came from the file");
+	SHOCK_CHECK(g_MpWeaponSetRandomFilters[MPWEAPON_BOWCASTER] != 0,
+			"and the Bowcaster's row, version 8's last stored row, came from the file");
 
 	memcpy(g_MpWeaponSetRandomFilters, keep, sizeof(keep));
 

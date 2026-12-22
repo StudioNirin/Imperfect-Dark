@@ -1342,6 +1342,29 @@ static void netPupObj(struct netpup *u, struct prop *prop, const struct netentst
 	// elevation in half degrees, the firing bit (autogunTickNetClient)
 	if (obj->type == OBJTYPE_AUTOGUN) {
 		struct autogunobj *autogun = (struct autogunobj *)obj;
+		struct sentrydeployment *deployment = sentryDeploymentForAutogun(autogun);
+		s32 variant = (s->extra[0] & NETAUTOGUN_VARIANT_MASK) >> NETAUTOGUN_VARIANT_SHIFT;
+		s32 weaponnum = WEAPON_LAPTOPGUN;
+
+		if (variant == NETAUTOGUN_VARIANT_BURST) {
+			weaponnum = WEAPON_SENTRYGUN;
+		} else if (variant == NETAUTOGUN_VARIANT_SHOTGUN) {
+			weaponnum = WEAPON_SENTRYSHOTGUN;
+		} else if (variant == NETAUTOGUN_VARIANT_SNIPER) {
+			weaponnum = WEAPON_SENTRYSNIPER;
+		}
+
+		if (deployment != NULL && deployment->weaponnum != weaponnum) {
+			sentryDeploymentSetWeapon(autogun, weaponnum);
+		}
+
+		if (obj->flags & OBJFLAG_THROWNLAPTOP) {
+			if ((s->extra[0] & NETAUTOGUN_DEACTIVATED) != 0) {
+				obj->flags |= OBJFLAG_DEACTIVATED;
+			} else {
+				obj->flags &= ~OBJFLAG_DEACTIVATED;
+			}
+		}
 
 		autogun->yrot = s->extra[1] * (f32)M_BADTAU / 256.f;
 		autogun->xrot = (s8)s->extra[2] * (f32)M_BADTAU / (360.f * 2.f);

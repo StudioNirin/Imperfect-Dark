@@ -387,6 +387,7 @@ struct chrdata;
 struct coord;
 struct defaultobj;
 void netEvChrFireslot(struct chrdata *chr, s32 handnum, s32 withsound, s32 withbeam, struct coord *from, struct coord *to); // E1
+void netEvAutogunShot(struct prop *prop, struct coord *from, struct coord *to, s32 firecount, s32 withsound, s32 withbeam); // E1: deployed sentry
 void netEvPlayerShot(s32 handnum);                                                                                       // E2
 void netEvExplosion(struct prop *source, struct coord *pos, s16 *rooms, s32 type, s32 playernum,
 		s32 makescorch, struct coord *arg6, s16 room, struct coord *arg8);                                              // E3

@@ -117,8 +117,17 @@ static inline void netStoreSetTick(u8 *s, u32 t) { s[4] = (u8)t; s[5] = (u8)(t >
 #define NETOBJ_MOUNTED    0x40 // (protocol 28) somebody is in it: GoldenEye's tank driven
 #define NETOBJ_LENSGONE   0x80 // (protocol 29) a camera's lens shot out (cctvHandleLensShot)
 
-// (protocol 31) OBJ record byte 20 of an autogun (no weapon number there)
+// (protocol 31) OBJ record byte 20 of an autogun. Bit 0 is firing. Protocol 58
+// uses bits 1-2 for the deployed variant and bit 3 for a thrown sentry's
+// deactivation; mission turrets leave those bits clear.
 #define NETAUTOGUN_FIRING 0x01
+#define NETAUTOGUN_VARIANT_SHIFT 1
+#define NETAUTOGUN_VARIANT_MASK (0x03 << NETAUTOGUN_VARIANT_SHIFT)
+#define NETAUTOGUN_DEACTIVATED 0x08
+#define NETAUTOGUN_VARIANT_DEFAULT 0
+#define NETAUTOGUN_VARIANT_BURST 1
+#define NETAUTOGUN_VARIANT_SHOTGUN 2
+#define NETAUTOGUN_VARIANT_SNIPER 3
 
 // DOOR record byte 4
 #define NETDOOR_ENABLED   0x01

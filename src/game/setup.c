@@ -356,9 +356,20 @@ void propsReset(void)
 
 	g_ThrownLaptops = mempAlloc(ALIGN16(g_MaxThrownLaptops * sizeof(struct autogunobj)), MEMPOOL_STAGE);
 	g_ThrownLaptopBeams = mempAlloc(ALIGN16(g_MaxThrownLaptops * sizeof(struct beam)), MEMPOOL_STAGE);
+#ifndef PLATFORM_N64
+	g_SentryDeployments = mempAlloc(ALIGN16(g_MaxThrownLaptops * sizeof(struct sentrydeployment)), MEMPOOL_STAGE);
+#endif
 
 	for (i = 0; i < g_MaxThrownLaptops; i++) {
 		g_ThrownLaptops[i].base.prop = NULL;
+#ifndef PLATFORM_N64
+		g_SentryDeployments[i] = (struct sentrydeployment){0};
+		g_SentryDeployments[i].weaponnum = WEAPON_NONE;
+		g_SentryDeployments[i].nextshot60 = -1;
+		g_SentryDeployments[i].nextburst60 = -1;
+		g_SentryDeployments[i].laser.weaponnum = WEAPON_FALCON2;
+		g_SentryDeployments[i].laser.age = -1;
+#endif
 	}
 }
 

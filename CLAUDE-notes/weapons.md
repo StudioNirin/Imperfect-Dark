@@ -7,6 +7,7 @@ the long form.
 
 - **The CamSpy launched into a wall** — a launch tests only the player's line of sight to the spot, so a wall beside the line put the CamSpy's body (radius 26) into it and every move after collided: it could not fly on or change height (pre-existing, every CamSpy mission). `eyespyFitLaunchPos()` finds the nearest spot the body fits in. See "The CamSpy's launch spot". A second cause, on a mod: the CamSpy's floor is 30 only on the stages `eyespyTryLaunch()` names (G5 Building, the CI) and 80 elsewhere, and a mod can move them - Offices did, for its vents (mods.md, "Offices (Oofjay)").
 - **Weapon numbers, `flags2`, converting a `weaponnum` comparison** — [weapons.md](CLAUDE-notes/weapons.md): the four checks, and what is deliberately not converted; a launcher branch keyed on the number must test the function's type, or a mod's table crashes it; and **weapons past the stock table** (2026-09-15, GoldenEye's guns 0x5e-0x76): every switch or `==` on a weapon number asks `weaponHost()`, range tests were decided one by one because some guard arrays indexed by the real number, and the check that stock is unchanged is a seeded match compared pixel for pixel
+- **Deployable sentry variants** - the three Laptop Gun variants, their deployment ammo and cadence, setup versions 22-24 and protocol 58; see "Deployable sentry variants (2026-12-21)" below.
 
 
 The game decides a lot by comparing the weapon number - `if (weaponnum ==
@@ -2168,3 +2169,107 @@ instead of at the incidence angle, which also threw the later bounces off. Damag
 goes through `func0f0341dc`, so a reflected kill shows in the kill feed and a
 reflected stun still gives shield. No random number is drawn, so a replay plays
 the same game.
+
+## Deployable sentry variants (2026-12-21)
+
+`WEAPON_SENTRYGUN`, `WEAPON_SENTRYSHOTGUN` and `WEAPON_SENTRYSNIPER` are appended
+after the Phaser. They keep the Laptop Gun's held model, equip/unequip scripts
+and reload script, while their own rows supply the gameplay numbers. The Sentry
+Gun keeps its fire script too. The Shotgun and Sniper use the same Laptop animation
+frames in `invanim_sentryvariant_shoot`, without the original script's
+`GUNCMD_WAITFORZRELEASED` hold: the Shotgun's pump gate waits for the animation
+to finish, and the AM-99's `FUNCFLAG_ONEPRESS` already owns the release. Keeping
+that hold in the shared script stopped both handheld variants after one shot.
+The original Laptop Gun still deploys with 200 rounds; the new Sentry Gun caps at
+100, the Shotgun at 20 shells and the Sniper at 10 rounds. Deployment takes ammo
+from the carried reserve, and picking the sentry back up returns the unused load.
+
+The per-deployment state is a sidecar indexed by the thrown-laptop slot, not a
+field added to `struct autogunobj`, whose ROM layout and setup-command size are
+fixed. The Sentry Gun fires five-round bursts with a 60-tick pause. The Shotgun
+uses six pellets at 0.6 damage and 30 spread per blast, one shell per blast and a
+48-tick cadence. The Sniper uses 4 damage, 8 spread and penetration 5, with a
+120-tick sentry cadence. Handheld Shotgun and Sniper fire use the normal weapon
+paths. Deployed variants use a world-ray trace from the original muzzle to one
+fixed endpoint. Each collision is detailed-tested with the stock model walkers
+and the model's own camera pair, preserving child props, hit parts, display-list
+nodes, matrices and `hitthing`; `hitCreate()` then owns penetration and
+bulletproof trimming. Damage uses the captured world impact directly, not the
+stock camera-depth reconstruction. Converted GoldenEye stages add the existing
+`shotGeRooms()` supplement through `cdExamAToB()`; ordinary stages retrace with
+`cdExamLos08()` from the original muzzle each time. A model with no allocated
+matrices uses the broad-phase hit record instead of entering the camera walk.
+
+The three new Combat Simulator rows use setup versions 22, 23 and 24. Both
+random-filter read/write chains account for those rows, and older files default
+the new rows to selected. `NET_PROTOCOL_VERSION` is 58: RULES carries the three
+additional filter bytes, and autogun OBJ byte 20 carries variant and thrown-sentry
+deactivation bits. Mission turrets leave those bits clear. Each new deployed
+sentry has a world-space laser that follows its aim, stops at the first collision
+and ends in a dot; it is rendered on host and client from replicated turret aim.
+In code, the beam is drawn as a solid red, untextured, constant-width quad
+(3 world units either side of the centreline, the generic beam's effective
+halfwidth after its 0.1 matrix scale; the first version used the generic
+30 unscaled and drew a 60-unit block) from the muzzle to one endpoint taken
+from the stored traced beam, and the camera-facing dot (3 units either way)
+is centered on that identical endpoint, so the beam and the dot never
+disagree about where the trace ended. That is a statement about
+`sentryLaserRender()` and `sentryTickLaser()`, not yet a verified statement
+about rendered frames: see the verification paragraph below.
+The laser tick does not require the turret to be on this player's screen:
+when `PROPFLAG_ONTHISSCREENTHISTICK` is clear, `objTickPlayer()` has not
+posed the model, so `sentryTickLaser()` allocates the matrices and poses
+the autogun for the current player before reading the muzzle node (an
+onscreen turret with no matrices still hides the laser). The renderer then
+segment-tests the stored beam against the current player's screen box:
+the beam is drawn when any sample along it is in view even if the muzzle
+is offscreen, and the dot is drawn only when the endpoint itself is in
+view.
+
+The stored laser keeps `from` at the muzzle, `dir` normalized along the actual
+traced `hitpos - gunpos` ray, and `maxdist` as that ray's range-capped distance
+(10000); the renderer and the dot both use `far = from + dir * maxdist`, so
+there is no second endpoint for the dot to drift to. The visual collision
+query in `sentryTickLaser()` saves the prior `OBJHFLAG_PERIMDISABLED` state,
+disables the perimeter only for the query, and restores exactly that state
+afterwards, rather than unconditionally re-enabling it, so a perimeter that
+was already disabled stays disabled and no other flag is touched.
+`objTickPlayer()` has a sentry-only null-model guard before its first
+`model->` dereference: for a laser-variant deployment with no model it
+sets `laser->age` to -1, clears `PROPFLAG_ONTHISSCREENTHISTICK`, and returns
+`TICKOP_NONE` without dereferencing the model. The deactivated,
+missing-node, and missing-matrix (while onscreen) guards in
+`sentryTickLaser()` remain.
+Verification status, 2026-12-21: the laser is not yet visually verified.
+`tools/ci/sentries.sh` pins the stored-ray, renderer, perimeter-restoration
+and null-model-guard code, but source pins are not visual proof. The
+`sentrylaser` netpuppet case collects host and client beam states for
+`WEAPON_SENTRYGUN`, `WEAPON_SENTRYSHOTGUN` and `WEAPON_SENTRYSNIPER` at
+near-wall, far-wall and open-space aims, projects the recorded
+`from + dir * maxdist` endpoint through the recorded camera pose, and
+measures the beam centreline and 3-unit halfwidth and the dot cap past the
+endpoint against the actual pixels; its firing check requires each variant
+to fire on the host and draw shots on the client. The reviewed runs still
+failed on staging/deployment and client catch-up before any complete
+host/client image set passed, so do not claim a visible beam on either
+side until a run passes those measurements. The same case includes the
+perimeter-preservation, offscreen-tick (age stays 0), deactivated,
+missing-node, missing-matrix and null-model safety ticks synchronously;
+the offscreen case is the one that used to hide the laser whenever the
+turret left the camera.
+
+A friendly hit cancels the whole trigger pull before damage is applied, so it
+does not spend ammunition, advance cadence, play a sound or emit a client shot.
+The host emits one cosmetic event per actual trigger pull, including a blast's
+six pellets; clients queue those events instead of running a second cadence.
+The queue survives the first variant snapshot arriving after an early event.
+Object hits use the shared stock glass classifier and windowed-door `glasshits`
+rule, preserve co-op anti immunity and recursive drops, and held guns and hats
+keep their stock part effects and owner attribution. Only a final background
+collision can produce a wall impact, and only when no hit was applied.
+
+`tools/ci/sentries.sh` pins the rows and the main deployment/network invariants.
+`tools/ci/randomgroupstest.sh` also round-trips setup versions 4, 20, 21, 22, 23
+and 24, including the old-file sentry defaults. The loopback Laptop case in
+`tools/ci/netpuppettest.sh` can be run with a new weapon id in `--net-test-give`
+to check client-side deployment and firing.

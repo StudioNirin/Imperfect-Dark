@@ -6000,6 +6000,219 @@ void phaserInitNames(void)
 		invfunc_phaser_stun.base.base.name = name;
 	}
 }
+
+/*
+ * Deployable sentry variants. All three wear the Laptop Gun's model and use
+ * its fire and reload scripts. The donor guns supply gameplay numbers only;
+ * their model-specific animations and part flags are deliberately not copied.
+ */
+/*
+ * The Laptop script holds at frame 10 until the trigger is released. That is
+ * right for its automatic burst, but the Shotgun's pump gate waits for the
+ * animation to finish and the AM-99's one-press function already owns the
+ * release. Keep the Laptop animation frames without that hold for these two
+ * single-shot variants.
+ */
+struct guncmd invanim_sentryvariant_shoot[] = {
+	gunscript_playanimation(ANIM_GUN_LAPTOP_SHOOT, 0, 10000)
+	gunscript_waittime(10, 5)
+	gunscript_end
+};
+
+struct weaponfunc_shootsingle invfunc_sentryshotgun_single = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_089, // name: replaced by "Single Blast" at startup
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_loudest,
+	invanim_sentryvariant_shoot, // Laptop Gun fire animation, without its release hold
+	0, // flags
+	&invrecoilsettings_default,
+	0, // recoverytime60
+	0.6, // damage per pellet
+	30, // spread
+	20, 28, 0, 0,
+	0, // recoildist
+	0, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	0, // duration60
+	SFX_FIRE_SHOTGUN, // shootsound
+	1, // penetration
+};
+
+struct weaponfunc_shootsingle invfunc_sentrysniper_single = {
+	INVENTORYFUNCTYPE_SHOOT_SINGLE,
+	L_GUN_085, // name: replaced by "Single Shot" at startup
+	0, // unused
+	0, // ammoindex
+	&invnoisesettings_louder,
+	invanim_sentryvariant_shoot, // Laptop Gun fire animation, without its release hold
+	FUNCFLAG_ONEPRESS,
+	&invrecoilsettings_default,
+	44, // recoverytime60: AM-99's one-second window
+	4, // damage
+	8, // spread
+	6, 10, 2, 0,
+	5, // recoildist
+	2, // recoilangle
+	0, // slidemax
+	4, // impactforce
+	5, // duration60
+	SFX_8066, // shootsound
+	5, // penetration
+};
+
+struct inventory_ammo invammo_sentryshotgun = {
+	AMMOTYPE_SHOTGUN,
+	CASING_NONE, // keep the Laptop Gun's effects
+	9, // clip size
+	invanim_laptopgun_reload, // Laptop Gun reload animation
+	AMMOFLAG_INCREMENTALRELOAD, // PD Shotgun's one-shell-at-a-time reload
+};
+
+struct inventory_ammo invammo_sentrysniper = {
+	AMMOTYPE_AM99,
+	CASING_NONE, // keep the Laptop Gun's effects
+	5, // clip size
+	invanim_laptopgun_reload, // Laptop Gun reload animation
+	0, // flags
+};
+
+struct weapon invitem_sentrygun = {
+	FILE_GPCGUN,
+	FILE_GPCGUNLOD,
+	invanim_laptopgun_equip,
+	invanim_laptopgun_unequip,
+	NULL,
+	NULL,
+	{ &invfunc_laptopgun_burstfire, &invfunc_laptopgun_deploy },
+	{ &invammo_laptopgun, NULL },
+	&invaimsettings_heavy,
+	1.2,
+	16,
+	-17.7,
+	-14.5,
+	1,
+	gunviscmds_laptopgun,
+	invpartvisibility_laptopgun,
+	L_GUN_024,
+	L_GUN_024,
+	L_GUN_150,
+	L_GUN_172,
+#if VERSION >= VERSION_NTSC_1_0
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000,
+#else
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000 | WEAPONFLAG_DETERMINER_S_AN | WEAPONFLAG_DETERMINER_F_AN,
+#endif
+	0, // flags2
+	0, // unequipped reload index
+	SFX_PICKUP_GUN, // pickup sound
+	WEAPONFLAG3_DEPLOYS,
+};
+
+struct weapon invitem_sentryshotgun = {
+	FILE_GPCGUN,
+	FILE_GPCGUNLOD,
+	invanim_laptopgun_equip,
+	invanim_laptopgun_unequip,
+	NULL,
+	NULL,
+	{ &invfunc_sentryshotgun_single, &invfunc_laptopgun_deploy },
+	{ &invammo_sentryshotgun, NULL },
+	&invaimsettings_default,
+	1.2,
+	16,
+	-17.7,
+	-14.5,
+	1,
+	gunviscmds_laptopgun,
+	invpartvisibility_laptopgun,
+	L_GUN_024,
+	L_GUN_024,
+	L_GUN_150,
+	L_GUN_172,
+#if VERSION >= VERSION_NTSC_1_0
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000,
+#else
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000 | WEAPONFLAG_DETERMINER_S_AN | WEAPONFLAG_DETERMINER_F_AN,
+#endif
+	WEAPONFLAG2_PUMPACTION | WEAPONFLAG2_SHOTGUNDAMAGE | WEAPONFLAG2_PELLETS,
+	0, // unequipped reload index
+	SFX_PICKUP_GUN, // pickup sound
+	WEAPONFLAG3_DEPLOYS,
+};
+
+struct weapon invitem_sentrysniper = {
+	FILE_GPCGUN,
+	FILE_GPCGUNLOD,
+	invanim_laptopgun_equip,
+	invanim_laptopgun_unequip,
+	NULL,
+	NULL,
+	{ &invfunc_sentrysniper_single, &invfunc_laptopgun_deploy },
+	{ &invammo_sentrysniper, NULL },
+	&invaimsettings_am99,
+	1.2,
+	16,
+	-17.7,
+	-14.5,
+	1,
+	gunviscmds_laptopgun,
+	invpartvisibility_laptopgun,
+	L_GUN_024,
+	L_GUN_024,
+	L_GUN_150,
+	L_GUN_172,
+#if VERSION >= VERSION_NTSC_1_0
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000,
+#else
+	WEAPONFLAG_AICANUSE | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_00002000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000 | WEAPONFLAG_DETERMINER_S_AN | WEAPONFLAG_DETERMINER_F_AN,
+#endif
+	0, // flags2
+	0, // unequipped reload index
+	SFX_PICKUP_GUN, // pickup sound
+	WEAPONFLAG3_DEPLOYS,
+};
+
+/** Give the three sentry variants their own names and descriptions. */
+void sentryVariantsInitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("Sentry Gun\n");
+		g_Weapons[WEAPON_SENTRYGUN]->name = name;
+		g_Weapons[WEAPON_SENTRYGUN]->shortname = name;
+		g_Weapons[WEAPON_SENTRYGUN]->description = langAddPortText(
+			"A Laptop Gun variant whose deployed sentry fires five-round bursts "
+			"with a one-second pause between bursts.\n");
+
+		name = langAddPortText("Sentry Shotgun\n");
+		g_Weapons[WEAPON_SENTRYSHOTGUN]->name = name;
+		g_Weapons[WEAPON_SENTRYSHOTGUN]->shortname = name;
+		g_Weapons[WEAPON_SENTRYSHOTGUN]->description = langAddPortText(
+			"A Laptop Gun variant that fires single-shotgun blasts in the hand "
+			"and from its deployed sentry.\n");
+		invfunc_sentryshotgun_single.base.base.name = langAddPortText("Single Blast\n");
+
+		name = langAddPortText("Sentry Sniper\n");
+		g_Weapons[WEAPON_SENTRYSNIPER]->name = name;
+		g_Weapons[WEAPON_SENTRYSNIPER]->shortname = name;
+		g_Weapons[WEAPON_SENTRYSNIPER]->description = langAddPortText(
+			"A Laptop Gun variant that fires like the AM-99 in the hand and at "
+			"half the rate from its deployed sentry.\n");
+		invfunc_sentrysniper_single.base.base.name = langAddPortText("Single Shot\n");
+
+#if VERSION >= VERSION_PAL_BETA
+		extern void sentryVariantsInitPickupNames(void);
+		sentryVariantsInitPickupNames();
+#endif
+	}
+}
 #endif
 
 struct gunviscmd gunviscmds_classicpistol[] = {
@@ -8093,6 +8306,9 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_PLASMAORB        ] = &invitem_plasmaorb,
 	[WEAPON_BATTLERIFLE      ] = &invitem_battlerifle,
 	[WEAPON_PHASER           ] = &invitem_phaser,
+	[WEAPON_SENTRYGUN        ] = &invitem_sentrygun,
+	[WEAPON_SENTRYSHOTGUN    ] = &invitem_sentryshotgun,
+	[WEAPON_SENTRYSNIPER     ] = &invitem_sentrysniper,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,

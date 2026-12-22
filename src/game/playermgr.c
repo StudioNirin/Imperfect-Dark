@@ -835,6 +835,11 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 	case WEAPON_CYCLONE:          model = MODEL_CHRCYCLONE; break;
 	case WEAPON_CALLISTO:         model = MODEL_CHRMAIANSMG; break;
 	case WEAPON_RCP120:           model = MODEL_CHRRCP120; break;
+#ifndef PLATFORM_N64
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
+#endif
 	case WEAPON_LAPTOPGUN:        model = MODEL_CHRPCGUN; break;
 	case WEAPON_SHOTGUN:          model = MODEL_CHRSHOTGUN; break;
 	case WEAPON_REAPER:           model = MODEL_CHRSKMINIGUN; break;

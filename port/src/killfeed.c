@@ -88,6 +88,8 @@ static s32 s_CurExplosion = -1;         // the explosion dealing damage now
 static s32 s_WireWeapon = -1;           // a client's: the weapon DEATH carried
 static s32 s_WireHeadshot = -1;         // a client's: the headshot DEATH carried
 static s32 s_Sentry = 0;                // a deployed Laptop Gun's hit going on (killfeedSetSentry)
+static s32 s_SentryWeapon = -1;         // the deployed variant's feed identity
+static s32 s_SentryShotWeapon = -1;     // the donor round that produced the hit
 static s32 s_Log = -1;                  // --killfeed-log: every line to the log
 
 s32 killfeedIsOn(void)
@@ -170,6 +172,13 @@ void killfeedNoteHit(struct chrdata *chr, struct gset *gset, struct prop *aprop,
 		return;
 	}
 
+	// A deployed variant keeps its own identity while its donor gun supplies
+	// the damage and penetration numbers.
+	if (s_Sentry && s_SentryWeapon >= 0 && weapon == s_SentryShotWeapon) {
+		s_LastHit[index] = s_SentryWeapon;
+		return;
+	}
+
 	// a deployed Laptop Gun fires the RC-P45's rounds (autogunTick's gset):
 	// "laptop gun shot fro but says rcp45" (F3 20261013-102618)
 	if (s_Sentry && weapon == WEAPON_RCP45) {
@@ -233,6 +242,15 @@ s32 killfeedDeathHeadshot(s32 aplayernum, s32 vplayernum)
 void killfeedSetSentry(s32 on)
 {
 	s_Sentry = on;
+	s_SentryWeapon = -1;
+	s_SentryShotWeapon = -1;
+}
+
+void killfeedSetSentryVariant(s32 on, s32 weaponnum, s32 shotweaponnum)
+{
+	s_Sentry = on;
+	s_SentryWeapon = weaponnum;
+	s_SentryShotWeapon = shotweaponnum;
 }
 
 void killfeedSetWireWeapon(s32 weapon, s32 headshot)

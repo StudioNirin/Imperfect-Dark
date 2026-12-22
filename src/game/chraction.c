@@ -107,6 +107,15 @@ f32 g_EnemyAccuracyScale = 1;
 f32 g_PlayerDamageRxScale = 1;
 f32 g_PlayerDamageTxScale = 1;
 
+// A deployed sentry supplies its own position for weapon falloff without
+// changing the owner prop used for teams and kill attribution.
+static struct coord *g_ChrDamageOrigin = NULL;
+
+void chrDamageSetOrigin(struct coord *origin)
+{
+	g_ChrDamageOrigin = origin;
+}
+
 // The damage rules a mod's chr_damage changes, as the port's own numbers
 // (mod.c's damage block, from the importer reading the mod's code): how much
 // more a player's headshot does in a mission, and whether a hit that breaks a
@@ -2427,7 +2436,8 @@ static bool chrWeaponFiresOnce(struct chrdata *chr, s32 weaponnum)
 			&& chr->headnum != HEAD_JONATHAN
 			&& chr->headnum != HEAD_CHRIST)
 		|| (!g_Vars.normmplayerisrunning && weaponnum == WEAPON_DY357LX)
-		|| (!g_Vars.normmplayerisrunning && weaponnum == WEAPON_SHOTGUN);
+		|| (!g_Vars.normmplayerisrunning && weaponnum == WEAPON_SHOTGUN)
+		|| (!g_Vars.normmplayerisrunning && weaponnum == WEAPON_SENTRYSHOTGUN);
 }
 
 void chrAttackWalkChooseAnimation(struct chrdata *chr)
@@ -5345,11 +5355,14 @@ void chrDamage(struct chrdata *chr, f32 damage, struct coord *vector, struct gse
 	// GoldenEye's: a guard's shot from its shotguns is three times its damage
 	// flat (chrlvUpdateShotbondsum(), below where the shot lands), and was
 	// that and this again, up to eighteen times, from the host's flag
-	if (aprop && aprop->type == PROPTYPE_CHR && weaponHasFlag2(gset->weaponnum, WEAPONFLAG2_SHOTGUNDAMAGE)
+	if ((g_ChrDamageOrigin != NULL
+			|| (aprop && (aprop->type == PROPTYPE_CHR || aprop->type == PROPTYPE_PLAYER)))
+			&& weaponHasFlag2(gset->weaponnum, WEAPONFLAG2_SHOTGUNDAMAGE)
 			&& !WEAPON_IS_GE(gset->weaponnum)) {
-		f32 xdiff = aprop->pos.x - vprop->pos.x;
-		f32 ydiff = aprop->pos.y - vprop->pos.y;
-		f32 zdiff = aprop->pos.z - vprop->pos.z;
+		struct coord *attackpos = g_ChrDamageOrigin != NULL ? g_ChrDamageOrigin : &aprop->pos;
+		f32 xdiff = attackpos->x - vprop->pos.x;
+		f32 ydiff = attackpos->y - vprop->pos.y;
+		f32 zdiff = attackpos->z - vprop->pos.z;
 		f32 sqdist = xdiff * xdiff + ydiff * ydiff + zdiff * zdiff;
 
 		if (sqdist < 200 * 200) {
@@ -12239,7 +12252,8 @@ void chrCalculateHit(struct chrdata *chr, bool *angleokptr, bool *hit, struct gs
 
 		// Shotgun doubles the value due to more bullets (both of GoldenEye's
 		// are hosted on it, and GoldenEye doubles both)
-		if (weaponHost(gset->weaponnum) == WEAPON_SHOTGUN) {
+		if (weaponHost(gset->weaponnum) == WEAPON_SHOTGUN
+				|| weaponHost(gset->weaponnum) == WEAPON_SENTRYSHOTGUN) {
 			accuracy += accuracy;
 		}
 
@@ -13322,6 +13336,7 @@ void chrTickShoot(struct chrdata *chr, s32 handnum)
 			case WEAPON_CALLISTO:
 			case WEAPON_RCP120:
 			case WEAPON_LAPTOPGUN:
+			case WEAPON_SENTRYGUN:
 			case WEAPON_DRAGON:
 			case WEAPON_K7AVENGER:
 			case WEAPON_AR34:

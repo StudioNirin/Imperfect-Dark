@@ -3525,6 +3525,9 @@ s32 bgunTickIncAttackEmpty(struct handweaponinfo *info, s32 handnum, struct hand
 	case WEAPON_CALLISTO:
 	case WEAPON_RCP120:
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
 	case WEAPON_REAPER:
 	case WEAPON_TRANQUILIZER:
 	case WEAPON_PP9I:
@@ -4309,6 +4312,9 @@ s32 bgunTickIncChangeGun(struct handweaponinfo *info, s32 handnum, struct hand *
 				case WEAPON_NONE:
 				case WEAPON_UNARMED:
 				case WEAPON_LAPTOPGUN:
+				case WEAPON_SENTRYGUN:
+				case WEAPON_SENTRYSHOTGUN:
+				case WEAPON_SENTRYSNIPER:
 				case WEAPON_CROSSBOW:
 				case WEAPON_GRENADE:
 				case WEAPON_NBOMB:
@@ -9261,6 +9267,7 @@ void bgunUpdateSmoke(struct hand *hand, s32 handnum, s32 weaponnum, struct weapo
 			break;
 		case WEAPON_CYCLONE:
 		case WEAPON_LAPTOPGUN:
+		case WEAPON_SENTRYGUN:
 			if (hand->burstbullets > 20) {
 				hand->createsmoke = true;
 			}
@@ -9275,6 +9282,7 @@ void bgunUpdateSmoke(struct hand *hand, s32 handnum, s32 weaponnum, struct weapo
 			}
 			break;
 		case WEAPON_SHOTGUN:
+		case WEAPON_SENTRYSHOTGUN:
 			if (hand->firing) {
 				hand->createsmoke = true;
 			}
@@ -9312,6 +9320,7 @@ void bgunUpdateSmoke(struct hand *hand, s32 handnum, s32 weaponnum, struct weapo
 			smoketype = SMOKETYPE_MUZZLE_PISTOL;
 			break;
 		case WEAPON_SHOTGUN:
+		case WEAPON_SENTRYSHOTGUN:
 			smoketype = SMOKETYPE_MUZZLE_SHOTGUN;
 			break;
 		}
@@ -10129,6 +10138,7 @@ void bgunCreateFx(struct hand *hand, s32 handnum, struct weaponfunc *funcdef, s3
 		case WEAPON_CALLISTO:
 		case WEAPON_RCP120:
 		case WEAPON_LAPTOPGUN:
+		case WEAPON_SENTRYGUN:
 		case WEAPON_DRAGON:
 		case WEAPON_K7AVENGER:
 		case WEAPON_AR34:
@@ -15121,6 +15131,9 @@ s32 bgunConsiderToggleGunFunction(s32 usedowntime, bool trigpressed, bool fromac
 		}
 #endif
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
 	case WEAPON_DRAGON:
 	case WEAPON_REMOTEMINE:
 		// These weapons use temporary alt functions
@@ -15206,6 +15219,9 @@ s32 bgunConsiderToggleGunFunctionForLeft(s32 downtime, bool trigpressed)
 		return USETIMER_CONTINUE;
 	case WEAPON_RCP120:
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
 	case WEAPON_DRAGON:
 	case WEAPON_REMOTEMINE:
 		if (trigpressed) {
@@ -15241,6 +15257,9 @@ void bgun0f0a8c50(void)
 	switch (weaponHost(bgunGetWeaponNum(HAND_RIGHT))) {
 	case WEAPON_RCP120:
 	case WEAPON_LAPTOPGUN:
+	case WEAPON_SENTRYGUN:
+	case WEAPON_SENTRYSHOTGUN:
+	case WEAPON_SENTRYSNIPER:
 	case WEAPON_DRAGON:
 	case WEAPON_REMOTEMINE:
 		if (PLAYER_EXTCFG().extcontrols) {
