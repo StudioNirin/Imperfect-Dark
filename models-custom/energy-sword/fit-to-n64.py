@@ -20,8 +20,9 @@ thinnest axis, scale uniformly by the thinnest sizes (only the blade was
 stretched, so a longest-size fit would shrink the grip), and align the
 grip end and the other two axes' centres. The two knife meshes share face
 order, so the
-blade-face set (view faces whose vertices all sit past x = 200, above the
-guard) is computed once and applied to the held mesh by face index. Blade
+blade-face set (view faces whose mean x sits past 150, at the guard ring,
+so the blue starts at the hilt) is computed once and applied to the held
+mesh by face index. Blade
 faces get the `energy_blade` material, a bright-blue picture generated
 from the stock texture; everything else keeps the stock material.
 
@@ -51,7 +52,10 @@ PARTS = (
 )
 
 BLADE_AXIS = 0        # the view dump's long axis
-BLADE_THRESHOLD = 200.0
+# Face-mean x past the guard: the handle runs to x ~120, the guard ring to
+# ~150, and the blade cross-section starts there. A face-mean cut paints
+# the ring blue too, so the blue starts at the hilt, not halfway up.
+BLADE_THRESHOLD = 150.0
 
 
 def read_lines(path):
@@ -159,7 +163,7 @@ def fit_transform(src_verts, ref_verts, axis, sign):
 
 def blade_faces(verts, faces):
     return {i for i, (corners, _) in enumerate(faces)
-            if all(verts[int(c.split("/")[0]) - 1][BLADE_AXIS] > BLADE_THRESHOLD for c in corners)}
+            if sum(verts[int(c.split("/")[0]) - 1][BLADE_AXIS] for c in corners) / len(corners) > BLADE_THRESHOLD}
 
 
 def make_blue_texture(src_png, out_png):

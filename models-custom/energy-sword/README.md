@@ -99,10 +99,10 @@ built straight from the XBLA dumps floats in the hand instead: the XBLA
 mesh is skinned and the pack build draws it rigid under the GUNDL node's
 matrix, which is not the space the release mesh is authored in. The
 fitted pack is drawn by the pack loader in both looks, like the
-DB-Shotgun's. Blade faces (view faces whose vertices all sit past
-`x = 200`, above the guard, applied to the held mesh by face index) get
+DB-Shotgun's. Blade faces (view faces whose mean `x` sits past 150, at the guard ring,
+so the blue starts at the hilt, applied to the held mesh by face index) get
 the `energy_blade` material, a bright-blue picture generated from the
-stock texture; handle and guard keep the stock material. The pack is
+stock texture; the handle keeps the stock material. The pack is
 embedded at configure time, and `port/src/energysword.c` registers aliases
 over `FILE_GKNIFE`, `FILE_PCHRSNIFE` and `FILE_GKNIFELOD` into the weapon's
 `hi_model`/`lo_model` and the `MODEL_PD_ENERGYSWORD` state, in the manner of
