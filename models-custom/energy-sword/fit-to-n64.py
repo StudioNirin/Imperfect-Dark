@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the edited XBLA knife meshes into the N64 knife spaces, as a pack.
 
-Run from anywhere:
+Run from anywhere, with Python 3 and Pillow installed:
 
     python3 fit-to-n64.py
 
@@ -14,23 +14,25 @@ avoids this by fitting its mesh into the PD (N64) spaces instead, where
 the dump added the list node's rest offset and the pack loader takes it
 off again, symmetrically. This does the same for the knife.
 
-Each mesh is fitted by one similarity transform: rotate its longest axis
-onto the reference's longest axis, its thinnest axis onto the reference's
-thinnest axis, scale uniformly by the thinnest sizes (only the blade was
-stretched, so a longest-size fit would shrink the grip), and align the
-grip end and the other two axes' centres. The two knife meshes share face
-order, so the
-blade-face set (view faces whose mean x sits past 150, at the guard ring,
-so the blue starts at the hilt) is computed once and applied to the held
-mesh by face index. Blade
-faces get the `energy_blade` material, a bright-blue picture generated
-from the stock texture; everything else keeps the stock material.
+The transform is derived once from the pristine XBLA and N64 dumps, not
+from the edited exports. Rotating the longest axis onto the reference's
+longest axis and the thinnest axis onto the reference's thinnest axis,
+scaling uniformly by the thinnest sizes, and aligning the grip end and the
+other two axes' centres keeps the grip where the stock knife's grip is,
+even when the blade is stretched. The two knife meshes share face order,
+so the blade-face set is computed from the pristine view dump: faces whose
+mean x sits past 150, at the guard ring, so the blue starts at the hilt.
+The same face indices are applied to the held mesh and the LOD. Blade
+faces get the `energy_blade` material, whose picture is the stock picture
+recoloured bright blue while preserving its luminance shading. Everything
+else keeps the stock material.
 
 Outputs `model-packs/energy-sword/n64/` as `PdEnergySwordZ`,
-`PdEnergySwordChr` and `PdEnergySwordLod` (the LOD from the view fit, as
-the XBLA `GknifelodZ` dump is geometrically identical to `GknifeZ`), with
-the pictures under `textures/`. The `n64/` pack is drawn by the pack
-loader in both looks, like the DB-Shotgun's.
+`PdEnergySwordChr` and `PdEnergySwordLod`, with the pictures under
+`textures/`. The LOD uses the N64 LOD reference because its alias hosts
+`FILE_GKNIFELOD`, even though the XBLA LOD dump is geometrically
+identical to the view dump. The `n64/` pack is drawn by the pack loader in
+both looks, like the DB-Shotgun's.
 """
 
 import os
@@ -42,16 +44,16 @@ REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
 PACK = os.path.join(REPO, "model-packs", "energy-sword", "n64")
 TEXTURES = os.path.join(PACK, "textures")
 
-# (pack name, working export, N64 reference dump, forward axis, forward sign)
+# (pack name, working export, pristine XBLA source, N64 reference, forward axis, forward sign)
 # Forward is the tip direction: +x for the view, -z for the held mesh, in
 # both the XBLA source and the N64 reference.
 PARTS = (
-    ("PdEnergySwordZ", "Energy-Sword-view", "dumps/GknifeZ-n64.obj", 0, 1),
-    ("PdEnergySwordChr", "Energy-Sword-held", "dumps/PchrknifeZ-n64.obj", 2, -1),
-    ("PdEnergySwordLod", "Energy-Sword-view", "dumps/GknifeZ-n64.obj", 0, 1),
+    ("PdEnergySwordZ", "Energy-Sword-view", "dumps/GknifeZ.obj", "dumps/GknifeZ-n64.obj", 0, 1),
+    ("PdEnergySwordChr", "Energy-Sword-held", "dumps/PchrknifeZ.obj", "dumps/PchrknifeZ-n64.obj", 2, -1),
+    ("PdEnergySwordLod", "Energy-Sword-view", "dumps/GknifelodZ.obj", "dumps/GknifelodZ-n64.obj", 0, 1),
 )
 
-BLADE_AXIS = 0        # the view dump's long axis
+BLADE_AXIS = 0        # the pristine view dump's long axis
 # Face-mean x past the guard: the handle runs to x ~120, the guard ring to
 # ~150, and the blade cross-section starts there. A face-mean cut paints
 # the ring blue too, so the blue starts at the hilt, not halfway up.
@@ -115,19 +117,9 @@ def mat_mul(a, b):
     return tuple(tuple(sum(a[r][k] * b[k][c] for k in range(3)) for c in range(3)) for r in range(3))
 
 
-def principal(lo, hi, want):
-    sizes = [hi[i] - lo[i] for i in range(3)]
-    axis = sorted(range(3), key=lambda i: sizes[i])[want]
-    sign = 1 if abs(hi[axis]) > abs(lo[axis]) else -1
-    forward = [0.0, 0.0, 0.0]
-    forward[axis] = float(sign)
-    return axis, tuple(forward)
-
-
 def fit_transform(src_verts, ref_verts, axis, sign):
     slo, shi = bbox(src_verts)
     rlo, rhi = bbox(ref_verts)
-    s_axis = r_axis = axis
     s_forward = [0.0, 0.0, 0.0]
     s_forward[axis] = float(sign)
     r_forward = list(s_forward)
@@ -136,28 +128,23 @@ def fit_transform(src_verts, ref_verts, axis, sign):
     r_up = (0.0, 1.0, 0.0)
     rotation = mat_mul(basis(r_forward, r_up), mat_transpose(basis(s_forward, s_up)))
     # Scale by the thinnest axis, not the longest: only the blade was
-    # stretched, so a longest-size fit would shrink the grip too. Align the
-    # grip end (the long-axis end nearer the origin in the source) with the
-    # reference's, and the other two axes by their centres, so the grip
-    # lands where the stock knife's grip is.
+    # stretched, so a longest-size fit would shrink the grip too.
     thin = 1
     scale = (rhi[thin] - rlo[thin]) / (shi[thin] - slo[thin])
-    # Offset in rotated source space: centre the thin and depth axes, and
-    # put the source's grip end on the reference's grip end. The grip end
-    # is the long-axis end opposite the forward (tip) end.
-    s_grip = slo[s_axis] if s_forward[s_axis] > 0 else shi[s_axis]
-    r_grip = rlo[r_axis] if r_forward[r_axis] > 0 else rhi[r_axis]
-    # A point on the source grip end, rotated, sits at rotated coordinate
-    # along the reference long axis; solve the offset from that.
+    # Align the grip end (the long-axis end opposite the forward/tip end)
+    # with the reference's, and the other two axes by their centres.
+    s_grip = slo[axis] if s_forward[axis] > 0 else shi[axis]
+    r_grip = rlo[axis] if r_forward[axis] > 0 else rhi[axis]
     grip_point = [0.0, 0.0, 0.0]
-    grip_point[s_axis] = s_grip
+    grip_point[axis] = s_grip
     rotated_grip = mat_vec(rotation, tuple(grip_point))
+    rotated_centre = mat_vec(rotation, tuple((slo[j] + shi[j]) * 0.5 for j in range(3)))
     offset = [0.0, 0.0, 0.0]
     for i in range(3):
-        if i == r_axis:
+        if i == axis:
             offset[i] = r_grip - rotated_grip[i] * scale
         else:
-            offset[i] = (rlo[i] + rhi[i]) * 0.5 - mat_vec(rotation, tuple((slo[j] + shi[j]) * 0.5 for j in range(3)))[i] * scale
+            offset[i] = (rlo[i] + rhi[i]) * 0.5 - rotated_centre[i] * scale
     return rotation, scale, offset
 
 
@@ -167,12 +154,11 @@ def blade_faces(verts, faces):
 
 
 def make_blue_texture(src_png, out_png):
-    """Recolour the blade's UV region of the stock texture bright blue.
+    """Recolour the whole stock picture bright blue, preserving shading.
 
-    The blade's faces use v >= 0.567 of the texture (OBJ v, bottom-up), the
-    handle's v <= 0.53. Painting by v band only, keeping the shading
-    gradient, so the blade still reads as a blade. The guard's faces span
-    both bands and stay on the stock material, so they are not tinted.
+    The material split selects the blade faces, so the picture does not
+    need to know which UV band they use. Luminance is kept as a blue
+    ramp, and alpha is preserved.
     """
     from PIL import Image
 
@@ -180,18 +166,10 @@ def make_blue_texture(src_png, out_png):
     px = im.load()
     w, h = im.size
     for y in range(h):
-        v = 1.0 - (y + 0.5) / h
-        if v < 0.567:
-            continue
-        # Feather the cut at the band edge.
-        t = min(1.0, max(0.0, (v - 0.567) / 0.03))
         for x in range(w):
             r, g, b, a = px[x, y]
             lum = (r + g + b) / 3.0 / 255.0
-            blue = (round(40 + 40 * lum), round(150 + 60 * lum), 255)
-            px[x, y] = (round(r * (1 - t) + blue[0] * t),
-                        round(g * (1 - t) + blue[1] * t),
-                        round(b * (1 - t) + blue[2] * t), a)
+            px[x, y] = (round(40 + 40 * lum), round(150 + 60 * lum), 255, a)
     im.save(out_png)
 
 
@@ -209,37 +187,57 @@ def material_pictures(mtl_lines):
 def main():
     os.makedirs(TEXTURES, exist_ok=True)
 
-    # The blade set comes from the view mesh, whose face order the held
-    # mesh shares.
-    view_verts, _, _, view_faces = parse_obj(read_lines(os.path.join(ROOT, "Energy-Sword-view.obj")))
-    blades = blade_faces(view_verts, view_faces)
-    print(f"fit-to-n64: {len(blades)} blade faces of {len(view_faces)}")
+    # The blade set and every transform come from the pristine dumps, so
+    # editing the working exports cannot move the cut or the grip fit.
+    pristine_view_verts, _, _, pristine_view_faces = parse_obj(read_lines(os.path.join(ROOT, "dumps/GknifeZ.obj")))
+    blades = blade_faces(pristine_view_verts, pristine_view_faces)
+    print(f"fit-to-n64: {len(blades)} blade faces of {len(pristine_view_faces)}")
+
+    transforms = {}
+    source_vertex_counts = {}
+    source_face_signatures = {}
+    for name, stem, source, ref, axis, sign in PARTS:
+        source_verts, _, _, source_faces = parse_obj(read_lines(os.path.join(ROOT, source)))
+        ref_verts, _, _, _ = parse_obj(read_lines(os.path.join(ROOT, ref)))
+        source_vertex_counts[name] = len(source_verts)
+        source_face_signatures[name] = [tuple(int(c.split("/")[0]) for c in corners)
+                                        for corners, _ in source_faces]
+        transforms[name] = fit_transform(source_verts, ref_verts, axis, sign)
+
+    if source_face_signatures["PdEnergySwordZ"] != source_face_signatures["PdEnergySwordChr"]:
+        sys.exit("fit-to-n64: view and held meshes have different face order; "
+                 "the shared blade-face indices would be wrong")
 
     # One blue picture per stock picture, generated once.
     blue_for = {}
-    for name, stem, _, _, _ in PARTS:
-        if stem in blue_for:
+    for name, stem, source, ref, axis, sign in PARTS:
+        pictures = material_pictures(read_lines(os.path.join(ROOT, stem + ".mtl")))
+        if len(pictures) != 1:
+            sys.exit(f"fit-to-n64: {stem}.mtl must have exactly one picture for the blade material")
+        _, picture = pictures[0]
+        if picture in blue_for:
             continue
-        for _, picture in material_pictures(read_lines(os.path.join(ROOT, stem + ".mtl"))):
-            if picture in blue_for:
-                continue
-            src = os.path.join(REPO, "build", "texture-dumps", "pd-xbla", picture)
-            if not os.path.isfile(src):
-                sys.exit(f"fit-to-n64: canonical picture {src} is missing")
-            blue = picture[:-4] + "_blade.png" if picture.endswith(".png") else picture + "_blade"
-            make_blue_texture(src, os.path.join(TEXTURES, blue))
-            blue_for[picture] = blue
-            print(f"fit-to-n64: {picture} -> {blue}")
+        src = os.path.join(REPO, "build", "texture-dumps", "pd-xbla", picture)
+        if not os.path.isfile(src):
+            sys.exit(f"fit-to-n64: canonical picture {src} is missing")
+        blue = picture[:-4] + "_blade.png" if picture.endswith(".png") else picture + "_blade"
+        make_blue_texture(src, os.path.join(TEXTURES, blue))
+        blue_for[picture] = blue
+        print(f"fit-to-n64: {picture} -> {blue}")
 
-    for name, stem, ref, axis, sign in PARTS:
+    for name, stem, source, ref, axis, sign in PARTS:
         src_path = os.path.join(ROOT, stem + ".obj")
         if not os.path.isfile(src_path):
             sys.exit(f"fit-to-n64: {src_path} is missing "
                      "(run export-edited.py and restore-groups.py first)")
         verts, uvs, normals, faces = parse_obj(read_lines(src_path))
-        ref_verts, _, _, _ = parse_obj(read_lines(os.path.join(ROOT, ref)))
-        rotation, scale, offset = fit_transform(verts, ref_verts, axis, sign)
-        print(f"fit-to-n64: {name} scale {scale:.4f} offset {[round(x, 1) for x in offset]} from {stem} to {ref}")
+        face_signature = [tuple(int(c.split("/")[0]) for c in corners)
+                          for corners, _ in faces]
+        if len(verts) != source_vertex_counts[name] or face_signature != source_face_signatures[name]:
+            sys.exit(f"fit-to-n64: {stem}.obj changed vertex or face order; "
+                     "keep the dump's topology and face order")
+        rotation, scale, offset = transforms[name]
+        print(f"fit-to-n64: {name} scale {scale:.4f} offset {[round(x, 1) for x in offset]} from {source} to {ref}")
 
         out_obj = os.path.join(PACK, name + ".obj")
         with open(out_obj, "w", encoding="utf-8") as handle:
@@ -270,8 +268,7 @@ def main():
                 shutil.copyfile(os.path.join(REPO, "build", "texture-dumps", "pd-xbla", picture),
                                 os.path.join(TEXTURES, picture))
             handle.write("newmtl energy_blade\nKd 1 1 1\n")
-            for picture in dict.fromkeys(p for _, p in pictures):
-                handle.write(f"map_Kd textures/{blue_for[picture]}\n\n")
+            handle.write(f"map_Kd textures/{blue_for[pictures[0][1]]}\n\n")
         print(f"fit-to-n64: {name}.obj/.mtl, {len(faces)} faces")
 
 
