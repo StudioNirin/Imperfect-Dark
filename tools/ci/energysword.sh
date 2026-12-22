@@ -70,6 +70,31 @@ pass 'three aliases over the knife files, a body that wears its own model state,
 pin '[WEAPON_ENERGYSWORD]         = { 20, 40, 24,   40,   1, 0,' src/game/botinv.c
 pass 'the preference table has an Energy Sword row, the combat knife'"'"'s shape'
 
+# --- the shared melee path -----------------------------------------------------
+# The sword uses the Falcon lock-on only on the right hand, follows the same
+# Mods toggle, and marks the actual lunge strike for its knockback. The timer
+# and strike delays use the game's 60 Hz clock and the selected gunscript.
+pin 'bool meleeFalconIsLungeWeapon(const struct gset *gset);' src/include/game/prop.h
+pin 'bool meleeFalconIsLungeHit(void);' src/include/game/prop.h
+pin 'return (gset->weaponnum == WEAPON_UNARMED || gset->weaponnum == WEAPON_ENERGYSWORD)' src/game/prop.c
+pin 'handnum == HAND_RIGHT && meleeFalconIsLungeWeapon(&gset)' src/game/prop.c
+pin 'handnum == HAND_RIGHT && meleeFalconIsLungeWeapon(&hand->gset)' src/game/bondgun.c
+pin 'player->meleelungetime60 -= g_Vars.lvupdate60;' src/game/prop.c
+pin 'forwardlen > 0.0001f' src/game/prop.c
+pin 'ZOM_ENERGYSWORD_ANIMLEAD 24' src/game/prop.c
+pin 'ZOM_FALCON_WHIP_ANIMLEAD 23' src/game/prop.c
+pin 's_MeleeLungeHit = true;' src/game/prop.c
+pin 'gset->weaponnum == WEAPON_ENERGYSWORD && meleeFalconIsLungeHit()' src/game/chraction.c
+pin 'chrIsDead(target->chr)' src/game/prop.c
+pin 'attack = current;' src/game/prop.c
+pin 'handInflictMeleeDamage(handnum, &attack, false);' src/game/prop.c
+pin 'weaponPlayWhooshSound(gset->weaponnum, player->prop);' src/game/prop.c
+pin 'meleelockon' src/include/types.h
+pin 'sightDrawAimer(gdl, (s32) crossx / g_ScaleX, crossy, 8, 5, 0x0000ff60);' src/game/sight.c
+pin 'dumps/GknifelodZ-n64.obj' models-custom/energy-sword/fit-to-n64.py
+pin 'source_face_signatures' models-custom/energy-sword/fit-to-n64.py
+pass 'shared right-hand lunge, 60 Hz timing, explicit hit context and blue lock reticle'
+
 # --- the runs ------------------------------------------------------------------
 [ -x "$BIN" ] || { echo "no $BIN"; exit 1; }
 [ -f "$BUILD/data/pd.ntsc-final.z64" ] || { echo "no $BUILD/data/pd.ntsc-final.z64"; exit 1; }

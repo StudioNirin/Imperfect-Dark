@@ -218,8 +218,9 @@ grep -q 'f32 forwardz = player->bond2.unk1c.z;' "$SRC/game/prop.c" || fail 'cone
 grep -q 'meleeFalconStartPunchAnim' "$SRC/game/prop.c" || fail 'punch anim helper missing'
 grep -q 'func->fire_animation && !falconpunch' "$SRC/game/bondgun.c" || fail 'fist anim not held back'
 grep -q 'meleefalconanimstarted' "$SRC/include/types.h" || fail 'anim timing state missing'
-# Knockback must only touch the unarmed punch's primary function, never a
-# disarm or another weapon.
+# The unarmed knockback branch must stay limited to its primary function,
+# never a disarm or GoldenEye's slap. The sword has a separate explicit
+# actual-lunge-hit gate in chraction.c; it does not weaken this branch.
 grep -q 'ZOM_FALCON_KNOCKBACK 8.0f' "$SRC/game/chraction.c" || fail 'punch knockback missing'
 grep -q 'sp80 = ZOM_FALCON_KNOCKBACK' "$SRC/game/chraction.c" || fail 'knockback not applied'
 grep -q 'ZOM_FALCON_LAUNCH_ANGLE 30.0f' "$SRC/game/chraction.c" || fail 'launch angle missing'

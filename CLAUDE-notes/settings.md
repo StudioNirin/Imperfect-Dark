@@ -661,3 +661,26 @@ pak, modmode, menutick), and the save/load path restores the stored volume.
 The SFX volume default is unchanged (still 0x5000). Only the NTSC 1.0+
 branch changes; the older-version branches keep their 0x7f80/0x7fff
 defaults (those ROM versions are not released).
+
+## Energy Sword melee (2026-12-22)
+
+`WEAPON_ENERGYSWORD` uses the same lock-on and dash as the unarmed primary
+when `Mod.FalconPunch` is on, with the sword's own slash gset, damage 4 and
+range 70. The Melee Button uses that gset too; a gun still uses the whip and
+an ordinary weapon still uses the unarmed punch. Only the right hand arms a
+lunge, so a left-hand sword swing is an ordinary slash rather than a lunge
+whose timer has no ticking hand.
+
+The lunge timer now decreases by `g_Vars.lvupdate60`, like the cooldown and
+movement, rather than by one per rendered call. The strike delay comes from
+the selected gunscript: 8 ticks for the punch, 23 for the Falcon 2 whip and
+24 for the knife slash used by the sword. The horizontal lock cone is
+normalized so looking up or down does not shrink it.
+
+`s_MeleeLungeHit` is a synchronous hit-context flag, not a wire field. It lets
+`chrDamage` give the sword the Falcon shove and launch only when the actual
+lunge strike lands; an ordinary sword slash does not inherit that physics.
+The blue lock reticle is a common sight overlay, so it also works with the
+Classic, Type 2, Skedar and Maian renderers and respects Sight On Screen.
+Sword-only constants and the new lock flag are excluded from N64 builds, and
+the existing non-N64 body-combo call is guarded as well.
