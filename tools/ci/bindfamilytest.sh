@@ -177,7 +177,7 @@ grep -qF '(g_NetMode != NETMODE_NONE) ? 0 : contpadnums[i]' "$ROOT/src/game/menu
 	|| fail "the menu's physical D-pad latch is indexed by seat again - online clients' hardcode is dead"
 grep -qF 'inputs->leftright * page' "$ROOT/src/game/menuitem.c" \
 	|| fail "lists no longer page with left/right - the weapons list is back to one row at a time"
-grep -qF 'NET_PROTOCOL_VERSION 58' "$ROOT/port/include/net/netproto.h" \
+grep -qF 'NET_PROTOCOL_VERSION 59' "$ROOT/port/include/net/netproto.h" \
 	|| fail "SLOTCFG's aimmode field was not carried on protocol 55"
 grep -qF 'PF(leftaltdowntime)' "$ROOT/port/src/net/netpredict.c" \
 	|| fail "the left alt timer is not a prediction field"

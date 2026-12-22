@@ -328,7 +328,10 @@
 // 58 (sentry variants): the three new Combat Simulator rows widen RULES
 //    randomfilters by three bytes, and autogun OBJ byte 20 now carries
 //    variant/deactivation bits as well as firing. Same refusal for older peers.
-#define NET_PROTOCOL_VERSION 58
+// 59 (the Energy Sword's row): its Combat Simulator row appends one bit to
+//    RULES' randomfilters, whose width a peer reads first. Same refusal for
+//    older peers.
+#define NET_PROTOCOL_VERSION 59
 
 #define NETMSG_CONNECT    1
 #define NETMSG_ACCEPT     2

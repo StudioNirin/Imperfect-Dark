@@ -8,7 +8,9 @@
 #include "data.h"
 #include "bss.h"
 #include "game/lang.h"
+#include "game/challenge.h"
 #include "game/botinv.h"
+#include "game/mplayer/mplayer.h"
 #include "game/playermgr.h"
 #include "system.h"
 #include "romdata.h"
@@ -154,6 +156,17 @@ void energyswordSelfTest(void)
 	ES_CHECK(knife->hi_model == FILE_GKNIFE && knife->lo_model == FILE_GKNIFELOD
 			&& knife->functions[FUNC_SECONDARY] != NULL,
 			"the stock combat knife keeps its own files and its throw");
+
+	ES_CHECK(MPWEAPON_ENERGYSWORD == NUM_MPWEAPONS - 1
+			&& g_MpWeapons[MPWEAPON_ENERGYSWORD].weaponnum == WEAPON_ENERGYSWORD,
+			"the Combat Simulator has its own row, last in the table");
+	ES_CHECK(g_MpWeapons[MPWEAPON_ENERGYSWORD].priammotype == 0
+			&& g_MpWeapons[MPWEAPON_ENERGYSWORD].priammoqty == 0
+			&& challengeIsFeatureUnlocked(g_MpWeapons[MPWEAPON_ENERGYSWORD].unlockfeature)
+			&& mpCanSpawnWithWeapon(&g_MpWeapons[MPWEAPON_ENERGYSWORD]),
+			"the Combat Simulator row stocks nothing and nothing unlocks it");
+	ES_CHECK((s32) g_MpWeapons[MPWEAPON_ENERGYSWORD].model == playermgrGetModelOfWeapon(WEAPON_ENERGYSWORD),
+			"the Combat Simulator row names the sword's own floor model");
 
 	sysLogPrintf(LOG_NOTE, "energysword test: %d of %d checks failed", failed, checks);
 }

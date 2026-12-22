@@ -389,10 +389,10 @@ void am99SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 12 file names NUM_MPWEAPONS - 9 rows (the chain in
+		// A version 12 file names NUM_MPWEAPONS - 10 rows (the chain in
 		// mpsetupfileLoadWad), so only those come from the file; the rows
 		// newer than it are the loader's defaults, not the file's pattern.
-		for (i = 0; i < NUM_MPWEAPONS - 9; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 10; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

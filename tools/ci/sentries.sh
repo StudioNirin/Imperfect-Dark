@@ -13,8 +13,8 @@ pin '/*0x97*/ WEAPON_SENTRYSNIPER,' src/include/constants.h
 pin '#define MPSETUP_VERSION_SENTRYGUN 22' src/include/constants.h
 pin '#define MPSETUP_VERSION_SENTRYSHOTGUN 23' src/include/constants.h
 pin '#define MPSETUP_VERSION_SENTRYSNIPER 24' src/include/constants.h
-pin '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_SENTRYSNIPER' src/include/constants.h
-pin '#define NET_PROTOCOL_VERSION 58' port/include/net/netproto.h
+pin '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_ENERGYSWORD' src/include/constants.h
+pin '#define NET_PROTOCOL_VERSION 59' port/include/net/netproto.h
 
 pin '[WEAPON_SENTRYGUN        ] = &invitem_sentrygun,' src/game/invitems.c
 pin '[WEAPON_SENTRYSHOTGUN    ] = &invitem_sentryshotgun,' src/game/invitems.c
@@ -105,8 +105,28 @@ fi
 if printf '%s\n' "$SENTRY_RENDER" | grep -qE 'far\.[xyz] [+-]=|far\.[xyz] = far\.'; then
 	fail 'sentry dot endpoint is adjusted after the beam endpoint is computed'
 fi
-printf '%s\n' "$SENTRY_RENDER" | grep -qiE '0xff0000ff|255, 0, 0, 255' \
-	|| fail 'sentry beam is not solid red'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gfxAllocateColours(3)' \
+	|| fail 'sentry beam does not use a three-entry alpha palette'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'colours[0].word = PD_BE32(0xff000033);' \
+	|| fail 'sentry beam edge alpha is not 20%'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'colours[1].word = PD_BE32(0xff0000cc);' \
+	|| fail 'sentry beam centre alpha is not 80%'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'colours[2].word = PD_BE32(0xff000033);' \
+	|| fail 'sentry beam second edge alpha is not 20%'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gSPColor(gdl++, osVirtualToPhysical(colours), 3);' \
+	|| fail 'sentry beam does not upload three palette colours'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gfxAllocateVertices(6)' \
+	|| fail 'sentry beam does not use six vertices for its centre-shared quads'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[4].x = 0.0f;' \
+	|| fail 'sentry beam has no near-centre vertex'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[5].x = far.x - beam->from.x;' \
+	|| fail 'sentry beam has no far-centre vertex'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[4].colour = 4;' \
+	|| fail 'sentry beam near-centre vertex does not use the centre palette entry'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[5].colour = 4;' \
+	|| fail 'sentry beam far-centre vertex does not use the centre palette entry'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gSPVertex(gdl++, osVirtualToPhysical(vertices), 6, 0);' \
+	|| fail 'sentry beam does not emit six vertices'
 printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);' \
 	|| fail 'sentry beam is not drawn untextured with vertex colours'
 printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gSPVertex' \
@@ -243,6 +263,8 @@ fi
 # Both saved-setup readers must use the same versioned widths.
 [ "$(grep -c 'version >= MPSETUP_VERSION_SENTRYSNIPER ? NUM_MPWEAPONS' "$ROOT/src/game/mplayer/mplayer.c")" -eq 2 ] \
 	|| fail 'the sentry setup width is missing from one of the read/write chains'
+[ "$(grep -c 'version >= MPSETUP_VERSION_ENERGYSWORD ? NUM_MPWEAPONS' "$ROOT/src/game/mplayer/mplayer.c")" -eq 2 ] \
+	|| fail 'the Energy Sword setup width is missing from one of the read/write chains'
 [ "$(grep -c 'g_MpWeaponSetRandomFilters\[MPWEAPON_SENTRYSNIPER\] = 1' "$ROOT/src/game/mplayer/mplayer.c")" -eq 1 ] \
 	|| fail 'the old-file Sentry Sniper default is missing'
 

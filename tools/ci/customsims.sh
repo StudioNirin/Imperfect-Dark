@@ -30,7 +30,7 @@ pin '#define BOTDIFF_NOVICE' src/include/constants.h
 pin '#define BOTDIFF_INTERMEDIATE' src/include/constants.h
 pin '#define BOTDIFF_ELITE' src/include/constants.h
 pin '#define MPSETUP_VERSION_WIDEDIFFICULTY 11' src/include/constants.h
-pin '#define NET_PROTOCOL_VERSION 58' port/include/net/netproto.h
+pin '#define NET_PROTOCOL_VERSION 59' port/include/net/netproto.h
 pin 'mpNeedsWideDifficulty' port/src/mpsetups.c
 [ "$(grep -c 'botBehaviorDifficulty(' "$ROOT/src/game/bot.c")" -ge 10 ] \
 	|| fail 'new difficulty tiers not mapped onto stock behaviour'

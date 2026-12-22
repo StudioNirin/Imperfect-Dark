@@ -468,11 +468,11 @@ void kar98SelfTest(void)
 		// row it does name comes back where it was written - otherwise the fields
 		// after the list are read shifted - and the row it cannot name, which no
 		// file at that version could have excluded, reads back selected.
-		// A version 13 file names NUM_MPWEAPONS - 8 rows (the chain in
+		// A version 13 file names NUM_MPWEAPONS - 9 rows (the chain in
 		// mpsetupfileLoadWad). The KAR-98 and every row after it postdate it,
 		// so only the rows before the KAR-98 come from the file; the rest are
 		// the loader's selected-by-default.
-		for (i = 0; i < NUM_MPWEAPONS - 8; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 9; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -661,7 +661,7 @@ void huntingrifleSelfTest(void)
 	// Combat Simulator: its own row, one below the plasma pistol's and before
 	// the battle rifle, Phaser and sentry variants, its own floor model,
 	// nothing unlocking it.
-	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 7
+	HUNTINGRIFLE_CHECK(MPWEAPON_HUNTINGRIFLE == NUM_MPWEAPONS - 8
 			&& g_MpWeapons[MPWEAPON_HUNTINGRIFLE].weaponnum == WEAPON_HUNTINGRIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_HUNTINGRIFLE].model == playermgrGetModelOfWeapon(WEAPON_HUNTINGRIFLE),
 			"the Combat Simulator has its own row, one below the pistol's, on the same floor model");
@@ -726,11 +726,11 @@ void huntingrifleSelfTest(void)
 	{
 		bool shifted = false;
 
-		// A version 14 file names NUM_MPWEAPONS - 7 rows (the chain in
+		// A version 14 file names NUM_MPWEAPONS - 8 rows (the chain in
 		// mpsetupfileLoadWad); only those come from the file, and the rows
 		// after them - the hunting rifle's own included - read back as the
 		// loader's selected-by-default.
-		for (i = 0; i < NUM_MPWEAPONS - 7; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 8; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}
@@ -897,7 +897,7 @@ void battlerifleSelfTest(void)
 	// its own host rather than an alias of the AR34's - which is why every
 	// site that keys the AR34 names this one too.
 	BATTLERIFLE_CHECK(WEAPON_BATTLERIFLE == 0x93 && weaponHost(WEAPON_BATTLERIFLE) == WEAPON_BATTLERIFLE
-			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 5,
+			&& MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 6,
 			"the number is 0x93, it hosts itself, and its Combat Simulator row precedes the Phaser and sentry variants");
 
 	// What the gun is: a three-round burst (FUNCFLAG_BURST3) to one press of
@@ -1025,7 +1025,7 @@ void battlerifleSelfTest(void)
 
 	// Combat Simulator: its own row, before the Phaser and sentry variants,
 	// its own floor model, and half the reserve at the spawn.
-	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 5
+	BATTLERIFLE_CHECK(MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 6
 			&& g_MpWeapons[MPWEAPON_BATTLERIFLE].weaponnum == WEAPON_BATTLERIFLE
 			&& (s32) g_MpWeapons[MPWEAPON_BATTLERIFLE].model == playermgrGetModelOfWeapon(WEAPON_BATTLERIFLE),
 			"the Combat Simulator has its own row, on the same floor model");
@@ -1083,10 +1083,10 @@ void battlerifleSelfTest(void)
 	{
 		bool shifted = false;
 
-		// A version 16 file names NUM_MPWEAPONS - 5 rows (the chain in
+		// A version 16 file names NUM_MPWEAPONS - 6 rows (the chain in
 		// mpsetupfileLoadWad). The battle rifle, Phaser and sentry variants
 		// postdate it and read back selected.
-		for (i = 0; i < NUM_MPWEAPONS - 5; i++) {
+		for (i = 0; i < NUM_MPWEAPONS - 6; i++) {
 			if ((g_MpWeaponSetRandomFilters[i] != 0) != ((i % 3) != 0)) {
 				shifted = true;
 			}

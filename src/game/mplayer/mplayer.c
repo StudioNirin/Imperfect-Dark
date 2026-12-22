@@ -468,6 +468,10 @@ struct mpweapon g_MpWeapons[NUM_MPWEAPONS] = {
 	/*0x5C*/ { WEAPON_SENTRYGUN,         AMMOTYPE_SMG,         150, 0, 0, 1, 0,                   MODEL_CHRPCGUN,         256 },
 	/*0x5D*/ { WEAPON_SENTRYSHOTGUN,     AMMOTYPE_SHOTGUN,     16,  0, 0, 1, 0,                   MODEL_CHRPCGUN,         256 },
 	/*0x5E*/ { WEAPON_SENTRYSNIPER,      AMMOTYPE_AM99,        10,  0, 0, 1, 0,                   MODEL_CHRPCGUN,         256 },
+	// The Energy Sword, appended like the sentries: its own floor model
+	// (MODEL_PD_ENERGYSWORD, energysword.c) and no ammunition of its own,
+	// so the row hands out nothing and the sword never runs dry.
+	/*0x5F*/ { WEAPON_ENERGYSWORD,       0,                    0,   0, 0, 1, 0,                   MODEL_PD_ENERGYSWORD,    256 },
 #endif
 };
 
@@ -2866,12 +2870,13 @@ void mpRandomSetupFileSelfTest(void)
 
 	}
 
-	// Each sentry row was added one format version at a time. Decode an older
-	// block with every new row deselected: a row the file cannot name must come
-	// back selected, while a row it can name must stay deselected. The time limit
-	// is a sentinel after the filter array, so a wrong filter width cannot hide.
+	// Each sentry row and the Energy Sword's row was added one format version
+	// at a time. Decode an older block with every new row deselected: a row the
+	// file cannot name must come back selected, while a row it can name must
+	// stay deselected. The time limit is a sentinel after the filter array, so
+	// a wrong filter width cannot hide.
 	{
-		static const u8 versions[] = { 4, 20, 21, 22, 23, 24 };
+		static const u8 versions[] = { 4, 20, 21, 22, 23, 24, 25 };
 		u8 savedfilters[NUM_MPWEAPONS];
 		s32 savedsetnum = g_MpWeaponSetNum;
 		s32 savedtimelimit = g_MpSetup.timelimit;
@@ -2889,6 +2894,7 @@ void mpRandomSetupFileSelfTest(void)
 			g_MpWeaponSetRandomFilters[MPWEAPON_SENTRYGUN] = 0;
 			g_MpWeaponSetRandomFilters[MPWEAPON_SENTRYSHOTGUN] = 0;
 			g_MpWeaponSetRandomFilters[MPWEAPON_SENTRYSNIPER] = 0;
+			g_MpWeaponSetRandomFilters[MPWEAPON_ENERGYSWORD] = 0;
 			g_MpWeaponSetNum = WEAPONSET_CUSTOM;
 			g_MpSetup.timelimit = 37;
 
@@ -2905,7 +2911,8 @@ void mpRandomSetupFileSelfTest(void)
 
 				if ((j == MPWEAPON_SENTRYGUN && version >= MPSETUP_VERSION_SENTRYGUN)
 						|| (j == MPWEAPON_SENTRYSHOTGUN && version >= MPSETUP_VERSION_SENTRYSHOTGUN)
-						|| (j == MPWEAPON_SENTRYSNIPER && version >= MPSETUP_VERSION_SENTRYSNIPER)) {
+						|| (j == MPWEAPON_SENTRYSNIPER && version >= MPSETUP_VERSION_SENTRYSNIPER)
+						|| (j == MPWEAPON_ENERGYSWORD && version >= MPSETUP_VERSION_ENERGYSWORD)) {
 					expected = 0;
 				}
 				if (g_MpWeaponSetRandomFilters[j] != expected) {
@@ -2915,9 +2922,9 @@ void mpRandomSetupFileSelfTest(void)
 
 			checks++;
 			if (back) {
-				sysLogPrintf(LOG_NOTE, "randomgroups test: ok   version %d keeps sentry defaults and following fields", version);
+				sysLogPrintf(LOG_NOTE, "randomgroups test: ok   version %d keeps sentry and Energy Sword defaults and following fields", version);
 			} else {
-				sysLogPrintf(LOG_NOTE, "randomgroups test: FAIL version %d changed sentry defaults or the following fields", version);
+				sysLogPrintf(LOG_NOTE, "randomgroups test: FAIL version %d changed sentry or Energy Sword defaults or the following fields", version);
 				failed++;
 			}
 		}
@@ -7563,20 +7570,21 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 	}
 
 	if (version >= MPSETUP_VERSION_RANDOMFILTERS) {
-		const s32 numfilters = version >= MPSETUP_VERSION_SENTRYSNIPER ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_SENTRYSHOTGUN ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_SENTRYGUN ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 6
-			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 7
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 8
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 9
-			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 10
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 11
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 12
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 13 : NUM_MPWEAPONS - 14;
+		const s32 numfilters = version >= MPSETUP_VERSION_ENERGYSWORD ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_SENTRYSNIPER ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_SENTRYSHOTGUN ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_SENTRYGUN ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 7
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 8
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 9
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 10
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 11
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 12
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 13
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 14 : NUM_MPWEAPONS - 15;
 
 		for (i = 0; i < numfilters; i++) {
 			g_MpWeaponSetRandomFilters[i] = (u8) savebufferReadBits(buffer, 1);
@@ -7640,6 +7648,10 @@ void mpsetupfileLoadWad(struct savebuffer *buffer, u8 version)
 
 		if (version < MPSETUP_VERSION_SENTRYSNIPER) {
 			g_MpWeaponSetRandomFilters[MPWEAPON_SENTRYSNIPER] = 1;
+		}
+
+		if (version < MPSETUP_VERSION_ENERGYSWORD) {
+			g_MpWeaponSetRandomFilters[MPWEAPON_ENERGYSWORD] = 1;
 		}
 	}
 	else {
@@ -7856,23 +7868,24 @@ void mpsetupfileSaveWad(struct savebuffer *buffer, u8 version)
 		// Rifle's, 10 the DB-Shotgun's, 12 the DMR-392's, 13 the AM-99's,
 		// 14 the KAR-98's, 15 the hunting rifle's, 16 the plasma pistol's,
 		// 17 the battle rifle's, 21 the Phaser's, 22 the Sentry Gun's,
-		// 23 the Sentry Shotgun's and 24 the Sentry Sniper's, each moving
-		// everything below it by one bit, so an older file is read with the
-		// width it was written at.
-		const s32 numfilters = version >= MPSETUP_VERSION_SENTRYSNIPER ? NUM_MPWEAPONS
-			: version >= MPSETUP_VERSION_SENTRYSHOTGUN ? NUM_MPWEAPONS - 1
-			: version >= MPSETUP_VERSION_SENTRYGUN ? NUM_MPWEAPONS - 2
-			: version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS - 3
-			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 4
-			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 5
-			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 6
-			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 7
-			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 8
-			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 9
-			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 10
-			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 11
-			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 12
-			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 13 : NUM_MPWEAPONS - 14;
+		// 23 the Sentry Shotgun's, 24 the Sentry Sniper's and 25 the Energy
+		// Sword's, each moving everything below it by one bit, so an older
+		// file is read with the width it was written at.
+		const s32 numfilters = version >= MPSETUP_VERSION_ENERGYSWORD ? NUM_MPWEAPONS
+			: version >= MPSETUP_VERSION_SENTRYSNIPER ? NUM_MPWEAPONS - 1
+			: version >= MPSETUP_VERSION_SENTRYSHOTGUN ? NUM_MPWEAPONS - 2
+			: version >= MPSETUP_VERSION_SENTRYGUN ? NUM_MPWEAPONS - 3
+			: version >= MPSETUP_VERSION_PHASER ? NUM_MPWEAPONS - 4
+			: version >= MPSETUP_VERSION_BATTLERIFLE ? NUM_MPWEAPONS - 5
+			: version >= MPSETUP_VERSION_PLASMAPISTOL ? NUM_MPWEAPONS - 6
+			: version >= MPSETUP_VERSION_HUNTINGRIFLE ? NUM_MPWEAPONS - 7
+			: version >= MPSETUP_VERSION_KAR98 ? NUM_MPWEAPONS - 8
+			: version >= MPSETUP_VERSION_AM99 ? NUM_MPWEAPONS - 9
+			: version >= MPSETUP_VERSION_DMR392 ? NUM_MPWEAPONS - 10
+			: version >= MPSETUP_VERSION_DBSHOTGUN ? NUM_MPWEAPONS - 11
+			: version >= MPSETUP_VERSION_SHOCKRIFLE ? NUM_MPWEAPONS - 12
+			: version >= MPSETUP_VERSION_BOWCASTER ? NUM_MPWEAPONS - 13
+			: version >= MPSETUP_VERSION_RAILLASER ? NUM_MPWEAPONS - 14 : NUM_MPWEAPONS - 15;
 
 		for (i = 0; i < numfilters; i++) {
 			savebufferOr(buffer, g_MpWeaponSetRandomFilters[i] != 0 ? 1 : 0, 1);

@@ -3625,7 +3625,10 @@ s32 langpackIsCjk(void);
 #define MPWEAPON_SENTRYGUN        (MPWEAPON_PHASER + 1)
 #define MPWEAPON_SENTRYSHOTGUN    (MPWEAPON_SENTRYGUN + 1)
 #define MPWEAPON_SENTRYSNIPER     (MPWEAPON_SENTRYSHOTGUN + 1)
-#define NUM_MPWEAPONS             (MPWEAPON_SENTRYSNIPER + 1)
+// and the Energy Sword (WEAPON_ENERGYSWORD), appended past the sentries.
+// Melee only and with no ammunition of its own, like the Phaser's row.
+#define MPWEAPON_ENERGYSWORD      (MPWEAPON_SENTRYSNIPER + 1)
+#define NUM_MPWEAPONS             (MPWEAPON_ENERGYSWORD + 1)
 #endif
 
 #ifndef PLATFORM_N64
@@ -5894,8 +5897,14 @@ enum weaponnum {
 #define MPSETUP_VERSION_SENTRYSHOTGUN 23
 #define MPSETUP_VERSION_SENTRYSNIPER 24
 
+// File format version that stores a bit for the Energy Sword's row too
+// (MPWEAPON_ENERGYSWORD), one more bit shifting everything after it; an
+// older file is read at the width it was written at and the row it cannot
+// name reads back selected.
+#define MPSETUP_VERSION_ENERGYSWORD 25
+
 // The newest format, which loses nothing of a live setup.
-#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_SENTRYSNIPER
+#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_ENERGYSWORD
 
 #endif
 

@@ -45,7 +45,7 @@ pass 'chrDamage notes the head, cleared on every hit'
 
 # --- the wire ---------------------------------------------------------------
 # (57: the assist bytes ride after the headshot's, assists.sh pins those)
-pin '#define NET_PROTOCOL_VERSION 58' port/include/net/netproto.h
+pin '#define NET_PROTOCOL_VERSION 59' port/include/net/netproto.h
 pin 'netBufWriteU8(&b, (u8)killfeedDeathHeadshot(aplayernum, vplayernum)); // 56: whether it was a headshot' \
 	port/src/net/netevents.c
 pin 'e->i[3] = netBufReadU8(b); // 56: whether it was a headshot' port/src/net/netevents.c

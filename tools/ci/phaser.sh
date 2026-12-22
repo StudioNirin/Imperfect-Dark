@@ -22,15 +22,15 @@ pin() { grep -qF "$1" "$ROOT/$2" || fail "missing '$1' in $2"; }
 pin '/*0x94*/ WEAPON_PHASER,' src/include/constants.h
 pin '#define MPWEAPON_PHASER           (MPWEAPON_BATTLERIFLE + 1)' src/include/constants.h
 pin '#define MPSETUP_VERSION_PHASER 21' src/include/constants.h
-pin '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_SENTRYSNIPER' src/include/constants.h
+pin '#define MPSETUP_VERSION_LATEST MPSETUP_VERSION_ENERGYSWORD' src/include/constants.h
 pin '[WEAPON_PHASER           ] = &invitem_phaser,' src/game/invitems.c
 pin '{ WEAPON_PHASER,            0,                    0,   0, 0, 1, 0,                   MODEL_CHRLASER,         512 },' \
 	src/game/mplayer/mplayer.c
 # The fork-gun count the GE table asserts against, and the Combat Simulator
 # row offsets as the appended rows moved the tail: the Phaser is one past the
 # battle rifle's, with the three sentry rows after it.
-pin 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 14' port/src/geguns.c
-pin 'MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 5' port/src/gemodels.c
+pin 'NUM_MPWEAPONS - MPWEAPON_RAILLASER == 15' port/src/geguns.c
+pin 'MPWEAPON_BATTLERIFLE == NUM_MPWEAPONS - 6' port/src/gemodels.c
 pass 'appended at 0x94, its own Combat Simulator row, the setup version carrying it'
 
 # --- the clone ----------------------------------------------------------------

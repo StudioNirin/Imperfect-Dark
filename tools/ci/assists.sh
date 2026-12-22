@@ -58,7 +58,7 @@ grep -qF 'killfeedRecordAssist' "$PORT/include/killfeed.h" || fail 'the assist l
 pass 'the feed line'
 
 # --- the wire (protocol 57) -----------------------------------------------------
-grep -qF '#define NET_PROTOCOL_VERSION 58' "$PORT/include/net/netproto.h" || fail 'the protocol was not bumped for the assist bytes'
+grep -qF '#define NET_PROTOCOL_VERSION 59' "$PORT/include/net/netproto.h" || fail 'the protocol was not bumped for the assist bytes'
 grep -qF 'mpstatsDeathAssistCount' "$PORT/src/net/netevents.c" || fail 'DEATH does not carry the assist count'
 grep -qF 'killfeedRecordAssist' "$PORT/src/net/netevents.c" || fail 'the client replay does not push the assist lines'
 grep -qF 'netBufWriteS32(&b, ps->assists)' "$PORT/src/net/netsession.c" || fail 'MATCH_END does not write assists'
