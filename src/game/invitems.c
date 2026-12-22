@@ -6213,6 +6213,96 @@ void sentryVariantsInitNames(void)
 #endif
 	}
 }
+
+// The combat knife's animations and hand visibility live below, in the
+// stock section of this file; declared here so the fork's rows can wear them.
+extern struct guncmd invanim_combatknife_equip[];
+extern struct guncmd invanim_combatknife_slash[];
+extern struct gunviscmd gunviscmds_knife[];
+
+/*
+ * The Energy Sword (WEAPON_ENERGYSWORD): a test weapon wearing the combat
+ * knife's slash, equip and hand placement on the knife's own edited XBLA
+ * mesh (port/src/energysword.c registers its aliases). Melee only: no throw
+ * function, no poison, no ammunition, so the slash has ammoindex -1 like a
+ * pistol whip and the row has no ammos. It hosts itself, so the knife's
+ * number-keyed rules do not apply; the damage and range are the knife's
+ * until the sword has its own numbers. No Combat Simulator or netplay row
+ * yet: give it from gdb with invGiveSingleWeapon(WEAPON_ENERGYSWORD) to
+ * look at it.
+ */
+struct weaponfunc_melee invfunc_energysword_slash = {
+	INVENTORYFUNCTYPE_MELEE,
+	L_GUN_109, // name: the knife's slash, replaced by "Slash" in energyswordInitNames
+	0, // unused
+	-1, // ammoindex: no ammunition
+	&invnoisesettings_silent,
+	invanim_combatknife_slash, // fire animation: the knife's slash
+	FUNCFLAG_NOMUZZLEFLASH,
+	2, // damage: the combat knife's
+	70, // range: the combat knife's
+	105, // unused
+	105, // unused
+	105, // unused
+	11, // unused
+	-25.5, // unused
+	11, // unused
+	-25.5, // unused
+	-1, // unused
+	-1, // unused
+	2, // unused
+	2, // unused
+	0, // unused
+};
+
+struct weapon invitem_energysword = {
+	FILE_GKNIFE, // hi model: the knife's, until energyswordModelsRefresh() gives it the alias
+	FILE_GKNIFELOD, // lo model: ditto
+	invanim_combatknife_equip, // equip animation: the knife's
+	NULL, // unequip animation
+	NULL, // pritosec animation: one function only
+	NULL, // sectopri animation
+	{ &invfunc_energysword_slash, NULL }, // functions: slash only
+	NULL, // pri ammo
+	NULL, // sec ammo
+	&invaimsettings_default,
+	1, // muzzlez: the knife's
+	18.5, // posx: the knife's
+	-26.5, // posy: the knife's
+	-28, // posz: the knife's
+	1, // sway
+	gunviscmds_knife, // gunviscmds: the knife's, hides the left hand
+	NULL, // part visibility
+	L_GUN_083, // short name: replaced by "Energy Sword" in energyswordInitNames
+	L_GUN_035, // name: ditto
+	L_GUN_000, // manufacturer
+	L_GUN_182, // description: replaced by one of its own in energyswordInitNames
+	WEAPONFLAG_ONEHANDED | WEAPONFLAG_AICANUSE | WEAPONFLAG_DUALFLIP | WEAPONFLAG_00000040 | WEAPONFLAG_TRACKTIMEUSED | WEAPONFLAG_00000400 | WEAPONFLAG_DUALWIELD | WEAPONFLAG_00002000 | WEAPONFLAG_00004000 | WEAPONFLAG_00008000 | WEAPONFLAG_HASHANDS | WEAPONFLAG_04000000,
+	WEAPONFLAG2_NORELOADSOUND | WEAPONFLAG2_PICKUPSINGLE | WEAPONFLAG2_BLADEHIT, // flags2: the knife's blade hit, without its throw, poison and wall rules
+	0, // unequipped reload index
+	SFX_PICKUP_KNIFE, // pickup sound: the knife's
+	0, // flags3: no thrown blade, no knife reload quirk
+};
+
+/** Give the Energy Sword its own name, description and slash name. */
+void energyswordInitNames(void)
+{
+	static bool done = false;
+	u16 name;
+
+	if (!done) {
+		done = true;
+
+		name = langAddPortText("Energy Sword\n");
+		g_Weapons[WEAPON_ENERGYSWORD]->name = name;
+		g_Weapons[WEAPON_ENERGYSWORD]->shortname = name;
+		g_Weapons[WEAPON_ENERGYSWORD]->description = langAddPortText(
+			"A test weapon: the combat knife's slash on an edited knife "
+			"mesh, melee only, with no throw and no ammunition.\n");
+
+		invfunc_energysword_slash.base.name = langAddPortText("Slash\n");
+	}
+}
 #endif
 
 struct gunviscmd gunviscmds_classicpistol[] = {
@@ -8309,6 +8399,7 @@ struct weapon *g_Weapons[] = {
 	[WEAPON_SENTRYGUN        ] = &invitem_sentrygun,
 	[WEAPON_SENTRYSHOTGUN    ] = &invitem_sentryshotgun,
 	[WEAPON_SENTRYSNIPER     ] = &invitem_sentrysniper,
+	[WEAPON_ENERGYSWORD      ] = &invitem_energysword,
 #endif
 	[WEAPON_GRENADE          ] = &invitem_grenade,
 	[WEAPON_NBOMB            ] = &invitem_nbomb,

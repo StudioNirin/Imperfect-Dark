@@ -950,6 +950,16 @@ s32 playermgrGetModelOfWeapon(s32 weapon)
 		// same scale.
 		model = MODEL_CHRM16;
 		break;
+	case WEAPON_ENERGYSWORD:
+#ifndef PLATFORM_N64
+		// The Energy Sword's own state, filled by energyswordModelsRefresh()
+		// from the PdEnergySwordChr alias over the knife's held file. It
+		// falls back to the stock knife's model until the alias exists.
+		model = MODEL_PD_ENERGYSWORD;
+#else
+		model = MODEL_CHRKNIFE;
+#endif
+		break;
 	case WEAPON_COMBATKNIFE:      model = MODEL_CHRKNIFE; break;
 	case WEAPON_TRANQUILIZER:     model = MODEL_CHRDRUGGUN; break;
 	case WEAPON_PSYCHOSISGUN:     model = MODEL_CHRDRUGGUN; break;

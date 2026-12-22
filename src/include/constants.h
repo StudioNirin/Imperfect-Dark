@@ -2591,6 +2591,10 @@ s32 langpackIsCjk(void);
 // The hunting rifle's own mesh, on its own aliases over the sniper files
 // (port/src/gemodels.c) - the scope-less GoldenEye XBLA sniper, built in.
 #define MODEL_PD_HUNTINGRIFLE       (MODEL_PD_KAR98 + 1)
+// The Energy Sword's own mesh, on its own aliases over the combat knife's
+// view, held and LOD files (port/src/energysword.c), so the stock knife
+// keeps its own rows.
+#define MODEL_PD_ENERGYSWORD        (MODEL_PD_HUNTINGRIFLE + 1)
 // And from a fixed number whatever the version, so a setup file can name
 // them: the GoldenEye remake's prop models, GoldenEye's model number plus
 // this, filled for a stage by its mod's `models` block (modloader.c). Room for
@@ -5244,6 +5248,12 @@ enum weaponnum {
 	/*0x95*/ WEAPON_SENTRYGUN,
 	/*0x96*/ WEAPON_SENTRYSHOTGUN,
 	/*0x97*/ WEAPON_SENTRYSNIPER,
+	// The Energy Sword (invitems.c): the combat knife's slash on the knife's
+	// own edited XBLA mesh, melee only - no throw, no poison, no ammunition.
+	// It hosts itself, so it does not inherit the knife's number-keyed rules;
+	// it is a test weapon for now, with no Combat Simulator or netplay row.
+	// Appended, so no existing weapon number moves.
+	/*0x98*/ WEAPON_ENERGYSWORD,
 #endif
 	NUM_WEAPONS
 };

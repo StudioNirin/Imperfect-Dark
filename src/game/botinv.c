@@ -243,6 +243,10 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	[WEAPON_SENTRYGUN]           = { 128, 140, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        100,           0,   30, 0,  3, 0 },
 	[WEAPON_SENTRYSHOTGUN]       = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_DEFAULT,        18,            0,   8,  0,  6, 1 },
 	[WEAPON_SENTRYSNIPER]        = { 148, 176, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        10,            0,   5,  0,  2, 0 },
+	// The Energy Sword is the combat knife's slash on an edited mesh, so it
+	// takes the knife's row (close distance, five in reserve is meaningless
+	// for a melee with no ammunition, but the shape is the knife's).
+	[WEAPON_ENERGYSWORD]         = { 20, 40, 24,   40,   1, 0, BOTDISTCFG_CLOSE,          BOTDISTCFG_DEFAULT,        0,             0,   0,  0,  1, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)

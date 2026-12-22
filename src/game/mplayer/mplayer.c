@@ -1053,6 +1053,9 @@ void mpInit(bool resetplayers)
 	extern void sentryVariantsInitNames(void);
 	sentryVariantsInitNames();
 
+	extern void energyswordInitNames(void);
+	energyswordInitNames();
+
 	mpInitSimulantText();
 #endif
 

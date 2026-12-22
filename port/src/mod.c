@@ -36,6 +36,7 @@
 #include "dbshotgun.h"
 #include "dmr392.h"
 #include "am99.h"
+#include "energysword.h"
 #include "gemodels.h"
 #include "modborrow.h"
 #include "gexplus.h"
@@ -4334,6 +4335,8 @@ void modSwapFinish(void)
 	am99ModelsRefresh();
 	// And the built-in GoldenEye XBLA meshes for the Moonrailer and the KAR-98.
 	gemodelsRefresh();
+	// And the Energy Sword's three aliases over the combat knife's files.
+	energyswordModelsRefresh();
 
 	videoResetTextureCache();
 

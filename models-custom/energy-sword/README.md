@@ -75,7 +75,9 @@ group or `usemtl` boundaries, which is what `restore-groups.py` puts back: it
 takes the `v`/`vt`/`vn`/`f` lines from the edit and the group and `usemtl`
 boundaries from the dump, by face index, and refuses to run if the face
 counts differ. For a topology change, re-derive the `part0` boundaries by
-hand first. The generic `fix-export.py` in `models-custom/` assumes the
+hand first. Then run `python3 make-pack.py` from this folder to rebuild
+`model-packs/energy-sword/xbla/` from the working exports. The generic
+`fix-export.py` in `models-custom/` assumes the
 GoldenEye Bean groups `node0` / `part1_if1` / `part2` and is not the tool
 for these PD meshes.
 
@@ -84,10 +86,21 @@ them belong in the repo.
 
 ## Into the game
 
-Not done yet. The next step after the shape is settled is a `make-pack.py`
-in the DMR-392 pattern, writing `model-packs/energy-sword/xbla/` as
-`PdEnergySwordZ`, `PdEnergySwordChr` and `PdEnergySwordLod` (the LOD from the
-view export), plus a weapon row, a `MODEL_PD_ENERGYSWORD` state and a
-`port/src/energysword.c` alias refresh over `FILE_GKNIFE`, `FILE_PCHRSNIFE`
-and `FILE_GKNIFELOD`, in the manner of `port/src/dmr392.c`. Until then the
+`make-pack.py` writes `model-packs/energy-sword/xbla/` as `PdEnergySwordZ`,
+`PdEnergySwordChr` and `PdEnergySwordLod` (the LOD from the view export),
+with the pictures under `textures/`. The pack is embedded at configure time
+like the DMR-392's, and `port/src/energysword.c` registers aliases over
+`FILE_GKNIFE`, `FILE_PCHRSNIFE` and `FILE_GKNIFELOD` into the weapon's
+`hi_model`/`lo_model` and the `MODEL_PD_ENERGYSWORD` state, in the manner of
+`port/src/dmr392.c`. The weapon row itself, `WEAPON_ENERGYSWORD` (0x98) in
+`src/game/invitems.c`, is the combat knife's slash on the knife's hand
+placement, melee only: no throw, no poison, no ammunition, and the knife's
+damage and range. It hosts itself, so it does not inherit the knife's
+number-keyed rules. `--test-energysword` checks the aliases, the row and
+that the stock combat knife is untouched.
+
+There is no Combat Simulator or netplay row yet, so the sword is a test
+weapon only. To look at it, boot a stage and give it from gdb with
+`invGiveSingleWeapon(WEAPON_ENERGYSWORD)`, then equip it. The held copy is
+still the unedited knife mesh until the held collection is edited, and the
 XBLA-only sword leaves the N64 look drawing the stock knife.

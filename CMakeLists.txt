@@ -701,9 +701,9 @@ endif()
 list(APPEND SRC ${LANGPACK_C})
 
 # The DB-Shotgun's fitted meshes, the DMR-392's edited body, the AM-99's clone
-# of it, the Moonrailer's Moonraker, the KAR-98's GoldenEye sniper and the
-# hunting rifle's scope-less one are part of their weapons, not an optional
-# pack.
+# of it, the Moonrailer's Moonraker, the KAR-98's GoldenEye sniper, the
+# hunting rifle's scope-less one and the Energy Sword's edited knife are part
+# of their weapons, not an optional pack.
 # tools/modelpack/embed.py compiles the packs' OBJs, MTLs and pictures into one
 # C table, mounted by modelpack.c at startup. With no Python the table is empty
 # and the guns fall back to the stock Shotgun's and sniper rifle's files.
@@ -714,7 +714,8 @@ file(GLOB_RECURSE EMBEDDED_MODEL_FILES CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/model-packs/am99/xbla/*"
   "${CMAKE_SOURCE_DIR}/model-packs/moonraker/xbla/*"
   "${CMAKE_SOURCE_DIR}/model-packs/kar98/xbla/*"
-  "${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla/*")
+  "${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla/*"
+  "${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla/*")
 if(Python3_Interpreter_FOUND)
   add_custom_command(
     OUTPUT ${MODELPACK_C}
@@ -725,10 +726,11 @@ if(Python3_Interpreter_FOUND)
             --src ${CMAKE_SOURCE_DIR}/model-packs/moonraker/xbla
             --src ${CMAKE_SOURCE_DIR}/model-packs/kar98/xbla
             --src ${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla
+            --src ${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla
             --embed ${MODELPACK_C} --quiet
     DEPENDS ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
             ${EMBEDDED_MODEL_FILES}
-    COMMENT "Embedding the DB-Shotgun's, DMR-392's, AM-99's, Moonrailer's, KAR-98's and hunting rifle's meshes"
+    COMMENT "Embedding the DB-Shotgun's, DMR-392's, AM-99's, Moonrailer's, KAR-98's, hunting rifle's and Energy Sword's meshes"
   )
 else()
   message(WARNING "No Python 3: the build embeds no model packs")

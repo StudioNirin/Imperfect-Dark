@@ -73,6 +73,8 @@ _Static_assert(MODEL_PD_KAR98 < MODEL_REMAKE_FIRST,
 		"and the KAR-98's state, one past the AM-99's and still before the remake's");
 _Static_assert(MODEL_PD_HUNTINGRIFLE < MODEL_REMAKE_FIRST,
 		"and the hunting rifle's state, one past the KAR-98's and still before the remake's");
+_Static_assert(MODEL_PD_ENERGYSWORD < MODEL_REMAKE_FIRST,
+		"and the Energy Sword's state, one past the hunting rifle's and still before the remake's");
 _Static_assert(MPWEAPON_GE_EXTRA1 - MPWEAPON_GE_FIRST == NUM_GE_GUNS
 		&& MPWEAPON_GE_SILVERPP7 - MPWEAPON_GE_EXTRA1 == NUM_GE_EXTRA
 		&& MPWEAPON_RAILLASER - MPWEAPON_GE_SILVERPP7 == NUM_GE_CHEATGUNS
