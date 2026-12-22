@@ -2224,7 +2224,11 @@ onscreen turret with no matrices still hides the laser). The renderer then
 segment-tests the stored beam against the current player's screen box:
 the beam is drawn when any sample along it is in view even if the muzzle
 is offscreen, and the dot is drawn only when the endpoint itself is in
-view.
+view. The beam and dot use the depth-tested `G_RM_AA_ZB_XLU_SURF` mode,
+so geometry between the camera and the laser occludes it. The dot's
+render centre is moved 4 world units toward the camera along the view
+ray to avoid being culled by the wall at the endpoint; this leaves its
+projected pixel and the gameplay endpoint unchanged.
 
 The stored laser keeps `from` at the muzzle, `dir` normalized along the actual
 traced `hitpos - gunpos` ray, and `maxdist` as that ray's range-capped distance

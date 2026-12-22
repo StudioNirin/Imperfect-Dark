@@ -97,6 +97,11 @@ printf '%s\n' "$SENTRY_RENDER" | grep -qF 'if (!beamvisible) {' \
 	|| fail 'sentry beam does not hide only when no sample is in view'
 printf '%s\n' "$SENTRY_RENDER" | grep -qF 'if (farvisible) {' \
 	|| fail 'sentry dot is not gated on the endpoint being in view'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'gDPSetRenderMode(gdl++, G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2);' \
+	|| fail 'sentry beam and dot are not depth-tested'
+if printf '%s\n' "$SENTRY_RENDER" | grep -qF 'G_RM_AA_XLU_SURF'; then
+	fail 'sentry renderer still uses the non-depth-tested surface mode'
+fi
 if printf '%s\n' "$SENTRY_RENDER" | grep -qE 'far\.[xyz] [+-]=|far\.[xyz] = far\.'; then
 	fail 'sentry dot endpoint is adjusted after the beam endpoint is computed'
 fi
@@ -116,8 +121,14 @@ printf '%s\n' "$SENTRY_RENDER" | grep -qE '\(far\.y - beam->from\.y\)|far\.y [-+
 	|| fail 'sentry beam does not end at the shared far endpoint'
 printf '%s\n' "$SENTRY_RENDER" | grep -qE '\(far\.z - beam->from\.z\)|far\.z [-+] perp\.z \* halfwidth' \
 	|| fail 'sentry beam does not end at the shared far endpoint'
-printf '%s\n' "$SENTRY_RENDER" | grep -qF 'mtx4LoadTranslation(&far, &sp84);' \
-	|| fail 'sentry dot is not centred on the shared far endpoint'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'dotpos.x = far.x + tocam.x * dotoffset;' \
+	|| fail 'sentry dot render position is not offset from the shared far endpoint'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'dotpos.y = far.y + tocam.y * dotoffset;' \
+	|| fail 'sentry dot render position is not offset from the shared far endpoint'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'dotpos.z = far.z + tocam.z * dotoffset;' \
+	|| fail 'sentry dot render position is not offset from the shared far endpoint'
+printf '%s\n' "$SENTRY_RENDER" | grep -qF 'mtx4LoadTranslation(&dotpos, &sp84);' \
+	|| fail 'sentry dot is not drawn at its depth-offset render position'
 printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[0].x = right.x * dotextent + up.x * dotextent;' \
 	|| fail 'sentry dot does not span the fixed extent around far'
 printf '%s\n' "$SENTRY_RENDER" | grep -qF 'vertices[2].x = -right.x * dotextent - up.x * dotextent;' \

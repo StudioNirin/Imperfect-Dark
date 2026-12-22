@@ -1656,6 +1656,7 @@ Gfx *lasersightRenderBeam(Gfx *gdl)
 Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 {
 	struct coord far;
+	struct coord dotpos;
 	struct coord dir;
 	struct coord perp;
 	struct coord sample;
@@ -1670,6 +1671,7 @@ Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 	const f32 halfwidth = 3.0f;
 	const f32 dotextent = 3.0f;
 	f32 dirlength;
+	f32 dotoffset;
 	bool beamvisible = false;
 	bool farvisible = false;
 	s32 i;
@@ -1694,6 +1696,12 @@ Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 	far.x = beam->from.x + dir.x * beam->maxdist;
 	far.y = beam->from.y + dir.y * beam->maxdist;
 	far.z = beam->from.z + dir.z * beam->maxdist;
+
+	// The dot is depth-tested like the beam. Move only its render
+	// position a little toward the camera along the view ray, so the
+	// wall it ends on does not cull it. This does not change its
+	// projected pixel or the gameplay endpoint.
+	dotoffset = 4.0f;
 
 	// The turret itself may be outside the camera view while part of
 	// its beam crosses the screen. Sample the segment against this
@@ -1739,7 +1747,7 @@ Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 	gDPSetTextureFilter(gdl++, G_TF_BILERP);
 	gDPSetTexturePersp(gdl++, G_TP_NONE);
 	gDPSetColorDither(gdl++, G_CD_DISABLE);
-	gDPSetRenderMode(gdl++, G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2);
+	gDPSetRenderMode(gdl++, G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2);
 	gDPSetAlphaCompare(gdl++, G_AC_NONE);
 	gDPSetTextureLOD(gdl++, G_TL_TILE);
 	gDPSetTextureConvert(gdl++, G_TC_FILT);
@@ -1791,10 +1799,13 @@ Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 	// was culled against the wall it ends on (and against pillars
 	// between the camera and the endpoint). The quad spans 3 units
 	// either way along the camera's right axis and 3 either way
-	// along the view-plane up axis, so its centre is exactly `far`
-	// and its size does not scale with the beam length. It is drawn
-	// only when the endpoint is in view (farvisible above); the beam
-	// itself may cross the screen from an offscreen muzzle.
+	// along the view-plane up axis, so its size does not scale with
+	// the beam length. Its render centre is `far` moved toward the
+	// camera by dotoffset along the view ray, which leaves the
+	// projected pixel unchanged while avoiding depth culling by the
+	// wall at the endpoint. It is drawn only when the endpoint is in
+	// view (farvisible above); the beam itself may cross the screen
+	// from an offscreen muzzle.
 	if (farvisible) {
 		struct coord right;
 		struct coord up;
@@ -1844,7 +1855,10 @@ Gfx *sentryLaserRender(Gfx *gdl, struct beam *beam)
 			up.z = 0.0f;
 		}
 
-		mtx4LoadTranslation(&far, &sp84);
+		dotpos.x = far.x + tocam.x * dotoffset;
+		dotpos.y = far.y + tocam.y * dotoffset;
+		dotpos.z = far.z + tocam.z * dotoffset;
+		mtx4LoadTranslation(&dotpos, &sp84);
 		mtx00015be0(worldtoscreenmtx, &sp84);
 		mtx = gfxAllocateMatrix();
 		mtxF2L(&sp84, mtx);
