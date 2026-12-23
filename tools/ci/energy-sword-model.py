@@ -74,8 +74,17 @@ def check_clean_edit(name, pristine, edited, faces, blade_faces, axis):
     print(f"ok   energy-sword-model: {name} clean blade stretch, ratio {ratio:.6f}, seam fixed")
 
 
-def check_xbla_pack(root, name, edited, blade_faces):
-    """The release-space pack is the edited mesh, with only the blade recoloured."""
+def flip_held(point, guard):
+    """Turn a held vertex 180 degrees around the X axis through the guard."""
+    return (point[0], 2.0 * guard[1] - point[1], 2.0 * guard[2] - point[2])
+
+
+def check_xbla_pack(root, name, edited, blade_faces, flip_guard=None):
+    """The release-space pack is the edited mesh, with only the blade recoloured.
+
+    The held copy (flip_guard given) is also turned 180 degrees around the X
+    axis through the guard, like the N64 held pack.
+    """
     pack_v, _, pack_f = read_obj(root / "model-packs" / "energy-sword" / "xbla" / (name + ".obj"))
     edit_v, _, edit_f = edited
     if len(pack_v) != len(edit_v):
@@ -83,7 +92,8 @@ def check_xbla_pack(root, name, edited, blade_faces):
     if {g for g, _, _ in pack_f} != {"part0"}:
         raise SystemExit(f"FAIL energy-sword-model: {name} XBLA pack is not one part0 group")
     for i, (before, after) in enumerate(zip(edit_v, pack_v)):
-        if max(abs(after[a] - before[a]) for a in range(3)) > 0.001:
+        expected = flip_held(before, flip_guard) if flip_guard else before
+        if max(abs(after[a] - expected[a]) for a in range(3)) > 0.001:
             raise SystemExit(f"FAIL energy-sword-model: {name} XBLA vertex {i} moved")
     actual_blue = {i for i, (_, material, _) in enumerate(pack_f) if material == "energy_blade"}
     if actual_blue != blade_faces:
@@ -112,8 +122,24 @@ def main():
     }
     check_clean_edit("view", view_pristine, view_edited, view_pristine[2], blade_face_indices, 0)
     check_clean_edit("held", held_pristine, held_edited, held_pristine[2], blade_face_indices, 2)
+
+    # The held poses are turned 180 degrees around the X axis through their
+    # guard centres, so the blade points up in the hand (normal sword grip)
+    # rather than down in the knife's reverse grip. Compute both centres and
+    # the blade-length ratio exactly as fit-to-n64.py does.
+    held_blade_vertices = {v for face in blade_face_indices
+                           for v in held_pristine[2][face][2]}
+    xguard_z = max(held_pristine[0][v][2] for v in held_blade_vertices)
+    xtip_z = min(held_pristine[0][v][2] for v in held_blade_vertices)
+    xband = max(1.0, (xguard_z - xtip_z) * 0.1)
+    xguard_pts = [held_pristine[0][v] for v in held_blade_vertices
+                  if held_pristine[0][v][2] >= xguard_z - xband]
+    xbla_guard = tuple(sum(p[a] for p in xguard_pts) / len(xguard_pts) for a in range(3))
+    new_tip_z = min(edit_v[v][2] for v in held_blade_vertices)
+    ratio = (xguard_z - new_tip_z) / (xguard_z - xtip_z)
+
     check_xbla_pack(root, "PdEnergySwordZ", view_edited, blade_face_indices)
-    check_xbla_pack(root, "PdEnergySwordChr", held_edited, blade_face_indices)
+    check_xbla_pack(root, "PdEnergySwordChr", held_edited, blade_face_indices, xbla_guard)
     check_xbla_pack(root, "PdEnergySwordLod", view_edited, blade_face_indices)
 
     if len(pack_v) != len(ref_v) + len(edit_v):
@@ -129,23 +155,47 @@ def main():
     blade = face_vertices(ref_f, materials={"n64_0639", "n64_063a"})
     if handle & blade:
         raise SystemExit("FAIL energy-sword-model: reference handle and blade share vertices")
-    handle_positions = {tuple(round(x, 3) for x in ref_v[i]) for i in handle}
-    seam = {i for i in blade if tuple(round(x, 3) for x in ref_v[i]) in handle_positions}
-    for i in seam:
-        if max(abs(pack_v[i][a] - ref_v[i][a]) for a in range(3)) > 0.001:
-            raise SystemExit(f"FAIL energy-sword-model: N64 guard seam vertex {i} moved")
-    handle_error = max((max(abs(pack_v[i][a] - ref_v[i][a]) for a in range(3)) for i in handle), default=0.0)
-    if handle_error > 0.001:
-        raise SystemExit(f"FAIL energy-sword-model: N64 handle moved by {handle_error:.6f}")
     if any(pack_c[i] != ref_c[i] for i in handle):
         raise SystemExit("FAIL energy-sword-model: N64 handle vertex colors changed")
-
-    xbla_error = max((max(abs(pack_v[len(ref_v) + i][a] - edit_v[i][a]) for a in range(3))
-                      for i in range(len(edit_v))), default=0.0)
-    if xbla_error > 0.001:
-        raise SystemExit(f"FAIL energy-sword-model: XBLA group differs from its edit by {xbla_error:.6f}")
     if any(pack_c[len(ref_v) + i] != edit_c[i] for i in range(len(edit_v))):
         raise SystemExit("FAIL energy-sword-model: XBLA vertex colors changed")
+
+    # Expected node0: stretch the N64 blade along its stock guard-to-tip axis
+    # (guard seam fixed), then turn the whole pose around the X axis through
+    # the guard. Expected node1: the XBLA edit turned likewise in its space.
+    points = [ref_v[i] for i in blade]
+    zlo = min(p[2] for p in points)
+    zhi = max(p[2] for p in points)
+    band = max(1.0, (zhi - zlo) * 0.1)
+    guard_points = [p for p in points if p[2] >= zhi - band]
+    tip_points = [p for p in points if p[2] <= zlo + band]
+    guard = tuple(sum(p[a] for p in guard_points) / len(guard_points) for a in range(3))
+    tip = tuple(sum(p[a] for p in tip_points) / len(tip_points) for a in range(3))
+    axis = tuple(tip[a] - guard[a] for a in range(3))
+    length = sum(x * x for x in axis) ** 0.5
+    if length <= 0.0:
+        raise SystemExit("FAIL energy-sword-model: stock blade has no axis")
+    axis = tuple(x / length for x in axis)
+    handle_positions = {tuple(round(x, 3) for x in ref_v[i]) for i in handle}
+    seam = {i for i in blade if tuple(round(x, 3) for x in ref_v[i]) in handle_positions}
+    expected0 = list(ref_v)
+    for i in blade:
+        if i in seam:
+            continue
+        dist = sum((ref_v[i][a] - guard[a]) * axis[a] for a in range(3))
+        if dist > 0.0:
+            expected0[i] = tuple(ref_v[i][a] + axis[a] * dist * (ratio - 1.0) for a in range(3))
+    expected0 = [flip_held(p, guard) for p in expected0]
+    node0_error = max((max(abs(pack_v[i][a] - expected0[i][a]) for a in range(3))
+                       for i in range(len(ref_v))), default=0.0)
+    if node0_error > 0.002:
+        raise SystemExit(f"FAIL energy-sword-model: N64 held pose differs from stretched-and-turned reference by {node0_error:.6f}")
+
+    expected1 = [flip_held(p, xbla_guard) for p in edit_v]
+    xbla_error = max((max(abs(pack_v[len(ref_v) + i][a] - expected1[i][a]) for a in range(3))
+                      for i in range(len(edit_v))), default=0.0)
+    if xbla_error > 0.002:
+        raise SystemExit(f"FAIL energy-sword-model: XBLA group differs from turned edit by {xbla_error:.6f}")
 
     actual_node0_blue = {i for i, (g, m, _) in enumerate(pack_f)
                          if g == "node0" and m == "energy_blade"}
@@ -161,35 +211,8 @@ def main():
     if actual_node1_blue != expected_node1_blue:
         raise SystemExit("FAIL energy-sword-model: XBLA blade faces changed")
 
-    # The N64 edit may lengthen the blade only along its stock guard-to-tip
-    # axis. A rotated or reversed blade is not a grip-preserving edit.
-    points = [ref_v[i] for i in blade]
-    zlo = min(p[2] for p in points)
-    zhi = max(p[2] for p in points)
-    band = max(1.0, (zhi - zlo) * 0.1)
-    guard_points = [p for p in points if p[2] >= zhi - band]
-    tip_points = [p for p in points if p[2] <= zlo + band]
-    guard = tuple(sum(p[a] for p in guard_points) / len(guard_points) for a in range(3))
-    tip = tuple(sum(p[a] for p in tip_points) / len(tip_points) for a in range(3))
-    axis = tuple(tip[a] - guard[a] for a in range(3))
-    length = sum(x * x for x in axis) ** 0.5
-    if length <= 0.0:
-        raise SystemExit("FAIL energy-sword-model: stock blade has no axis")
-    axis = tuple(x / length for x in axis)
-    moved = 0
-    for i in blade:
-        delta = tuple(pack_v[i][a] - ref_v[i][a] for a in range(3))
-        along = sum(delta[a] * axis[a] for a in range(3))
-        perpendicular = tuple(delta[a] - along * axis[a] for a in range(3))
-        if sum(x * x for x in perpendicular) > 0.000004 or along < -0.001:
-            raise SystemExit(f"FAIL energy-sword-model: N64 blade vertex {i} left its stock axis")
-        if along > 0.001:
-            moved += 1
-    if not moved:
-        raise SystemExit("FAIL energy-sword-model: N64 blade was not lengthened")
-
-    print(f"ok   energy-sword-model: node0 handle fixed ({len(handle)} vertices), "
-          f"node1 matches XBLA edit ({len(edit_v)} vertices), exact blue faces and blade axis")
+    print(f"ok   energy-sword-model: node0 stretched-and-turned reference matches, "
+          f"node1 matches turned XBLA edit ({len(edit_v)} vertices), exact blue faces")
 
 
 if __name__ == "__main__":

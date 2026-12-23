@@ -106,13 +106,17 @@ pristine XBLA and N64 dumps, scaled by the thinnest axis and aligned on the
 grip end. The LOD uses `dumps/GknifelodZ-n64.obj`.
 
 The N64 held/floor OBJ has two groups. `node0` is edited from the N64 held
-reference: its stock handle vertices are unchanged, and only the separate
-blade material group is stretched along its own guard-to-tip axis. `node1`
-is the edited XBLA held mesh in its original space, retained as a fallback
-for local rendering. The XBLA and N64 held dumps have different rest poses,
-so a single rigid transform cannot preserve both grips. The normal XBLA path
-uses the separate `xbla/` `part0` pack through the release's skinned mesh
-builder, under the same hand matrix as the stock knife. Blade faces are
+reference: only the separate blade material group is stretched along its
+own guard-to-tip axis, then the whole pose is turned 180 degrees around
+the X axis through the guard. `node1` is the edited XBLA held mesh, turned
+the same way in its own space and retained as a fallback for local
+rendering. The XBLA and N64 held dumps have different rest poses, so a
+single rigid transform cannot put both grips in the hand. The stock knife is
+held in a reverse grip (handle up, blade down); the turn makes the sword a
+normal grip (handle in the fist, blade up) in both looks, with the guard
+seam preserved under the rigid turn. The normal XBLA path uses the
+separate `xbla/` `part0` pack, turned likewise, through the release's
+skinned mesh builder, under the same hand matrix as the stock knife. Blade faces are
 selected from the pristine view dump (view faces whose mean `x` sits past 150,
 at the guard ring, so the blue starts at the hilt) and applied to the held
 meshes and LOD by face index. They get the `energy_blade` material, a

@@ -265,9 +265,11 @@ untouched. `xblaMeshBuildPack()` builds both groups and sets `m->alternate`
 only for this one-list-node, two-group shape. `xblaMeshRenderNode()` draws
 `node1` when `xblaMeshGetEnabled()` is on and the node is `packpart` 0;
 otherwise it draws `node0`. Extra groups on a multi-node model are not
-alternates and keep the old group-zero behavior. The Energy Sword's N64
-fallback keeps the stock handle unchanged in `node0` and the XBLA handle
-unchanged in `node1`; its normal XBLA path uses the separate `xbla/` pack.
+alternates and keep the old group-zero behavior. The Energy Sword's held
+poses are stretched (node0) or taken as edited (node1), then turned 180
+degrees around the X axis through the guard in their own spaces, so the
+blade points up in the hand instead of down in the knife's reverse grip;
+its normal XBLA path uses the separate `xbla/` pack, turned likewise.
 The pack bounding box is the union of both groups and therefore does not follow
 the live look switch; pack hit testing remains on the existing stock/N64 path.
 

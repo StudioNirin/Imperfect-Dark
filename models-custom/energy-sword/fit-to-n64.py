@@ -27,11 +27,14 @@ cannot put both the grip and the blade in the stock held pose. The held
 pack is therefore edited from `dumps/PchrknifeZ-n64.obj`: the stock handle
 vertices are left unchanged, and only the separate blade material group
 is stretched along its own guard-to-tip axis. The XBLA held edit supplies
-the blade-length ratio. This keeps the grip and orientation identical to
-the stock knife, including when the same model state is used on the floor.
-The output OBJ contains that N64 mesh as `node0` and the edited XBLA held
-mesh unchanged as `node1`. The pack loader draws `node0` in N64 look and
-`node1` in XBLA look, so the XBLA handle keeps its original grip as well.
+the blade-length ratio. Both held poses are then turned 180 degrees
+around the X axis through the guard: the knife's reverse grip (handle up,
+blade down in the hand) becomes a normal sword grip (handle in the fist,
+blade up), with the guard seam preserved under the rigid turn. The output
+OBJ contains that N64 mesh as `node0` and the edited XBLA held mesh as
+`node1`, both turned the same way in their own spaces. The pack loader
+draws `node0` in N64 look and `node1` in XBLA look; the release-space
+XBLA pack is turned likewise.
 
 The two knife meshes share face order, so the blade-face set is computed
 from the pristine view dump: faces whose mean x sits past 150, at the guard
@@ -245,11 +248,28 @@ def held_blade_ratio(pristine_held, edited_held, pristine_view, pristine_faces):
     ratio = (guard_z - new_tip) / (guard_z - old_tip)
     if ratio <= 1.0:
         sys.exit("fit-to-n64: the held blade edit did not lengthen the blade")
-    return ratio
+    band = max(1.0, (guard_z - old_tip) * 0.1)
+    guard = mean([pristine_held[i] for i in indices
+                  if pristine_held[i][2] >= guard_z - band])
+    return ratio, guard
 
 
-def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
-    """Write both held poses: node0 is N64, node1 is the XBLA edit."""
+def flip_held_point(point, guard):
+    """Turn a held vertex 180 degrees around the X axis through the guard."""
+    return (point[0], 2.0 * guard[1] - point[1], 2.0 * guard[2] - point[2])
+
+
+def flip_held_normal(normal):
+    return (normal[0], -normal[1], -normal[2])
+
+
+def write_held_pack(lines, ratio, blue_picture, edit_lines, blades, xbla_guard):
+    """Write both held poses: node0 is N64, node1 is the XBLA edit.
+
+    Both poses are stretched (node0) or taken as edited (node1), then turned
+    180 degrees around the X axis through their own guard centre, so the
+    blade points up in the hand instead of down in the knife's reverse grip.
+    """
     verts, uvs, normals, faces = parse_obj(lines)
     edit_verts, edit_uvs, edit_normals, edit_faces = parse_obj(edit_lines)
     blade_faces = {i for i, (_, material) in enumerate(faces)
@@ -285,7 +305,8 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
 
     # Stretch only the N64 blade, along its own axis. Points at or behind the
     # guard stay fixed, and every N64 handle vertex is copied unchanged. The
-    # XBLA group is already edited in its own space and is not transformed.
+    # XBLA group is already edited in its own space. Both groups are then
+    # turned around the X axis through their guard centres (see above).
     moved = list(verts)
     for i in blade_vertices:
         if i in seam_vertices:
@@ -294,6 +315,10 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
         if distance > 0.0:
             moved[i] = tuple(verts[i][j] + axis[j] * distance * (ratio - 1.0)
                              for j in range(3))
+    moved = [flip_held_point(p, guard) for p in moved]
+    flipped_edit_verts = [flip_held_point(p, xbla_guard) for p in edit_verts]
+    flipped_normals = [flip_held_normal(n) for n in normals]
+    flipped_edit_normals = [flip_held_normal(n) for n in edit_normals]
 
     def colors(source_lines):
         return [line.split()[4:] for line in source_lines if line.startswith("v ")]
@@ -331,11 +356,11 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
         handle.write("# Energy Sword held/floor: node0 N64, node1 XBLA\n")
         handle.write("mtllib %s.mtl\n" % HELD_NAME)
         write_vertices(handle, moved, lines)
-        write_vertices(handle, edit_verts, edit_lines)
+        write_vertices(handle, flipped_edit_verts, edit_lines)
         write_uvs(handle, uvs)
         write_uvs(handle, edit_uvs)
-        write_normals(handle, normals)
-        write_normals(handle, edit_normals)
+        write_normals(handle, flipped_normals)
+        write_normals(handle, flipped_edit_normals)
 
         handle.write("g node0\n")
         last_material = None
@@ -380,13 +405,18 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
         handle.write("newmtl energy_blade\nKd 1 1 1\n")
         handle.write(f"map_Kd textures/{blue_picture}\n\n")
 
-    print(f"fit-to-n64: {HELD_NAME}: node0 stock handle and {len(seam_vertices)} seam vertices unchanged, "
-          f"{len(blade_faces)} N64 blade faces stretched by {ratio:.4f}; "
-          f"node1 XBLA edit preserved")
+    print(f"fit-to-n64: {HELD_NAME}: node0 stock handle and {len(seam_vertices)} seam vertices "
+          f"stretched by {ratio:.4f} then turned around the guard, "
+          f"{len(blade_faces)} N64 blade faces; node1 XBLA edit turned likewise")
 
 
-def write_xbla_pack(name, source_stem, blades, blue_picture):
-    """Write the release-space XBLA copy, skinned by the normal mesh builder."""
+def write_xbla_pack(name, source_stem, blades, blue_picture, flip_guard=None):
+    """Write the release-space XBLA copy, skinned by the normal mesh builder.
+
+    The held copy passes flip_guard and is turned 180 degrees around the X
+    axis through the guard, like the N64 held pack; the view and LOD copies
+    keep the first-person orientation, which is already correct.
+    """
     source_obj = os.path.join(ROOT, source_stem + ".obj")
     source_mtl = os.path.join(ROOT, source_stem + ".mtl")
     lines = read_lines(source_obj)
@@ -399,7 +429,16 @@ def write_xbla_pack(name, source_stem, blades, blue_picture):
     with open(out_obj, "w", encoding="utf-8") as handle:
         handle.write(f"mtllib {name}.mtl\n")
         for line in lines:
-            if line.startswith(("v ", "vt ", "vn ")):
+            if flip_guard is not None and line.startswith("v "):
+                fields = line.split()
+                point = flip_held_point(tuple(float(x) for x in fields[1:4]), flip_guard)
+                rest = (" " + " ".join(fields[4:])) if len(fields) > 4 else ""
+                handle.write("v %.4f %.4f %.4f%s\n" % (*point, rest))
+            elif flip_guard is not None and line.startswith("vn "):
+                fields = line.split()
+                normal = flip_held_normal(tuple(float(x) for x in fields[1:4]))
+                handle.write("vn %.6f %.6f %.6f\n" % normal)
+            elif line.startswith(("v ", "vt ", "vn ")):
                 handle.write(line + "\n")
         handle.write("g part0\n")
         last_material = None
@@ -461,8 +500,8 @@ def main():
             or len(edited_held_verts) != len(pristine_held_verts)):
         sys.exit("fit-to-n64: view and held meshes have different face order; "
                  "the shared blade-face indices would be wrong")
-    ratio = held_blade_ratio(pristine_held_verts, edited_held_verts,
-                             pristine_view_verts, pristine_view_faces)
+    ratio, xbla_guard = held_blade_ratio(pristine_held_verts, edited_held_verts,
+                                         pristine_view_verts, pristine_view_faces)
     held_lines = read_lines(os.path.join(ROOT, HELD_REFERENCE))
 
     # One blue picture per stock picture, generated once. The held export
@@ -529,9 +568,9 @@ def main():
             handle.write(f"map_Kd textures/{blue_for[pictures[0][1]]}\n\n")
         print(f"fit-to-n64: {name}.obj/.mtl, {len(faces)} faces")
 
-    write_held_pack(held_lines, ratio, blue_for["0fa7.png"], edited_held_lines, blades)
+    write_held_pack(held_lines, ratio, blue_for["0fa7.png"], edited_held_lines, blades, xbla_guard)
     write_xbla_pack("PdEnergySwordZ", "Energy-Sword-view", blades, blue_for["154d.png"])
-    write_xbla_pack("PdEnergySwordChr", "Energy-Sword-held", blades, blue_for["0fa7.png"])
+    write_xbla_pack("PdEnergySwordChr", "Energy-Sword-held", blades, blue_for["0fa7.png"], xbla_guard)
     write_xbla_pack("PdEnergySwordLod", "Energy-Sword-view", blades, blue_for["154d.png"])
 
 
