@@ -40,6 +40,9 @@
 #
 # mod-base 69
 
+notes 253 2026-12-23
+Energy Sword: a new melee weapon in the Combat Simulator Weapons menu, with a blue blade, slash only, and a Falcon Punch lock-on and lunge
+
 notes 252 2026-12-22
 Sentry turrets: the deployed laser sight is now depth-tested, so walls and other geometry between the camera and the beam correctly hide it. The sight still shows when the turret itself is outside the camera view, and its endpoint dot remains on the traced collision point
 
