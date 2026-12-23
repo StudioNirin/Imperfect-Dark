@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a model pack's files into a C table embedded in the executable.
+"""Compile model packs' files into a C table embedded in the executable.
 
 The DB-Shotgun's two fitted meshes and their pictures are part of the weapon,
 not an optional download. Mirroring tools/langpack/build.py --embed, this
@@ -8,6 +8,9 @@ configure time. The game mounts them in an in-memory directory and serves them
 from modelpackFindN64(), so no folder, config key or updater asset is needed.
 
 Usage: embed.py --src model-packs/dbshotgun/n64 --src model-packs/dmr392/xbla --embed <out.c> [--quiet]
+Use --src-prefix n64=PATH (or xbla=PATH) when the same pack has different
+layouts for the two looks. Identical duplicate paths are embedded once; a
+duplicate path with different bytes is an error instead of a silent overwrite.
 """
 
 import argparse
@@ -15,22 +18,49 @@ import os
 import sys
 
 
+def read_files(src):
+    files = []
+    for root, dirs, names in os.walk(src):
+        dirs.sort()
+        for name in sorted(names):
+            path = os.path.join(root, name)
+            rel = os.path.relpath(path, src).replace(os.sep, '/')
+            with open(path, 'rb') as handle:
+                files.append((rel, handle.read()))
+    return files
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--src', required=True, action='append',
+    p.add_argument('--src', action='append', default=[],
                    help='folder whose files are embedded; repeat for more than one pack')
+    p.add_argument('--src-prefix', action='append', default=[], metavar='PREFIX=PATH',
+                   help='embed a folder below PREFIX, for a separate look layout')
     p.add_argument('--embed', required=True, help='generated C output')
     p.add_argument('--quiet', action='store_true')
     args = p.parse_args()
 
+    source_args = [(src, '') for src in args.src]
+    for item in args.src_prefix:
+        prefix, sep, src = item.partition('=')
+        if not sep or not prefix or not src or prefix.startswith('/') or '..' in prefix.split('/'):
+            p.error('--src-prefix expects a relative PREFIX=PATH')
+        source_args.append((src, prefix))
+
+    if not source_args:
+        p.error('at least one --src or --src-prefix is required')
+
     files = []
-    for src in args.src:
-        for root, dirs, names in os.walk(src):
-            dirs.sort()
-            for name in sorted(names):
-                path = os.path.join(root, name)
-                rel = os.path.relpath(path, src).replace(os.sep, '/')
-                files.append((rel, open(path, 'rb').read()))
+    seen = {}
+    for src, prefix in source_args:
+        for rel, data in read_files(src):
+            name = prefix + '/' + rel if prefix else rel
+            if name in seen:
+                if seen[name] != data:
+                    p.error(f'duplicate embedded path {name} has different contents; use --src-prefix')
+                continue
+            seen[name] = data
+            files.append((name, data))
 
     os.makedirs(os.path.dirname(os.path.abspath(args.embed)), exist_ok=True)
     with open(args.embed, 'w', encoding='utf-8') as out:

@@ -32,6 +32,7 @@ s32 romdataFileGetModDir(s32 fileNum);
 void romdataFileFollowStage(s32 fileNum);
 // A slot of its own serving another file's contents; not stock. See romdata.c.
 s32 romdataRegisterAliasFile(const char *name, s32 hostFileNum);
+s32 romdataFileGetAliasHost(s32 fileNum);
 s32 romdataRegisterXblaFile(const char *name, s32 xblaid);
 s32 romdataFileGetXblaId(s32 fileNum);
 

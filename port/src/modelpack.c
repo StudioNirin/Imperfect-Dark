@@ -99,7 +99,7 @@ void modelpackInitBuiltin(void)
 }
 
 /** The built-in file that serves a fileid, as a $N/ path the readers understand. */
-static const char *modelpackBuiltinPath(s32 fileid, const char *ext)
+static const char *modelpackBuiltinPath(s32 fileid, const char *ext, const char *subdir, s32 legacy)
 {
 	static char path[FS_MAXPATH + 1];
 	const char *base = builtinDir >= 0 ? fsMemDirPath(builtinDir) : NULL;
@@ -109,26 +109,44 @@ static const char *modelpackBuiltinPath(s32 fileid, const char *ext)
 		return NULL;
 	}
 
-	for (s32 i = 0; i < g_EmbeddedModelNumFiles; i++) {
-		const struct embeddedmodelfile *f = &g_EmbeddedModelFiles[i];
-		size_t len;
-		char stem[128];
+	// A pack with separate look directories prefixes those files. Prefer the
+	// requested look. Only the N64 lookup accepts the old unprefixed layout:
+	// those built-ins were local N64 packs, not release-layout XBLA meshes.
+	for (s32 pass = 0; pass < (legacy ? 2 : 1); pass++) {
+		for (s32 i = 0; i < g_EmbeddedModelNumFiles; i++) {
+			const struct embeddedmodelfile *f = &g_EmbeddedModelFiles[i];
+			const char *slash;
+			const char *basename;
+			size_t len;
+			char stem[128];
 
-		if (!f->name || !f->data) {
-			break;
-		}
+			if (!f->name || !f->data) {
+				break;
+			}
 
-		len = strlen(f->name);
+			slash = strchr(f->name, '/');
+			basename = slash ? slash + 1 : f->name;
 
-		if (len <= extlen || strcmp(f->name + len - extlen, ext)) {
-			continue;
-		}
+			if (pass == 0) {
+				if (!subdir || !slash || strlen(subdir) != (size_t)(slash - f->name)
+						|| strncmp(f->name, subdir, slash - f->name) != 0) {
+					continue;
+				}
+			} else if (slash) {
+				continue;
+			}
 
-		snprintf(stem, sizeof(stem), "%.*s", (int)(len - extlen), f->name);
+			len = strlen(basename);
+			if (len <= extlen || strcmp(basename + len - extlen, ext)) {
+				continue;
+			}
 
-		if (romdataFileGetNumForName(stem) == fileid) {
-			snprintf(path, sizeof(path), "%s/%s", base, f->name);
-			return path;
+			snprintf(stem, sizeof(stem), "%.*s", (int)(len - extlen), basename);
+
+			if (romdataFileGetNumForName(stem) == fileid) {
+				snprintf(path, sizeof(path), "%s/%s", base, f->name);
+				return path;
+			}
 		}
 	}
 
@@ -466,7 +484,7 @@ const char *modelpackFindN64(s32 fileid)
 {
 	// A player's own pack still wins: the meshes built into the executable are
 	// the default the weapon stands on, not a lock on what it can be drawn as.
-	const char *builtin = modelpackBuiltinPath(fileid, ".obj");
+	const char *builtin = modelpackBuiltinPath(fileid, ".obj", "n64", 1);
 
 	if (loadModels && fileid > 0 && fileid < NUM_FILE_SLOTS) {
 		modelpackIndex();
@@ -481,13 +499,19 @@ const char *modelpackFindN64(s32 fileid)
 
 const char *modelpackFindXbla(s32 fileid)
 {
-	if (!loadModels || fileid <= 0 || fileid >= NUM_FILE_SLOTS) {
-		return NULL;
+	// Built-in meshes are part of the game, just like the N64 ones. A
+	// player-selected pack still wins when model loading is enabled.
+	const char *builtin = modelpackBuiltinPath(fileid, ".obj", "xbla", 0);
+
+	if (loadModels && fileid > 0 && fileid < NUM_FILE_SLOTS) {
+		modelpackIndex();
+
+		if (xblaPaths && xblaPaths[fileid]) {
+			return xblaPaths[fileid];
+		}
 	}
 
-	modelpackIndex();
-
-	return xblaPaths ? xblaPaths[fileid] : NULL;
+	return builtin;
 }
 
 u32 modelpackGetGeneration(void)

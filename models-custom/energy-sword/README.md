@@ -98,25 +98,28 @@ them belong in the repo.
 
 ## Into the game
 
-`fit-to-n64.py` writes `model-packs/energy-sword/n64/` as `PdEnergySwordZ`,
-`PdEnergySwordChr` and `PdEnergySwordLod`, with the pictures under
-`textures/`. The view and LOD use a similarity transform derived from the
+`fit-to-n64.py` writes the N64 fallback packs to `model-packs/energy-sword/n64/`
+and the release-space XBLA packs to `model-packs/energy-sword/xbla/`, each as
+`PdEnergySwordZ`, `PdEnergySwordChr` and `PdEnergySwordLod`, with pictures
+under `textures/`. The view and LOD use a similarity transform derived from the
 pristine XBLA and N64 dumps, scaled by the thinnest axis and aligned on the
 grip end. The LOD uses `dumps/GknifelodZ-n64.obj`.
 
-The held/floor OBJ has two groups. `node0` is edited from the N64 held
+The N64 held/floor OBJ has two groups. `node0` is edited from the N64 held
 reference: its stock handle vertices are unchanged, and only the separate
 blade material group is stretched along its own guard-to-tip axis. `node1`
-is the edited XBLA held mesh in its original space, including its original
-handle and UVs. The XBLA and N64 held dumps have different rest poses, so a
-single rigid transform cannot preserve both grips. The pack loader draws
-`node0` in N64 look and `node1` in XBLA look, under the same hand matrix as
-the stock knife. Blade faces are selected from the pristine view dump (view
-faces whose mean `x` sits past 150, at the guard ring, so the blue starts at
-the hilt) and applied to the held meshes and LOD by face index. They get the
-`energy_blade` material, a bright-blue picture generated from the stock
-texture while preserving its shading; each handle keeps its own stock
-material and picture.
+is the edited XBLA held mesh in its original space, retained as a fallback
+for local rendering. The XBLA and N64 held dumps have different rest poses,
+so a single rigid transform cannot preserve both grips. The normal XBLA path
+uses the separate `xbla/` `part0` pack through the release's skinned mesh
+builder, under the same hand matrix as the stock knife. Blade faces are
+selected from the pristine view dump (view faces whose mean `x` sits past 150,
+at the guard ring, so the blue starts at the hilt) and applied to the held
+meshes and LOD by face index. They get the `energy_blade` material, a
+bright-blue picture generated from the stock texture while preserving its
+shading; each handle keeps its own stock material and picture. Aliases that
+share a release slot keep separate release-mesh cache entries, so the sword
+and stock knife do not overwrite each other's XBLA mesh.
 The pack is embedded at configure time, and `port/src/energysword.c` registers
 aliases over `FILE_GKNIFE`, `FILE_PCHRKNIFE` and `FILE_GKNIFELOD` into the
 weapon's `hi_model`/`lo_model` and the `MODEL_PD_ENERGYSWORD` state, in the

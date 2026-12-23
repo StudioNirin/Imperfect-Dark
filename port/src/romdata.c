@@ -767,6 +767,16 @@ s32 romdataRegisterAliasFile(const char *name, s32 hostFileNum)
 	return 0;
 }
 
+/** The stock file an alias serves, or zero when this is not an alias. */
+s32 romdataFileGetAliasHost(s32 fileNum)
+{
+	if (fileNum < 1 || fileNum >= ROMDATA_MAX_FILES) {
+		return 0;
+	}
+
+	return fileSlots[fileNum].alias;
+}
+
 /**
  * Claim a slot served from the XBLA release's package: a file the release has
  * and the ROM never had, such as 4J's Agent 4 (xblaagent4.c). The release keeps

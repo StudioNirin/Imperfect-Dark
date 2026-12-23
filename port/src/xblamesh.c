@@ -691,12 +691,29 @@ static s32 numRecords;
 
 static struct xblameshbuilt *built;      // one per slot, allocated with the table
 
+// Aliases can name different model packs for the same release slot. Keep their
+// release meshes apart from the stock file's one-per-slot cache. A linked list
+// keeps each mesh address stable while other aliases are added; file id and
+// release slot identify an entry, and host and file generation identify the
+// bytes and pack it was built from.
+struct xblaMeshAliasBuilt {
+	s32 fileid;
+	s32 slot;
+	s32 host;
+	s32 generation;
+	struct xblameshbuilt mesh;
+	struct xblaMeshAliasBuilt *next;
+};
+
+static struct xblaMeshAliasBuilt *aliasBuilt;
+
 // Which of the game's model files names each mesh slot, as the matching
 // finds out - the file id, or 0. A mesh is not the release's copy of the model
 // (that sits at file id - 1); it is a file of 4J's own past the game's ids,
 // and the only thing that ties it to a model is the id on the model's nodes.
 // A model pack names its xbla/ files for the model, so this is what a mesh
-// slot is looked up by.
+// slot is looked up by. Aliases use the per-file cache below instead of
+// overwriting this shared mapping.
 static u16 *slotFile;
 
 // The same for every mesh at once, walked out of every model's release copy
@@ -738,6 +755,15 @@ static void xblaMeshCloseUp(void)
 	for (s32 i = 0; built && i < numRecords; i++) {
 		gfxMeshForget(&built[i].gpu);
 		gfxMeshForget(&built[i].envgpu);
+	}
+
+	while (aliasBuilt) {
+		struct xblaMeshAliasBuilt *next = aliasBuilt->next;
+
+		gfxMeshForget(&aliasBuilt->mesh.gpu);
+		gfxMeshForget(&aliasBuilt->mesh.envgpu);
+		free(aliasBuilt);
+		aliasBuilt = next;
 	}
 
 	x360StfsStreamClose(&packed);
@@ -1803,7 +1829,7 @@ static s32 xblaMeshMatchNodes(struct modeldef *modeldef, const u8 *file, u32 len
 				e->slot = (u16)slot;
 				e->part = (u16)(id >> 12);
 
-				if (slotFile) {
+				if (slotFile && !romdataFileGetAliasHost(xblaMeshFileId)) {
 					slotFile[slot] = (u16)xblaMeshFileId;
 				}
 
@@ -2131,7 +2157,8 @@ static s32 xblaMeshMatchBySize(struct modeldef *modeldef, const u8 *file, u32 le
 		e->part = (u16)part;
 		e->use = xblaMeshUseFor(modeldef, slot, 0);
 
-		if (slotFile && slot >= 0 && slot < numRecords) {
+		if (slotFile && slot >= 0 && slot < numRecords
+				&& !romdataFileGetAliasHost(xblaMeshFileId)) {
 			slotFile[slot] = (u16)xblaMeshFileId;
 		}
 		e->suppress = 0;
@@ -2264,6 +2291,9 @@ static void xblaMeshMatchModel(struct modeldef *modeldef, u16 fileid)
 	u8 *file;
 	u32 len;
 	s32 found;
+	const s32 packfileid = fileid;
+	const s32 aliasHost = romdataFileGetAliasHost(fileid);
+	s32 releasefileid = fileid;
 
 	if (!modeldef || !modeldef->rootnode) {
 		return;
@@ -2290,6 +2320,15 @@ static void xblaMeshMatchModel(struct modeldef *modeldef, u16 fileid)
 		return;
 	}
 
+	// An alias with an XBLA pack can use its host's release mesh, while keeping
+	// its own id for the pack lookup. Bean aliases are the exception: their
+	// GoldenEye mesh is built from the row, not from the Perfect Dark host, so
+	// they must remain unmatched just as they were before alias packs existed.
+	if (aliasHost > 0 && gebeanFindRow(fileid, modeldef) < 0
+			&& modelpackFindXbla(fileid) != NULL) {
+		releasefileid = aliasHost;
+	}
+
 	// A mod's model is not the model this mesh is a mesh for.
 	//
 	// The release's package is keyed on the game's own file ids, and a mod
@@ -2305,7 +2344,7 @@ static void xblaMeshMatchModel(struct modeldef *modeldef, u16 fileid)
 	// So a model is only paired when its bytes came out of the ROM. A mod that
 	// leaves a file alone still gets the release's mesh for it, which is most
 	// of them.
-	if (!romdataFileIsStock(fileid)) {
+	if (!romdataFileIsStock(releasefileid)) {
 		if (xblaMeshVerbose) {
 			sysLogPrintf(LOG_NOTE, "xblamesh: model file %d is a mod's, not the "
 					"release's - left alone", fileid);
@@ -2336,12 +2375,14 @@ static void xblaMeshMatchModel(struct modeldef *modeldef, u16 fileid)
 	}
 
 	// A file read out of the release itself (Agent 4, xblaagent4.c) is in a
-	// slot of its own, and its copy in the package is under the release's id
-	if (romdataFileGetXblaId(fileid)) {
-		fileid = (u16)romdataFileGetXblaId(fileid);
+	// slot of its own, and its copy in the package is under the release's id.
+	// An alias keeps its own id for the pack lookup, but reads the host's
+	// release copy for matching.
+	if (romdataFileGetXblaId(releasefileid)) {
+		releasefileid = romdataFileGetXblaId(releasefileid);
 	}
 
-	if (xblaMeshIsBootLogo(fileid)) {
+	if (xblaMeshIsBootLogo(releasefileid)) {
 		if (xblaMeshVerbose) {
 			sysLogPrintf(LOG_NOTE, "xblamesh: model file %d is a boot logo - the "
 					"release's is a different logo, left alone", fileid);
@@ -2351,13 +2392,13 @@ static void xblaMeshMatchModel(struct modeldef *modeldef, u16 fileid)
 	}
 
 	// Slot i is the game's file id i + 1.
-	file = xblaMeshReadSlot((s32)fileid - 1, &len);
+	file = xblaMeshReadSlot((s32)releasefileid - 1, &len);
 
 	if (!file) {
 		return;
 	}
 
-	xblaMeshFileId = fileid;
+	xblaMeshFileId = romdataFileGetAliasHost(packfileid) > 0 ? packfileid : releasefileid;
 
 	if (xblaMeshVerbose) {
 		sysLogPrintf(LOG_NOTE, "xblamesh: model file %d, %u bytes", fileid, len);
@@ -2500,6 +2541,21 @@ void xblaMeshResetModels(void)
 		built[i].bruisemodel = NULL;
 		built[i].envmodel = NULL;
 		built[i].keptmodel = NULL;
+	}
+
+	for (struct xblaMeshAliasBuilt *a = aliasBuilt; a; a = a->next) {
+		a->mesh.posedmodel = NULL;
+		a->mesh.bruisemodel = NULL;
+		a->mesh.envmodel = NULL;
+		a->mesh.keptmodel = NULL;
+
+		// A failed build is not a permanent answer for the next stage. Positive
+		// release meshes stay cached; a failed alias build is tried again.
+		if (a->mesh.state < 0) {
+			gfxMeshForget(&a->mesh.gpu);
+			gfxMeshForget(&a->mesh.envgpu);
+			memset(&a->mesh, 0, sizeof(a->mesh));
+		}
 	}
 
 	// A model pack's meshes for the game's own models go with the stage: they
@@ -6558,8 +6614,8 @@ static s32 xblaMeshBuildFile(struct xblameshbuilt *m, u8 *file, u32 len,
  */
 static void xblaMeshDropStale(struct xblameshbuilt *m, s32 fileid)
 {
-	if (m->state > 0 && m->packgen != modelpackGetGeneration() &&
-			(m->frompack || (fileid > 0 && modelpackFindXbla(fileid)))) {
+	if (m->state && m->packgen != modelpackGetGeneration() &&
+			(m->state < 0 || m->frompack || (fileid > 0 && modelpackFindXbla(fileid)))) {
 		sysLogPrintf(LOG_NOTE, "xblamesh: the model pack changed; a mesh is built again (the old one is kept, not freed)");
 		gfxMeshForget(&m->gpu);
 		gfxMeshForget(&m->envgpu);
@@ -6567,16 +6623,169 @@ static void xblaMeshDropStale(struct xblameshbuilt *m, s32 fileid)
 	}
 }
 
-static struct xblameshbuilt *xblaMeshBuild(s32 slot)
+static s32 xblaMeshEntryUsesAliasCache(const struct xblameshentry *e)
 {
-	struct xblameshbuilt *m = &built[slot];
+	return e && e->fileid > 0 && romdataFileGetAliasHost(e->fileid) > 0;
+}
+
+static struct xblaMeshAliasBuilt *xblaMeshAliasFind(const struct xblameshentry *e, s32 create)
+{
+	struct xblaMeshAliasBuilt *a;
+
+	if (!xblaMeshEntryUsesAliasCache(e) || e->fileid >= NUM_FILE_SLOTS) {
+		return NULL;
+	}
+
+	for (a = aliasBuilt; a; a = a->next) {
+		if (a->fileid == e->fileid && a->slot == e->slot) {
+			return a;
+		}
+	}
+
+	if (!create) {
+		return NULL;
+	}
+
+	a = calloc(1, sizeof(*a));
+	if (!a) {
+		return NULL;
+	}
+
+	a->fileid = e->fileid;
+	a->slot = e->slot;
+	a->host = -1;
+	a->generation = -1;
+	a->next = aliasBuilt;
+	aliasBuilt = a;
+	return a;
+}
+
+static struct xblameshbuilt *xblaMeshBuiltForEntry(const struct xblameshentry *e)
+{
+	if (!e) {
+		return NULL;
+	}
+
+	if (xblaMeshEntryUsesAliasCache(e)) {
+		struct xblaMeshAliasBuilt *a = xblaMeshAliasFind(e, 0);
+
+		if (!a || a->host != romdataFileGetAliasHost(e->fileid)
+				|| a->generation != romdataFilesGeneration()) {
+			return NULL;
+		}
+
+		return &a->mesh;
+	}
+
+	return built && e->slot < numRecords ? &built[e->slot] : NULL;
+}
+
+static s32 xblaMeshBuiltState(const struct xblameshentry *e)
+{
+	const struct xblameshbuilt *m = xblaMeshBuiltForEntry(e);
+	return m ? m->state : 0;
+}
+
+static s32 xblaMeshEntryHasPack(const struct xblameshentry *e)
+{
+	return e && e->packpart != XBLAMESH_NOPART && e->fileid > 0
+			&& modelpackFindN64(e->fileid) != NULL;
+}
+
+static s32 xblaMeshEntryUseXbla(const struct xblameshentry *e)
+{
+	const char *n64path;
+	const char *xblapath;
+	char n64copy[FS_MAXPATH];
+
+	if (!xblaMeshEntryHasPack(e) || !e->packhasmesh || !xblaMeshGetEnabled() || opened <= 0) {
+		return 0;
+	}
+
+	if (modelpackGetPrefer() == MODELPACK_PREFER_XBLA) {
+		return 1;
+	}
+
+	if (romdataFileGetAliasHost(e->fileid) <= 0) {
+		return 0;
+	}
+
+	// Both lookups use a static path buffer. Save the N64 path before asking
+	// for the XBLA one, then compare the actual files rather than their names.
+	n64path = modelpackFindN64(e->fileid);
+	if (!n64path) {
+		return 0;
+	}
+	snprintf(n64copy, sizeof(n64copy), "%s", n64path);
+	xblapath = modelpackFindXbla(e->fileid);
+
+	// An alias with separate look packs uses the release builder in XBLA look,
+	// even when the general preference is N64. Legacy built-in packs have no
+	// XBLA counterpart and stay on their local path.
+	return xblapath && strcmp(n64copy, xblapath) != 0;
+}
+
+static s32 xblaMeshEntryFromPack(const struct xblameshentry *e)
+{
+	return xblaMeshEntryHasPack(e) && !xblaMeshEntryUseXbla(e);
+}
+
+static s32 xblaMeshEntryReleaseDrawn(const struct xblameshentry *e)
+{
+	return e && e->matched && xblaMeshEntryLive(e) && opened > 0
+			&& !xblaMeshEntryFromPack(e);
+}
+
+static struct xblameshbuilt *xblaMeshBuild(const struct xblameshentry *e)
+{
+	struct xblaMeshAliasBuilt *a = NULL;
+	struct xblameshbuilt *m;
 	struct xblameshmats mats;
 	char what[32];
 	const char *path;
 	u8 *file;
 	u32 len;
+	s32 slot;
+	s32 alias;
+	s32 fileid;
+	s32 buildfileid;
 
-	const s32 fileid = slotFile ? slotFile[slot] : 0;
+	if (!e) {
+		return NULL;
+	}
+
+	slot = e->slot;
+	alias = xblaMeshEntryUsesAliasCache(e);
+	if (slot < 0 || slot >= numRecords || !built) {
+		return NULL;
+	}
+
+	// An alias's pack is keyed by its own file id and release slot, not by the
+	// stock file's shared slot. The host and file generation are checked on
+	// every lookup so a mod swap or a changed alias cannot reuse an old mesh.
+	if (alias) {
+		a = xblaMeshAliasFind(e, 1);
+		if (!a) {
+			return NULL;
+		}
+		m = &a->mesh;
+
+		if (a->host != romdataFileGetAliasHost(e->fileid)
+				|| a->generation != romdataFilesGeneration()) {
+			gfxMeshForget(&m->gpu);
+			gfxMeshForget(&m->envgpu);
+			memset(m, 0, sizeof(*m));
+			a->host = romdataFileGetAliasHost(e->fileid);
+			a->generation = romdataFilesGeneration();
+		}
+	} else {
+		m = &built[slot];
+	}
+
+	fileid = alias ? e->fileid : (slotFile ? slotFile[slot] : 0);
+	// Pack lookup uses the alias id. Stock geometry, texture borrowing and
+	// KeepArt use the host id, so an alias does not keep shared release art.
+	buildfileid = alias ? romdataFileGetAliasHost(e->fileid) : fileid;
 
 	xblaMeshDropStale(m, fileid);
 
@@ -6631,10 +6840,11 @@ static struct xblameshbuilt *xblaMeshBuild(s32 slot)
 	{
 		s32 ok;
 
-		xblaMeshBuildCullBack = fileid == FILE_PNLOGO2 || (!m->frompack && xblaMeshFileIsChr(fileid)) ? G_CULL_FRONT : 0;
-		xblaMeshBuildBorrowFile = m->frompack ? 0 : fileid;
-		xblaMeshBuildKeepArt = !m->frompack && fileid >= NUM_FILES;
-		xblaMeshBuildAnalyse = m->frompack ? 0 : handtintWantsMesh(fileid, xblaMeshFileIsChr(fileid));
+		xblaMeshBuildCullBack = buildfileid == FILE_PNLOGO2
+				|| (!m->frompack && xblaMeshFileIsChr(buildfileid)) ? G_CULL_FRONT : 0;
+		xblaMeshBuildBorrowFile = m->frompack ? 0 : buildfileid;
+		xblaMeshBuildKeepArt = !m->frompack && buildfileid >= NUM_FILES;
+		xblaMeshBuildAnalyse = m->frompack ? 0 : handtintWantsMesh(buildfileid, xblaMeshFileIsChr(buildfileid));
 		ok = xblaMeshBuildFile(m, file, len, &mats, what);
 		xblaMeshBuildAnalyse = 0;
 		xblaMeshBuildCullBack = 0;
@@ -7003,7 +7213,6 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 		packparts = 2;
 		m->alternate = 1;
 	}
-
 	ownercap = obj->numvertices + 64;
 	owner = malloc(ownercap * sizeof(s32));
 
@@ -9219,9 +9428,8 @@ s32 xblaMeshReleaseRestVertices(struct modeldef *def, s32 rigid, void (*fn)(s32 
 		const struct xblameshentry *e = xblaMeshSlotFor(node);
 
 		if (e && e->node == node && e->modeldef == def && e->matched && !e->suppress
-				&& e->beanrow < 0 && xblaMeshEntryLive(e)
-				&& !(e->fileid && modelpackFindN64(e->fileid))) {
-			const struct xblameshbuilt *m = xblaMeshBuild(e->slot);
+				&& e->beanrow < 0 && xblaMeshEntryReleaseDrawn(e)) {
+			const struct xblameshbuilt *m = xblaMeshBuild(e);
 
 			if (!m || !m->invbind || !m->bindpos || !m->bones || !m->weights) {
 				return 0;
@@ -11936,17 +12144,14 @@ s32 xblaMeshRenderNode(struct modelrenderdata *renderdata, struct model *model,
 	// model by default, since somebody who put an OBJ in n64/ meant it, or the
 	// mesh for somebody running the release's art who wants a pack's odd
 	// replacement not to punch an N64 model into the middle of it.
-	frompack = e->packpart != XBLAMESH_NOPART && e->fileid && modelpackFindN64(e->fileid) != NULL;
+	frompack = xblaMeshEntryFromPack(e);
 	havemesh = e->matched && xblaMeshEntryLive(e) && opened > 0;
 
 	// The preference is the model's, not the node's: a model the release has a
 	// mesh for hands the whole of itself back, including the lists the matcher
 	// left alone, since those would otherwise draw the pack's geometry inside
-	// the mesh.
-	if (frompack && e->packhasmesh && xblaMeshGetEnabled() && opened > 0
-			&& modelpackGetPrefer() == MODELPACK_PREFER_XBLA) {
-		frompack = 0;
-	}
+	// the mesh. xblaMeshEntryFromPack() also handles an alias's separate N64
+	// and XBLA packs, so every caller makes the same choice.
 
 	// A GoldenEye character: a GoldenEye X model, or one of the Combat
 	// Simulator pool's on a Perfect Dark body. Never a stock file, so the
@@ -12042,7 +12247,7 @@ s32 xblaMeshRenderNode(struct modelrenderdata *renderdata, struct model *model,
 	// here too: one that will not build leaves the model drawing all of its
 	// own geometry rather than most of it drawing nothing at all.
 	if (!frompack && e->suppress == XBLAMESH_SUPPRESS_COVERED) {
-		m = xblaMeshBuild(e->slot);
+		m = xblaMeshBuild(e);
 
 		if (!m || optBoth) {
 			if (xblaMeshVerbose) {
@@ -12062,7 +12267,7 @@ s32 xblaMeshRenderNode(struct modelrenderdata *renderdata, struct model *model,
 	// The mesh is built before the part is looked at, so that a mesh that will
 	// not build leaves every part of the model drawing its own geometry rather
 	// than only the first one.
-	m = frompack ? xblaMeshBuildPack(e) : frombean ? xblaMeshBuildBean(e, !xblaMeshGetEnabled()) : xblaMeshBuild(e->slot);
+	m = frompack ? xblaMeshBuildPack(e) : frombean ? xblaMeshBuildBean(e, !xblaMeshGetEnabled()) : xblaMeshBuild(e);
 
 	if (!m) {
 		if (xblaMeshVerbose) {
@@ -12194,7 +12399,6 @@ s32 xblaMeshRenderNode(struct modelrenderdata *renderdata, struct model *model,
 		if (m->alternate && e->packpart == 0 && xblaMeshGetEnabled()) {
 			part = 1;
 		}
-
 		// The release's rocket launcher is made with its rocket in the tube;
 		// with none in the hand, the same gun without it (gebean.c's fpRound)
 		if (part < 64 && (m->beanspent & (1ull << part)) && gegunsHandIsSpent(model)) {
@@ -13338,7 +13542,6 @@ static s32 xblaMeshHitIsSkipped(struct modelnode *node)
 s32 xblaMeshHitSkipsNode(struct model *model, struct modelnode *node)
 {
 	struct xblameshentry *e;
-	s32 frompack;
 	const u32 type = node ? node->type & 0xff : 0;
 
 	// xblaMeshObjShotTest()'s ROM walk: a list noted as drawn from a mesh is
@@ -13356,17 +13559,7 @@ s32 xblaMeshHitSkipsNode(struct model *model, struct modelnode *node)
 
 	// The same decision xblaMeshRenderNode() makes, so that what is tested is
 	// what is drawn.
-	if (!e || e->node != node || !e->modeldef || !e->matched || !xblaMeshEntryLive(e)) {
-		return 0;
-	}
-
-	frompack = e->packpart != XBLAMESH_NOPART && e->fileid && modelpackFindN64(e->fileid) != NULL;
-
-	if (frompack && e->packhasmesh && modelpackGetPrefer() == MODELPACK_PREFER_XBLA) {
-		frompack = 0;
-	}
-
-	if (frompack) {
+	if (!e || e->node != node || !e->modeldef || !xblaMeshEntryReleaseDrawn(e)) {
 		return 0;
 	}
 
@@ -13382,7 +13575,7 @@ s32 xblaMeshHitSkipsNode(struct model *model, struct modelnode *node)
 		return optBoth ? 0 : 1;
 	}
 
-	if (!xblaMeshBuild(e->slot)) {
+	if (!xblaMeshBuild(e)) {
 		return 0;
 	}
 
@@ -13435,9 +13628,8 @@ s32 xblaMeshModelHasMesh(struct model *model)
 		const struct xblameshentry *e = xblaMeshSlotFor(nodes[i]);
 
 		if (e && e->node == nodes[i] && e->modeldef && e->matched && !e->suppress && xblaMeshEntryLive(e) &&
-				(!e->fileid || e->packpart == XBLAMESH_NOPART || !modelpackFindN64(e->fileid) ||
-				 modelpackGetPrefer() == MODELPACK_PREFER_XBLA) &&
-				built[e->slot].state > 0) {
+				xblaMeshEntryReleaseDrawn(e) &&
+				xblaMeshBuiltState(e) > 0) {
 			cacheresult = 1;
 			break;
 		}
@@ -13654,9 +13846,8 @@ s32 xblaMeshModeldefDrawsMesh(const struct modeldef *modeldef)
 		const struct xblameshentry *e = &hash[i];
 
 		if (e->node && e->modeldef == modeldef && e->matched && !e->suppress && xblaMeshEntryLive(e) &&
-				(!e->fileid || e->packpart == XBLAMESH_NOPART || !modelpackFindN64(e->fileid) ||
-				 modelpackGetPrefer() == MODELPACK_PREFER_XBLA) &&
-				xblaMeshBuild(e->slot)) {
+				xblaMeshEntryReleaseDrawn(e) &&
+				xblaMeshBuild(e)) {
 			return 1;
 		}
 	}
@@ -13765,7 +13956,7 @@ s32 xblaMeshHitTest(struct model *model, struct coord *pos, struct coord *far, s
 	for (s32 r = 0; r < numHitLists; r++) {
 		struct xblameshentry *e = hitLists[r].e;
 		struct modelnode *node = hitLists[r].node;
-		struct xblameshbuilt *m = hitLists[r].bean ? hitLists[r].bean : xblaMeshBuild(e->slot);
+		struct xblameshbuilt *m = hitLists[r].bean ? hitLists[r].bean : xblaMeshBuild(e);
 		struct xblameshuse *use;
 		s32 groups[XBLAMESH_MAXPARTS];
 		s32 numgroups = 0;
@@ -14404,7 +14595,7 @@ struct xblameshbuilt *xblaMeshAnalysedForModel(const struct modeldef *def)
 		struct xblameshentry *e = xblaMeshSlotFor(node);
 
 		if (e && e->node == node && e->modeldef == def) {
-			const s32 frompack = e->packpart != XBLAMESH_NOPART && e->fileid && modelpackFindN64(e->fileid) != NULL;
+			const s32 frompack = xblaMeshEntryFromPack(e);
 			struct xblameshbuilt *m = NULL;
 			s32 mine = 0;
 
@@ -14412,12 +14603,10 @@ struct xblameshbuilt *xblaMeshAnalysedForModel(const struct modeldef *def)
 			// is not drawn at all in first person
 			if (frompack) {
 				mine = 1;
-			} else if (e->matched && !e->suppress) {
+			} else if (xblaMeshEntryReleaseDrawn(e) && !e->suppress) {
 				mine = 1;
 
-				if (xblaMeshEntryLive(e) && opened > 0) {
-					m = xblaMeshBuild(e->slot);
-				}
+				m = xblaMeshBuild(e);
 			} else if (!e->matched && e->beanrow >= 0 && e->packpart != XBLAMESH_NOPART) {
 				mine = 1;
 
@@ -14608,11 +14797,10 @@ s32 xblaMeshTraceModel(FILE *f, const struct model *model, const char *indent)
 
 		// The node's two sides, and which of them would draw: the pack's file
 		// when there is one, unless the preference hands it back to the mesh.
-		frompack = e->packpart != XBLAMESH_NOPART && e->fileid && modelpackFindN64(e->fileid) != NULL
-				&& !(e->packhasmesh && modelpackGetPrefer() == MODELPACK_PREFER_XBLA);
+		frompack = xblaMeshEntryFromPack(e);
 
 		m = frompack ? (packBuilt ? packBuilt[e->fileid] : NULL)
-				: (built && e->matched && e->slot < numRecords ? &built[e->slot] : NULL);
+				: (e->matched ? xblaMeshBuiltForEntry(e) : NULL);
 
 		if (!frompack && !e->matched && e->beanrow >= 0) {
 			const s32 look = !xblaMeshGetEnabled();

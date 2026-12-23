@@ -715,7 +715,8 @@ file(GLOB_RECURSE EMBEDDED_MODEL_FILES CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/model-packs/moonraker/xbla/*"
   "${CMAKE_SOURCE_DIR}/model-packs/kar98/xbla/*"
   "${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla/*"
-  "${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64/*")
+  "${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64/*"
+  "${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla/*")
 if(Python3_Interpreter_FOUND)
   add_custom_command(
     OUTPUT ${MODELPACK_C}
@@ -726,7 +727,8 @@ if(Python3_Interpreter_FOUND)
             --src ${CMAKE_SOURCE_DIR}/model-packs/moonraker/xbla
             --src ${CMAKE_SOURCE_DIR}/model-packs/kar98/xbla
             --src ${CMAKE_SOURCE_DIR}/model-packs/hunting-rifle/xbla
-            --src ${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64
+            --src-prefix n64=${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64
+            --src-prefix xbla=${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla
             --embed ${MODELPACK_C} --quiet
     DEPENDS ${CMAKE_SOURCE_DIR}/tools/modelpack/embed.py
             ${EMBEDDED_MODEL_FILES}

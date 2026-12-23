@@ -63,17 +63,22 @@ pin 'model = MODEL_PD_ENERGYSWORD;' src/game/playermgr.c
 pin 'energyswordModelsRefresh();' port/src/main.c
 pin 'energyswordModelsRefresh();' port/src/mod.c
 pin '"${CMAKE_SOURCE_DIR}/model-packs/energy-sword/n64/*"' CMakeLists.txt
+pin '"${CMAKE_SOURCE_DIR}/model-packs/energy-sword/xbla/*"' CMakeLists.txt
 pin 'def fit_transform' models-custom/energy-sword/fit-to-n64.py
 pin 'def write_held_pack' models-custom/energy-sword/fit-to-n64.py
+pin 'def write_xbla_pack' models-custom/energy-sword/fit-to-n64.py
 pin 'g node1' model-packs/energy-sword/n64/PdEnergySwordChr.obj
 pin 's32 alternate;' port/src/xblamesh.c
 pin 'm->alternate =' port/src/xblamesh.c
 pin 'part = 1;' port/src/xblamesh.c
 pin 'k >= packparts' port/src/xblamesh.c
+pin 'static struct xblaMeshAliasBuilt *aliasBuilt;' port/src/xblamesh.c
+pin 'xblaMeshEntryUsesAliasCache' port/src/xblamesh.c
+pin '!romdataFileGetAliasHost(xblaMeshFileId)' port/src/xblamesh.c
 pass 'three aliases over the knife files, a body that wears its own model state, refreshed on a mod swap'
-pass 'held/floor carries N64 node0 and XBLA node1, selected by the active look'
+pass 'N64 fallback and separate XBLA packs keep the stock knife and sword meshes distinct'
 if python3 "$ROOT/tools/ci/energy-sword-model.py" "$ROOT"; then
-	pass 'the held pack preserves both stock grips and both blue blades'
+	pass 'the separate packs preserve both stock grips and both blue blades'
 else
 	fail 'the held pack does not preserve both stock grips and blue blades'
 fi

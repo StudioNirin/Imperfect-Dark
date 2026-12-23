@@ -39,6 +39,62 @@ def face_vertices(faces, group=None, materials=None):
     return result
 
 
+def check_clean_edit(name, pristine, edited, faces, blade_faces, axis):
+    """Require a guard-anchored stretch, not a translated or distorted blade."""
+    pristine_v, _, _ = pristine
+    edited_v, _, _ = edited
+    if len(pristine_v) != len(edited_v):
+        raise SystemExit(f"FAIL energy-sword-model: {name} vertex count changed")
+    blade_vertices = {v for face in blade_faces for v in faces[face][2]}
+    other_vertices = {v for face in range(len(faces)) if face not in blade_faces
+                      for v in faces[face][2]}
+    other_positions = {tuple(round(x, 3) for x in pristine_v[v]) for v in other_vertices}
+    shared_positions = {tuple(round(x, 3) for x in pristine_v[v]) for v in blade_vertices}
+    shared_positions &= other_positions
+    guard = (min(pristine_v[v][axis] for v in blade_vertices) if axis == 0
+             else max(pristine_v[v][axis] for v in blade_vertices))
+    direction = 1 if axis == 0 else -1
+    old_tip = (max if direction > 0 else min)(pristine_v[v][axis] for v in blade_vertices)
+    new_tip = (max if direction > 0 else min)(edited_v[v][axis] for v in blade_vertices)
+    ratio = (new_tip - guard) / (old_tip - guard)
+    if ratio <= 1.0:
+        raise SystemExit(f"FAIL energy-sword-model: {name} blade was not lengthened")
+    for i, (before, after) in enumerate(zip(pristine_v, edited_v)):
+        position = tuple(round(x, 3) for x in before)
+        movable = i in blade_vertices and position not in shared_positions
+        if not movable:
+            if max(abs(after[a] - before[a]) for a in range(3)) > 0.001:
+                raise SystemExit(f"FAIL energy-sword-model: {name} handle/seam vertex {i} moved")
+            continue
+        if any(abs(after[a] - before[a]) > 0.001 for a in range(3) if a != axis):
+            raise SystemExit(f"FAIL energy-sword-model: {name} blade vertex {i} left its axis")
+        expected = guard + (before[axis] - guard) * ratio
+        if abs(after[axis] - expected) > 0.002:
+            raise SystemExit(f"FAIL energy-sword-model: {name} blade vertex {i} is not a guard-anchored stretch")
+    print(f"ok   energy-sword-model: {name} clean blade stretch, ratio {ratio:.6f}, seam fixed")
+
+
+def check_xbla_pack(root, name, edited, blade_faces):
+    """The release-space pack is the edited mesh, with only the blade recoloured."""
+    pack_v, _, pack_f = read_obj(root / "model-packs" / "energy-sword" / "xbla" / (name + ".obj"))
+    edit_v, _, edit_f = edited
+    if len(pack_v) != len(edit_v):
+        raise SystemExit(f"FAIL energy-sword-model: {name} XBLA vertex count changed")
+    if {g for g, _, _ in pack_f} != {"part0"}:
+        raise SystemExit(f"FAIL energy-sword-model: {name} XBLA pack is not one part0 group")
+    for i, (before, after) in enumerate(zip(edit_v, pack_v)):
+        if max(abs(after[a] - before[a]) for a in range(3)) > 0.001:
+            raise SystemExit(f"FAIL energy-sword-model: {name} XBLA vertex {i} moved")
+    actual_blue = {i for i, (_, material, _) in enumerate(pack_f) if material == "energy_blade"}
+    if actual_blue != blade_faces:
+        raise SystemExit(f"FAIL energy-sword-model: {name} XBLA blue faces changed")
+    for i, (_, material, _) in enumerate(pack_f):
+        expected = "energy_blade" if i in blade_faces else edit_f[i][1]
+        if material != expected:
+            raise SystemExit(f"FAIL energy-sword-model: {name} XBLA material {i} changed")
+    print(f"ok   energy-sword-model: {name} separate XBLA pack preserves the edit and blue blade")
+
+
 def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2])
     custom = root / "models-custom" / "energy-sword"
@@ -46,6 +102,19 @@ def main():
     ref_v, ref_c, ref_f = read_obj(custom / "dumps" / "PchrknifeZ-n64.obj")
     edit_v, edit_c, edit_f = read_obj(custom / "Energy-Sword-held.obj")
     pack_v, pack_c, pack_f = read_obj(pack)
+    view_pristine = read_obj(custom / "dumps" / "GknifeZ.obj")
+    held_pristine = read_obj(custom / "dumps" / "PchrknifeZ.obj")
+    view_edited = read_obj(custom / "Energy-Sword-view.obj")
+    held_edited = read_obj(custom / "Energy-Sword-held.obj")
+    blade_face_indices = {
+        i for i, (_, _, corners) in enumerate(view_pristine[2])
+        if sum(view_pristine[0][v][0] for v in corners) / len(corners) > 150.0
+    }
+    check_clean_edit("view", view_pristine, view_edited, view_pristine[2], blade_face_indices, 0)
+    check_clean_edit("held", held_pristine, held_edited, held_pristine[2], blade_face_indices, 2)
+    check_xbla_pack(root, "PdEnergySwordZ", view_edited, blade_face_indices)
+    check_xbla_pack(root, "PdEnergySwordChr", held_edited, blade_face_indices)
+    check_xbla_pack(root, "PdEnergySwordLod", view_edited, blade_face_indices)
 
     if len(pack_v) != len(ref_v) + len(edit_v):
         raise SystemExit("FAIL energy-sword-model: held vertex count is not N64 plus XBLA")
@@ -60,6 +129,11 @@ def main():
     blade = face_vertices(ref_f, materials={"n64_0639", "n64_063a"})
     if handle & blade:
         raise SystemExit("FAIL energy-sword-model: reference handle and blade share vertices")
+    handle_positions = {tuple(round(x, 3) for x in ref_v[i]) for i in handle}
+    seam = {i for i in blade if tuple(round(x, 3) for x in ref_v[i]) in handle_positions}
+    for i in seam:
+        if max(abs(pack_v[i][a] - ref_v[i][a]) for a in range(3)) > 0.001:
+            raise SystemExit(f"FAIL energy-sword-model: N64 guard seam vertex {i} moved")
     handle_error = max((max(abs(pack_v[i][a] - ref_v[i][a]) for a in range(3)) for i in handle), default=0.0)
     if handle_error > 0.001:
         raise SystemExit(f"FAIL energy-sword-model: N64 handle moved by {handle_error:.6f}")
@@ -79,7 +153,7 @@ def main():
                          if g == "node1" and m == "energy_blade"}
     expected_node0_blue = {i for i, (_, m, _) in enumerate(ref_f)
                            if m in {"n64_0639", "n64_063a"}}
-    view_v, _, view_f = read_obj(custom / "dumps" / "GknifeZ.obj")
+    view_v, _, view_f = view_pristine
     expected_node1_blue = {i for i, (_, _, corners) in enumerate(view_f)
                            if sum(view_v[v][0] for v in corners) / len(corners) > 150.0}
     if actual_node0_blue != expected_node0_blue:

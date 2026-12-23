@@ -39,13 +39,13 @@ ring, so the blue starts at the hilt. Blade faces get the `energy_blade`
 material, whose picture is the stock picture recoloured bright blue while
 preserving its luminance shading. Everything else keeps the stock material.
 
-Outputs `model-packs/energy-sword/n64/` as `PdEnergySwordZ`,
-`PdEnergySwordChr` and `PdEnergySwordLod`, with the pictures under
-`textures/`. The LOD uses the N64 LOD reference because its alias hosts
-`FILE_GKNIFELOD`, even though the XBLA LOD dump is geometrically
-identical to the view dump. The view and LOD packs are drawn by the pack
-loader in both looks, like the DB-Shotgun's; the held pack selects its N64
-or XBLA group for the active look as described above.
+Outputs the N64 fallback packs to `model-packs/energy-sword/n64/` and the
+release-space XBLA packs to `model-packs/energy-sword/xbla/`, each as
+`PdEnergySwordZ`, `PdEnergySwordChr` and `PdEnergySwordLod`, with pictures
+under `textures/`. The LOD uses the N64 LOD reference because its alias hosts
+`FILE_GKNIFELOD`, even though the XBLA LOD dump is geometrically identical to
+the view dump. The XBLA packs go through the release's skinned mesh builder;
+the N64 held pack retains its dual-group fallback for local rendering.
 """
 
 import os
@@ -56,6 +56,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
 PACK = os.path.join(REPO, "model-packs", "energy-sword", "n64")
 TEXTURES = os.path.join(PACK, "textures")
+XBLAPACK = os.path.join(REPO, "model-packs", "energy-sword", "xbla")
+XBLATEXTURES = os.path.join(XBLAPACK, "textures")
 
 # (pack name, working export, pristine XBLA source, N64 reference, forward axis, forward sign)
 # Forward is the tip direction: +x for the view and LOD, in both the XBLA
@@ -224,13 +226,13 @@ def normalize(v):
 def held_blade_ratio(pristine_held, edited_held, pristine_view, pristine_faces):
     """Read the blade-length edit from the XBLA held working export.
 
-    The held export and the view export have the same face order. The
-    threshold here is the blade/guard boundary, not the blue-material cut;
-    it includes the taper so the ratio measures the whole blade.
+    The held export and the view export have the same face order. Use the
+    same blade/guard boundary as the blue-material cut: the clean edit keeps
+    the guard seam fixed and stretches only the blade beyond it.
     """
     length_faces = {i for i, (corners, _) in enumerate(pristine_faces)
                     if sum(pristine_view[int(c.split("/")[0]) - 1][0]
-                           for c in corners) / len(corners) > 100.0}
+                           for c in corners) / len(corners) > BLADE_THRESHOLD}
     indices = {int(c.split("/")[0]) - 1 for i in length_faces
                for c in pristine_faces[i][0]}
     if not indices:
@@ -265,6 +267,12 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
     if blade_vertices & handle_vertices:
         sys.exit("fit-to-n64: held handle and blade share vertices; refusing to move the grip")
 
+    # The N64 dump duplicates the guard seam. Keep blade-side vertices that
+    # share a position with the handle fixed, just as the clean XBLA edit does.
+    handle_positions = {tuple(round(x, 3) for x in verts[i]) for i in handle_vertices}
+    seam_vertices = {i for i in blade_vertices
+                     if tuple(round(x, 3) for x in verts[i]) in handle_positions}
+
     points = [verts[i] for i in blade_vertices]
     zlo = min(p[2] for p in points)
     zhi = max(p[2] for p in points)
@@ -280,6 +288,8 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
     # XBLA group is already edited in its own space and is not transformed.
     moved = list(verts)
     for i in blade_vertices:
+        if i in seam_vertices:
+            continue
         distance = dot(sub(verts[i], guard), axis)
         if distance > 0.0:
             moved[i] = tuple(verts[i][j] + axis[j] * distance * (ratio - 1.0)
@@ -370,13 +380,56 @@ def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
         handle.write("newmtl energy_blade\nKd 1 1 1\n")
         handle.write(f"map_Kd textures/{blue_picture}\n\n")
 
-    print(f"fit-to-n64: {HELD_NAME}: node0 stock handle unchanged, "
+    print(f"fit-to-n64: {HELD_NAME}: node0 stock handle and {len(seam_vertices)} seam vertices unchanged, "
           f"{len(blade_faces)} N64 blade faces stretched by {ratio:.4f}; "
           f"node1 XBLA edit preserved")
 
 
+def write_xbla_pack(name, source_stem, blades, blue_picture):
+    """Write the release-space XBLA copy, skinned by the normal mesh builder."""
+    source_obj = os.path.join(ROOT, source_stem + ".obj")
+    source_mtl = os.path.join(ROOT, source_stem + ".mtl")
+    lines = read_lines(source_obj)
+    verts, uvs, normals, faces = parse_obj(lines)
+    if not verts or not faces or not any(line.startswith("g part0") for line in lines):
+        sys.exit(f"fit-to-n64: {source_stem} is not a part0 working export")
+
+    os.makedirs(XBLATEXTURES, exist_ok=True)
+    out_obj = os.path.join(XBLAPACK, name + ".obj")
+    with open(out_obj, "w", encoding="utf-8") as handle:
+        handle.write(f"mtllib {name}.mtl\n")
+        for line in lines:
+            if line.startswith(("v ", "vt ", "vn ")):
+                handle.write(line + "\n")
+        handle.write("g part0\n")
+        last_material = None
+        for i, (corners, material) in enumerate(faces):
+            wanted = "energy_blade" if i in blades else material
+            if wanted != last_material:
+                handle.write(f"usemtl {wanted}\n")
+                last_material = wanted
+            handle.write("f " + " ".join(corners) + "\n")
+
+    pictures = material_pictures(read_lines(source_mtl))
+    if len(pictures) != 1:
+        sys.exit(f"fit-to-n64: {source_stem}.mtl must have exactly one stock picture")
+    material, picture = pictures[0]
+    stock_src = os.path.join(REPO, "build", "texture-dumps", "pd-xbla", picture)
+    blue_src = os.path.join(TEXTURES, blue_picture)
+    if not os.path.isfile(stock_src) or not os.path.isfile(blue_src):
+        sys.exit(f"fit-to-n64: missing XBLA picture for {name}")
+    shutil.copyfile(stock_src, os.path.join(XBLATEXTURES, picture))
+    shutil.copyfile(blue_src, os.path.join(XBLATEXTURES, blue_picture))
+    with open(os.path.join(XBLAPACK, name + ".mtl"), "w", encoding="utf-8") as handle:
+        handle.write("# Perfect Dark model materials\n")
+        handle.write(f"newmtl {material}\nKd 1 1 1\nmap_Kd textures/{picture}\n\n")
+        handle.write(f"newmtl energy_blade\nKd 1 1 1\nmap_Kd textures/{blue_picture}\n")
+    print(f"fit-to-n64: {name}.obj/.mtl written to xbla/ from {source_stem}")
+
+
 def main():
     os.makedirs(TEXTURES, exist_ok=True)
+    os.makedirs(XBLATEXTURES, exist_ok=True)
 
     # The blade set and every transform come from the pristine dumps, so
     # editing the working exports cannot move the cut or the grip fit.
@@ -477,6 +530,9 @@ def main():
         print(f"fit-to-n64: {name}.obj/.mtl, {len(faces)} faces")
 
     write_held_pack(held_lines, ratio, blue_for["0fa7.png"], edited_held_lines, blades)
+    write_xbla_pack("PdEnergySwordZ", "Energy-Sword-view", blades, blue_for["154d.png"])
+    write_xbla_pack("PdEnergySwordChr", "Energy-Sword-held", blades, blue_for["0fa7.png"])
+    write_xbla_pack("PdEnergySwordLod", "Energy-Sword-view", blades, blue_for["154d.png"])
 
 
 if __name__ == "__main__":
