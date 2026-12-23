@@ -443,6 +443,9 @@ struct xblameshbuilt {
 	// see xblaMeshBuildPack(). groupabsent marks nodes the file has no group
 	// for, which keep their own geometry.
 	s32 local;
+	// A single-list-node pack can carry a second, alternate-pose group. The
+	// first group is the N64 rest space; the second is drawn in XBLA look.
+	s32 alternate;
 	u64 groupabsent;
 	s32 frompack;      // the mesh came out of a model pack's file (either kind)
 	s32 frombean;      // a GoldenEye XBLA character, skinned, a group per list node: xblaMeshBuildBean()
@@ -6925,6 +6928,7 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 	s32 *owner;
 	u32 ownercap;
 	s32 numbered = 1;
+	s32 packparts;
 
 	if (!packBuilt) {
 		packBuilt = calloc(NUM_FILE_SLOTS, sizeof(*packBuilt));
@@ -6966,6 +6970,7 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 	m->state = -1;
 	m->packgen = modelpackGetGeneration();
 	m->local = 1;
+	m->alternate = 0;
 	m->frompack = 1;
 
 	path = modelpackFindN64(fileid);
@@ -6986,6 +6991,17 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 		if (obj->groups[g].number < 0) {
 			numbered = 0;
 		}
+	}
+
+	// Usually the OBJ has one group per list node. Only the explicit
+	// node0/node1 shape is an alternate-pose pack: a single list node with
+	// an N64 group 0 and an XBLA group 1. Other group layouts keep the old
+	// group count and group-zero behavior.
+	packparts = use->numparts;
+	if (use->numparts == 1 && obj->numgroups == 2 && numbered
+			&& obj->groups[0].number == 0 && obj->groups[1].number == 1) {
+		packparts = 2;
+		m->alternate = 1;
 	}
 
 	ownercap = obj->numvertices + 64;
@@ -7054,7 +7070,9 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 
 	// The box is the OBJ's own extent in the model's rest space, taken before
 	// each group's offset is removed below. It is the one the pack supplies,
-	// so a new or re-fitted OBJ reshapes it without any game-side edit.
+	// so a new or re-fitted OBJ reshapes it without any game-side edit. An
+	// alternate-pose pack contributes both groups: the box is look-independent,
+	// and cannot follow the live F6 switch.
 	{
 		f32 lo[3] = { 3.4e38f, 3.4e38f, 3.4e38f };
 		f32 hi[3] = { -3.4e38f, -3.4e38f, -3.4e38f };
@@ -7063,7 +7081,7 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 		for (u32 i = 0; i < obj->numvertices; i++) {
 			const s32 k = owner[i];
 
-			if (k < 0 || k >= use->numparts || !use->parts[k]) {
+			if (k < 0 || k >= packparts || (k < use->numparts && !use->parts[k])) {
 				continue;
 			}
 
@@ -7105,7 +7123,7 @@ static struct xblameshbuilt *xblaMeshBuildPack(const struct xblameshentry *e)
 	free(owner);
 
 	memset(&mats, 0, sizeof(mats));
-	synth = xblaMeshFromObj(obj, NULL, &mats, use->numparts, &m->groupabsent, &len);
+	synth = xblaMeshFromObj(obj, NULL, &mats, packparts, &m->groupabsent, &len);
 
 	sysLogPrintf(LOG_NOTE, "xblamesh: model file %d comes from %s: %u vertices, %u triangles in %u groups for %d list nodes",
 			fileid, path, obj->numvertices, obj->numtris, obj->numgroups, use->numparts);
@@ -12168,6 +12186,14 @@ s32 xblaMeshRenderNode(struct modelrenderdata *renderdata, struct model *model,
 		// p's, in that node's own space, under that node's own matrix - and a
 		// node the file has no group for keeps its own geometry.
 		u16 part = e->packpart;
+
+		// A single-node pack can carry an XBLA rest-space copy as group 1.
+		// Group 0 is the N64 rest-space copy and remains the default; the
+		// alternate is used only while the release's meshes are on. Ordinary
+		// multi-node packs never take this branch.
+		if (m->alternate && e->packpart == 0 && xblaMeshGetEnabled()) {
+			part = 1;
+		}
 
 		// The release's rocket launcher is made with its rocket in the tube;
 		// with none in the hand, the same gun without it (gebean.c's fpRound)

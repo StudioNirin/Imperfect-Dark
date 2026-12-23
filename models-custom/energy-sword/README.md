@@ -2,8 +2,10 @@
 
 Staging area for the Energy Sword's first-person and held/floor meshes. The
 base is the combat knife's **XBLA** mesh, edited in Blender and later fitted
-to the knife's weapon row, its slash animation and its model aliases. No game
-code is changed in this folder. `Energy-Sword.blend` is the working file;
+to the knife's weapon row, its slash animation and its model aliases. The
+held/floor pack carries both the N64 and XBLA held poses so each look keeps
+the stock knife's grip. No game code is changed in this folder.
+`Energy-Sword.blend` is the working file;
 `make-blends.py` regenerates it from the pristine dumps, and refuses to
 overwrite an edited file without `-- --force`.
 
@@ -13,10 +15,11 @@ copy in a body's hand and on the floor.
 
 ## What is here
 
-| Part | Working export | Stock dump | Groups | Material |
+| Part | Working export | Stock dump | Pack groups | Material |
 | --- | --- | --- | --- | --- |
-| View | `Energy-Sword-view.obj/.mtl` | `dumps/GknifeZ.obj/.mtl` | `part0` | `xbla_154d` |
-| Held / floor | `Energy-Sword-held.obj/.mtl` | `dumps/PchrknifeZ.obj/.mtl` | `part0` | `xbla_0fa7` |
+| View | `Energy-Sword-view.obj/.mtl` | `dumps/GknifeZ.obj/.mtl` | `node0` | `xbla_154d` |
+| Held / floor, XBLA | `Energy-Sword-held.obj/.mtl` | `dumps/PchrknifeZ.obj/.mtl` | `node1` | `xbla_0fa7` |
+| Held / floor, N64 | `dumps/PchrknifeZ-n64.obj/.mtl` | `dumps/PchrknifeZ-n64.obj/.mtl` | `node0` | `n64_0323`, `n64_038b` |
 
 `make-blends.py` generated `Energy-Sword.blend` from the dumps and holds one
 collection per part: `Energy-Sword view` and `Energy-Sword held`, with objects
@@ -25,8 +28,9 @@ visible on open; unhide the held collection in the Outliner to work on it (an
 object in a hidden collection is skipped by the exporter, so
 `export-edited.py` unhides one collection at a time itself). `dumps/` also
 holds the N64 reference dumps `GknifeZ-n64.obj`, `GknifelodZ-n64.obj` and
-`PchrknifeZ-n64.obj`, which `fit-to-n64.py` fits the edited XBLA meshes into;
-they are references, not editing sources.
+`PchrknifeZ-n64.obj`. The view and LOD fits use the first two; the held N64
+`node0` is edited directly from `PchrknifeZ-n64.obj`, leaving its handle
+vertices unchanged. The XBLA held edit becomes `node1` without a rigid fit.
 
 There is no separate LOD collection. The XBLA `GknifelodZ` dump
 (`dumps/GknifelodZ.obj`, kept here as the record) is geometrically identical
@@ -80,10 +84,12 @@ takes the `v`/`vt`/`vn`/`f` lines from the edit and the group and `usemtl`
 boundaries from the dump, by face index, and refuses to run if the face
 counts differ. For a topology change, re-derive the `part0` boundaries by
 hand first. Then run `python3 fit-to-n64.py` from this folder to rebuild
-`model-packs/energy-sword/n64/` from the working exports. The fit script
-requires Python 3 and Pillow, and refuses a vertex or face-order change so
-the blade-face indices cannot be applied to a different mesh. The generic
-`fix-export.py` in `models-custom/` assumes the
+`model-packs/energy-sword/n64/` from the working exports. The script requires
+Python 3 and Pillow, and refuses a vertex or face-order change so the
+blade-face indices cannot be applied to a different mesh. It writes the N64
+held `node0` from the N64 reference and preserves the XBLA held edit as
+`node1`; the held edit also supplies the blade-length ratio for `node0`.
+The generic `fix-export.py` in `models-custom/` assumes the
 GoldenEye Bean groups `node0` / `part1_if1` / `part2` and is not the tool
 for these PD meshes.
 
@@ -94,20 +100,23 @@ them belong in the repo.
 
 `fit-to-n64.py` writes `model-packs/energy-sword/n64/` as `PdEnergySwordZ`,
 `PdEnergySwordChr` and `PdEnergySwordLod`, with the pictures under
-`textures/`. It derives each similarity transform from the pristine XBLA and
-N64 dumps, then applies that fixed transform to the edited exports. The
-transform is scaled by the thinnest axis and aligned on the grip end, so the
-grip lands where the stock knife's grip is even after the blade is stretched.
-The LOD uses `dumps/GknifelodZ-n64.obj`; the other two use their corresponding
-N64 knife references. A pack built straight from the XBLA dumps floats in the
-hand instead: the XBLA mesh is skinned and the pack build draws it rigid under
-the GUNDL node's matrix, which is not the space the release mesh is authored
-in. The fitted pack is drawn by the pack loader in both looks, like the
-DB-Shotgun's. Blade faces are selected from the pristine view dump (view faces
-whose mean `x` sits past 150, at the guard ring, so the blue starts at the
-hilt) and applied to the held mesh and LOD by face index. They get the
+`textures/`. The view and LOD use a similarity transform derived from the
+pristine XBLA and N64 dumps, scaled by the thinnest axis and aligned on the
+grip end. The LOD uses `dumps/GknifelodZ-n64.obj`.
+
+The held/floor OBJ has two groups. `node0` is edited from the N64 held
+reference: its stock handle vertices are unchanged, and only the separate
+blade material group is stretched along its own guard-to-tip axis. `node1`
+is the edited XBLA held mesh in its original space, including its original
+handle and UVs. The XBLA and N64 held dumps have different rest poses, so a
+single rigid transform cannot preserve both grips. The pack loader draws
+`node0` in N64 look and `node1` in XBLA look, under the same hand matrix as
+the stock knife. Blade faces are selected from the pristine view dump (view
+faces whose mean `x` sits past 150, at the guard ring, so the blue starts at
+the hilt) and applied to the held meshes and LOD by face index. They get the
 `energy_blade` material, a bright-blue picture generated from the stock
-texture while preserving its shading; the handle keeps the stock material.
+texture while preserving its shading; each handle keeps its own stock
+material and picture.
 The pack is embedded at configure time, and `port/src/energysword.c` registers
 aliases over `FILE_GKNIFE`, `FILE_PCHRKNIFE` and `FILE_GKNIFELOD` into the
 weapon's `hi_model`/`lo_model` and the `MODEL_PD_ENERGYSWORD` state, in the

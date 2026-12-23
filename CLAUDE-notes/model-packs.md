@@ -6,7 +6,10 @@ The entries CLAUDE.md carried for this note, verbatim. The sections below are
 the long form.
 
 - **Model packs and the asset dump** — [model-packs.md](CLAUDE-notes/model-packs.md): `model-packs/<pack>/n64/` and `xbla/` (or `pd-n64/` and `pd-xbla/`, the dump's names since 2026-10-04) hold OBJ replacements named by the ROM's file names, read through `objmesh.c` and drawn by the XBLA mesh loader (an OBJ is written back out in 4J's own layout and goes through the same builder); the one **Dump All Assets To Disk** row (`assetdump.c`, `--dump-assets`) writes `texture-dumps/pd-n64/` (+`raw/`) and `pd-xbla/` and `model-dumps/pd-n64/` and `pd-xbla/` (until 2026-10-04 `texture-dumps/<romid>/`+`xbla/` and `model-dumps/n64/`, `xbla/`), the hacks' textures into `gf64-n64/` and `tnd64-n64/`, and GoldenEye's into `ge-n64/` (the ROM's conversion, by GoldenEye's own file names) and `ge-xbla/` (the Bean release, by Rare's `new|original/<kind>/<name>`) under both; an N64 model's list pointers are *not* promoted with the rest and stay segment 5 until the texture rewrite; a group of an N64 model is a list node in the node's own space and the dump adds the rest offset the loader takes off; skinning does not survive OBJ and is transferred by nearest vertex; and everything about a pack is **live** since 2026-09-11 - both halves of a node (the release's mesh and the pack's file) are filed as every model loads, whichever draws is decided at the draw and settled by **Mod.ModelPackPrefer** where a model has both, F9 re-reads an edited OBJ, and a material named for one of the ROM's textures binds the *ROM's* picture plus its number so a texture pack repaints it (the dump's `map_Kd` points out of the pack and is a reference, not the author's picture - reading it as one is what stopped that)
-
+- **A single-node pack can carry an XBLA alternate** — `node0` is the N64
+  rest-space group and `node1` the XBLA rest-space group; the loader selects
+  the latter only for a one-list-node, two-group pack in XBLA look. The Energy
+  Sword held/floor pack uses this to preserve both stock grips.
 
 Files: `port/src/objmesh.c` (the mesh in the middle, OBJ in and out),
 `port/src/modelpack.c` (the pack folder, the list, what a pack has for a file
@@ -255,6 +258,21 @@ trim, the pose). Two extensions to the builder for it:
   gate is now after the lookup. They are **freed at `xblaMeshResetModels()`**
   (level end), unlike the release's meshes: node-local to a model in the pool
   being handed back, and their pictures come through the texture pack.
+
+### A single-node pack can carry an XBLA alternate (2026-12-22)
+
+A pack for a model with one list node may contain `node0` and `node1`.
+`node0` is in the N64 rest space, so the loader subtracts that node's own
+rest offset as usual. `node1` is in the XBLA rest space and is left
+untouched. `xblaMeshBuildPack()` builds both groups and sets `m->alternate`
+only for this one-list-node, two-group shape. `xblaMeshRenderNode()` draws
+`node1` when `xblaMeshGetEnabled()` is on and the node is `packpart` 0;
+otherwise it draws `node0`. Extra groups on a multi-node model are not
+alternates and keep the old group-zero behavior. The Energy Sword held and
+floor pack uses this to keep the stock knife's grip in both looks: the N64
+handle is unchanged in `node0`, and the XBLA handle is unchanged in `node1`.
+The pack bounding box is the union of both groups and therefore does not follow
+the live look switch; pack hit testing remains on the existing stock/N64 path.
 
 A pack replacement for one of the release's meshes goes through
 `xblaMeshBuild()` as before, with `modelpackFindXbla(slot + 1)` asked first;

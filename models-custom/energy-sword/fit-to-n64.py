@@ -12,27 +12,40 @@ skinned and the pack build draws it rigid under the GUNDL node's matrix,
 which is not the space the release mesh is authored in. The DB-Shotgun
 avoids this by fitting its mesh into the PD (N64) spaces instead, where
 the dump added the list node's rest offset and the pack loader takes it
-off again, symmetrically. This does the same for the knife.
+off again, symmetrically.
 
-The transform is derived once from the pristine XBLA and N64 dumps, not
-from the edited exports. Rotating the longest axis onto the reference's
-longest axis and the thinnest axis onto the reference's thinnest axis,
-scaling uniformly by the thinnest sizes, and aligning the grip end and the
-other two axes' centres keeps the grip where the stock knife's grip is,
-even when the blade is stretched. The two knife meshes share face order,
-so the blade-face set is computed from the pristine view dump: faces whose
-mean x sits past 150, at the guard ring, so the blue starts at the hilt.
-The same face indices are applied to the held mesh and the LOD. Blade
-faces get the `energy_blade` material, whose picture is the stock picture
-recoloured bright blue while preserving its luminance shading. Everything
-else keeps the stock material.
+The view and LOD transforms are derived once from the pristine XBLA and
+N64 dumps, not from the edited exports. Rotating the longest axis onto the
+reference's longest axis and the thinnest axis onto the reference's
+thinnest axis, scaling uniformly by the thinnest sizes, and aligning the
+grip end and the other two axes' centres keeps the grip where the stock
+knife's grip is, even when the blade is stretched.
+
+The held/floor mesh needs a different treatment. Its XBLA and N64 dumps
+are authored in different handle/blade rest poses, so one rigid transform
+cannot put both the grip and the blade in the stock held pose. The held
+pack is therefore edited from `dumps/PchrknifeZ-n64.obj`: the stock handle
+vertices are left unchanged, and only the separate blade material group
+is stretched along its own guard-to-tip axis. The XBLA held edit supplies
+the blade-length ratio. This keeps the grip and orientation identical to
+the stock knife, including when the same model state is used on the floor.
+The output OBJ contains that N64 mesh as `node0` and the edited XBLA held
+mesh unchanged as `node1`. The pack loader draws `node0` in N64 look and
+`node1` in XBLA look, so the XBLA handle keeps its original grip as well.
+
+The two knife meshes share face order, so the blade-face set is computed
+from the pristine view dump: faces whose mean x sits past 150, at the guard
+ring, so the blue starts at the hilt. Blade faces get the `energy_blade`
+material, whose picture is the stock picture recoloured bright blue while
+preserving its luminance shading. Everything else keeps the stock material.
 
 Outputs `model-packs/energy-sword/n64/` as `PdEnergySwordZ`,
 `PdEnergySwordChr` and `PdEnergySwordLod`, with the pictures under
 `textures/`. The LOD uses the N64 LOD reference because its alias hosts
 `FILE_GKNIFELOD`, even though the XBLA LOD dump is geometrically
-identical to the view dump. The `n64/` pack is drawn by the pack loader in
-both looks, like the DB-Shotgun's.
+identical to the view dump. The view and LOD packs are drawn by the pack
+loader in both looks, like the DB-Shotgun's; the held pack selects its N64
+or XBLA group for the active look as described above.
 """
 
 import os
@@ -45,13 +58,18 @@ PACK = os.path.join(REPO, "model-packs", "energy-sword", "n64")
 TEXTURES = os.path.join(PACK, "textures")
 
 # (pack name, working export, pristine XBLA source, N64 reference, forward axis, forward sign)
-# Forward is the tip direction: +x for the view, -z for the held mesh, in
-# both the XBLA source and the N64 reference.
+# Forward is the tip direction: +x for the view and LOD, in both the XBLA
+# source and the N64 reference. The held/floor pack is handled separately
+# below because its source and reference poses are not related by one fit.
 PARTS = (
     ("PdEnergySwordZ", "Energy-Sword-view", "dumps/GknifeZ.obj", "dumps/GknifeZ-n64.obj", 0, 1),
-    ("PdEnergySwordChr", "Energy-Sword-held", "dumps/PchrknifeZ.obj", "dumps/PchrknifeZ-n64.obj", 2, -1),
     ("PdEnergySwordLod", "Energy-Sword-view", "dumps/GknifelodZ.obj", "dumps/GknifelodZ-n64.obj", 0, 1),
 )
+
+HELD_NAME = "PdEnergySwordChr"
+HELD_REFERENCE = "dumps/PchrknifeZ-n64.obj"
+HELD_BLADE_MATERIALS = {"n64_0639", "n64_063a"}
+HELD_HANDLE_MATERIALS = {"n64_0323", "n64_038b"}
 
 BLADE_AXIS = 0        # the pristine view dump's long axis
 # Face-mean x past the guard: the handle runs to x ~120, the guard ring to
@@ -184,6 +202,179 @@ def material_pictures(mtl_lines):
     return pairs
 
 
+def sub(a, b):
+    return tuple(a[i] - b[i] for i in range(3))
+
+
+def dot(a, b):
+    return sum(a[i] * b[i] for i in range(3))
+
+
+def mean(points):
+    return tuple(sum(p[i] for p in points) / len(points) for i in range(3))
+
+
+def normalize(v):
+    length = dot(v, v) ** 0.5
+    if length <= 0.0:
+        sys.exit("fit-to-n64: the held blade has no guard-to-tip axis")
+    return tuple(x / length for x in v)
+
+
+def held_blade_ratio(pristine_held, edited_held, pristine_view, pristine_faces):
+    """Read the blade-length edit from the XBLA held working export.
+
+    The held export and the view export have the same face order. The
+    threshold here is the blade/guard boundary, not the blue-material cut;
+    it includes the taper so the ratio measures the whole blade.
+    """
+    length_faces = {i for i, (corners, _) in enumerate(pristine_faces)
+                    if sum(pristine_view[int(c.split("/")[0]) - 1][0]
+                           for c in corners) / len(corners) > 100.0}
+    indices = {int(c.split("/")[0]) - 1 for i in length_faces
+               for c in pristine_faces[i][0]}
+    if not indices:
+        sys.exit("fit-to-n64: no held blade vertices for the length ratio")
+    guard_z = max(pristine_held[i][2] for i in indices)
+    old_tip = min(pristine_held[i][2] for i in indices)
+    new_tip = min(edited_held[i][2] for i in indices)
+    if guard_z - old_tip <= 0.0 or new_tip >= guard_z:
+        sys.exit("fit-to-n64: invalid held blade length edit")
+    ratio = (guard_z - new_tip) / (guard_z - old_tip)
+    if ratio <= 1.0:
+        sys.exit("fit-to-n64: the held blade edit did not lengthen the blade")
+    return ratio
+
+
+def write_held_pack(lines, ratio, blue_picture, edit_lines, blades):
+    """Write both held poses: node0 is N64, node1 is the XBLA edit."""
+    verts, uvs, normals, faces = parse_obj(lines)
+    edit_verts, edit_uvs, edit_normals, edit_faces = parse_obj(edit_lines)
+    blade_faces = {i for i, (_, material) in enumerate(faces)
+                   if material in HELD_BLADE_MATERIALS}
+    handle_faces = {i for i, (_, material) in enumerate(faces)
+                    if material in HELD_HANDLE_MATERIALS}
+    known = HELD_BLADE_MATERIALS | HELD_HANDLE_MATERIALS
+    if not blade_faces or not handle_faces or any(material not in known for _, material in faces):
+        sys.exit("fit-to-n64: unexpected materials in the N64 held reference")
+
+    blade_vertices = {int(c.split("/")[0]) - 1 for i in blade_faces
+                      for c in faces[i][0]}
+    handle_vertices = {int(c.split("/")[0]) - 1 for i in handle_faces
+                       for c in faces[i][0]}
+    if blade_vertices & handle_vertices:
+        sys.exit("fit-to-n64: held handle and blade share vertices; refusing to move the grip")
+
+    points = [verts[i] for i in blade_vertices]
+    zlo = min(p[2] for p in points)
+    zhi = max(p[2] for p in points)
+    band = max(1.0, (zhi - zlo) * 0.1)
+    guard_points = [p for p in points if p[2] >= zhi - band]
+    tip_points = [p for p in points if p[2] <= zlo + band]
+    guard = mean(guard_points)
+    tip = mean(tip_points)
+    axis = normalize(sub(tip, guard))
+
+    # Stretch only the N64 blade, along its own axis. Points at or behind the
+    # guard stay fixed, and every N64 handle vertex is copied unchanged. The
+    # XBLA group is already edited in its own space and is not transformed.
+    moved = list(verts)
+    for i in blade_vertices:
+        distance = dot(sub(verts[i], guard), axis)
+        if distance > 0.0:
+            moved[i] = tuple(verts[i][j] + axis[j] * distance * (ratio - 1.0)
+                             for j in range(3))
+
+    def colors(source_lines):
+        return [line.split()[4:] for line in source_lines if line.startswith("v ")]
+
+    def write_vertices(handle, points, source_lines):
+        source_colors = colors(source_lines)
+        if len(source_colors) != len(points):
+            sys.exit("fit-to-n64: vertex/color count mismatch")
+        for p, color in zip(points, source_colors):
+            suffix = (" " + " ".join(color)) if color else ""
+            handle.write("v %.4f %.4f %.4f%s\n" % (p[0], p[1], p[2], suffix))
+
+    def write_uvs(handle, values):
+        for uv in values:
+            handle.write("vt %.6f %.6f\n" % (uv[0], uv[1]))
+
+    def write_normals(handle, values):
+        for normal in values:
+            handle.write("vn %.6f %.6f %.6f\n" % normal)
+
+    def offset_face(corners, vertex_offset, uv_offset, normal_offset):
+        result = []
+        for corner in corners:
+            fields = corner.split("/")
+            fields[0] = str(int(fields[0]) + vertex_offset)
+            if len(fields) > 1 and fields[1]:
+                fields[1] = str(int(fields[1]) + uv_offset)
+            if len(fields) > 2 and fields[2]:
+                fields[2] = str(int(fields[2]) + normal_offset)
+            result.append("/".join(fields))
+        return " ".join(result)
+
+    out_obj = os.path.join(PACK, HELD_NAME + ".obj")
+    with open(out_obj, "w", encoding="utf-8") as handle:
+        handle.write("# Energy Sword held/floor: node0 N64, node1 XBLA\n")
+        handle.write("mtllib %s.mtl\n" % HELD_NAME)
+        write_vertices(handle, moved, lines)
+        write_vertices(handle, edit_verts, edit_lines)
+        write_uvs(handle, uvs)
+        write_uvs(handle, edit_uvs)
+        write_normals(handle, normals)
+        write_normals(handle, edit_normals)
+
+        handle.write("g node0\n")
+        last_material = None
+        for i, (corners, material) in enumerate(faces):
+            wanted = "energy_blade" if i in blade_faces else material
+            if wanted != last_material:
+                handle.write("usemtl %s\n" % wanted)
+                last_material = wanted
+            handle.write("f " + " ".join(corners) + "\n")
+
+        handle.write("g node1\n")
+        last_material = None
+        for i, (corners, material) in enumerate(edit_faces):
+            wanted = "energy_blade" if i in blades else material
+            if wanted != last_material:
+                handle.write("usemtl %s\n" % wanted)
+                last_material = wanted
+            handle.write("f " + offset_face(corners, len(verts), len(uvs), len(normals)) + "\n")
+
+    mtl_lines = read_lines(os.path.join(ROOT, "dumps/PchrknifeZ-n64.mtl"))
+    pictures = material_pictures(mtl_lines)
+    edit_pictures = material_pictures(read_lines(os.path.join(ROOT, "Energy-Sword-held.mtl")))
+    out_mtl = os.path.join(PACK, HELD_NAME + ".mtl")
+    with open(out_mtl, "w", encoding="utf-8") as handle:
+        handle.write("# Perfect Dark model materials\n")
+        for material, picture in pictures:
+            if material not in HELD_HANDLE_MATERIALS:
+                continue
+            src = os.path.join(REPO, "build", "texture-dumps", "pd-n64", picture)
+            if not os.path.isfile(src):
+                sys.exit(f"fit-to-n64: canonical held picture {src} is missing")
+            shutil.copyfile(src, os.path.join(TEXTURES, picture))
+            handle.write(f"newmtl {material}\nKd 1 1 1\n")
+            handle.write(f"map_Kd textures/{picture}\n\n")
+        for material, picture in edit_pictures:
+            src = os.path.join(REPO, "build", "texture-dumps", "pd-xbla", picture)
+            if not os.path.isfile(src):
+                sys.exit(f"fit-to-n64: canonical XBLA held picture {src} is missing")
+            shutil.copyfile(src, os.path.join(TEXTURES, picture))
+            handle.write(f"newmtl {material}\nKd 1 1 1\n")
+            handle.write(f"map_Kd textures/{picture}\n\n")
+        handle.write("newmtl energy_blade\nKd 1 1 1\n")
+        handle.write(f"map_Kd textures/{blue_picture}\n\n")
+
+    print(f"fit-to-n64: {HELD_NAME}: node0 stock handle unchanged, "
+          f"{len(blade_faces)} N64 blade faces stretched by {ratio:.4f}; "
+          f"node1 XBLA edit preserved")
+
+
 def main():
     os.makedirs(TEXTURES, exist_ok=True)
 
@@ -204,13 +395,27 @@ def main():
                                         for corners, _ in source_faces]
         transforms[name] = fit_transform(source_verts, ref_verts, axis, sign)
 
-    if source_face_signatures["PdEnergySwordZ"] != source_face_signatures["PdEnergySwordChr"]:
+    pristine_held_verts, _, _, pristine_held_faces = parse_obj(
+        read_lines(os.path.join(ROOT, "dumps/PchrknifeZ.obj")))
+    edited_held_lines = read_lines(os.path.join(ROOT, "Energy-Sword-held.obj"))
+    edited_held_verts, _, _, edited_held_faces = parse_obj(edited_held_lines)
+    held_signature = [tuple(int(c.split("/")[0]) for c in corners)
+                      for corners, _ in pristine_held_faces]
+    edited_held_signature = [tuple(int(c.split("/")[0]) for c in corners)
+                             for corners, _ in edited_held_faces]
+    if (source_face_signatures["PdEnergySwordZ"] != held_signature
+            or edited_held_signature != held_signature
+            or len(edited_held_verts) != len(pristine_held_verts)):
         sys.exit("fit-to-n64: view and held meshes have different face order; "
                  "the shared blade-face indices would be wrong")
+    ratio = held_blade_ratio(pristine_held_verts, edited_held_verts,
+                             pristine_view_verts, pristine_view_faces)
+    held_lines = read_lines(os.path.join(ROOT, HELD_REFERENCE))
 
-    # One blue picture per stock picture, generated once.
+    # One blue picture per stock picture, generated once. The held export
+    # supplies the length ratio and is also preserved as the pack's XBLA group.
     blue_for = {}
-    for name, stem, source, ref, axis, sign in PARTS:
+    for stem in ("Energy-Sword-view", "Energy-Sword-held"):
         pictures = material_pictures(read_lines(os.path.join(ROOT, stem + ".mtl")))
         if len(pictures) != 1:
             sys.exit(f"fit-to-n64: {stem}.mtl must have exactly one picture for the blade material")
@@ -270,6 +475,8 @@ def main():
             handle.write("newmtl energy_blade\nKd 1 1 1\n")
             handle.write(f"map_Kd textures/{blue_for[pictures[0][1]]}\n\n")
         print(f"fit-to-n64: {name}.obj/.mtl, {len(faces)} faces")
+
+    write_held_pack(held_lines, ratio, blue_for["0fa7.png"], edited_held_lines, blades)
 
 
 if __name__ == "__main__":

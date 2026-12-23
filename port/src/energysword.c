@@ -47,8 +47,9 @@ void energyswordModelsRefresh(void)
 	// The viewmodel is drawn from the weapon's hi_model under the GUNDL list's
 	// own matrix, the LOD from its lo_model, and the copy in a body's hand or on
 	// the floor from this model state (playermgrGetModelOfWeapon answers it)
-	// under the hand node's matrix. Three spaces, three files: the edited mesh
-	// was exported once per space, each in its own rest pose.
+	// under the hand node's matrix. The view and LOD are fitted separately;
+	// the held pack carries an N64 `node0` and an XBLA `node1`, and the pack
+	// loader picks the group for the active look so both stock grips hold.
 	const s32 viewalias = romdataRegisterAliasFile(s_PdEnergySwordProp, FILE_GKNIFE);
 	const s32 chralias = romdataRegisterAliasFile(s_PdEnergySwordChrProp, FILE_PCHRKNIFE);
 	const s32 lodalias = romdataRegisterAliasFile(s_PdEnergySwordLodProp, FILE_GKNIFELOD);

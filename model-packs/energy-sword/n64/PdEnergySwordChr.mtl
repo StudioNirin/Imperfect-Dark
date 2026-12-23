@@ -1,4 +1,12 @@
 # Perfect Dark model materials
+newmtl n64_0323
+Kd 1 1 1
+map_Kd textures/0323_ci4.png
+
+newmtl n64_038b
+Kd 1 1 1
+map_Kd textures/038b_ci4.png
+
 newmtl xbla_0fa7
 Kd 1 1 1
 map_Kd textures/0fa7.png
