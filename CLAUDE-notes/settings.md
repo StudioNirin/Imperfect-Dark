@@ -680,6 +680,18 @@ normalized so looking up or down does not shrink it.
 `s_MeleeLungeHit` is a synchronous hit-context flag, not a wire field. It lets
 `chrDamage` give the sword the Falcon shove and launch only when the actual
 lunge strike lands; an ordinary sword slash does not inherit that physics.
+
+Sims held nothing because the sword's preference row copied the combat
+knife's 20/24. Against an armed target the unarmed secondary (the disarm)
+scores 26 in `botinvScoreWeapon()`, and the `equipextrascores` added to a
+setup weapon (never to unarmed) can take another 15 off at normal or
+harder difficulty, so a dealt sword was dropped for fists on the first
+target. Raising it to 28 did not fix it either: the extra term moves.
+The row is 42 single and dual alike (unk00 and unk02): picking up a
+second dropped sword turns the item dual, and the dual score is read
+then. Verified with `--bot-weapon-trace` in a sword-only match: before,
+sims switched 152 to 1 func 1 repeatedly; after, zero switches over
+3600 frames on two seeds.
 The blue lock reticle is a common sight overlay, so it also works with the
 Classic, Type 2, Skedar and Maian renderers and respects Sight On Screen.
 Sword-only constants and the new lock flag are excluded from N64 builds, and

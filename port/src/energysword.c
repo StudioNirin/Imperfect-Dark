@@ -152,8 +152,8 @@ void energyswordSelfTest(void)
 
 	pref = AIBOTPREF(WEAPON_ENERGYSWORD);
 	ES_CHECK(botinvGetNumWeaponPreferences() > WEAPON_ENERGYSWORD
-			&& pref.unk00 == 20 && pref.unk01 == 40,
-			"the simulant preference row is the combat knife's shape");
+			&& pref.unk00 == 42 && pref.unk02 == 42 && pref.unk01 == 40,
+			"the simulant preference row outscores the unarmed disarm (26) even at -15, single and dual");
 
 	ES_CHECK(knife->hi_model == FILE_GKNIFE && knife->lo_model == FILE_GKNIFELOD
 			&& knife->functions[FUNC_SECONDARY] != NULL,

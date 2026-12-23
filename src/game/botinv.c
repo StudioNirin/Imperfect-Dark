@@ -244,9 +244,19 @@ struct aibotweaponpreference g_AibotWeaponPreferences[BOTINV_MAX_WEAPONPREFS] = 
 	[WEAPON_SENTRYSHOTGUN]       = { 140, 156, 0,   0,   1, 1, BOTDISTCFG_PISTOL,         BOTDISTCFG_DEFAULT,        18,            0,   8,  0,  6, 1 },
 	[WEAPON_SENTRYSNIPER]        = { 148, 176, 0,   0,   1, 1, BOTDISTCFG_DEFAULT,        BOTDISTCFG_DEFAULT,        10,            0,   5,  0,  2, 0 },
 	// The Energy Sword is the combat knife's slash on an edited mesh, so it
-	// takes the knife's row (close distance, five in reserve is meaningless
-	// for a melee with no ammunition, but the shape is the knife's).
-	[WEAPON_ENERGYSWORD]         = { 20, 40, 24,   40,   1, 0, BOTDISTCFG_CLOSE,          BOTDISTCFG_DEFAULT,        0,             0,   0,  0,  1, 0 },
+	// takes the knife's shape (close distance, no ammunition goals, but no
+	// secondary either: the sword has no throw). Its primary scores are
+	// not the knife's 20/24, though: against an armed target the unarmed
+	// secondary (the disarm) scores 26 in botinvScoreWeapon(), and the
+	// equipextrascores added to a setup weapon (but never to unarmed) can
+	// take another 15 off for a normal-or-harder simulant, so a 20 - or
+	// even a 28 - sword loses to fists and a simulant dealt one drops it
+	// every time it picks a target. Both primary scores are 42, single and
+	// dual alike: picking up a second dropped sword turns the item dual,
+	// and the dual score (unk02) is the one read then. 42 stays above 26
+	// even at the worst -15; guns still outscore it, as a melee weapon
+	// should. The damage is twice the knife's, for the lunge.
+	[WEAPON_ENERGYSWORD]         = { 42, 40, 42,   40,   1, 0, BOTDISTCFG_CLOSE,          BOTDISTCFG_DEFAULT,        0,             0,   0,  0,  1, 0 },
 };
 
 s32 botinvGetNumWeaponPreferences(void)

@@ -78,14 +78,14 @@ pin '!romdataFileGetAliasHost(xblaMeshFileId)' port/src/xblamesh.c
 pass 'three aliases over the knife files, a body that wears its own model state, refreshed on a mod swap'
 pass 'N64 fallback and separate XBLA packs keep the stock knife and sword meshes distinct'
 if python3 "$ROOT/tools/ci/energy-sword-model.py" "$ROOT"; then
-	pass 'the separate packs preserve both stock grips and both blue blades'
+	pass 'the separate packs turn both held poses blade-up and keep both blue blades'
 else
-	fail 'the held pack does not preserve both stock grips and blue blades'
+	fail 'the held pack does not turn blade-up or keep its blue blade'
 fi
 
 # --- the simulant wants it -----------------------------------------------------
-pin '[WEAPON_ENERGYSWORD]         = { 20, 40, 24,   40,   1, 0,' src/game/botinv.c
-pass 'the preference table has an Energy Sword row, the combat knife'"'"'s shape'
+pin '[WEAPON_ENERGYSWORD]         = { 42, 40, 42,   40,   1, 0,' src/game/botinv.c
+pass 'the preference table has an Energy Sword row, above the unarmed disarm score of 26 even at -15, single and dual'
 
 # --- the shared melee path -----------------------------------------------------
 # The sword uses the Falcon lock-on only on the right hand, follows the same
