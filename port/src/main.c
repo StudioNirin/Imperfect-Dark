@@ -294,9 +294,6 @@ int main(int argc, const char **argv)
 	// any mesh is built (modelpack.c). No model-packs folder is needed.
 	modelpackInitBuiltin();
 	configInit();
-	// Publish the offline account view immediately: early startup code reads
-	// the Ghost Trials character before ghostnetInit() creates its worker lock.
-	ghostnetConfigLoaded();
 	// the language, before anything is drawn (langpack.h)
 	langpackInit();
 	// Straight after the config and before anything can write it: whether
@@ -1026,8 +1023,8 @@ PD_CONSTRUCTOR static void gameConfigInit(void)
 	// the value just above the last valid one.
 	// The table is as long as the list can be (MAX_MPBODIES), since GoldenEye's
 	// characters take it past the stock 61 (gebean.c).
-	configRegisterInt("Mod.GhostCharacter", &g_GhostNetOffline.body, 0, MAX_MPBODIES);
-	configRegisterInt("Mod.GhostCharacterHead", &g_GhostNetOffline.head, 0, 255);
+	configRegisterInt("Mod.GhostCharacter", &g_ModGhostBody, 0, MAX_MPBODIES);
+	configRegisterInt("Mod.GhostCharacterHead", &g_ModGhostHead, 0, 255);
 
 	// Who the Carrington Institute is walked as, stored the same way.
 	configRegisterInt("Mod.InstituteCharacter", &g_ModCiBody, 0, MAX_MPBODIES);
@@ -1041,8 +1038,8 @@ PD_CONSTRUCTOR static void gameConfigInit(void)
 	// game leaderboard, not a credential worth protecting on disk. It travels
 	// over TLS and the server rate limits guesses, which is where the actual
 	// protection is.
-	configRegisterString("Mod.GhostUser", g_GhostNetOffline.user, GHOSTNET_MAXUSER);
-	configRegisterString("Mod.GhostPin", g_GhostNetOffline.pin, GHOSTNET_MAXPIN);
+	configRegisterString("Mod.GhostUser", g_GhostNetUser, GHOSTNET_MAXUSER);
+	configRegisterString("Mod.GhostPin", g_GhostNetPin, GHOSTNET_MAXPIN);
 
 	// The accounts this machine remembers besides the active one. Numbered
 	// from two so that Mod.GhostUser stays the one in use and a pd.ini written
@@ -1051,22 +1048,22 @@ PD_CONSTRUCTOR static void gameConfigInit(void)
 		char key[32];
 
 		snprintf(key, sizeof(key), "Mod.GhostUser%d", i + 2);
-		configRegisterString(key, g_GhostNetOffline.savedUser[i], GHOSTNET_MAXUSER);
+		configRegisterString(key, g_GhostNetSavedUser[i], GHOSTNET_MAXUSER);
 
 		snprintf(key, sizeof(key), "Mod.GhostPin%d", i + 2);
-		configRegisterString(key, g_GhostNetOffline.savedPin[i], GHOSTNET_MAXPIN);
+		configRegisterString(key, g_GhostNetSavedPin[i], GHOSTNET_MAXPIN);
 
 		// Each remembered account keeps its own character, in the same range
 		// as the active one above. Without these, switching accounts brought
 		// the name back and left whoever the last account was being played as
 		// wearing it.
 		snprintf(key, sizeof(key), "Mod.GhostCharacter%d", i + 2);
-		configRegisterInt(key, &g_GhostNetOffline.savedBody[i], 0, 61);
+		configRegisterInt(key, &g_GhostNetSavedBody[i], 0, 61);
 
 		snprintf(key, sizeof(key), "Mod.GhostCharacterHead%d", i + 2);
-		configRegisterInt(key, &g_GhostNetOffline.savedHead[i], 0, 255);
+		configRegisterInt(key, &g_GhostNetSavedHead[i], 0, 255);
 	}
-	configRegisterString("Mod.GhostServer", g_GhostNetOffline.url, sizeof(g_GhostNetOffline.url) - 1);
+	configRegisterString("Mod.GhostServer", g_GhostNetUrl, sizeof(g_GhostNetUrl) - 1);
 	// Empty for the releases this build's channel points at. See the note in
 	// update.c for what setting it means.
 	configRegisterString("Mod.UpdateServer", g_UpdateUrl, sizeof(g_UpdateUrl) - 1);
